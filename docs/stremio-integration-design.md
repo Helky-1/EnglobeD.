@@ -1,36 +1,96 @@
-# Stremio → Englobed integration design
+# Stremio → Englobed — note de conception (phase 3B)
 
-## Mapping Stremio → modèles Plozz
+Intégration tvOS uniquement : compte Stremio, addons, catalogues Home, détail,
+sélecteur de flux HTTP, sous-titres addon, progression bibliothèque. Pas de
+torrent natif, YouTube, trackers, ni nouveau client TMDB.
 
-| Stremio | Plozz |
-| --- | --- |
-| Compte (`authKey` + user) | `UserSession` (`provider: .stremio`), `accessToken` = authKey (Keychain via `SessionStore` / CoreSecureStore). Jamais UserDefaults, jamais loggé en clair. |
-| Addon + `catalog` (type/id) | `MediaLibrary` (une entrée par catalogue pertinent film/série/autre). Id stable: `transport\|type\|catalogId`. |
-| `MetaPreview` / `MetaDetail` | `MediaItem` (movie/series). Ids Stremio inchangés (`tt…`, `tt…:s:e`). `providerIDs["Imdb"]` si id `tt…`. |
-| `videos[]` (série) | Saisons synthétiques via `children(of:)` ; épisodes via `episodes(inSeason:ofSeries:)`. Id saison: `{seriesId}#season={n}`. |
-| `Stream` (HTTP) | `MediaVersion` (une version = un flux). Libellé multi-ligne: addon + title/description ; `sizeBytes` / `fileName` depuis `behaviorHints`. |
-| Flux torrent / YouTube / externe | Même liste, `selectionBlockReason` renseigné → grisés, non sélectionnables. Pas de scoring. |
-| `proxyHeaders.request` | `PlaybackRequest.httpHeaders` (+ `streamURL`). |
-| `stream.subtitles` + resource `subtitles` | `MediaTrack` externes (URL, langue normalisée). Pas d’OpenSubtitles. |
-| Library item (`timeOffset`, `video_id`, `removed`) | Continue Watching / vu / Watchlist (`WatchlistProviding` ↔ `removed`). |
+## 1. Mapping Stremio → modèles Englobed
 
-`playbackInventoryRequiresEnrichment = true` : les versions ne sont résolues qu’à l’ouverture du sélecteur / Play. `searchesOnDevice = false`. `trailers` = `[]` (pas de YouTube in-app).
+| Stremio | Englobed | Notes |
+| --- | --- | --- |
+| `StremioSession` (`authKey` + user) | `UserSession` (`provider: .stremio`) ; `accessToken` = authKey | Keychain via `CoreSecureStore` / `StremioAccountStore` + `AccountStore`. Jamais UserDefaults / logs. |
+| `AddonDescriptor` + `CatalogDefinition` listable | `MediaLibrary` (1 par catalogue Home) | Ordre = addons actifs du profil. Icône = logo manifest. |
+| `MetaPreview` | `MediaItem` (movie / series / video) | Affichage catalogue / search / Home. |
+| `MetaDetail` | `MediaItem` détail + people (cast/director) | Cache court meta entre Home → détail. |
+| `Video` (série) | Saisons via `children(of:)` ; épisodes via `episodes(inSeason:ofSeries:)` | Saison 0 = « Spéciaux », en dernier. Futurs : non lus / non lisibles. |
+| `Stream` / `ResolvedStream` | `MediaVersion` (+ `PlaybackRequest`) | Addon = libellé principal ; title/description secondaires. Badges taille / filename / indices texte résolution-HDR. |
+| `.torrent` / `.youtube` / `.external` / `.unsupported` | `MediaVersion.selectionBlockReason` | Grisés, non focusables lecture. |
+| `proxyHeaders.request` | `PlaybackRequest.httpHeaders` | Même seam que le proxy IPTV (`httpHeaders` → moteur). |
+| `stream.subtitles` + resource `subtitles` | `MediaTrack` externes | Libellé « Addon — langue » ; dédup (langue, URL). |
+| `LibraryItem` (state, removed, temp, mtime) | Continue Watching / vu / watchlist | `WatchlistProviding` : add → `removed=false` ; remove → `removed=true`. |
 
-## Points d’accroche
+Flags provider : `kind = .stremio`, `sharesLibraryInventoryAcrossProfiles = false`,
+`searchesOnDevice = false`, `playbackInventoryRequiresEnrichment = true`
+(les flux ne se résolvent qu’à Play / sélecteur). `trailers` = `[]`,
+`themeMusic` = `nil`, `extras` = `[]`. Personnes : défauts MediaProvider /
+enrichissement TMDB existant.
 
-1. **Package** — dépendance path `Packages/StremioKit` ; modules `ProviderStremio` (adaptateur `MediaProvider`) et `FeatureStremio` (UI compte / addons / préférence de flux).
-2. **Registry** — `ManagedProviderRegistry.register(.stremio)` + `ProviderKind.functionalCases` / `supportsAccountReauthentication`.
-3. **Auth** — `FeatureStremio` / `AddAccountView` → QR device-link (`link.stremio.com`, polling) avec récupération `addonCollectionGet`, ou e-mail/mot de passe ; comptes passwordless (Facebook/Apple) orientés vers le QR ; `sessionExpired` → bandeau de reconnexion (`AppError.unauthorized`), pas de crash.
-4. **Home** — catalogues = libraries → rangées via le système de sections FeatureHome existant (ordre/visibilité utilisateur). Rangée Continuer: `timeOffset > 0` et progression &lt; 95 % ; next-up si dernier épisode ≥ 90 %.
-5. **Lecture** — réutilise le sélecteur de versions ; réglage « Choisir le flux » manuel (défaut, `askEveryTime`) ou auto (`serverOrder` = premier HTTP direct dans l’ordre des addons).
-6. **Progression** — `reportPlayback` → `datastorePut` avec anti-rebond 30–60 s + pause/arrêt ; seuil vu 90 % ; ne jamais écraser une progression distante plus avancée sans lecture réelle.
-7. **Réglages** — FeatureStremio: compte, liste d’addons (activation / ordre **locaux**, non écrits dans le compte), `configurationRequired` désactivés, Actualiser, texte d’aide.
-8. **Métadonnées** — si id IMDb, enrichissement via MetadataKit/TMDB existants (pas de nouveau client).
+## 2. Schéma d’identifiants
 
-## Écarts assumés
+`MediaItem.id` est opaque et scopé par provider/compte ; `MediaItem.kind` porte
+le type. Les addons Stremio adressent meta/stream avec `(type, id)` séparés
+(` /meta/series/tt0944947 `), et la bibliothèque cloud utilise `_id` = id meta
+nu (souvent IMDb `tt…`).
 
-- API compte Stremio non documentée (miroir `stremio-core`) ; Facebook/Apple passwordless refusés avec message actionnable.
-- Pas de torrent / YouTube / externe playable ; pas de proxy IPTV réutilisé (module IPTV intact).
-- Préférences addons locales seulement (pas d’`addonCollectionSet`).
-- Twitch reste un stub `ProviderKind` non fonctionnel.
-- Signatures larges de `MediaProvider` : les méthodes non pertinentes héritent des defaults (collections, hubs, Live TV, etc.).
+**Choix retenu (justifié)** — conserver les ids natifs Stremio plutôt que
+préfixer `"{type}:{metaId}"` :
+
+| Entité | Id Englobed | Justification |
+| --- | --- | --- |
+| Film / série | `meta.id` tel quel (`tt0111161`, `tt0944947`) | Round-trip library / watchlist / streams sans strip ; type déjà dans `kind` et dans les appels addon. |
+| Épisode | `video.id` natif (`tt0944947:1:1`) | Format Stremio ; saison/épisode aussi dans `seasonNumber` / `episodeNumber`. |
+| Saison synthétique | `{seriesId}#season={n}` | Conteneur local uniquement ; non envoyé aux addons. |
+| Catalogue / library | `{transportURL}|{type}|{catalogID}` | `transportURL` = install addon unique (les `manifest.id` peuvent se dupliquer entre miroirs). Séparateur `\|` (transport HTTPS sans `\|`). Alias historique unit-separator accepté en lecture. |
+
+Corriger le préfixe `type:` du brief : il forcerait un encode/decode à chaque
+appel addon et casserait `_id` bibliothèque. Si un jour un collision-space
+multi-type apparaissait, on pourrait préfixer en façade UI uniquement.
+
+## 3. Points d’accroche
+
+1. **Packages** — `Packages/StremioKit` (path) ; `ProviderStremio` (adaptateur
+   `MediaProvider`) ; `FeatureStremio` (UI) ; `FeatureStremioCore` (état testable
+   sans SwiftUI : session, préférences flux, mapping sélecteur).
+2. **Registre** — `ManagedProviderRegistry.register(.stremio)` ;
+   `ProviderKind.functionalCases` / `displayName` « Stremio ».
+3. **Auth / session** — `StremioAccountStore` (Keychain, par profil Plozz) +
+   flux QR / e-mail FeatureStremio ; `sessionExpired` → bandeau non bloquant ;
+   lecture des titres déjà chargés continue.
+4. **Home** — catalogues = libraries → sections FeatureHome existantes
+   (visibilité / ordre utilisateur). Préréglage : Continuer + catalogues des
+   3 premiers addons actifs. Hero = premier catalogue « populaire » /
+   premier catalogue film disponible ; artwork non bloquant.
+5. **Search** — `AddonAggregator.search` ; résultat partiel si addon en panne ;
+   debounce côté vue.
+6. **Lecture** — sélecteur de versions FeaturePlayback ; réglage profil
+   manuel (`askEveryTime`, défaut) / auto (`serverOrder` = premier
+   `.directHTTP` ordre addons). Échec moteur → retour sélecteur + 1 essai auto
+   max en mode auto.
+7. **Progression** — `reportPlayback` → `datastorePut` ; anti-rebond 45 s +
+   pause / stop / background ; actor séquentiel ; non-régression mtime/offset ;
+   seuil vu 90 %.
+8. **Réglages** — Compte, Addons (activation / ordre **locaux**), Choix du flux.
+9. **Métadonnées** — si id IMDb, enrichissement MetadataKit/TMDB existant
+   (après premier rendu).
+
+## 4. Écarts assumés vs `MediaProvider`
+
+Méthodes non impliquées pour Stremio → **implémentations par défaut** du
+protocole :
+
+- Collections / playlists / hubs / letter index / Live TV / music / downloads /
+  personal collections / letterPosition.
+- `person` / `items(withPerson…)` : défaut ou TMDB déjà branché ailleurs.
+- `latest` : projection bornée sur les premiers catalogues (pas un inventaire
+  serveur unique).
+- `imageURL` : poster/background/logo/thumbnail depuis meta en cache ;
+  `ownsPersistedImageURL` = URLs http(s) Stremio connues uniquement.
+- `externalMediaLink` : non supporté (défaut / notFound).
+- Préférences addons **locales** seulement (`addonCollectionSet` hors scope).
+- Twitch reste un `ProviderKind` non fonctionnel (phase 4).
+
+## Risques connus
+
+API compte non documentée ; comptes Facebook/Apple passwordless ; catalogues
+très larges (pagination `skip`) ; focus tvOS à valider sur Apple TV ; pas de
+build tvOS dans cet environnement agent.
