@@ -217,7 +217,7 @@ func streamURLResolver(
 /// to both Jellyfin and Plex.)
 ///
 /// The music providers are the *same* concrete types as the video providers —
-/// `JellyfinProvider` and `PlexProvider` conform to both `MusicProvider` and
+/// Server providers conform to both `MusicProvider` and
 /// `MediaProvider` — so we reach the existing `reportPlayback(_:event:)` by
 /// casting. Returns `nil` for a provider that isn't a `MediaProvider` (reporting
 /// simply stays off for that session).

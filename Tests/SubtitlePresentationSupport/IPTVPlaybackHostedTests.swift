@@ -5,7 +5,7 @@ import CoreUI
 @testable import EnginePlozzigen
 import FeaturePlayback
 import Foundation
-import ProviderJellyfin
+
 import SwiftUI
 import UIKit
 import Vision
@@ -79,46 +79,6 @@ final class IPTVPlaybackHostedTests: XCTestCase {
         addTeardownBlock { await server.stop() }
         let url = try await server.start().appendingPathComponent("station.aac")
         try await checkAudioPlayback(url, expectsRadio: true)
-    }
-
-    func testStatelessServerRedirectStartsMutedHLSRadioWithoutSendingAccountCredentialsToTheStation() async throws {
-        let station = try await radioStation()
-        let destination = station.appendingPathComponent("radio.m3u8")
-        let account = try IPTVTestHTTPServer { request in
-            guard request.contains("fixture-access") else { return .init(status: 401) }
-            if request.hasPrefix("POST /Items/123/PlaybackInfo?") {
-                let info = """
-                {"PlaySessionId":"play","MediaSources":[{"Id":"source","IsRemote":true,"IsInfiniteStream":true,
-                "Protocol":"Http","Container":"m3u8","SupportsDirectStream":true,"SupportsTranscoding":false,
-                "RequiresOpening":false,"RequiresClosing":false,"DirectStreamUrl":"https://unused.invalid"}]}
-                """
-                return .init(data: Data(info.utf8), headers: ["Content-Type": "application/json"])
-            }
-            guard request.hasPrefix("GET /Videos/123/stream.m3u8?"), request.contains("MediaSourceId=source"),
-                  request.contains("ApiKey=fixture-access") else { return .init(status: 404) }
-            return .init(status: 302, headers: ["Location": destination.absoluteString])
-        }
-        addTeardownBlock { await account.stop() }
-        let base = try await account.start()
-        let revision = CredentialRevision()
-        let provider = JellyfinProvider(session: .init(
-            server: .init(id: "server", name: "Fixture", baseURL: base, provider: .jellyfin),
-            userID: "user", userName: "User", deviceID: "device", accessToken: "fixture-access"
-        ), accountID: "account", credentialRevision: revision)
-        let lease = try await provider.openLiveTVChannel(id: "123")
-        addTeardownBlock { await lease.close() }
-        guard case .authenticatedHTTP(let locator) = lease.playbackSource else {
-            return XCTFail("Expected a server-authorized channel")
-        }
-        let resolver = ManagedAuthenticatedHTTPResolver()
-        resolver.configure { _ in
-            .init(provider: .jellyfin, accountID: "account", credentialRevision: revision,
-                  baseURL: base, token: "fixture-access")
-        }
-        try await checkAudioPlayback(
-            resolver.resolve(locator), expectsRadio: true,
-            artworkURL: station.appendingPathComponent("artwork.png")
-        )
     }
 
     func testPlayingHLSAudioDoesNotStandInForAnAdvertisedVideoRendition() async throws {

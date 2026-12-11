@@ -6,7 +6,6 @@ import CoreNetworking
 import CoreSecureStore
 import FeatureAuthCore
 import FeatureSyncCloud
-import ProviderSilo
 
 /// This value belongs only in encrypted CloudKit fields or the local Keychain.
 struct ProviderCredentialRecord: Codable, Sendable, Equatable {
@@ -15,7 +14,6 @@ struct ProviderCredentialRecord: Codable, Sendable, Equatable {
     let account: Account
     let token: String?
     let share: String?
-    let silo: SiloSyncCredential?
     var revoked: Bool?
 
     var recordName: String {
@@ -32,7 +30,7 @@ struct ProviderCredentialRecord: Codable, Sendable, Equatable {
 
     var tombstone: Self {
         .init(version: version, sourceDeviceID: sourceDeviceID, account: account,
-              token: nil, share: nil, silo: nil, revoked: true)
+              token: nil, share: nil, revoked: true)
     }
 }
 
@@ -79,8 +77,6 @@ public final class ProviderCredentialSync {
     private let canRestore: () -> Bool
     private let didRestore: () -> Void
     private let onProgress: () -> Void
-    private let enroll: @Sendable (SiloSyncCredential, Account, String) async throws -> UserSession
-    private let discard: @Sendable (UserSession) async -> Void
     private var task: Task<Void, Never>?
     private var generation: UInt64 = 0
     private var publicationGeneration: UInt64 = 0
@@ -103,20 +99,7 @@ public final class ProviderCredentialSync {
         enabled: @escaping () -> Bool = { SyncSetupFeatureFlag().allowsAutomaticSync },
         canRestore: @escaping () -> Bool = { true },
         didRestore: @escaping () -> Void,
-        onProgress: @escaping () -> Void = {},
-        enroll: @escaping @Sendable (SiloSyncCredential, Account, String) async throws -> UserSession = { credential, account, deviceID in
-            let platform = "tvos"
-            return try await SiloAuthentication(baseURL: account.server.baseURL).enrollDevice(
-                using: credential, serverID: account.server.id, serverName: account.server.name,
-                deviceID: deviceID, platform: platform)
-        },
-        discard: @escaping @Sendable (UserSession) async -> Void = { session in
-            do {
-                try await SiloAuthentication(baseURL: session.server.baseURL).endVerificationSession(session)
-            } catch {
-                PlozzLog.auth.error("Could not revoke an unused automatic Silo sign-in")
-            }
-        }
+        onProgress: @escaping () -> Void = {}
     ) {
         self.accounts = accounts
         self.storage = storage
@@ -130,8 +113,6 @@ public final class ProviderCredentialSync {
         self.canRestore = canRestore
         self.didRestore = didRestore
         self.onProgress = onProgress
-        self.enroll = enroll
-        self.discard = discard
     }
 
     public func channel(stateFileURL: URL) -> CloudConfigSyncService.ChannelConfiguration {
@@ -428,7 +409,7 @@ public final class ProviderCredentialSync {
         do {
             return try load().records.contains { name, data in
                 let record = try Self.decode(data, name: name)
-                return record.account.id == accountID && record.silo == nil && record.revoked != true
+                return record.account.id == accountID && record.revoked != true
             }
         } catch {
             PlozzLog.sync.error("Provider credential availability could not be read")
@@ -476,8 +457,6 @@ public final class ProviderCredentialSync {
                         try await restore(record, generation: current)
                     } catch is CancellationError {
                         return
-                    } catch SiloDeviceEnrollmentError.profilePINRequired {
-                        PlozzLog.auth.info("Automatic Silo sign-in requires this profile's PIN")
                     } catch {
                         PlozzLog.auth.error("Automatic server sign-in failed; manual sign-in remains available")
                     }
@@ -513,29 +492,8 @@ public final class ProviderCredentialSync {
             account.server.mediaShareLibraryConfiguration = descriptor.mediaShareLibraryConfiguration
         }
         account.credentialRevision = CredentialRevision()
-        if account.server.provider == .silo {
-            guard let credential = record.silo, record.token == nil, record.share == nil,
-                  account.userID == "\(credential.accountID):\(credential.profileID)" else {
-                throw AppError.invalidResponse
-            }
-
-            let session = try await enroll(credential, account, accounts.deviceID())
-            guard isCurrent(record, generation: current) else {
-                await discardUnusedSession(session)
-                throw CancellationError()
-            }
-            do {
-                guard session.server.provider == .silo, session.server.id == account.server.id,
-                      session.userID == account.userID else { throw AppError.invalidResponse }
-                account = Account(id: account.id, from: session, addedAt: account.addedAt)
-                try setRestoredOwner(owner, account: account, credential: session.accessToken)
-                try accounts.add(account, token: session.accessToken)
-            } catch {
-                await discardUnusedSession(session)
-                throw error
-            }
-        } else if account.server.provider == .mediaShare {
-            guard let data = record.share, record.token == nil, record.silo == nil else {
+        if account.server.provider == .mediaShare {
+            guard let data = record.share, record.token == nil else {
                 throw AppError.invalidResponse
             }
             let credential = try MediaShareCredentialCodec.decodeVersioned(data)
@@ -544,7 +502,7 @@ public final class ProviderCredentialSync {
             try setRestoredOwner(owner, account: account, credential: data)
             try accounts.addMediaShare(account, credential: credential, generatedPrivateKey: nil)
         } else {
-            guard let token = record.token, !token.isEmpty, record.share == nil, record.silo == nil else {
+            guard let token = record.token, !token.isEmpty, record.share == nil else {
                 throw AppError.invalidResponse
             }
             if account.server.provider == .iptv, try IPTVCredential.decode(token).mode == .file {
@@ -641,21 +599,16 @@ public final class ProviderCredentialSync {
                     let record: ProviderCredentialRecord
                     if !portable {
                         record = .init(version: 1, sourceDeviceID: deviceID, account: account,
-                                       token: nil, share: nil, silo: nil, revoked: true)
+                                       token: nil, share: nil, revoked: true)
                     } else {
                         guard owner?.revision == account.credentialRevision,
                               owner?.credentialDigest == digest else { continue }
                         if account.server.provider == .mediaShare {
                             record = .init(version: 1, sourceDeviceID: deviceID, account: account,
-                                           token: nil, share: raw, silo: nil)
-                        } else if account.server.provider == .silo {
-                            let credential = try SiloCredential.decode(raw)
-                            guard credential.refreshPending != true else { continue }
-                            record = .init(version: 1, sourceDeviceID: deviceID, account: account,
-                                           token: nil, share: nil, silo: SiloSyncCredential(credential))
+                                           token: nil, share: raw)
                         } else {
                             record = .init(version: 1, sourceDeviceID: deviceID, account: account,
-                                           token: raw, share: nil, silo: nil)
+                                           token: raw, share: nil)
                         }
                     }
                     result.records[record.recordName] = try encoder.encode(record)
@@ -687,18 +640,12 @@ public final class ProviderCredentialSync {
     }
 
     nonisolated private static func digest(_ raw: String, provider: ProviderKind) throws -> Data {
-        // Refresh rotates Silo tokens within the same authenticated login.
-        let value = provider == .silo ? try SiloCredential.decode(raw).loginID.uuidString : raw
-        return Data(SHA256.hash(data: Data(value.utf8)))
+        _ = provider
+        return Data(SHA256.hash(data: Data(raw.utf8)))
     }
 
     public func finishPendingRestoration() async {
         while let task { await task.value }
-    }
-
-    private func discardUnusedSession(_ session: UserSession) async {
-        let discard = self.discard
-        await Task { await discard(session) }.value
     }
 }
 

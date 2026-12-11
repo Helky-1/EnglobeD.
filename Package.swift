@@ -39,11 +39,9 @@ let package = Package(
         .library(name: "MetadataKit", targets: ["MetadataKit"]),
         .library(name: "FeatureDiscoveryCore", targets: ["FeatureDiscoveryCore"]),
         .library(name: "FeatureDiscovery", targets: ["FeatureDiscovery"]),
-        .library(name: "ProviderJellyfin", targets: ["ProviderJellyfin"]),
-        .library(name: "ProviderSilo", targets: ["ProviderSilo"]),
-        .library(name: "ProviderSubsonic", targets: ["ProviderSubsonic"]),
+
         .library(name: "ProviderIPTV", targets: ["ProviderIPTV"]),
-        .library(name: "ProviderPlex", targets: ["ProviderPlex"]),
+
         .library(name: "RatingsService", targets: ["RatingsService"]),
         .library(name: "CoreSecureStore", targets: ["CoreSecureStore"]),
         .library(name: "FeatureAuthCore", targets: ["FeatureAuthCore"]),
@@ -296,28 +294,12 @@ let package = Package(
         ),
 
         // MARK: Providers
-        .target(
-            name: "ProviderJellyfin",
-            dependencies: ["CoreModels", "CoreNetworking"]
-        ),
-        .target(
-            name: "ProviderSilo",
-            dependencies: ["CoreModels", "CoreNetworking"]
-        ),
-        .target(
-            name: "ProviderSubsonic",
-            dependencies: ["CoreModels", "CoreNetworking"]
-        ),
-        .target(
+                                .target(
             name: "ProviderIPTV",
             dependencies: ["CoreModels", "CoreNetworking"],
             linkerSettings: [.linkedLibrary("sqlite3")]
         ),
-        .target(
-            name: "ProviderPlex",
-            dependencies: ["CoreModels", "CoreNetworking"]
-        ),
-        .target(
+                .target(
             name: "RatingsService",
             dependencies: ["CoreModels", "CoreNetworking"]
         ),
@@ -336,11 +318,11 @@ let package = Package(
         ),
         .target(
             name: "FeatureAuthCore",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "ProviderJellyfin", "ProviderPlex", "ProviderSilo", "ProviderIPTV", "ProviderSubsonic"]
+            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "ProviderIPTV"]
         ),
         .target(
             name: "FeatureAuth",
-            dependencies: ["CoreModels", "CoreUI", "FeatureAuthCore", "ProviderPlex", "ProviderSilo", "ProviderSubsonic"]
+            dependencies: ["CoreModels", "CoreUI", "FeatureAuthCore"]
         ),
         .target(
             name: "FeatureHomeCore",
@@ -652,10 +634,6 @@ let package = Package(
                 "FeatureLiveTVCore",
                 "FeaturePlayback",
                 "FeatureWatchlistCore",
-                "ProviderJellyfin",
-                "ProviderSilo",
-                "ProviderSubsonic",
-                "ProviderPlex",
                 "ProviderIPTV",
                 "CoreSecureStore",
                 "RatingsService",
@@ -677,9 +655,6 @@ let package = Package(
                 "FeatureHomeCore",
                 "MediaDownloads",
                 "MetadataKit",
-                "ProviderJellyfin",
-                "ProviderSilo",
-                "ProviderPlex",
                 "RatingsService",
                 "FeatureHome",
                 "FeatureLiveTV",
@@ -769,33 +744,17 @@ let package = Package(
             name: "FeatureDiscoveryTests",
             dependencies: ["FeatureDiscoveryCore", "CoreModels"]
         ),
-        .testTarget(
-            name: "ProviderJellyfinTests",
-            dependencies: ["ProviderJellyfin", "ProviderPlex", "CoreModels", "CoreNetworking", "TestSupportPerformance"]
-        ),
-        .testTarget(
-            name: "ProviderSiloTests",
-            dependencies: ["ProviderSilo", "CoreModels", "CoreNetworking", "TestSupportPerformance"]
-        ),
-        .testTarget(
-            name: "ProviderSubsonicTests",
-            dependencies: ["ProviderSubsonic", "CoreModels", "CoreNetworking"]
-        ),
-        .testTarget(
+                                .testTarget(
             name: "ProviderIPTVTests",
             dependencies: ["ProviderIPTV", "CoreModels", "CoreNetworking", "FeatureLiveTVCore", "TestSupportPerformance"]
         ),
-        .testTarget(
-            name: "ProviderPlexTests",
-            dependencies: ["ProviderPlex", "CoreModels", "CoreNetworking", "TestSupportNetworking"]
-        ),
-        .testTarget(
+                .testTarget(
             name: "RatingsServiceTests",
             dependencies: ["RatingsService", "CoreModels", "CoreNetworking"]
         ),
                                                                         .testTarget(
             name: "FeatureAuthTests",
-            dependencies: ["FeatureAuthCore", "CoreModels", "CoreNetworking", "ProviderSilo"]
+            dependencies: ["FeatureAuthCore", "CoreModels", "CoreNetworking"]
         ),
         .testTarget(
             name: "FeatureHomeTests",
@@ -810,7 +769,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FeatureHomeCoreTests",
-            dependencies: ["FeatureHomeCore", "CoreModels", "MetadataKit", "ProviderJellyfin",
+            dependencies: ["FeatureHomeCore", "CoreModels", "MetadataKit",
                            "CoreNetworking", "TestSupportPerformance", "TestSupportContentRefresh"]
         ),
         .testTarget(
@@ -839,7 +798,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ProviderPlaybackIntegrationTests",
-            dependencies: ["AppRuntime", "FeaturePlayback", "FeatureAuthCore", "ProviderJellyfin", "ProviderPlex", "ProviderSilo", "CoreNetworking", "CoreModels", "TestSupportNetworking"]
+            dependencies: ["AppRuntime", "FeaturePlayback", "FeatureAuthCore", "CoreNetworking", "CoreModels", "TestSupportNetworking"]
         ),
         .testTarget(
             name: "FeatureSettingsTests",

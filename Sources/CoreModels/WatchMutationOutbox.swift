@@ -5,7 +5,7 @@ import Foundation
 /// drain-time timestamp inflation.
 ///
 /// Plex's `/:/progress` stamps its **own** server-side view timestamp and can't
-/// backdate it (see `PlexProvider.setResumePosition`), so an *offline-queued* resume
+/// backdate it (see provider resume APIs), so an *offline-queued* resume
 /// write that drains late converges at the drain clock, not the play's real time —
 /// which re-floats a stale title to the top of Continue Watching on the next reload.
 /// This record carries both the play's true time (``capturedAt``) and when we wrote

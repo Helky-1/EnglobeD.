@@ -1,21 +1,13 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import CoreModels
+import CoreUI
 import FeatureAuthCore
 
-/// Authentication coordinator shown once a server is selected.
-///
-/// Quick Connect is the primary, default path. A low-emphasis secondary action
-/// lets users who prefer (or must, when Quick Connect is disabled) sign in with
-/// a username and password. Both paths produce the same `UserSession`.
+/// Placeholder until server sign-in is reintroduced.
 public struct AuthView: View {
     private let server: MediaServer
-    private let deviceID: String
-    private let onAuthenticated: (UserSession) throws -> Void
-    private let verificationOnly: Bool
     private let onCancel: () -> Void
-
-    @State private var showingPasswordSignIn = false
 
     public init(
         server: MediaServer,
@@ -25,56 +17,24 @@ public struct AuthView: View {
         onCancel: @escaping () -> Void
     ) {
         self.server = server
-        self.deviceID = deviceID
-        self.verificationOnly = verificationOnly
-        self.onAuthenticated = onAuthenticated
         self.onCancel = onCancel
+        _ = deviceID
+        _ = verificationOnly
+        _ = onAuthenticated
     }
 
-
     public var body: some View {
-        if server.provider == .silo {
-            SiloSignInView(
-                server: server, deviceID: deviceID, verificationOnly: verificationOnly,
-                onAuthenticated: onAuthenticated, onCancel: onCancel
-            )
-        } else if server.provider == .emby {
-            PasswordSignInView(
-                viewModel: PasswordSignInViewModel(
-                    service: PasswordSignInService(server: server, deviceID: deviceID),
-                    onAuthenticated: onAuthenticated
-                ),
-                serverName: server.name,
-                providerName: server.provider.displayName,
-                onBack: onCancel
-            )
-        } else {
-            Group {
-                if showingPasswordSignIn {
-                    PasswordSignInView(
-                        viewModel: PasswordSignInViewModel(
-                            service: PasswordSignInService(server: server, deviceID: deviceID),
-                            onAuthenticated: onAuthenticated
-                        ),
-                        serverName: server.name,
-                        providerName: server.provider.displayName,
-                        onBack: { showingPasswordSignIn = false }
-                    )
-                } else {
-                    QuickConnectView(
-                        viewModel: QuickConnectViewModel(
-                            service: QuickConnectService(server: server, deviceID: deviceID),
-                            onAuthenticated: onAuthenticated
-                        ),
-                        serverName: server.name,
-                        onCancel: onCancel,
-                        secondaryAction: .init(title: "Sign in with username & password") {
-                            showingPasswordSignIn = true
-                        }
-                    )
-                }
-            }
+        VStack(spacing: 24) {
+            Text("Sign-in unavailable")
+                .font(.title2.bold())
+            Text("Connecting to \(server.name) is not available in this build.")
+                .multilineTextAlignment(.center)
+                .plozzForeground(.secondary)
+            Button("Back", action: onCancel)
+                .buttonStyle(.bordered)
         }
+        .padding(48)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

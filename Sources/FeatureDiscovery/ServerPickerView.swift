@@ -14,7 +14,7 @@ public struct ServerPickerView: View {
     private let provider: ProviderKind
     private let isPageReady: Bool
     private let onSelect: (MediaServer) -> Void
-    private let onEmbyConnect: (() -> Void)?
+    private let onAlternateSignIn: (() -> Void)?
     /// Invoked when the user backs out — the in-bounds Back button or the Siri
     /// Remote's Menu button. `nil` hides the Back button and lets Menu fall
     /// through. Onboarding passes a closure that returns to the provider
@@ -27,7 +27,7 @@ public struct ServerPickerView: View {
         case server(String)
         case manualField
         case connect
-        case embyConnect
+        case alternateSignIn
     }
 
     @MainActor
@@ -36,7 +36,7 @@ public struct ServerPickerView: View {
         provider: ProviderKind = .jellyfin,
         isPageReady: Bool = true,
         onBack: (() -> Void)? = nil,
-        onEmbyConnect: (() -> Void)? = nil,
+        onAlternateSignIn: (() -> Void)? = nil,
         onSelect: @escaping (MediaServer) -> Void
     ) {
         let vm = viewModel ?? ServerPickerViewModel(provider: provider, store: DiscoveryOnlyServerStore())
@@ -45,7 +45,7 @@ public struct ServerPickerView: View {
         self.isPageReady = isPageReady
         self.onBack = onBack
         self.onSelect = onSelect
-        self.onEmbyConnect = onEmbyConnect
+        self.onAlternateSignIn = onAlternateSignIn
     }
 
 
@@ -53,11 +53,11 @@ public struct ServerPickerView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 header
-                if let onEmbyConnect {
-                    Button("Sign in with Emby Connect", action: onEmbyConnect)
-                        .focused($focusedControl, equals: .embyConnect)
+                if let onAlternateSignIn {
+                    Button("Alternate sign-in", action: onAlternateSignIn)
+                        .focused($focusedControl, equals: .alternateSignIn)
                         .disabled(viewModel.phase == .validating)
-                        .accessibilityIdentifier("emby-connect-sign-in")
+                        .accessibilityIdentifier("alternate-sign-in")
                 }
                 if provider == .silo {
                     HStack(spacing: 18) {
@@ -196,7 +196,7 @@ public struct ServerPickerView: View {
     }
 
     private var preferredInitialFocus: FocusTarget {
-        onEmbyConnect != nil ? .embyConnect : (onBack == nil ? .rescan : .back)
+        onAlternateSignIn != nil ? .alternateSignIn : (onBack == nil ? .rescan : .back)
     }
 
     /// Small trailing spinner shown beside the "Servers" card header while a

@@ -13,13 +13,13 @@ import AVFoundation
 // decoder families, regardless of the selected hardware/software pipeline.
 // Native-only profiles and server conversion outputs consume these policies:
 //
-//   * `ProviderJellyfin.JellyfinCapabilityProfile` builds the Jellyfin
+//   * Media-browser capability profiles build the server
 //     `DeviceProfile` (DirectPlay/Codec profiles, `VideoRangeType`,
 //     `MaxAudioChannels`) from the policy helpers below — `allowedHDRRanges`
 //     map 1:1 onto Jellyfin `VideoRangeType` strings (the enum `rawValue`s),
 //     `allowedDirectPlayVideoCodecs` feed the DirectPlay `VideoCodec` lists, and
 //     `recommendedMaxAudioChannels` replaces the hard-coded `"8"`.
-//   * `ProviderPlex.PlexClient.canDirectPlay` checks a candidate stream's video
+//   * Provider direct-play checks evaluate a candidate stream's video
 //     codec against `allowedDirectPlayVideoCodecs` and its audio codec against
 //     `allowedPassthroughAudioCodecs` (+ the always-decodable lossy set) instead
 //     of its own private static sets.

@@ -22,16 +22,7 @@ public struct ServerAddressesView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            if let server = model.pairingServer {
-                SiloSignInView(
-                    server: server, deviceID: model.account.deviceID, verificationOnly: true,
-                    onAuthenticated: { session in
-                        operation = Task { await model.completePairing(session) }
-                    },
-                    onCancel: model.cancelPairing
-                )
-            } else {
-                ScrollView {
+            ScrollView {
                     VStack(alignment: .leading, spacing: SettingsFormMetrics.sectionSpacing) {
                         ServerAddressesHeader(close: { dismiss() }, closeFocused: $closeFocused)
                         ServerAddressIdentity(
@@ -47,7 +38,6 @@ public struct ServerAddressesView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollClipDisabled()
-            }
         }
         .defaultFocus($closeFocused, true, priority: .userInitiated)
         .onDisappear {

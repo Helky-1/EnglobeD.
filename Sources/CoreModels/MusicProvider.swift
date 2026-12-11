@@ -8,7 +8,7 @@ import Foundation
 //
 // A provider gains music support by opting in *in its own module*:
 //
-//     extension JellyfinProvider: MusicProvider { /* map music endpoints */ }
+//     extension IPTVProvider: MusicProvider { /* map music endpoints */ }
 //
 // Feature code detects support without any provider edits:
 //

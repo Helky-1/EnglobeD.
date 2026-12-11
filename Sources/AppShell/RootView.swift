@@ -1470,7 +1470,7 @@ private struct OnboardingPageContent: View {
                     guard permitsSetup() else { return }
                     appState.selectServer(server)
                 },
-                onPlexAuthenticated: { session in
+                onSignedInSession: { session in
                     guard permitsSetup() else { throw AppError.cancelled }
                     guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
                 },
@@ -1485,14 +1485,6 @@ private struct OnboardingPageContent: View {
                         throw IPTVAuthViewModel.CompletionError.persistence
                     }
                 },
-                onSubsonicAuthenticated: { session in
-                    guard permitsSetup() else { throw AppError.cancelled }
-                    guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
-                },
-                onPlexAuthenticatedMany: { sessions in
-                    guard permitsSetup() else { throw AppError.cancelled }
-                    guard appState.didAuthenticatePlexMany(sessions) else { throw AppError.invalidResponse }
-                },
                 onCancel: cancel,
                 onSetUpFromAnotherDevice: onSetUpFromAnotherDevice,
                 onSkipSource: appState.canSkipFirstProfileSource(generation: generation)
@@ -1504,26 +1496,10 @@ private struct OnboardingPageContent: View {
             )
 
         case let .authenticating(server):
-            if server.provider == .subsonic {
-                SubsonicSignInView(
-                    deviceID: appState.accountsProviders.deviceID,
-                    address: server.baseURL.absoluteString,
-                    onAuthenticated: { session in
-                        guard permitsSetup() else { throw AppError.cancelled }
-                        guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
-                    },
-                    onCancel: cancel
-                )
-            } else if server.provider == .plex {
-                ProgressView("Finishing Plex sign-in…")
-                    .font(.title2)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                AuthView(server: server, deviceID: appState.accountsProviders.deviceID, onAuthenticated: { session in
-                    guard permitsSetup() else { throw AppError.cancelled }
-                    guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
-                }, onCancel: cancel)
-            }
+            AuthView(server: server, deviceID: appState.accountsProviders.deviceID, onAuthenticated: { session in
+                guard permitsSetup() else { throw AppError.cancelled }
+                guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
+            }, onCancel: cancel)
 
         case let .selectPlexUser(selection):
             if let selection {
@@ -2024,15 +2000,11 @@ struct PlexPINEntryView: View {
         let pendingRequest = appState.plexHomeUsers.pendingPlexPINRequest
         ZStack {
             if appState.plexHomeUsers.plexPINEntryAvailability == .unavailable {
-                PlexAccountRecoveryView(
-                    name: userName,
-                    message: appState.plexHomeUsers.plexPINError ?? ProfileLockCopy.plexSwitchFailed,
-                    signIn: appState.plexHomeUsers.plexReauthentication,
-                    onSignIn: { appState.plexHomeUsers.beginPlexReauthentication() },
-                    onRetry: { appState.plexHomeUsers.retryPlexPINRequirement() },
-                    onCancel: onCancel,
-                    onCancelSignIn: { appState.plexHomeUsers.cancelPlexReauthentication() }
-                )
+                VStack(spacing: 16) {
+                    Text("PIN entry unavailable")
+                    Button("Retry") { appState.plexHomeUsers.retryPlexPINRequirement() }
+                    Button("Cancel", action: onCancel)
+                }
             } else {
                 PINEntryScaffold(
                     title: "Enter your Plex PIN",

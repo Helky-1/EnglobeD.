@@ -5,7 +5,7 @@ import Foundation
 /// profile switches the Plex identity (its own watch state / On Deck /
 /// restrictions).
 ///
-/// Plain value type so it can cross module boundaries (ProviderPlex produces it,
+/// Plain value type so it can cross module boundaries (providers produce it,
 /// AppShell + FeatureProfiles consume it) without leaking Plex transport types.
 public struct PlexHomeUser: Identifiable, Hashable, Sendable, Codable {
     /// Plex Home user `uuid` — the id used to switch to this user.

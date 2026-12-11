@@ -23,9 +23,8 @@ import MediaDownloads
 
 
 
-import ProviderJellyfin
-import ProviderSilo
-import ProviderPlex
+
+
 
 import EnginePlozzigen
 import RatingsService
@@ -142,7 +141,7 @@ public final class AppState {
 
     var topShelfViewer: TopShelfPublication.Viewer? {
         guard isActiveProfileAuthorized, accountsProviders.hasResolvedAccounts,
-              plexHomeUsers.plexReauthentication == nil, plexHomeUsers.pendingPlexUserSelection == nil
+              plexHomeUsers.pendingPlexUserSelection == nil
         else { return nil }
         let profileID = profilesModel.activeProfileID
         let selected = accountsProviders.activeAccountIDs
@@ -230,7 +229,7 @@ public final class AppState {
 
     var mediaLinkScope: PendingPlayRequest.Scope? {
         guard isActiveProfileAuthorized, accountsProviders.hasResolvedAccounts,
-              plexHomeUsers.plexReauthentication == nil, plexHomeUsers.pendingPlexUserSelection == nil,
+              plexHomeUsers.pendingPlexUserSelection == nil,
               !accountsProviders.homeAccounts.isEmpty,
               Set(accountsProviders.homeAccounts.map(\.account.id)).isSubset(of:
                 accountsProviders.activeAccountIDs(forProfile: profilesModel.activeProfileID)
@@ -1286,35 +1285,6 @@ public final class AppState {
     ) -> ProviderRegistry {
         let registry = ProviderRegistry()
         ManagedProviderRegistry.registerIPTV(into: registry, durableStore: durableLocalStateStore)
-        registry.register(.silo) { context in
-            guard let siloCredentials else { throw AppError.unauthorized }
-            return try SiloProvider(context: context, credentials: siloCredentials)
-        }
-        registry.register(.jellyfin) { context in
-            JellyfinProvider(
-                session: context.session,
-                accountID: context.accountID,
-                credentialRevision: context.credentialRevision,
-                interactiveHTTP: URLSessionHTTPClient(session: .plozzInteractive),
-                hybridEngineEnabled: HybridPlayback.enabled
-            )
-        }
-        ManagedProviderRegistry.registerEmby(
-            into: registry, hybridEngineEnabled: HybridPlayback.enabled,
-            authenticatedStreamProber: PlozzigenAuthenticatedHTTPStreamProber(resolver: authenticatedHTTPResolver)
-        )
-        registry.register(.plex) { context in
-            PlexProvider(
-                session: context.session,
-                accountID: context.accountID,
-                credentialRevision: context.credentialRevision,
-                localMediaContext: context.localMediaContext,
-                durableStore: durableLocalStateStore,
-                interactiveHTTP: URLSessionHTTPClient(session: .plozzInteractive),
-                hybridEngineEnabled: HybridPlayback.enabled,
-                connectionRefresh: PlexProvider.connectionRefresh(for: context.session)
-            )
-        }
         return registry
     }
 

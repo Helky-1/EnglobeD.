@@ -158,60 +158,6 @@ final class AccountReauthenticationTests: XCTestCase {
         XCTAssertEqual(store.token(for: account.id), "NEW")
     }
 
-    func testPasswordSignInDoesNotReportSuccessWhenSavingFails() async throws {
-        let http = StubHTTPClient()
-        http.stubFixed(pathSuffix: "/Users/AuthenticateByName", json: """
-        {"AccessToken":"TOK","ServerId":"server","User":{"Id":"user","Name":"User"}}
-        """)
-        var saved = false
-        let model = PasswordSignInViewModel(
-            service: PasswordSignInService(server: fixture(.jellyfin).server, deviceID: "device", http: http),
-            onAuthenticated: { _ in
-                saved = true
-                throw AccountStoreError.encodingFailed
-            }
-        )
-        defer { model.cancel() }
-        model.username = "User"
-        model.password = "password"
-        model.submit()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-        while model.phase == .submitting, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        XCTAssertTrue(saved)
-        guard case .error = model.phase else { return XCTFail("Persistence failure must remain in sign-in.") }
-        XCTAssertTrue(model.canSubmit)
-    }
-
-    func testQuickConnectDoesNotReportSuccessWhenSavingFails() async throws {
-        let http = StubHTTPClient()
-        http.stubFixed(pathSuffix: "/QuickConnect/Enabled", json: "true")
-        http.stubFixed(pathSuffix: "/QuickConnect/Initiate", json: #"{"Authenticated":false,"Secret":"SEC","Code":"654321"}"#)
-        http.stubFixed(pathSuffix: "/QuickConnect/Connect", json: #"{"Authenticated":true,"Secret":"SEC","Code":"654321"}"#)
-        http.stubFixed(pathSuffix: "/Users/AuthenticateWithQuickConnect", json: """
-        {"AccessToken":"TOK","ServerId":"server","User":{"Id":"user","Name":"User"}}
-        """)
-        var saved = false
-        let model = QuickConnectViewModel(
-            service: QuickConnectService(
-                server: fixture(.jellyfin).server, deviceID: "device", http: http,
-                config: .init(pollInterval: 0.01, timeout: 120), sleep: { _ in }
-            ),
-            onAuthenticated: { _ in
-                saved = true
-                throw AccountStoreError.encodingFailed
-            }
-        )
-        defer { model.cancel() }
-        model.start()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-        while !saved, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        XCTAssertTrue(saved)
-        guard case .error = model.phase else { return XCTFail("Persistence failure must remain in sign-in.") }
-    }
 
     private func fixture(_ provider: ProviderKind) -> Account {
         Account(
