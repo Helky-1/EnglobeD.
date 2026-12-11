@@ -98,7 +98,7 @@ struct AddAccountView: View {
                 onAuthenticated: onStremioAuthenticated,
                 onCancel: navigateBackToChooser
             )
-        default:
+        case .twitch:
             VStack(spacing: 16) {
                 Text("This source is not available in this build.")
                 Button("Back", action: navigateBackToChooser)
@@ -130,7 +130,7 @@ struct AddAccountView: View {
         case .none: "providerChooser"
         case .iptv: "iptv"
         case .stremio: "stremio"
-        default: "unavailable"
+        case .twitch: "unavailable"
         }
     }
 

@@ -1,5 +1,6 @@
 import CoreModels
 import CoreUI
+import FeatureStremioCore
 import SwiftUI
 
 public struct StremioSignInView: View {

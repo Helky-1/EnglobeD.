@@ -1,4 +1,5 @@
 import CoreUI
+import FeatureStremioCore
 import SwiftUI
 
 public struct StremioAddonsSettingsView: View {

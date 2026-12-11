@@ -1,5 +1,6 @@
 import CoreModels
 import CoreUI
+import FeatureStremioCore
 import SwiftUI
 
 /// Stremio-specific presentation for `PlaybackSettings.versionSelectionMode`.
@@ -11,40 +12,43 @@ public struct StremioStreamSelectionSettings: View {
     }
 
     public var body: some View {
-        SettingsPanel(title: "Choose stream") {
-            Picker("Choose stream", selection: streamSelectionBinding) {
-                Text("Manual").tag(StremioStreamSelection.manual)
-                Text("Automatic").tag(StremioStreamSelection.automatic)
+        SettingsPanel(title: Self.panelTitle) {
+            Picker(Self.panelTitle, selection: preferenceBinding) {
+                Text(StremioStreamSelectionPreference.manual.title)
+                    .tag(StremioStreamSelectionPreference.manual)
+                Text(StremioStreamSelectionPreference.automatic.title)
+                    .tag(StremioStreamSelectionPreference.automatic)
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("stremio-stream-selection")
         } footer: {
-            Text("Manual always asks which HTTP stream to play. Automatic picks the first playable stream from your enabled addons.")
+            Text(Self.footer)
         }
         .onAppear {
             // Stremio default is manual stream choice; persist it so playback
             // does not fall back to the generic automatic quality heuristic.
             if selectionMode == nil {
-                selectionMode = .askEveryTime
+                selectionMode = StremioStreamSelectionPreference.manual.versionSelectionMode
             }
         }
     }
 
-    private enum StremioStreamSelection: Hashable {
-        case manual, automatic
-    }
-
-    private var streamSelectionBinding: Binding<StremioStreamSelection> {
+    private var preferenceBinding: Binding<StremioStreamSelectionPreference> {
         Binding(
-            get: {
-                switch selectionMode {
-                case .some(.serverOrder): return .automatic
-                default: return .manual
-                }
-            },
-            set: { newValue in
-                selectionMode = newValue == .automatic ? .serverOrder : .askEveryTime
-            }
+            get: { StremioStreamSelectionPreference(versionSelectionMode: selectionMode) },
+            set: { selectionMode = $0.versionSelectionMode }
         )
     }
+
+    private static let panelTitle = LocalizedStringResource(
+        "stremio.streamSelection.title",
+        defaultValue: "Choose stream",
+        comment: "Stremio settings panel title for manual vs automatic stream picking."
+    )
+
+    private static let footer = LocalizedStringResource(
+        "stremio.streamSelection.footer",
+        defaultValue: "Manual always asks which HTTP stream to play. Automatic picks the first playable stream from your enabled addons.",
+        comment: "Footer explaining Stremio Choose stream modes."
+    )
 }
