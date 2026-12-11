@@ -6,8 +6,12 @@ public enum TwitchUsherPlaylist {
     public static let playerType = "site"
 
     /// Headers HTTP pour lire Usher / CDN Twitch dans AVPlayer.
-    public static func streamHeaders(oauthToken: String? = nil) -> [String: String] {
-        var headers = TwitchGQLPlayback.streamHeaders(oauthToken: oauthToken)
+    /// OAuth uniquement si l’URL cible est first-party Twitch (voir `TwitchOAuthHeaderPolicy`).
+    public static func streamHeaders(
+        oauthToken: String? = nil,
+        for url: URL = URL(string: "https://usher.ttvnw.net/")!
+    ) -> [String: String] {
+        var headers = TwitchGQLPlayback.streamHeaders(oauthToken: oauthToken, for: url)
         headers.removeValue(forKey: "Content-Type")
         return headers
     }
@@ -54,7 +58,7 @@ public enum TwitchUsherPlaylist {
             throw TwitchError.proxyUnavailable
         }
 
-        let headers = streamHeaders(oauthToken: oauthToken)
+        let headers = streamHeaders(oauthToken: oauthToken, for: url)
         var request = URLRequest(url: url)
         for (key, value) in headers {
             request.setValue(value, forHTTPHeaderField: key)

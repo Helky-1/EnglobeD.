@@ -27,10 +27,11 @@ public enum TwitchProxyConfig {
         "https://lb-sa.cdn-perfprod.com/live",
     ]
 
-    private static let failedHostLock = NSLock()
-    /// Protégé par `failedHostLock` ; `nonisolated(unsafe)` pour Swift 6 (#MutableGlobalVariable).
-    nonisolated(unsafe) private static var failedHosts: [String: Date] = [:]
-    private static let failedHostTTL: TimeInterval = 10 * 60
+    /// Store injecté (tests : `MemoryKeyValueStore`). Pas de `UserDefaults` direct ici.
+    nonisolated(unsafe) public static var store: any KeyValueStoring = UserDefaultsKeyValueStore()
+
+    /// Santé des hôtes (TTL 10 min).
+    public static let health: ProxyHealth = .shared
 
     public static func livePlaylistURL(base: String, channel: String) -> URL? {
         let login = channel.lowercased()
@@ -65,11 +66,14 @@ public enum TwitchProxyConfig {
         return enriched
     }
 
-    public static func builtinCandidateURLs(for channel: String) -> [URL] {
-        let urls = livePlaylistBases
-            .compactMap { livePlaylistURL(base: $0, channel: channel) }
-            .filter { !isFailedProxyHost($0.host) }
-        guard let lastHost = UserDefaults.standard.string(forKey: lastValidProxyHostKey)?
+    public static func builtinCandidateURLs(for channel: String) async -> [URL] {
+        var urls: [URL] = []
+        for base in livePlaylistBases {
+            guard let url = livePlaylistURL(base: base, channel: channel) else { continue }
+            if await health.isFailed(url.host) { continue }
+            urls.append(url)
+        }
+        guard let lastHost = store.string(forKey: lastValidProxyHostKey)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased(),
             !lastHost.isEmpty
@@ -79,43 +83,40 @@ public enum TwitchProxyConfig {
         return preferred + rest
     }
 
-    public static func rememberValidProxyHost(from url: URL) {
+    public static func rememberValidProxyHost(
+        from url: URL,
+        maxVideoHeight: Int? = nil,
+        latencySeconds: TimeInterval? = nil
+    ) async {
         guard let host = url.host?.lowercased(), !host.isEmpty else { return }
-        clearFailedProxyHost(host)
-        UserDefaults.standard.set(host, forKey: lastValidProxyHostKey)
+        await health.rememberSuccess(
+            host: host,
+            maxVideoHeight: maxVideoHeight,
+            latencySeconds: latencySeconds
+        )
+        store.set(host, forKey: lastValidProxyHostKey)
     }
 
-    public static func markFailedProxyHost(_ host: String?) {
-        guard let host = host?.lowercased(), !host.isEmpty else { return }
-        failedHostLock.lock()
-        failedHosts[host] = Date()
-        failedHostLock.unlock()
+    public static func markFailedProxyHost(_ host: String?) async {
+        await health.markFailed(host)
     }
 
-    public static func clearFailedProxyHost(_ host: String?) {
-        guard let host = host?.lowercased(), !host.isEmpty else { return }
-        failedHostLock.lock()
-        failedHosts.removeValue(forKey: host)
-        failedHostLock.unlock()
+    public static func clearFailedProxyHost(_ host: String?) async {
+        await health.clearFailed(host)
     }
 
-    public static func isFailedProxyHost(_ host: String?) -> Bool {
-        guard let host = host?.lowercased(), !host.isEmpty else { return false }
-        failedHostLock.lock()
-        defer { failedHostLock.unlock() }
-        guard let at = failedHosts[host] else { return false }
-        if Date().timeIntervalSince(at) >= failedHostTTL {
-            failedHosts.removeValue(forKey: host)
-            return false
-        }
-        return true
+    public static func isFailedProxyHost(_ host: String?) async -> Bool {
+        await health.isFailed(host)
     }
 
-    /// Remet les échecs en mémoire (tests).
-    public static func resetFailedProxyHostsForTests() {
-        failedHostLock.lock()
-        failedHosts.removeAll()
-        failedHostLock.unlock()
+    /// Remet la santé proxy (UI / tests).
+    public static func resetProxyHealth() async {
+        await health.reset()
+    }
+
+    /// Compat tests synchrones (réinitialise santé + sticky host en mémoire store).
+    public static func resetFailedProxyHostsForTests() async {
+        await health.reset()
     }
 
     public static func isAllowedPlaylistMasterURL(_ url: URL) -> Bool {
@@ -144,7 +145,7 @@ public enum TwitchProxyConfig {
             .contains { isTwitchAdBearingPlaylistHost($0.playlistURL?.host) }
     }
 
-    /// Query items playlist (XtraATV `addQueryParams`).
+    /// Query items playlist (XtraATV `addQueryParams`) — ajout seulement s’ils sont absents.
     public static func playlistQueryItems(existing: [URLQueryItem]?) -> [URLQueryItem] {
         var items = existing ?? []
         func set(_ name: String, _ value: String) {

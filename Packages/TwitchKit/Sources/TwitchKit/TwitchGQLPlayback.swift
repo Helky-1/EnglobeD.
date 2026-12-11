@@ -24,8 +24,11 @@ public enum TwitchGQLPlayback {
         }
         """
 
-    public static func streamHeaders(oauthToken: String? = nil) -> [String: String] {
-        var headers: [String: String] = [
+    public static func streamHeaders(
+        oauthToken: String? = nil,
+        for url: URL = endpoint
+    ) -> [String: String] {
+        let base: [String: String] = [
             "Client-ID": TwitchConfig.gqlPlaybackClientID,
             "Device-ID": TwitchDeviceID.current(),
             "X-Device-Id": TwitchDeviceID.current(),
@@ -34,10 +37,11 @@ public enum TwitchGQLPlayback {
             "Origin": "https://player.twitch.tv",
             "Referer": "https://player.twitch.tv/",
         ]
-        if let oauthToken, !oauthToken.isEmpty {
-            headers["Authorization"] = "OAuth \(oauthToken)"
-        }
-        return headers
+        return TwitchOAuthHeaderPolicy.mergingPlaybackHeaders(
+            base,
+            oauthToken: oauthToken,
+            for: url
+        )
     }
 
     public static func fetchStreamAccessToken(

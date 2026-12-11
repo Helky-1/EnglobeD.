@@ -19,9 +19,9 @@ public struct TwitchResolvedMaster: Sendable {
 /// Résout un master HLS via proxies community (pas de fallback Usher).
 /// Race parallèle + choix du ladder le plus haut (1440p si un proxy le renvoie).
 public enum TwitchAdFreePlaylistResolver {
-    private static let perProxyTimeout: TimeInterval = 3
+    public static let perProxyTimeout: TimeInterval = 3
     /// Hauteur à partir de laquelle on arrête d’attendre d’autres proxies.
-    private static let enhancedBroadcastingHeight = 1440
+    public static let enhancedBroadcastingHeight = 1440
 
     private final class RedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         func urlSession(
@@ -31,6 +31,7 @@ public enum TwitchAdFreePlaylistResolver {
             newRequest request: URLRequest
         ) async -> URLRequest? {
             if TwitchProxyConfig.isTwitchAdBearingPlaylistHost(request.url?.host) {
+                TwitchLog.warning("proxy redirect to Twitch host cancelled")
                 return nil
             }
             return request
@@ -39,7 +40,7 @@ public enum TwitchAdFreePlaylistResolver {
 
     private static let redirectGuard = RedirectGuard()
 
-    private static let session: URLSession = {
+    private static let defaultSession: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = perProxyTimeout
         config.timeoutIntervalForResource = perProxyTimeout
@@ -47,6 +48,9 @@ public enum TwitchAdFreePlaylistResolver {
         config.httpShouldSetCookies = false
         return URLSession(configuration: config, delegate: redirectGuard, delegateQueue: nil)
     }()
+
+    nonisolated(unsafe) public static var transport: any TwitchPlaylistTransporting =
+        URLSessionPlaylistTransport(session: defaultSession)
 
     public static let streamHeaders: [String: String] = [
         "Referer": "https://player.twitch.tv",
@@ -69,22 +73,22 @@ public enum TwitchAdFreePlaylistResolver {
         guard !login.isEmpty else { throw TwitchError.notFound }
 
         let template = customTemplate
-            ?? UserDefaults.standard.string(forKey: TwitchProxyConfig.customPlaylistProxyURLKey)
+            ?? TwitchProxyConfig.store.string(forKey: TwitchProxyConfig.customPlaylistProxyURLKey)
             ?? ""
         if let customURL = TwitchProxyConfig.expandCustomTemplate(template, channel: login) {
             switch await probe(customURL) {
             case .success(let candidate):
-                return try accepted(candidate)
+                return try await accepted(candidate)
             case .notFound:
                 break
             case .passthrough:
-                TwitchProxyConfig.markFailedProxyHost(customURL.host)
+                await TwitchProxyConfig.markFailedProxyHost(customURL.host)
             case .failed:
-                TwitchProxyConfig.markFailedProxyHost(customURL.host)
+                await TwitchProxyConfig.markFailedProxyHost(customURL.host)
             }
         }
 
-        let urls = TwitchProxyConfig.builtinCandidateURLs(for: login)
+        let urls = await TwitchProxyConfig.builtinCandidateURLs(for: login)
         guard !urls.isEmpty else { throw TwitchError.proxyUnavailable }
 
         let preferredHost = urls.first?.host?.lowercased()
@@ -92,7 +96,7 @@ public enum TwitchAdFreePlaylistResolver {
 
         switch outcome {
         case .success(let candidate):
-            return try accepted(candidate)
+            return try await accepted(candidate)
         case .notFound:
             throw TwitchError.notFound
         case .passthrough:
@@ -103,7 +107,7 @@ public enum TwitchAdFreePlaylistResolver {
     }
 
     /// Parmi un proxy parmi plusieurs : meilleur `maxVideoHeight`, sticky host en tie-break.
-    static func pickBestCandidate(
+    public static func pickBestCandidate(
         _ candidates: [ProxyPlaylistCandidate],
         preferredHost: String?
     ) -> ProxyPlaylistCandidate? {
@@ -120,11 +124,15 @@ public enum TwitchAdFreePlaylistResolver {
         }
     }
 
-    private static func accepted(_ candidate: ProxyPlaylistCandidate) throws -> TwitchResolvedMaster {
+    private static func accepted(_ candidate: ProxyPlaylistCandidate) async throws -> TwitchResolvedMaster {
         guard TwitchProxyConfig.isAllowedPlaylistMasterURL(candidate.url) else {
             throw TwitchError.proxyUnavailable
         }
-        TwitchProxyConfig.rememberValidProxyHost(from: candidate.url)
+        await TwitchProxyConfig.rememberValidProxyHost(
+            from: candidate.url,
+            maxVideoHeight: candidate.maxVideoHeight,
+            latencySeconds: candidate.latencySeconds
+        )
         return TwitchResolvedMaster(
             url: candidate.url,
             playlistBody: candidate.body,
@@ -132,14 +140,14 @@ public enum TwitchAdFreePlaylistResolver {
         )
     }
 
-    private enum ProbeOutcome: Sendable {
+    enum ProbeOutcome: Sendable {
         case success(ProxyPlaylistCandidate)
         case notFound(URL)
         case passthrough(URL)
         case failed(URL, String)
     }
 
-    private static func raceBest(urls: [URL], preferredHost: String?) async -> ProbeOutcome {
+    static func raceBest(urls: [URL], preferredHost: String?) async -> ProbeOutcome {
         await withTaskGroup(of: ProbeOutcome.self, returning: ProbeOutcome.self) { group in
             for url in urls {
                 group.addTask { await probe(url) }
@@ -167,11 +175,10 @@ public enum TwitchAdFreePlaylistResolver {
                     notFound += 1
                 case .passthrough(let url):
                     passthrough += 1
-                    // Passthrough CDN Twitch = pubs possibles : cooldown comme un échec proxy.
-                    TwitchProxyConfig.markFailedProxyHost(url.host)
+                    await TwitchProxyConfig.markFailedProxyHost(url.host)
                 case .failed(let url, _):
                     failed += 1
-                    TwitchProxyConfig.markFailedProxyHost(url.host)
+                    await TwitchProxyConfig.markFailedProxyHost(url.host)
                 }
             }
 
@@ -188,16 +195,29 @@ public enum TwitchAdFreePlaylistResolver {
         }
     }
 
-    private static func probe(_ url: URL) async -> ProbeOutcome {
+    static func probe(_ url: URL) async -> ProbeOutcome {
         guard TwitchProxyConfig.isAllowedPlaylistMasterURL(url) else {
             return .failed(url, "first-party host")
         }
+        // Confidentialité : jamais d’Authorization OAuth vers un proxy community.
+        var request = URLRequest(url: url)
+        request.timeoutInterval = perProxyTimeout
+        let headers = TwitchOAuthHeaderPolicy.mergingPlaybackHeaders(
+            streamHeaders,
+            oauthToken: nil,
+            for: url
+        )
+        for (key, value) in headers {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        assert(request.value(forHTTPHeaderField: "Authorization") == nil)
+
+        let started = Date()
         do {
-            var request = URLRequest(url: url)
-            for (key, value) in streamHeaders {
-                request.setValue(value, forHTTPHeaderField: key)
+            let (data, response) = try await withTimeout(perProxyTimeout) {
+                try await transport.data(for: request)
             }
-            let (data, response) = try await session.data(for: request)
+            let latency = Date().timeIntervalSince(started)
             guard let http = response as? HTTPURLResponse else {
                 return .failed(url, "bad response")
             }
@@ -208,14 +228,40 @@ public enum TwitchAdFreePlaylistResolver {
             else {
                 return .failed(url, "status \(http.statusCode)")
             }
-            // Proxies community qui se contentent de renvoyer Usher/ttvnw : pas « ad-free ».
             if TwitchProxyConfig.masterPassesThroughTwitchCDN(body: body, masterURL: url) {
                 return .passthrough(url)
             }
             let height = TwitchHLSMasterParser.maxVideoHeight(body: body, masterURL: url) ?? 0
-            return .success(ProxyPlaylistCandidate(url: url, body: body, maxVideoHeight: height))
+            return .success(ProxyPlaylistCandidate(
+                url: url,
+                body: body,
+                maxVideoHeight: height,
+                latencySeconds: latency
+            ))
+        } catch is CancellationError {
+            return .failed(url, "cancelled")
         } catch {
             return .failed(url, error.localizedDescription)
+        }
+    }
+
+    private static func withTimeout<T: Sendable>(
+        _ seconds: TimeInterval,
+        operation: @escaping @Sendable () async throws -> T
+    ) async throws -> T {
+        try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask {
+                try await operation()
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                throw TwitchError.message("proxy timeout")
+            }
+            guard let first = try await group.next() else {
+                throw TwitchError.message("proxy timeout")
+            }
+            group.cancelAll()
+            return first
         }
     }
 }
@@ -224,10 +270,17 @@ public struct ProxyPlaylistCandidate: Sendable, Equatable {
     public let url: URL
     public let body: String
     public let maxVideoHeight: Int
+    public let latencySeconds: TimeInterval?
 
-    public init(url: URL, body: String, maxVideoHeight: Int) {
+    public init(
+        url: URL,
+        body: String,
+        maxVideoHeight: Int,
+        latencySeconds: TimeInterval? = nil
+    ) {
         self.url = url
         self.body = body
         self.maxVideoHeight = maxVideoHeight
+        self.latencySeconds = latencySeconds
     }
 }
