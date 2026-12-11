@@ -101,7 +101,18 @@ final class StremioProviderTests: XCTestCase {
         let provider = try makeProvider(transport: FakeStremioTransport())
         XCTAssertTrue(provider.playbackInventoryRequiresEnrichment)
         XCTAssertFalse(provider.searchesOnDevice)
+        XCTAssertFalse(provider.sharesLibraryInventoryAcrossProfiles)
         XCTAssertEqual(provider.kind, .stremio)
+    }
+
+    func testCatalogIDsUsePipeSeparator() async throws {
+        let transport = FakeStremioTransport()
+        await transport.setHandler(for: "addonCollectionGet", data: try makeAddonsPayload(searchable: false))
+        let provider = try makeProvider(transport: transport)
+        let libraries = try await provider.libraries()
+        let first = try XCTUnwrap(libraries.first)
+        XCTAssertTrue(first.id.contains("|"))
+        XCTAssertNotNil(StremioCatalogID(rawValue: first.id))
     }
 
     func testCreateLinkChallenge() async throws {
