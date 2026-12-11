@@ -17,12 +17,7 @@ public extension TrackerPlaybackAdmitting {
 }
 
 package enum TrackerPlaybackAdmissions {
-    package static func capture(
-        publicMetaDB: (any TrackerPlaybackAdmitting)? = nil
-    ) -> [String: String] {
-        guard let publicMetaDB, let admission = publicMetaDB.playbackAdmissionID else { return [:] }
-        return ["publicmetadb": admission]
-    }
+    package static func capture() -> [String: String] { [:] }
 }
 
 /// Playback adapters are also created independently of Settings, sometimes before

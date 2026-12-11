@@ -4,11 +4,6 @@ import OpenSubtitlesService
 import CoreUI
 import FeatureProfiles
 
-import SeerService
-
-
-import PublicMetaDBService
-
 
 
 /// Sync-repair actions for the iCloud Sync page, bundled so the (already
@@ -70,9 +65,6 @@ public struct SettingsView: View {
     private let diagnostics: DiagnosticsSettingsModel
     private let crashReporting: CrashReportingSettingsModel
     private let crashReportingConfigured: Bool
-    private let publicMetaDB: PublicMetaDBService?
-    private let makePublicMetaDBHistoryImport: (@MainActor () -> TrackerHistoryImportSession)?
-    private let seer: SeerService
     private let librariesStore: DiscoveredLibrariesStore
     private let reloadLibraries: () async -> Void
     private let accounts: [Account]
@@ -155,7 +147,6 @@ public struct SettingsView: View {
     private let onSetKidsProfile: (String, Bool) -> Void
     private let isProfileUnlocked: (String) -> Bool
     private let onProfileUnlocked: (String) -> Void
-    private let onSetSeerrUser: (String, SeerUser?) -> Void
     /// Step 6 metadata settings surface (providers, attribution, diagnostics,
     /// cache). Optional so tests/previews can omit it; the row + page appear only
     /// when supplied by the app.
@@ -176,9 +167,6 @@ public struct SettingsView: View {
         diagnostics: DiagnosticsSettingsModel,
         crashReporting: CrashReportingSettingsModel,
         crashReportingConfigured: Bool,
-        publicMetaDB: PublicMetaDBService? = nil,
-        makePublicMetaDBHistoryImport: (@MainActor () -> TrackerHistoryImportSession)? = nil,
-        seer: SeerService,
         librariesStore: DiscoveredLibrariesStore,
         reloadLibraries: @escaping () async -> Void,
         accounts: [Account],
@@ -214,7 +202,6 @@ public struct SettingsView: View {
         onSetKidsProfile: @escaping (String, Bool) -> Void = { _, _ in },
         isProfileUnlocked: @escaping (String) -> Bool = { _ in true },
         onProfileUnlocked: @escaping (String) -> Void = { _ in },
-        onSetSeerrUser: @escaping (String, SeerUser?) -> Void = { _, _ in },
         onSetUpAnotherDevice: (() -> Void)? = nil,
         syncEnabled: Bool = false,
         onSetSyncEnabled: ((Bool) -> Void)? = nil,
@@ -242,9 +229,6 @@ public struct SettingsView: View {
         self.diagnostics = diagnostics
         self.crashReporting = crashReporting
         self.crashReportingConfigured = crashReportingConfigured
-        self.publicMetaDB = publicMetaDB
-        self.makePublicMetaDBHistoryImport = makePublicMetaDBHistoryImport
-        self.seer = seer
         self.librariesStore = librariesStore
         self.reloadLibraries = reloadLibraries
         self.accounts = accounts
@@ -280,7 +264,6 @@ public struct SettingsView: View {
         self.onSetKidsProfile = onSetKidsProfile
         self.isProfileUnlocked = isProfileUnlocked
         self.onProfileUnlocked = onProfileUnlocked
-        self.onSetSeerrUser = onSetSeerrUser
         self.onSetUpAnotherDevice = onSetUpAnotherDevice
         self.syncEnabled = syncEnabled
         self.onSetSyncEnabled = onSetSyncEnabled
@@ -532,10 +515,7 @@ public struct SettingsView: View {
                 case .language:
                     AppLanguagePicker(model: appLanguage, isCategoryRow: true)
                 case .seerr:
-                    if !activeProfile.isKids {
-                        SettingsSectionButton(title: Text(verbatim: "Seerr"), icon: category.symbol, assetIcon: category.assetIcon,
-                                              value: seerrRowValue, route: .seerr)
-                    }
+                    EmptyView()
                 default:
                     if let title = category.localizedTitle {
                         sectionRow(title, icon: category.symbol,
@@ -916,14 +896,13 @@ public struct SettingsView: View {
                 searchPage: page
             )
         case .language: authorizedDestination(for: .language)
-        case .trackers, .publicMetaDB, .trakt, .simkl, .wetrakr, .anilist, .myanimelist, .lastfm:
+        case .trackers, .trakt, .simkl, .wetrakr, .anilist, .myanimelist, .lastfm:
             authorizedDestination(for: .integrations)
         case .topShelf: authorizedDestination(for: .topShelf)
         case .profiles: authorizedDestination(for: .profile)
         case .profileAppearance: authorizedDestination(for: .profileAppearance(profileID: activeProfile.id))
         case .profileSettings: authorizedDestination(for: .profileSettings(profileID: activeProfile.id))
         case .accountLibraries: authorizedDestination(for: .myLibraries)
-        case .seerr: authorizedDestination(for: .seerr)
         case .sync: authorizedDestination(for: .syncSetup)
         case .metadata: authorizedDestination(for: .metadata)
         case .metadataDiagnostics: authorizedDestination(for: .metadataDiagnostics)
@@ -1031,7 +1010,7 @@ public struct SettingsView: View {
             CustomizeHomeDetailView(
                 discoveredLibraries: librariesStore.state,
                 homeVisibility: homeVisibility,
-                seerConfigured: seer.isConfigured,
+                seerConfigured: false,
                 accounts: homeRowAccounts,
                 spoilerSettings: spoilers.settings
             )
@@ -1095,9 +1074,8 @@ public struct SettingsView: View {
             SpoilersDetailView(spoilers: spoilers)
         case .integrations:
             IntegrationsDetailView(
-                trakt: trakt, simkl: simkl, wetrakr: wetrakr, publicMetaDB: publicMetaDB,
-                makePublicMetaDBHistoryImport: makePublicMetaDBHistoryImport,
-                                                anilist: anilist, mal: mal, lastfm: lastfm, playback: playback, serverCount: activeProfileServerCount
+                playback: playback,
+                serverCount: activeProfileServerCount
             )
         case .metadata:
             if let metadataSettings {
@@ -1107,8 +1085,6 @@ public struct SettingsView: View {
             if let metadataSettings {
                 MetadataDiagnosticsDetailView(deps: metadataSettings)
             }
-        case .seerr:
-            SeerDetailView(seer: seer, knownServerHosts: knownServerHosts, profiles: profiles, onSetSeerrUser: onSetSeerrUser)
         case .syncSetup:
             syncSetupDetail
         case .syncTroubleshooting:
@@ -1119,14 +1095,6 @@ public struct SettingsView: View {
                     syncEnabled: syncEnabled,
                     onReviewErasure: !activeProfile.isKids && !isParentalSealed ? onReviewSyncErasure : nil
                 )
-            }
-        case let .seerUserPicker(profileID):
-            if profileID == seer.activeProfileID {
-                SeerConnectionsView(seer: seer)
-            } else {
-                SeerSettingsPage {
-                    Text("Switch to this profile to sign in to Seerr.")
-                }
             }
         case .releaseNotes:
             ReleaseNotesSettingsView(model: .shared)
@@ -1324,28 +1292,6 @@ public struct SettingsView: View {
     private var activeProfileServerCount: Int {
         let relevant = accounts.filter { isAccountIncludedInActiveProfile($0.id) }
         return Set(relevant.map { $0.server.id }).count
-    }
-
-    /// Hosts of already-configured media servers, deduplicated. Seerr auto-
-    /// discovery probes these first — Overseerr/Jellyseerr is very commonly
-    /// co-hosted on the same box as the Jellyfin/Plex server it manages, so
-    /// this often finds it instantly without waiting on a subnet sweep.
-    private var knownServerHosts: [String] {
-        var seen = Set<String>()
-        var hosts: [String] = []
-        for account in accounts {
-            guard let host = account.server.baseURL.host, seen.insert(host).inserted else { continue }
-            hosts.append(host)
-        }
-        return hosts
-    }
-
-    /// Right-hand summary for the active profile's Seerr row. `savedBaseURLString`
-    /// is loaded synchronously from the stored config at launch and cleared on
-    /// disconnect, so it's a reliable "is a server configured?" signal without
-    /// waiting on an async status refresh.
-    private var seerrRowValue: Text {
-        seer.savedBaseURLString == nil ? Text("Not connected") : Text("Connected")
     }
 
     /// Shared leading icon for every Settings row. Explicit point size +

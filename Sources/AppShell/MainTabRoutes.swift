@@ -12,10 +12,6 @@ import FeatureSettings
 import FeatureProfiles
 import RatingsService
 
-import SeerService
-
-
-
 
 /// A navigation value for opening an item's detail page **from a library tile**,
 /// carrying the library's owning `Account.id` to identify untagged native items.

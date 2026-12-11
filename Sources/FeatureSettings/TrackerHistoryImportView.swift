@@ -114,14 +114,18 @@ private struct TrackerHistoryComparisonContent: View {
             let conflicts = rows.filter { $0.filter == .conflicts }.count
             let changesServer = rows.contains { $0.target?.providerKind != .mediaShare }
             let single = rows.count == 1 ? rows.first : nil
-            publicMetaDBConfirmationMessage(
-                single.map { Text(verbatim: "\($0.displayTitle) · \(destinations)") }
-                    ?? Text("Apply \(rows.count) selected changes to \(destinations)?"),
-                single?.change?.actionLabel,
-                conflicts > 0 ? Text("Conflicting history will be replaced.") : nil,
-                changesServer ? Text("Other apps and profiles using these server users see the changes. Server plugins may forward them to trackers.") : nil,
+            Group {
+                if let single {
+                    Text(verbatim: "\(single.displayTitle) · \(destinations)")
+                } else {
+                    Text("Apply \(rows.count) selected changes to \(destinations)?")
+                }
+                if conflicts > 0 { Text("Conflicting history will be replaced.") }
+                if changesServer {
+                    Text("Other apps and profiles using these server users see the changes. Server plugins may forward them to trackers.")
+                }
                 Text("Play counts and dates aren’t copied. Ongoing sync stays unchanged.")
-            )
+            }
         }
         .onChange(of: session.plan?.id) { _, _ in selected = []; confirming = false }
         .onDisappear { operation?.cancel() }
@@ -300,7 +304,7 @@ struct TrackerHistoryImportFailure: View {
             case .invalidSelection: Text("This selection is no longer available.")
             }
         } else {
-            PublicMetaDBFailureMessage(error: error)
+            Text(error.localizedDescription)
         }
     }
 }

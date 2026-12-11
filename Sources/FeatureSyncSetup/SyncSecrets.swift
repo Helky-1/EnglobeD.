@@ -1,6 +1,5 @@
 import Foundation
 import CoreModels
-import SeerService
 
 // MARK: - Secret transfer payloads (pairing channel ONLY)
 //
@@ -67,22 +66,17 @@ public struct SyncSecretsBundle: Codable, Hashable, Sendable {
     public var shares: [ShareSecret]
     /// Optional so an older peer's payload (which has no such field) still decodes.
     public var seerr: SeerrSecret?
-    /// Profile-bound API keys only. Device-specific user sessions are never transferred.
-    public var seerrProfiles: [String: SeerProfileConnections]?
-
     public init(
         accounts: [AccountSecret] = [],
         shares: [ShareSecret] = [],
-        seerr: SeerrSecret? = nil,
-        seerrProfiles: [String: SeerProfileConnections]? = nil
+        seerr: SeerrSecret? = nil
     ) {
         self.accounts = accounts
         self.shares = shares
         self.seerr = seerr
-        self.seerrProfiles = seerrProfiles
     }
 
-    public var isEmpty: Bool { accounts.isEmpty && shares.isEmpty && seerr == nil && (seerrProfiles?.isEmpty ?? true) }
+    public var isEmpty: Bool { accounts.isEmpty && shares.isEmpty && seerr == nil }
 
     /// The set of account ids this bundle can sign in on the target device.
     public var authorizedAccountIDs: Set<String> {

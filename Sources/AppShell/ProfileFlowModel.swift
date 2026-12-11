@@ -805,7 +805,7 @@ public final class ProfileFlowModel {
             return
         }
         if profilesModel.finishSetup(for: id) { activateUniversalWatchlist() }
-        showSetupStep(.seerr, for: id)
+        showSetupStep(.theme, for: id)
     }
 
     /// Dismisses the one persistent added-profile setup cover.

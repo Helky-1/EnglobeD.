@@ -192,7 +192,7 @@ import CoreNetworking
 
 
 import Observation
-@testable import PublicMetaDBService
+
 private struct AtlasRoot: View {
     @State var data = AtlasModel()
     let mode = UserDefaults.standard.string(forKey:"AtlasPage") ?? "comparison"
@@ -200,115 +200,12 @@ private struct AtlasRoot: View {
         NavigationStack {
             switch mode {
             case "comparison": TrackerHistoryImportView(makeSession: data.makeSession)
-            default: AtlasPublic(mode: mode, data: data)
+            default: ContentUnavailableView("Fixture unavailable", systemImage: "xmark.circle")
             }
         }.preferredColorScheme(.dark).environment(\.themePalette, .dark)
     }
 }
 
-
-import CoreSecureStore
-private final class AtlasCreds: PublicMetaDBCredentialStoring, @unchecked Sendable {
-    let lock = NSLock()
-    private var value: PublicMetaDBCredentials?
-    func load(namespace:String?) -> PublicMetaDBCredentials? { lock.withLock { value } }
-    func save(_ credentials:PublicMetaDBCredentials, namespace:String?) throws { lock.withLock { value = credentials } }
-    func clear(namespace:String?) throws { lock.withLock { value = nil } }
-}
-private struct AtlasHTTP: HTTPClient {
-    static let movie = #"{"tmdb_id":82501,"media_type":"movie"}"#
-    static let show = #"{"tmdb_id":82502,"media_type":"tv"}"#
-    static let watch = #"{"id":"harbor","tmdb_id":82501,"media_type":"movie","watched_at":"2026-10-24T20:30:00Z"}"#
-    static let resume = #"{"id":"lantern","tmdb_id":82501,"media_type":"movie","position_ms":1500000,"runtime_ms":6000000}"#
-    static let dropped = #"{"id":"north","tmdb_id":82502,"media_type":"tv"}"#
-    static let list = #"{"id":"weekend","name":"Weekend matinees","description":"Quiet adventures for a rainy afternoon.","slug":"weekend-matinees","is_public":false,"type":"watchlist","contributor":"Mara"}"#
-    static let publicList = #"{"id":"harbor-lights","name":"Harbor lights","slug":"harbor-lights","is_public":true,"type":"custom","contributor":"Theo"}"#
-    static let rating = #"{"id":"score","tmdb_id":82501,"media_type":"movie","label":"Atmosphere","score":85,"contributor":"Mara"}"#
-    static let pick = #"{"id":"shore","slug":"shore","name":"Coastal mysteries","description":"Slow-burn stories along the shore.","seed_type":"movie","exclude_watched":true,"exclude_watchlist":false}"#
-    static func decode<T:Decodable>(_ json:String,_ t:T.Type)->T { try! JSONDecoder().decode(t,from:Data(json.utf8)) }
-    func send(_ endpoint:Endpoint,baseURL:URL) async throws -> (Data,HTTPURLResponse) {
-        let p=endpoint.path, q=Dictionary(endpoint.queryItems.compactMap { i in i.value.map { (i.name,$0) } },uniquingKeysWith:{a,_ in a})
-        let size=max(1,Int(q["perPage"] ?? "100") ?? 100)
-        func page(_ items:[String],_ extra:String="")->String { let n=items.count; return "{\"items\":[\(items.prefix(size).joined(separator:","))],\"total\":\(n),\"page\":1,\"perPage\":\(size),\"totalPages\":\((n+size-1)/size)\(extra)}" }
-        let json:String; var status=200
-        if p.contains("/pairing") {
-            if p.hasSuffix("/pairing") { status=201; json="{\"code\":\"CEDARARC\",\"expiresAt\":\(Int(Date().addingTimeInterval(600).timeIntervalSince1970)*1000)}" }
-            else { status=202; json="{}" }
-        } else {
-            guard endpoint.method == .get else { throw AppError.invalidResponse }
-            if p.hasSuffix("/lists") { json=page([Self.list,Self.publicList]) }
-            else if p.contains("/lists/") { let l=p.contains("/u/") || p.contains("harbor-lights") ? Self.publicList:Self.list; json=page([#"{"id":"item","tmdb_id":82501,"media_type":"movie"}"#],",\"list\":\(l)") }
-            else if p.hasSuffix("/watched") { json=page([Self.watch]) }
-            else if p.hasSuffix("/resume") { json=page([Self.resume]) }
-            else if p.hasSuffix("/dropped") { json=page([Self.dropped]) }
-            else if p.hasSuffix("/catalogs") { json="{\"items\":[\(Self.pick)],\"total\":1}" }
-            else if p.contains("/catalogs/") { json=page([#"{"tmdb_id":82501,"media_type":"movie","title":"The Last Lantern","year":"2024","reasons":[]}"#],",\"cached\":true,\"catalog\":\(Self.pick)") }
-            else if p.hasSuffix("/votes") { json = #"{"items":[],"total":0,"summary":{"upvotes":0,"downvotes":0,"score":0},"userVote":null}"# }
-            else if p.hasSuffix("/ratings") { json="{\"items\":[\(Self.rating)],\"total\":1,\"average\":85}" }
-            else if p.hasSuffix("/episode-ratings/batch") { json = #"{"tmdb_id":82502,"media_type":"tv","season":1,"episodes":[{"episode":1,"total":1,"ratings":[{"id":"pilot","tmdb_id":82502,"media_type":"tv","season":1,"episode":1,"label":"Overall","score":85,"contributor":"Mara"}],"aggregates":{"overall":{"label":"overall","count":1,"average":85}}}],"totalRatings":1,"episodeCount":1,"seasonAverage":85}"# }
-            else if p.hasSuffix("/mappings") { json = #"{"tmdb_id":82501,"media_type":"movie","mappings":{"imdb":[{"id":"map","value":"tt4082150","contributor":"Theo"}]},"total":1}"# }
-            else if p.hasSuffix("/lookup") { json="{\"results\":[\(Self.movie)],\"total\":1}" }
-            else if p.contains("anime") { json = #"{"tmdb_id":82502,"seasons":[{"pmdb_id":"tide","season_number":1,"season_name":"Spring Tide","source":"user","contributor":"Mara","votes":0,"recommended":true,"chunks":[{"id":"c1","tmdb_season":1,"tmdb_episode_start":1,"tmdb_episode_end":8}]}],"total":1}"# }
-            else if p.contains("2.0") { json = ##"{"recenttracks":{"track":[{"name":"Eastbound Ferry","artist":{"#text":"Signal House"},"album":{"#text":"Harbor Sessions"},"date":{"uts":"1792873800"}}],"@attr":{"user":"Mara","page":"1","perPage":"50","totalPages":"1","total":"1"}}}"## }
-            else { throw AppError.invalidResponse }
-        }
-        return (Data(json.utf8),HTTPURLResponse(url:baseURL,statusCode:status,httpVersion:nil,headerFields:nil)!)
-    }
-}
-@MainActor private struct AtlasPublic: View {
-    let mode:String
-    let data:AtlasModel
-    @State private var service: PublicMetaDBService
-    init(mode: String, data: AtlasModel) {
-        self.mode = mode
-        self.data = data
-        let trackingPage = ["connected", "disconnected", "account"].contains(mode)
-        _service = State(initialValue: PublicMetaDBService(
-            accountToolsEnabled: !trackingPage, credentials: AtlasCreds(), http: AtlasHTTP(),
-            defaults: UserDefaults(suiteName: "local-only.tracker-atlas")!,
-            watchlistReceiptStore: try? DurableLocalStateStore(secureStore: InMemorySecureStore())
-        ))
-    }
-        @State private var ready=false
-    let movie = try! PublicMetaDB.Content(tmdbID:82501,mediaType:.movie)
-    let show = try! PublicMetaDB.Content(tmdbID:82502,mediaType:.tv)
-    let episode = try! PublicMetaDB.Content(tmdbID:82502,mediaType:.tv,season:1,episode:1)
-    let savedList=AtlasHTTP.decode(AtlasHTTP.list,PublicMetaDB.List.self)
-    @ViewBuilder var body: some View {
-        Group { if ready { page } else { ProgressView() } }.environment(\.publicMetaDBCatalogService,service).task {
-            guard !ready else { return }
-            service.makeHistoryExportSource={ data.makeExportSource() }
-            service.resolveCatalogItem={ c in MediaItem(id:String(c.tmdbID),title:c.mediaType == .movie ? "The Last Lantern":"The Mariner's Almanac",kind:c.mediaType == .movie ? .movie:.series,providerIDs:["Tmdb":String(c.tmdbID)]) }
-            if mode != "disconnected" { await service.connect(key:"pm-"+String(repeating:"9",count:60)) }
-            if mode == "watchlist-on",let id=service.connectionID { try? await service.enableWatchlist(savedList,expectedConnectionID:id) }
-            ready=true
-        }
-    }
-    @ViewBuilder var page: some View {
-        switch mode {
-        case "connected","disconnected","account": PublicMetaDBPage {
-            PublicMetaDBSettingsContent(service:service,makeHistoryImport:data.makeSession)
-        }
-        case "watchlist","watchlist-on": PublicMetaDBWatchlistSettingsView(service:service)
-        case "create-list": PublicMetaDBCreateListView(service:service)
-        case "open-list": PublicMetaDBOpenListView(service:service)
-        case "list-detail": PublicMetaDBOwnedListView(service:service,list:savedList)
-        case "add-to-list": PublicMetaDBAddToListView(service:service,content:movie)
-        case "movie","show","episode": PublicMetaDBContentView(service:service,content:mode == "show" ? show : mode == "movie" ? movie:episode,title:mode == "movie" ? "The Last Lantern":"The Mariner's Almanac")
-        case "drop-record": PublicMetaDBHistoryRecordView(service:service,action:.drop(show))
-        case "new-play": PublicMetaDBHistoryDateView(service:service,content:movie)
-        case "bulk": PublicMetaDBBulkHistoryView(service:service)
-        case "ratings": PublicMetaDBContentRatingsView(service:service,content:movie)
-        case "season": PublicMetaDBSeasonRatingsView(service:service,tmdbID:82502,initialSeason:1)
-        case "anime": PublicMetaDBAnimeMappingsView(service:service,tmdbID:82502)
-        case "mappings": PublicMetaDBMappingsView(service:service,content:movie)
-        case "lookup": PublicMetaDBMappingLookupView(service:service)
-        case "public-export": PublicMetaDBHistoryExportView(service:service)
-        case "lastfm": Text("Last.fm removed")
-        default: EmptyView()
-        }
-    }
-}
 
 
 

@@ -15,10 +15,6 @@ import FeatureSettings
 import FeatureProfiles
 import RatingsService
 
-import SeerService
-
-
-
 
 /// An empty enabled-source set is valid. Only genuinely untagged items may use
 /// the primary account; a missing explicit source must never change servers.
@@ -51,41 +47,15 @@ func resolveOptionalProvider(_ accountID: String, in accounts: [ResolvedAccount]
 /// stays inert until a server is connected — exactly the seam `HeroCurator`
 /// expects.
 func makeHeroFeaturedProvider(
-    seer: SeerService,
     accounts: [ResolvedAccount],
     hideWatched: Bool,
     identitySources: @escaping @Sendable (MediaItem) -> [MediaSourceRef]
 ) -> FeaturedContentProviding {
-    let fetchWatchState = makeHeroWatchStateFetcher(accounts: accounts)
-    return { limit in
-        let candidateLimit = HeroCandidatePool.requestLimit(
-            finalLimit: limit,
-            hideWatched: hideWatched
-        )
-        let items: [MediaItem]
-        do {
-            items = try await seer.trending(limit: candidateLimit)
-        } catch is CancellationError {
-            return []
-        } catch {
-            PlozzLog.networking.error("Hero Featured candidates could not be loaded")
-            return []
-        }
-        return await HeroCandidateWatchStateEnricher.enrich(
-            items,
-            enabled: hideWatched,
-            sourceRefs: identitySources,
-            fetch: fetchWatchState
-        )
-    }
+    { _ in [] }
 }
 
-func makeHeroFeaturedStatusProvider(
-    seer: SeerService
-) -> HeroFeaturedStatusProviding {
-    { items in
-        await seer.availabilityUpdates(for: items)
-    }
+func makeHeroFeaturedStatusProvider() -> HeroFeaturedStatusProviding {
+    { _ in [:] }
 }
 
 func makeHeroDiscoveryProvider(
@@ -264,7 +234,6 @@ func makeHeroMetadataEnricher(
     accounts: [ResolvedAccount],
     identitySources: @escaping @Sendable (MediaItem) -> [MediaSourceRef],
     ratingsProvider: any ExternalRatingsProviding = DisabledRatingsProvider(),
-    seer: SeerService? = nil,
     hideWatched: Bool = false,
     visibility: @escaping @Sendable () async -> HomeLibraryVisibility = { .default },
     allowsDiscovery: @escaping @Sendable () async -> Bool = { true }
@@ -279,10 +248,7 @@ func makeHeroMetadataEnricher(
             )
         },
         ratingsProvider: ratingsProvider,
-        requestIdentityResolver: { item in
-            guard await seer?.isConfigured == true else { return nil }
-            return await ExternalTitleMetadataResolver.shared.tmdbID(for: item)
-        },
+        requestIdentityResolver: { _ in nil },
         libraryTargetResolver: heroLibraryTargetResolver(
             in: accounts, identitySources: identitySources,
             visibility: visibility, allowsDiscovery: allowsDiscovery

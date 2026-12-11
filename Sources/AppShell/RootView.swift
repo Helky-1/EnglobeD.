@@ -612,7 +612,6 @@ public struct RootView: View {
             guard let scope = appState.mediaLinkScope else { return }
             appState.pendingPlay.enqueue(link, scope: scope)
         }
-        .seerRequestDestination(appState.seerService)
         .environment(\.episodeRailDiagnostics, episodeDiagnosticStore)
         .environment(\.diagnosticSubmissionForm, IssueDiagnosticSubmissionForm(
             sharingEnabled: Binding(
@@ -773,10 +772,7 @@ public struct RootView: View {
                         offlinePlaybackResolver: appState.offlinePlaybackResolver,
                         profileSettings: appState.profileSettings,
                         syncServices: SyncServices(
-                            ratingsProvider: appState.ratingsProvider,
-                            publicMetaDB: appState.publicMetaDBService,
-                            makePublicMetaDBHistoryImport: appState.makePublicMetaDBHistoryImport,
-                            seer: appState.seerService
+                            ratingsProvider: appState.ratingsProvider
                         ),
                         seriesTrackStore: SeriesTrackPreferenceStore(namespace: appState.profilesModel.activeNamespace),
                         crashReportingModel: appState.crashReportingModel,
@@ -865,7 +861,6 @@ public struct RootView: View {
                         onSetKidsProfile: { appState.setKidsProfile($1, forProfile: $0) },
                         isProfileUnlocked: { appState.profileFlow.isUnlockedThisRun($0) },
                         onProfileUnlocked: { appState.profileFlow.noteUnlocked($0) },
-                        onSetSeerrUser: { appState.setSeerrUserForProfile(profileID: $0, user: $1) },
                         metadataSettings: appState.makeMetadataSettingsDependencies(),
                         identitySources: appState.identityIndex.identitySourcesProvider,
                         searchTitleIndex: appState.identityIndex.identitySnapshotStore,
@@ -1024,7 +1019,7 @@ public struct RootView: View {
         // connected turns "not yours" into "you can ask for this". Injected here
         // rather than passed down because the mark is drawn beneath every row,
         // grid and shelf in the app.
-        .environment(\.plozzSeerConnected, appState.seerService.isConfigured)
+        .environment(\.plozzSeerConnected, false)
         .environment(\.plozzNavigationStyle, appState.profileSettings.navigationStyleModel.style)
         // Accessibility and user intent only. Performance does NOT enter here:
         // this reaches every glass surface in the app, including controls small
@@ -1384,7 +1379,6 @@ struct OnboardingFlowView: View {
         .onChange(of: currentPage) { _, newPage in
             enqueue(newPage)
         }
-        .prepareSeerrSetup(appState.seerService)
     }
 
     private var currentPage: OnboardingPage {
@@ -1611,17 +1605,10 @@ private struct OnboardingPageContent: View {
             FirstRunProfileView(appState: appState)
 
         case .selectSeerr:
-            ProfileSeerrSetupView(
-                seer: appState.seerService,
-                profile: appState.profilesModel.activeProfile,
-                onSelect: { user in
-                    appState.setSeerrUserForProfile(
-                        profileID: appState.profilesModel.activeProfileID,
-                        user: user
-                    )
-                },
-                onContinue: { appState.completeFirstRunSeerrSetup() }
-            )
+            VStack(spacing: 24) {
+                Text("Seerr setup is unavailable in this build.")
+                Button("Continue") { appState.completeFirstRunSeerrSetup() }
+            }
 
         case .selectTheme:
             SelectThemeView(
@@ -1763,7 +1750,6 @@ struct ProfileSetupFlowView: View {
                   && flow.ownsSetup(for: profile.id, visit: visit), initial: true) { _, ready in
             if ready { appState.beginFirstProfileSourceIfNeeded(for: profile.id) }
         }
-        .prepareSeerrSetup(appState.seerService)
     }
 
     private var showsDetour: Bool {
@@ -1847,15 +1833,10 @@ struct ProfileSetupFlowView: View {
         case .libraries:
             librarySelection(visit: visit, advance: advance, back: back, close: close)
         case .seerr:
-            ProfileSeerrSetupView(
-                seer: appState.seerService,
-                profile: liveProfile,
-                onSelect: { user in
-                    guard appState.profileFlow.ownsSetup(for: profile.id, visit: visit) else { return }
-                    appState.setSeerrUserForProfile(profileID: profile.id, user: user)
-                },
-                onContinue: advance, onSetupBack: back
-            )
+            VStack(spacing: 24) {
+                Text("Seerr setup is unavailable in this build.")
+                Button("Continue", action: advance)
+            }
             .modifier(ProfileSetupControls(back: back, close: close))
         case .theme:
             SelectThemeView(

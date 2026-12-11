@@ -17,11 +17,6 @@ import FeatureSettings
 import FeatureProfiles
 import RatingsService
 
-import SeerService
-
-
-
-
 
 import TopShelfKit
 
@@ -377,7 +372,6 @@ struct MainTabView: View {
     let homeContentStore: HomeContentStoring
     let watchlistHasItems: () -> Bool?
     private var ratingsProvider: any ExternalRatingsProviding { syncServices.ratingsProvider }
-    private var seer: SeerService { syncServices.seer }
     let mediaItemActionHandler: any MediaItemActionHandling
     let enqueueWatchMutation: (WatchMutation) -> Void
     let completeLibraryChannelPlayback: @MainActor @Sendable (MediaItem, UUID) throws -> Void
@@ -447,7 +441,6 @@ struct MainTabView: View {
     var onProfileUnlocked: (String) -> Void = { _ in }
     /// Maps a household profile to a Seerr user (or clears it) — forwarded to the
     /// Settings "requests are made as" list.
-    var onSetSeerrUser: (String, SeerUser?) -> Void = { _, _ in }
     /// Step 6 metadata settings surface (providers/attribution/diagnostics/cache),
     /// forwarded to `SettingsView`. Defaulted so previews/tests can omit it.
     var metadataSettings: MetadataSettingsDependencies? = nil
@@ -941,7 +934,7 @@ struct MainTabView: View {
             libraries: railLibraries,
             discoveredAccountIDs: navigationStyleModel.discoveredAccountIDs,
             disabledLibraryKeys: homeVisibility.visibility.disabledKeys,
-            hasDiscoverySearch: seer.isConfigured,
+            hasDiscoverySearch: false,
             hasWatchlistItems: navigationStyleModel.hasWatchlistItems,
             hasWatchlistTitles: navigationStyleModel.hasWatchlistTitles
         )
@@ -1185,9 +1178,6 @@ struct MainTabView: View {
                 diagnostics: diagnosticsModel,
                 crashReporting: crashReportingModel,
                 crashReportingConfigured: crashReportingConfigured,
-                publicMetaDB: syncServices.publicMetaDB,
-                makePublicMetaDBHistoryImport: syncServices.makePublicMetaDBHistoryImport,
-                seer: seer,
                 librariesStore: librariesStore,
                 reloadLibraries: {
                     await reloadLibrariesFromCurrentScope()
@@ -1227,7 +1217,6 @@ struct MainTabView: View {
                 onSetKidsProfile: onSetKidsProfile,
                 isProfileUnlocked: isProfileUnlocked,
                 onProfileUnlocked: onProfileUnlocked,
-                onSetSeerrUser: onSetSeerrUser,
                 onSetUpAnotherDevice: onSetUpAnotherDevice,
                 syncEnabled: syncEnabled,
                 onSetSyncEnabled: onSetSyncEnabled,
@@ -1272,11 +1261,9 @@ struct MainTabView: View {
                 libraryPreferencesNamespace: liveTVPreferencesNamespace,
                 detailSnapshotCache: detailSnapshotCache,
                 authenticatedHTTPResolver: authenticatedHTTPResolver,
-                seer: seer,
-                activeSeerrIdentity: seer.requestIdentity,
-                activeSeerrUserName: seer.requestAccountName,
-                confirmAdminRequest: profiles.count > 1
-                    && seer.needsAdminConfirmation,
+                activeSeerrIdentity: activeProfile.seerrRequestIdentity,
+                activeSeerrUserName: activeProfile.seerrUserName,
+                confirmAdminRequest: false,
                 homeVisibility: homeVisibility,
                 homeLayoutStore: homeLayoutStore,
                 homeContentStore: homeContentStore,
@@ -1356,11 +1343,9 @@ struct MainTabView: View {
                 pendingWatchMutations: pendingWatchMutations,
                 detailSnapshotCache: detailSnapshotCache,
                 authenticatedHTTPResolver: authenticatedHTTPResolver,
-                seer: seer,
-                activeSeerrIdentity: seer.requestIdentity,
-                activeSeerrUserName: seer.requestAccountName,
-                confirmAdminRequest: profiles.count > 1
-                    && seer.needsAdminConfirmation,
+                activeSeerrIdentity: activeProfile.seerrRequestIdentity,
+                activeSeerrUserName: activeProfile.seerrUserName,
+                confirmAdminRequest: false,
                 homeVisibility: homeVisibility,
                 behavior: subtitleBehaviorModel.settings,
                 style: subtitleStyleModel.style,
@@ -2071,7 +2056,7 @@ struct MainTabView: View {
         })
         .environment(
             \.seasonRequestContextID,
-            "\(seer.connectionRevision)|\(activeProfile.id)|\(activeProfile.seerrUserID.map(String.init) ?? "admin")|\(activeProfile.seerrServerIdentity?.canonicalURL ?? "")"
+            "\(activeProfile.id)|\(activeProfile.seerrUserID.map(String.init) ?? "admin")|\(activeProfile.seerrServerIdentity?.canonicalURL ?? "")"
         )
         .environment(heroTrailerController)
         .environment(\.heroTrailerPlayerFactory, HeroTrailerPlayerFactory { player, surface, title, dismiss in
@@ -2158,10 +2143,6 @@ struct MainTabView: View {
             )
         }
         .mediaItemActionHandler(mediaItemActionHandler)
-        .onChange(of: syncServices.publicMetaDB?.catalogNavigation?.id) { _, _ in
-            guard let item = syncServices.publicMetaDB?.consumeCatalogNavigation() else { return }
-            openTitleFromLiveTV(item)
-        }
         .liveTVGuideAutoUpdate(
             accountIDs: accounts.map(\.account.id),
             authorizationID: accountsProviders.liveTVAuthorizationID,

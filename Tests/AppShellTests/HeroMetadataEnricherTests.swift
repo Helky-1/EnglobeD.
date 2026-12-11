@@ -8,7 +8,7 @@ import ProviderPlex
 import RatingsService
 import AppRuntime
 import FeatureHomeCore
-import SeerService
+
 @testable import AppShell
 
 private actor HeroRequestIdentityGate {
@@ -666,50 +666,6 @@ final class HeroMetadataEnricherTests: XCTestCase {
             XCTAssertEqual(result.parentTitle, series.title)
             XCTAssertEqual(result.resumePosition, 90)
             XCTAssertEqual(result.id, episode.id)
-        }
-    }
-
-    @MainActor
-    func testExternalMoviesAndSeriesHaveARequestCTAWithoutOpeningDetailFirst() async throws {
-        let seer = SeerService(connectionStore: InMemorySeerConnectionStore(connection: .init(
-            baseURL: URL(string: "https://requests.example.test")!, apiKey: "fixture"
-        )))
-        for kind in [MediaItemKind.movie, .series] {
-            let item = MediaItem(
-                id: "external-\(kind.rawValue)", title: "A title", kind: kind,
-                posterURL: URL(string: "https://images.example.test/poster.jpg"),
-                providerIDs: ["Tvdb": "17"], discoverySources: [.tvdb],
-                availability: .unknown, locallyValidatedPlayableSource: false
-            )
-            XCTAssertEqual(item.heroCTA(
-                seerConnected: seer.isConfigured && seer.hasRequestIdentity(for: item)
-            ), .unavailable)
-            let enricher = HeroMetadataEnricher(
-                accounts: [],
-                targetSelector: {
-                    XCTFail("Request identity must not authorize library retargeting.")
-                    return $0
-                },
-                requestIdentityResolver: { source in
-                    XCTAssertEqual(source.providerID(.tvdb), "17")
-                    return "42"
-                }
-            )
-            let result = await enricher.enrich([item])
-            let ready = try XCTUnwrap(result.first)
-            XCTAssertTrue(seer.hasRequestIdentity(for: ready))
-            XCTAssertEqual(ready.heroCTA(
-                seerConnected: seer.isConfigured && seer.hasRequestIdentity(for: ready)
-            ), .request)
-            XCTAssertEqual(ready.id, item.id)
-            XCTAssertEqual(ready.kind, kind)
-            XCTAssertEqual(ready.providerID(.tvdb), "17")
-            XCTAssertEqual(ready.posterURL, item.posterURL)
-            XCTAssertEqual(ready.discoverySources, item.discoverySources)
-            XCTAssertEqual(ready.availability, .unknown)
-            XCTAssertFalse(ready.hasPlayableLibraryTarget())
-            XCTAssertTrue(ready.sources.isEmpty)
-            XCTAssertNil(ready.sourceAccountID)
         }
     }
 

@@ -12,10 +12,6 @@ import FeatureSettings
 import FeatureProfiles
 import RatingsService
 
-import SeerService
-
-
-
 
 /// Bundles the watch-outbox interactions the full-screen player needs: live-
 /// session registration (so the convergence reconciler defers writes against the

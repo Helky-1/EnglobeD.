@@ -16,7 +16,7 @@ public struct TrackerActivationRow: View {
     }
 
     public var body: some View {
-        let page = trackerID == "publicmetadb" ? SettingsSearchPage.publicMetaDB : SettingsSearchPage(rawValue: trackerID)
+        let page = SettingsSearchPage(rawValue: trackerID)
         let name = page?.trackerAccount?.name ?? trackerID
         SettingsSectionGroup {
             Toggle("Use \(name)", isOn: Binding(

@@ -30,11 +30,6 @@ import ProviderShare
 import EnginePlozzigen
 import RatingsService
 
-import SeerService
-
-
-import PublicMetaDBService
-
 
 
 import TopShelfKit
@@ -61,17 +56,6 @@ public final class AppState {
     }
     @ObservationIgnored public lazy var liveTVAlternateAddresses = accountsProviders.makeLiveTVAlternateAddressesModel()
 
-    private static func seerrAccountConnectionStore() -> SeerAccountConnectionStore {
-        SeerAccountConnectionStore(secureStore: KeychainStore(service: "com.plozz.app.household"))
-    }
-
-    private static func currentSeerrProfiles() -> [String: SeerProfileConnections]? {
-        do { return try seerrAccountConnectionStore().exportAPIKeys() }
-        catch {
-            PlozzLog.auth.error("Seerr pairing could not read profile connections")
-            return nil
-        }
-    }
     private let appAdmission: AppAdmissionModel
     private let setupCheckpoints: ProfileSetupCheckpointStore
     @ObservationIgnored private(set) var onboardingVisit = UUID()
@@ -366,11 +350,6 @@ public final class AppState {
     /// detail so ratings are fetched async without blocking the screen.
     public let ratingsProvider: any ExternalRatingsProviding
 
-    public let publicMetaDBService: PublicMetaDBService
-
-    /// Seerr (Overseerr / Jellyseerr) discovery and settings connection.
-    public let seerService: SeerService
-
     /// The handler behind every card's press-and-hold context menu. Lazily
     /// created so it can capture `self`; resolves the owning provider per item
     /// and performs watched-state (and future) actions against the server.
@@ -574,12 +553,8 @@ public final class AppState {
                     )
                 }
             },
-            trackerPlaybackAdmissions: {
-                TrackerPlaybackAdmissions.capture(publicMetaDB: publicMetaDBService)
-            },
-            applyTrackerPlayback: { [publicMetaDBService] delivery in
-                try await publicMetaDBService.reportPlayback(delivery)
-            },
+            trackerPlaybackAdmissions: { TrackerPlaybackAdmissions.capture() },
+            applyTrackerPlayback: { _ in },
             allAccountIDs: { [weak self] in
                 // The set the identity index actually warms and that Home/Search
                 // fan out over — `homeAccounts` (the active accounts, with the
@@ -654,12 +629,6 @@ public final class AppState {
         Task { await reconciler.drain() }
     }
 
-
-
-
-    func makePublicMetaDBHistoryImport() -> TrackerHistoryImportSession {
-        makeTrackerHistoryImport(publicMetaDBService)
-    }
 
 
 
@@ -740,7 +709,6 @@ public final class AppState {
         let serverAuthorization = accountsProviders.liveTVAuthorizationID
         let serverScope = accountsProviders.watchMutationServerScope
         let initialSnapshot = identityIndex.identitySnapshotStore.current
-        let trackerConnectionID = publicMetaDBService.playbackConnectionID
         let isCurrent: @MainActor @Sendable () -> Bool = { [weak self] in
             guard let self else { return false }
             return self.profilesModel.activeProfileID == profileID
@@ -782,15 +750,7 @@ public final class AppState {
                     : initialSnapshot
                 return snapshot.sourceRefs(for: item)
             },
-            trackerPlayback: { sample in
-                guard let trackerConnectionID else { return }
-                Task {
-                    if await reconciler.enqueueTrackerPlayback(TrackerPlaybackDelivery(
-                        sample: sample, trackerID: "publicmetadb",
-                        connectionID: trackerConnectionID, serverScope: serverScope
-                    )) { await reconciler.drain() }
-                }
-            },
+            trackerPlayback: { _ in },
             endWithoutProgress: { accountID, itemID in
                 Task {
                     await reconciler.finishLiveSession(
@@ -986,30 +946,6 @@ public final class AppState {
         let descByID = Dictionary(received.config.accounts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let secretByID = Dictionary((received.secrets?.accounts ?? []).map { ($0.accountID, $0) }, uniquingKeysWith: { a, _ in a })
         let shareByID = Dictionary((received.secrets?.shares ?? []).map { ($0.accountID, $0) }, uniquingKeysWith: { a, _ in a })
-        // The household Seerr connection isn't tied to any one account, so it isn't
-        // gated on an authorization — it travels with the bundle the user approved.
-        if let seerr = received.secrets?.seerr {
-            Self.installSeerrSecretIfAbsent(seerr)
-            if let url = URL(string: seerr.baseURL) {
-                do {
-                    try Self.seerrAccountConnectionStore().importLegacyIfAbsent(
-                        SeerConnection(baseURL: url, apiKey: seerr.apiKey),
-                        profiles: received.config.profiles.map(\.profile)
-                    )
-                } catch { PlozzLog.auth.error("Seerr legacy pairing could not restore profile connections") }
-            }
-            // The service cached its config at init; reload so a connection that
-            // arrived with this pairing is live now, not after the next launch.
-            Task { [seerService] in await seerService.reloadConnection() }
-        }
-        if let seerrProfiles = received.secrets?.seerrProfiles {
-            do {
-                try Self.seerrAccountConnectionStore().importAPIKeysIfAbsent(
-                    seerrProfiles, allowedProfiles: Set(received.config.profiles.map(\.profile.id))
-                )
-                Task { [seerService] in await seerService.reloadConnection() }
-            } catch { PlozzLog.auth.error("Seerr pairing could not restore profile connections") }
-        }
         var expected = 0, added = 0
         var failedAccountIDs: [String] = []
         for auth in received.application.authorizedAuthorizations {
@@ -1193,7 +1129,6 @@ public final class AppState {
         transparencyModel: TransparencyPreferenceModel? = nil,
         nightShiftModel: NightShiftSettingsModel? = nil,
         ratingsProvider: (any ExternalRatingsProviding)? = nil,
-        seerService: SeerService? = nil,
         runtimeFeatureFlags: RuntimeFeatureFlags = .buildDefault,
         appAdmissionStore: any AppAdmissionStoring = AppAdmissionStore(),
         setupCheckpoints: ProfileSetupCheckpointStore = .init()
@@ -1345,8 +1280,7 @@ public final class AppState {
                 }
                 return SyncSecretsBundle(
                     accounts: accts,
-                    shares: shares,
-                    seerrProfiles: Self.currentSeerrProfiles()
+                    shares: shares
                 )
             }
         )
@@ -1357,11 +1291,10 @@ public final class AppState {
         // per-profile settings sub-models + this rebuild lifecycle lives in
         // `ProfileSettingsModel`.
         let ns = (profilesModel ?? self.profilesModel).activeNamespace
-        let resolvedSeerService = seerService ?? Self.makeDefaultSeerService()
         self.profileSettings = ProfileSettingsModel(
             namespace: ns,
             allowsDiscovery: { !resolvedProfilesModel.activeProfile.isKids },
-            isSeerrConfigured: { resolvedSeerService.isConfigured },
+            isSeerrConfigured: { false },
             subtitleBehaviorModel: subtitleBehaviorModel,
             subtitleStyleModel: subtitleStyleModel,
             spoilerModel: spoilerModel,
@@ -1378,20 +1311,7 @@ public final class AppState {
             transparencyModel: transparencyModel,
             nightShiftModel: nightShiftModel
         )
-        self.publicMetaDBService = PublicMetaDBService(namespace: ns)
         self.ratingsProvider = ratingsProvider ?? RatingsServiceFactory.make()
-        self.seerService = resolvedSeerService
-        self.seerService.refusesAdminRequests = { [weak resolvedProfilesModel] in
-            guard let profiles = resolvedProfilesModel else { return false }
-            return profiles.activeProfile.isKids && profiles.enforcesKidsRestrictions
-        }
-        self.seerService.configureProfiles(
-            store: seerService == nil
-                ? SeerAccountConnectionStore(secureStore: KeychainStore(service: "com.plozz.app.household"))
-                : InMemorySeerAccountConnectionStore(),
-            profiles: resolvedProfilesModel.profilesForSync,
-            current: { [resolvedProfilesModel] in resolvedProfilesModel.activeProfile }
-        )
         accountsProviders.configureAuthenticatedArtwork()
         if let defaultAuthenticatedHTTPResolver { accountsProviders.configureAuthenticatedHTTP(defaultAuthenticatedHTTPResolver) }
 
@@ -1437,52 +1357,6 @@ public final class AppState {
             )
             return DefaultAccountStoreFactory.makeCredentialOnlyFallback()
         }
-    }
-
-    /// The household Keychain store backing the shared Seerr connection. One
-    /// definition so the read/write/transfer paths can't drift on service or key.
-    @MainActor
-    private static func seerrConnectionStore() -> HouseholdSeerConnectionStore {
-        HouseholdSeerConnectionStore(secureStore: KeychainStore(service: "com.plozz.app.household"))
-    }
-
-    /// This device's Seerr connection as a transferable secret, or nil if Seerr
-    /// isn't set up here. The API key is a credential, so it rides ONLY the sealed
-    /// pairing channel — never a CloudKit record.
-    @MainActor
-    static func currentSeerrSecret() -> SeerrSecret? {
-        guard let connection = seerrConnectionStore().load() else { return nil }
-        return SeerrSecret(baseURL: connection.baseURL.absoluteString, apiKey: connection.apiKey)
-    }
-
-    /// Install a Seerr connection received from a paired device. Never clobbers a
-    /// connection this device already has — the local one may be the reachable URL
-    /// for this network, and a pairing shouldn't silently repoint it.
-    @MainActor
-    static func installSeerrSecretIfAbsent(_ secret: SeerrSecret) {
-        let store = seerrConnectionStore()
-        guard store.load() == nil else { return }
-        guard let url = URL(string: secret.baseURL) else { return }
-        do {
-            try store.save(SeerConnection(baseURL: url, apiKey: secret.apiKey))
-            PlozzLog.auth.info("Sync setup: installed shared Seerr connection from pairing")
-        } catch {
-            PlozzLog.auth.error("Sync setup: Seerr install failed: \(error.localizedDescription)")
-        }
-    }
-
-    /// Builds the shared-household `SeerService`. The connection (URL + admin key)
-    /// is persisted via the **user-independent household Keychain** (same store as
-    /// the profile set) so every Apple TV system user shares one Seerr connection;
-    /// the acting Seerr user is per-profile and applied per request.
-    @MainActor
-    private static func makeDefaultSeerService() -> SeerService {
-        #if canImport(Security)
-        let store = HouseholdSeerConnectionStore(secureStore: KeychainStore(service: "com.plozz.app.household"))
-        return SeerServiceFactory.make(connectionStore: store)
-        #else
-        return SeerServiceFactory.make()
-        #endif
     }
 
     /// Builds the household profiles model, backing the shared profile set with
@@ -1592,36 +1466,13 @@ public final class AppState {
             plexHomeUsers.ensurePlexIdentityForActiveProfile()
         }
 
-        SeerProfileAuthentication.configure(
-            service: self.seerService, profiles: profilesModel,
-            accounts: accountsProviders, plex: plexHomeUsers
-        )
-        Task { [seerService] in
-            await seerService.refreshStatus()
-        }
-
         // Bring up CloudKit config auto-sync (no-op unless the Sync & Setup flag is
         // on) and start observing local config changes to publish them.
-        accountsProviders.bindTrackerHistorySync(publicMetaDBService, store: durableLocalStateStore)
         self.wetrakrService.onConnectionChanged = { [weak self] in
             Task {
                 guard let self, let destination = self.wetrakrService.watchlistDestination else { return }
                 await self.trackerWatchlistConnectionChanged(destination: destination)
             }
-        }
-        self.publicMetaDBService.resolveEpisodeIdentity = { [weak self] content in
-            guard let self else { throw CancellationError() }
-            let scope = self.accountsProviders.liveTVAuthorizationID
-            let metadata = self.metadataProviderSettingsModel.settings
-            return try await PublicMetaDBCatalogResolver.episodeIdentity(
-                content, metadataSettings: metadata,
-                isCurrent: { [weak self] in
-                    guard let self else { return false }
-                    return self.isActiveProfileAuthorized && !self.profilesModel.activeProfile.isKids
-                        && self.accountsProviders.liveTVAuthorizationID == scope
-                        && self.metadataProviderSettingsModel.settings == metadata
-                }
-            )
         }
         prepareMediaAliasLedger()
         startCloudSyncIfEnabled()
@@ -1641,28 +1492,6 @@ public final class AppState {
     /// operates on any profile by id so the Settings list can map every member.
     /// No re-probe needed: the acting user is read per-request from the active
     /// profile, so a mapping change takes effect on the next request.
-    public func setSeerrUserForProfile(profileID: String, user: SeerUser?) {
-        guard let profile = profilesModel.profiles.first(where: { $0.id == profileID }) else { return }
-        if let user {
-            guard let userServer = user.serverIdentity,
-                  let currentServer = seerService.serverIdentity,
-                  userServer == currentServer else {
-                PlozzLog.auth.error(
-                    "Rejected Seerr profile mapping without matching server provenance"
-                )
-                return
-            }
-        }
-        let updated = profile.settingSeerrUser(
-            id: user?.id,
-            name: user?.name,
-            avatarURL: user?.avatarURL?.absoluteString,
-            serverIdentity: user?.serverIdentity
-        )
-        profilesModel.update(updated)
-    }
-
-
     // MARK: Events
 
     /// Explicit, device-wide opt-in; never inferred from imported sources.
@@ -2279,7 +2108,7 @@ public final class AppState {
                 return
             }
             completeProfileLibrariesInsideSetup(for: id)
-        case .seerr: profileFlow.showSetupStep(.theme, for: id)
+        case .seerr: profileFlow.showSetupStep(.theme, for: id) // legacy checkpoint → theme
         case .theme: profileFlow.showSetupStep(.navigation, for: id)
         case .navigation: profileFlow.showSetupStep(.lockOffer, for: id)
         case .details, .lockOffer: break
@@ -3028,7 +2857,6 @@ public final class AppState {
     /// namespace. Delegates to `profileSettings`; a no-op there when settings
     /// models were injected (tests).
     func rebuildSettingsModels() {
-        seerService.synchronizeProfile()
         HandoffDiagnostics.emit(
             "profile REBUILD active=" + profilesModel.activeProfileID
                 + " ns=" + (profilesModel.activeNamespace ?? "ROOT")
@@ -3120,11 +2948,6 @@ public final class AppState {
             // the accounts.
             identityIndex.reset()
         }
-        guard generation == trackerProfileGeneration else { return }
-        publicMetaDBService.selectProfile(namespace: ns)
-        await publicMetaDBService.refreshStatus()
-        guard generation == trackerProfileGeneration else { return }
-        await seerService.setActiveProfile(namespace: ns)
         guard generation == trackerProfileGeneration else { return }
         trackerScopedNamespace = .some(ns)
         trackerScopedIdentityGeneration = identityGeneration

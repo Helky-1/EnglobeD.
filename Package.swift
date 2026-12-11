@@ -46,8 +46,6 @@ let package = Package(
         .library(name: "ProviderPlex", targets: ["ProviderPlex"]),
         .library(name: "ProviderShare", targets: ["ProviderShare"]),
         .library(name: "RatingsService", targets: ["RatingsService"]),
-        .library(name: "PublicMetaDBService", targets: ["PublicMetaDBService"]),
-        .library(name: "SeerService", targets: ["SeerService"]),
         .library(name: "CoreSecureStore", targets: ["CoreSecureStore"]),
         .library(name: "FeatureAuthCore", targets: ["FeatureAuthCore"]),
         .library(name: "FeatureAuth", targets: ["FeatureAuth"]),
@@ -79,8 +77,7 @@ let package = Package(
         .library(name: "HeroUI", targets: ["HeroUI"]),
         .library(name: "OpenSubtitlesService", targets: ["OpenSubtitlesService"]),
         .library(name: "NavigationUpdateLink", targets: ["NavigationUpdateLink"]),
-        .library(name: "MediaTransportFTP", targets: ["MediaTransportFTP"]),
-    ],
+        .library(name: "MediaTransportFTP", targets: ["MediaTransportFTP"])],
     dependencies: [
         // AetherEngine — production media player engine for Apple platforms.
         // FFmpeg demuxes, VideoToolbox decodes, AVPlayer handles Dolby Atmos.
@@ -401,12 +398,10 @@ let package = Package(
             name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
         .target(
-            name: "PublicMetaDBService",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
+            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
         .target(
-            name: "SeerService",
-            dependencies: ["CoreModels", "CoreNetworking"]
+            name: dependencies: ["CoreModels", "CoreNetworking"]
         ),
         .target(
             name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
@@ -499,7 +494,7 @@ let package = Package(
         ),
         .target(
             name: "FeatureSettings",
-            dependencies: ["CoreModels", "CoreUI", "CoreNetworking", "FeatureProfiles", "PublicMetaDBService", "SeerService", "OpenSubtitlesService"]
+            dependencies: ["CoreModels", "CoreUI", "CoreNetworking", "FeatureProfiles", "OpenSubtitlesService"]
         ),
         .target(
             name: "FeatureProfiles",
@@ -515,7 +510,7 @@ let package = Package(
         // Config and encrypted credential pairing, with secret-safe diagnostics.
         .target(
             name: "FeatureSyncSetup",
-            dependencies: ["CoreModels", "CoreNetworking", "SeerService"]
+            dependencies: ["CoreModels", "CoreNetworking"]
         ),
 
         // Non-secret config auto-sync over CloudKit (CKSyncEngine, private DB).
@@ -835,8 +830,6 @@ let package = Package(
                 "ProviderShare",
                 "CoreSecureStore",
                 "RatingsService",
-                "PublicMetaDBService",
-                "SeerService",
                 "FeatureSyncCloud"
             ]
         ),
@@ -886,8 +879,6 @@ let package = Package(
                 "ProviderPlex",
                 "ProviderShare",
                 "RatingsService",
-                "SeerService",
-                "PublicMetaDBService",
                 "FeatureHome",
                 "FeatureLiveTV",
                 "FeaturePlayback",
@@ -1000,15 +991,7 @@ let package = Package(
             name: "RatingsServiceTests",
             dependencies: ["RatingsService", "CoreModels", "CoreNetworking"]
         ),
-                        .testTarget(
-            name: "PublicMetaDBServiceTests",
-            dependencies: ["PublicMetaDBService", "CoreModels", "CoreNetworking", "CoreSecureStore", "FeatureWatchlistCore", "TestSupportNetworking"]
-        ),
-                                        .testTarget(
-            name: "SeerServiceTests",
-            dependencies: ["SeerService", "CoreModels", "CoreNetworking", "FeatureSearchCore", "TestSupportPerformance"]
-        ),
-        .testTarget(
+                                                                        .testTarget(
             name: "FeatureAuthTests",
             dependencies: ["FeatureAuthCore", "CoreModels", "CoreNetworking", "ProviderSilo"]
         ),
@@ -1062,7 +1045,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FeatureSettingsTests",
-            dependencies: ["FeatureSettings", "CoreModels", "PublicMetaDBService", "TestSupportNetworking"]
+            dependencies: ["FeatureSettings", "CoreModels", "TestSupportNetworking"]
         ),
         .testTarget(
             name: "MediaTransportCoreTests",

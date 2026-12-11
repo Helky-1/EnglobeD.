@@ -2,23 +2,16 @@
 import SwiftUI
 import CoreModels
 import CoreUI
-import PublicMetaDBService
 
 struct IntegrationsDetailView: View {
-    var publicMetaDB: PublicMetaDBService? = nil
-    var makePublicMetaDBHistoryImport: (@MainActor () -> TrackerHistoryImportSession)? = nil
     @Bindable var playback: PlaybackSettingsModel
     let serverCount: Int
     @Environment(\.settingsInWorkspace) private var inWorkspace
     @Environment(SettingsSearchRequest.self) private var searchRequest: SettingsSearchRequest?
 
     @ViewBuilder private var trackerPage: some View {
-        if let searchRequest, let account = SettingsSearchCatalog.entry(id: searchRequest.targetID)?.page.trackerAccount {
-            if account.rowID == "publicmetadb", let publicMetaDB {
-                SettingsFormRowPage(row: publicMetaDBRow, showsBack: false)
-            } else {
-                ContentUnavailableView("Setting unavailable", systemImage: "magnifyingglass")
-            }
+        if searchRequest != nil {
+            ContentUnavailableView("Setting unavailable", systemImage: "magnifyingglass")
         } else {
             SettingsSplitLayout(title: "Trackers", rows: rows)
         }
@@ -32,7 +25,7 @@ struct IntegrationsDetailView: View {
 
     private var rows: [SettingsSplitRow] {
         @Bindable var playback = playback
-        var trackers: [SettingsSplitRow] = [
+        return [
             SettingsSplitRow(
                 id: "watch-sync",
                 verbatimTitle: "Watch status",
@@ -43,28 +36,6 @@ struct IntegrationsDetailView: View {
                     .settingsSearchAnchor("cross-server-watch-sync")
             },
         ]
-        if let publicMetaDB {
-            var row = publicMetaDBRow
-            if inWorkspace {
-                row = row.page(summary: PublicMetaDBConnectionStatus(phase: publicMetaDB.phase).text).groupedContent()
-            }
-            trackers.append(row)
-        }
-        return trackers
-    }
-
-    private var publicMetaDBRow: SettingsSplitRow {
-        SettingsSplitRow(
-            id: "publicmetadb",
-            verbatimTitle: "PublicMetaDB"
-        ) {
-            if let publicMetaDB {
-                PublicMetaDBSettingsContent(
-                    service: publicMetaDB,
-                    makeHistoryImport: makePublicMetaDBHistoryImport
-                )
-            }
-        }
     }
 }
 
