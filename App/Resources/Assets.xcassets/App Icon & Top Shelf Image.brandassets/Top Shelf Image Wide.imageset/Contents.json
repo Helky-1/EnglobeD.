@@ -1,18 +1,18 @@
 {
   "images": [
     {
-      "filename": "wide@1x.png",
       "idiom": "tv",
+      "filename": "topshelf@1x.png",
       "scale": "1x"
     },
     {
-      "filename": "wide@2x.png",
       "idiom": "tv",
+      "filename": "topshelf@2x.png",
       "scale": "2x"
     }
   ],
   "info": {
-    "author": "xcode",
+    "author": "englobed",
     "version": 1
   }
 }
