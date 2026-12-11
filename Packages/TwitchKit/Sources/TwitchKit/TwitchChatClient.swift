@@ -1,10 +1,14 @@
 import Foundation
 import Combine
 
-/// IRC Twitch anonyme (`justinfan`) — emotes natives via tags IRC.
+/// IRC Twitch anonyme (`justinfan`) — lecture seule, emotes natives via tags IRC.
+/// Parsing hors MainActor ; tampon borné ; publication par lots ≤ 5 Hz.
 @MainActor
 public final class TwitchChatClient: ObservableObject {
     public static let endpoint = URL(string: "wss://irc-ws.chat.twitch.tv:443")!
+    public static let maxBufferedMessages = 200
+    /// Intervalle minimum entre deux publications de lot (≤ 5 Hz).
+    public static let publishIntervalNanoseconds: UInt64 = 200_000_000
 
     @Published public private(set) var messages: [TwitchChatMessage] = []
     @Published public private(set) var isConnected = false
@@ -13,12 +17,13 @@ public final class TwitchChatClient: ObservableObject {
     private var task: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?
+    private var publishTask: Task<Void, Never>?
+    private var pending: [TwitchChatMessage] = []
     private var catalog: [String: URL] = [:]
     private var hasCapAck = false
     private var hasSentJoin = false
     private var wantsConnection = false
     private var reconnectAttempt = 0
-    private let maxMessages = 120
     private let maxReconnectDelay: TimeInterval = 30
 
     public init() {}
@@ -30,6 +35,7 @@ public final class TwitchChatClient: ObservableObject {
         openSocket(channel: normalized, clearMessages: channel != normalized)
     }
 
+    /// Idempotent : annule reconnexion / réception et vide l’état local.
     public func disconnect() {
         wantsConnection = false
         reconnectTask?.cancel()
@@ -37,6 +43,7 @@ public final class TwitchChatClient: ObservableObject {
         reconnectAttempt = 0
         tearDownSocket()
         channel = nil
+        pending = []
         messages = []
     }
 
@@ -45,7 +52,11 @@ public final class TwitchChatClient: ObservableObject {
         channel = login
         hasCapAck = false
         hasSentJoin = false
-        if clearMessages { messages = [] }
+        if clearMessages {
+            pending = []
+            messages = []
+        }
+        ensurePublishLoop()
 
         let session = URLSession(configuration: .default)
         let socket = session.webSocketTask(with: Self.endpoint)
@@ -60,6 +71,8 @@ public final class TwitchChatClient: ObservableObject {
     private func tearDownSocket() {
         receiveTask?.cancel()
         receiveTask = nil
+        publishTask?.cancel()
+        publishTask = nil
         task?.cancel(with: .goingAway, reason: nil)
         task = nil
         isConnected = false
@@ -93,6 +106,7 @@ public final class TwitchChatClient: ObservableObject {
         hasSentJoin = true
     }
 
+    /// Uniquement commandes IRC de protocole — jamais de PRIVMSG sortant.
     private func send(_ command: String) {
         task?.send(.string(command + "\r\n")) { _ in }
     }
@@ -102,14 +116,20 @@ public final class TwitchChatClient: ObservableObject {
             guard let task else { break }
             do {
                 let frame = try await task.receive()
+                let raw: String
                 switch frame {
                 case .string(let text):
-                    await handle(text)
+                    raw = text
                 case .data(let data):
-                    await handle(String(decoding: data, as: UTF8.self))
+                    raw = String(decoding: data, as: UTF8.self)
                 @unknown default:
-                    break
+                    continue
                 }
+                let catalogSnapshot = catalog
+                let parsed = await Task.detached(priority: .utility) {
+                    TwitchChatLineParser.parseBatch(raw, catalog: catalogSnapshot)
+                }.value
+                applyParsed(parsed)
             } catch {
                 isConnected = false
                 if !Task.isCancelled, wantsConnection {
@@ -120,29 +140,83 @@ public final class TwitchChatClient: ObservableObject {
         }
     }
 
-    private func handle(_ raw: String) async {
-        for piece in raw.components(separatedBy: "\r\n") where !piece.isEmpty {
-            if piece.hasPrefix("PING") {
-                send("PONG :tmi.twitch.tv")
-                continue
-            }
-            if piece.contains(" CAP ") && piece.contains(" ACK ") {
-                hasCapAck = true
-                sendJoinIfNeeded()
-                continue
-            }
-            if piece.contains(" 366 ") {
-                isConnected = true
-                reconnectAttempt = 0
-                continue
-            }
-            if let message = parsePRIVMSG(piece) {
-                append(message)
+    private func applyParsed(_ batch: TwitchChatParseBatch) {
+        if batch.sawCapAck {
+            hasCapAck = true
+            sendJoinIfNeeded()
+        }
+        for pong in batch.pongs {
+            send(pong)
+        }
+        if batch.joined {
+            isConnected = true
+            reconnectAttempt = 0
+        }
+        if !batch.messages.isEmpty {
+            pending.append(contentsOf: batch.messages)
+            if pending.count > Self.maxBufferedMessages {
+                pending.removeFirst(pending.count - Self.maxBufferedMessages)
             }
         }
     }
 
-    private func parsePRIVMSG(_ line: String) -> TwitchChatMessage? {
+    private func ensurePublishLoop() {
+        guard publishTask == nil else { return }
+        publishTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: Self.publishIntervalNanoseconds)
+                guard !Task.isCancelled else { break }
+                await self?.flushPending()
+            }
+        }
+    }
+
+    private func flushPending() {
+        guard !pending.isEmpty else { return }
+        var next = messages
+        next.append(contentsOf: pending)
+        pending.removeAll(keepingCapacity: true)
+        if next.count > Self.maxBufferedMessages {
+            next.removeFirst(next.count - Self.maxBufferedMessages)
+        }
+        messages = next
+    }
+}
+
+/// Parsing IRC hors MainActor.
+public enum TwitchChatLineParser: Sendable {
+    public static func parseBatch(_ raw: String, catalog: [String: URL]) -> TwitchChatParseBatch {
+        var pongs: [String] = []
+        var messages: [TwitchChatMessage] = []
+        var sawCapAck = false
+        var joined = false
+
+        for piece in raw.components(separatedBy: "\r\n") where !piece.isEmpty {
+            if piece.hasPrefix("PING") {
+                pongs.append("PONG :tmi.twitch.tv")
+                continue
+            }
+            if piece.contains(" CAP ") && piece.contains(" ACK ") {
+                sawCapAck = true
+                continue
+            }
+            if piece.contains(" 366 ") {
+                joined = true
+                continue
+            }
+            if let message = parsePRIVMSG(piece, catalog: catalog) {
+                messages.append(message)
+            }
+        }
+        return TwitchChatParseBatch(
+            messages: messages,
+            pongs: pongs,
+            sawCapAck: sawCapAck,
+            joined: joined
+        )
+    }
+
+    public static func parsePRIVMSG(_ line: String, catalog: [String: URL] = [:]) -> TwitchChatMessage? {
         var rest = Substring(line)
         var tags: [String: String] = [:]
 
@@ -177,11 +251,23 @@ public final class TwitchChatClient: ObservableObject {
             segments: segments
         )
     }
+}
 
-    private func append(_ message: TwitchChatMessage) {
-        messages.append(message)
-        if messages.count > maxMessages {
-            messages.removeFirst(messages.count - maxMessages)
-        }
+public struct TwitchChatParseBatch: Sendable {
+    public let messages: [TwitchChatMessage]
+    public let pongs: [String]
+    public let sawCapAck: Bool
+    public let joined: Bool
+
+    public init(
+        messages: [TwitchChatMessage],
+        pongs: [String],
+        sawCapAck: Bool,
+        joined: Bool
+    ) {
+        self.messages = messages
+        self.pongs = pongs
+        self.sawCapAck = sawCapAck
+        self.joined = joined
     }
 }
