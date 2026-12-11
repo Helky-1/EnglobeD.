@@ -43,9 +43,12 @@ let package = Package(
         .library(name: "ProviderStremio", targets: ["ProviderStremio"]),
         .library(name: "FeatureStremioCore", targets: ["FeatureStremioCore"]),
         .library(name: "FeatureStremio", targets: ["FeatureStremio"]),
+        .library(name: "FeatureTwitchCore", targets: ["FeatureTwitchCore"]),
+        .library(name: "FeatureTwitch", targets: ["FeatureTwitch"]),
     ],
     dependencies: [
         .package(path: "Packages/StremioKit"),
+        .package(path: "Packages/TwitchKit"),
         // AetherEngine — production media player engine for Apple platforms.
         // FFmpeg demuxes, VideoToolbox decodes, AVPlayer handles Dolby Atmos.
         // Powers the native HLS-fMP4 remux path for MKV → DoVi + Atmos + seek.
@@ -307,6 +310,23 @@ let package = Package(
                 .product(name: "StremioKit", package: "StremioKit"),
             ]
         ),
+        .target(
+            name: "FeatureTwitchCore",
+            dependencies: [
+                "CoreModels",
+                .product(name: "TwitchKit", package: "TwitchKit"),
+            ]
+        ),
+        .target(
+            name: "FeatureTwitch",
+            dependencies: [
+                "CoreModels",
+                "CoreUI",
+                "FeatureTwitchCore",
+                "FeaturePlayback",
+                .product(name: "TwitchKit", package: "TwitchKit"),
+            ]
+        ),
                 .target(
             name: "RatingsService",
             dependencies: ["CoreModels", "CoreNetworking"]
@@ -390,7 +410,8 @@ let package = Package(
         .target(
             name: "FeatureSettings",
             dependencies: ["CoreModels", "CoreUI", "CoreNetworking", "FeatureProfiles", "OpenSubtitlesService",
-                "FeatureStremio"
+                "FeatureStremio",
+                "FeatureTwitch",
             ]
         ),
         .target(
@@ -620,6 +641,7 @@ let package = Package(
                 "RatingsService",
                 "FeatureHome",
                 "FeatureLiveTV",
+                "FeatureTwitch",
                 "FeaturePlayback",
                 "FeatureSearch",
                 "FeatureSettings",
@@ -717,6 +739,14 @@ let package = Package(
                 "CoreModels",
                 "CoreNetworking",
                 .product(name: "StremioKit", package: "StremioKit"),
+            ]
+        ),
+        .testTarget(
+            name: "FeatureTwitchCoreTests",
+            dependencies: [
+                "FeatureTwitchCore",
+                "CoreModels",
+                .product(name: "TwitchKit", package: "TwitchKit"),
             ]
         ),
         .testTarget(

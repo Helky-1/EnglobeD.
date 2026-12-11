@@ -39,6 +39,8 @@ packages:
     path: .
   StremioKit:
     path: Packages/StremioKit
+  TwitchKit:
+    path: Packages/TwitchKit
 
 targets:
   Englobed:
@@ -182,6 +184,9 @@ targets:
         # from MAL_CLIENT_ID build setting (gitignored Config/Secrets.local.xcconfig).
         # Empty by default, which disables MAL sync.
         MALClientID: "$(MAL_CLIENT_ID)"
+        # Twitch Helix / device-code OAuth client id (public). Injected by
+        # Codemagic / Secrets.local as TWITCH_CLIENT_ID. Empty disables Twitch.
+        TwitchClientID: "$(TWITCH_CLIENT_ID)"
         OMDBAPIKey: "$(OMDB_API_KEY)"
         TMDBBearerToken: "$(TMDB_BEARER_TOKEN)"
         # Simkl client ID for watch tracking. Register at simkl.com/apps.
@@ -248,6 +253,7 @@ targets:
         # Default (empty) TMDb proxy base URL. A maintainer-run/self-hosted proxy
         # URL can be supplied via the gitignored Config/Secrets.local.xcconfig.
         TMDB_PROXY_BASE_URL: ""
+        TWITCH_CLIENT_ID: ""
         # tvOS "Brand Assets" providing the layered app icon and Top Shelf
         # images (required by App Store Connect for any upload, incl. TestFlight).
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"

@@ -24,6 +24,7 @@ public struct NavigationLibraryLayout: Codable, Equatable, Sendable {
     public static let upcomingKey = "plozz.navigation.upcoming"
     public static let discoverKey = "plozz.navigation.discover"
     public static let liveTVKey = "plozz.navigation.liveTV"
+    public static let twitchKey = "plozz.navigation.twitch"
     public static let musicKey = "plozz.navigation.music"
     public static let downloadsKey = "plozz.navigation.downloads"
     public static let settingsKey = "plozz.navigation.settings"
@@ -254,6 +255,7 @@ public struct NavigationLibraryLayout: Codable, Equatable, Sendable {
             settingsKey,
         ]
         keys.insert(liveTVKey)
+        keys.insert(twitchKey)
         return keys
     }
 

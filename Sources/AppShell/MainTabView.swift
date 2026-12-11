@@ -15,6 +15,7 @@ import MetadataKit
 import FeatureSearch
 import FeatureSettings
 import FeatureStremio
+import FeatureTwitch
 import FeatureProfiles
 import RatingsService
 
@@ -139,13 +140,14 @@ struct MainTabView: View {
             case .home:
                 switch activeLibraryNavigationDestination {
                 case .home, .library, .allLibraries: return true
-                case .watchlist, .upcoming, .search, .music, .settings: return false
+                case .watchlist, .upcoming, .search, .music, .settings, .twitch: return false
                 case .liveTV: return false
                 }
             case .watchlist: return activeLibraryNavigationDestination == .watchlist
             case .upcoming: return activeLibraryNavigationDestination == .upcoming
             case .search: return activeLibraryNavigationDestination == .search
             case .liveTV: return activeLibraryNavigationDestination == .liveTV
+            case .twitch: return activeLibraryNavigationDestination == .twitch
             case .music: return activeLibraryNavigationDestination == .music
             case .settings: return activeLibraryNavigationDestination == .settings
             }
@@ -156,6 +158,7 @@ struct MainTabView: View {
     private enum MainTab: String {
         case home, watchlist, upcoming, search
         case liveTV
+        case twitch
         case music, settings
     }
 
@@ -187,6 +190,14 @@ struct MainTabView: View {
         RootNavigationTabLabel(
             title: navigationTitles(NavigationLibraryLayout.liveTVKey, default: Text("Live TV")),
             systemImage: "antenna.radiowaves.left.and.right",
+            usesCompactSidebarText: navigationStyle == .sidebar
+        )
+    }
+
+    private var twitchTabLabel: some View {
+        RootNavigationTabLabel(
+            title: navigationTitles(NavigationLibraryLayout.twitchKey, default: Text("Twitch")),
+            systemImage: "play.tv.fill",
             usesCompactSidebarText: navigationStyle == .sidebar
         )
     }
@@ -763,6 +774,7 @@ struct MainTabView: View {
         case .upcoming: return .upcoming
         case .search: return .search
         case .liveTV: return .liveTV
+        case .twitch: return .twitch
         case .music: return .music
         case .settings: return .settings
         }
@@ -827,6 +839,7 @@ struct MainTabView: View {
         case .upcoming: return .upcoming
         case .search: return .search
         case .liveTV: return .liveTV
+        case .twitch: return .twitch
         case .music: return .music
         case .settings: return .settings
         }
@@ -1456,6 +1469,11 @@ struct MainTabView: View {
                 onExpandedChange: updateLiveTVChrome,
                 onOpenTitle: openTitleFromLiveTV
             ))
+        case .twitch:
+            return AnyView(TwitchShellDestination(
+                isActive: isActive,
+                preferencesNamespace: liveTVPreferencesNamespace
+            ))
         case .search:
             return AnyView(searchTabContent(isActive: isActive))
         case .music:
@@ -1492,6 +1510,8 @@ struct MainTabView: View {
             ))
         case .liveTV:
             return AnyView(liveTVTabLabel)
+        case .twitch:
+            return AnyView(twitchTabLabel)
         case .music:
             return AnyView(EmptyView())
         case .settings:
@@ -1695,6 +1715,11 @@ struct MainTabView: View {
             // The retained sibling in `railContent` renders Live TV. Keeping this
             // switch exhaustive avoids creating a second player tree.
             return AnyView(Color.clear)
+        case .twitch:
+            return AnyView(TwitchShellDestination(
+                isActive: true,
+                preferencesNamespace: liveTVPreferencesNamespace
+            ))
         case .music:
             return AnyView(EmptyView())
         case .settings:

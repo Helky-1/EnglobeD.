@@ -454,6 +454,8 @@ struct NavigationRailView: View {
                 .liveTV, symbol: "antenna.radiowaves.left.and.right",
                 label: Text(Self.liveTVTitle)
             )
+        case .twitch:
+            item(.twitch, symbol: "play.tv.fill", label: Text("Twitch"))
         case .music:
             item(.music, symbol: "music.note", label: Text(Self.musicTitle))
         case .settings:
