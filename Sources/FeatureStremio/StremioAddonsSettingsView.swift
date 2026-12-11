@@ -19,8 +19,8 @@ public struct StremioAddonsSettingsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                SettingsPageHeader(Text("Addons"))
-                Text("Manage your addons in the Stremio app or website.")
+                SettingsPageHeader(Text(Self.pageTitle))
+                Text(Self.helpText)
                     .font(.callout)
                     .plozzForeground(.secondary)
                 if let issue = model.issue {
@@ -37,7 +37,7 @@ public struct StremioAddonsSettingsView: View {
                     addonList
                 }
                 Button(action: model.refresh) {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                    Label(Self.refreshTitle, systemImage: "arrow.clockwise")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(SettingsFormButtonStyle())
@@ -56,9 +56,9 @@ public struct StremioAddonsSettingsView: View {
 
     private var emptyState: some View {
         ContentUnavailableView(
-            "No addons yet",
+            Self.emptyTitle,
             systemImage: "puzzlepiece.extension",
-            description: Text("Install addons in Stremio, then refresh here.")
+            description: Text(Self.emptyDescription)
         )
         .focusSection()
     }
@@ -75,7 +75,7 @@ public struct StremioAddonsSettingsView: View {
                 let descriptor = model.descriptor(for: transportURL)
                 let title = descriptor?.manifest.name ?? transportURL
                 let subtitle: Text? = descriptor?.manifest.behaviorHints.configurationRequired == true
-                    ? Text("Configuration required")
+                    ? Text(Self.configurationRequired)
                     : nil
                 return LiftableReorderList.Row(
                     title: Text(title),
@@ -89,6 +89,36 @@ public struct StremioAddonsSettingsView: View {
         .tvOSFocusSection()
     }
 
+    private static let pageTitle = LocalizedStringResource(
+        "stremio.addons.title",
+        defaultValue: "Addons",
+        comment: "Stremio settings page title for the addons list."
+    )
+    private static let helpText = LocalizedStringResource(
+        "stremio.addons.help",
+        defaultValue: "Manage your addons in the Stremio app or website.",
+        comment: "Help text under the Stremio addons page title."
+    )
+    private static let refreshTitle = LocalizedStringResource(
+        "stremio.addons.refresh",
+        defaultValue: "Refresh",
+        comment: "Button that reloads the Stremio addon collection."
+    )
+    private static let emptyTitle = LocalizedStringResource(
+        "stremio.addons.emptyTitle",
+        defaultValue: "No addons yet",
+        comment: "Empty state title when the Stremio account has no addons."
+    )
+    private static let emptyDescription = LocalizedStringResource(
+        "stremio.addons.emptyDescription",
+        defaultValue: "Install addons in Stremio, then refresh here.",
+        comment: "Empty state description for the Stremio addons list."
+    )
+    private static let configurationRequired = LocalizedStringResource(
+        "stremio.addons.configurationRequired",
+        defaultValue: "Configuration required",
+        comment: "Subtitle for addons that need configuration before use."
+    )
     private static let disabledSectionTitle = LocalizedStringResource(
         "stremioAddons.disabledDivider",
         defaultValue: "Disabled",

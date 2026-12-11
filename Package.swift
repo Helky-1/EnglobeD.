@@ -302,6 +302,9 @@ let package = Package(
                 "CoreModels",
                 "CoreUI",
                 "FeatureStremioCore",
+                // Preview fixtures and LocalizedStringResource helpers surface
+                // StremioKit model types (AddonDescriptor / link challenge).
+                .product(name: "StremioKit", package: "StremioKit"),
             ]
         ),
                 .target(

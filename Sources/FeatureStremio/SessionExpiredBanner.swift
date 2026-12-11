@@ -6,7 +6,11 @@ public struct SessionExpiredBanner: View {
     let onReconnect: () -> Void
 
     public init(
-        message: LocalizedStringResource = "Your Stremio session expired. Sign in again to continue.",
+        message: LocalizedStringResource = LocalizedStringResource(
+            "stremio.error.sessionExpired",
+            defaultValue: "Your Stremio session expired. Sign in again to continue.",
+            comment: "Non-blocking banner when the Stremio authKey is rejected."
+        ),
         onReconnect: @escaping () -> Void
     ) {
         self.message = message
@@ -18,10 +22,16 @@ public struct SessionExpiredBanner: View {
             VStack(alignment: .leading, spacing: 12) {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
-                Button("Sign In Again", action: onReconnect)
+                Button(Self.reconnectTitle, action: onReconnect)
                     .buttonStyle(SettingsFormButtonStyle())
                     .accessibilityIdentifier("stremio-session-expired-reconnect")
             }
         }
     }
+
+    private static let reconnectTitle = LocalizedStringResource(
+        "stremio.sessionExpired.reconnect",
+        defaultValue: "Sign In Again",
+        comment: "Banner button that reopens Stremio sign-in after session expiry."
+    )
 }
