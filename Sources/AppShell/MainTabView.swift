@@ -5,7 +5,6 @@ import CoreModels
 import CoreSecureStore
 import CoreNetworking
 import CoreUI
-import CrashReporting
 import FeatureHomeCore
 import FeatureHome
 import FeatureLiveTV

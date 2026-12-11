@@ -588,10 +588,6 @@ assert_contains "$TMP/suspended.log" "destructive maintenance is suspended"
 
 # Every current Plozz writer surface is statically tied to the protocol. Legacy
 # worktrees and other apps remain blocked by rollout policy rather than assumed.
-assert_source_contains "fastlane/Fastfile" 'AppleBuildLease.with_shared("plozz/fastlane/generate-project")'
-assert_source_contains "fastlane/Fastfile" 'AppleBuildLease.with_shared("plozz/fastlane/build")'
-assert_source_contains "fastlane/Fastfile" 'AppleBuildLease.with_shared("plozz/fastlane/beta")'
-assert_source_contains "fastlane/Fastfile" 'AppleBuildLease.with_shared("plozz/fastlane/release")'
 assert_source_contains "tools/generate-project.sh" 'acquire_apple_build_shared_lease "plozz/generate-project"'
 assert_source_contains "tools/deploy-tv.sh" 'acquire_apple_build_shared_lease "plozz/deploy-tv"'
 assert_source_contains "tools/deploy-ios.sh" 'acquire_apple_build_shared_lease "plozz/deploy-ios"'

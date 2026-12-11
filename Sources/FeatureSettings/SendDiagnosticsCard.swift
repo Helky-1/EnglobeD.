@@ -3,7 +3,6 @@ import SwiftUI
 import CoreModels
 import CoreNetworking
 import CoreUI
-import CrashReporting
 
 struct DiagnosticSubmissionStatus: View {
     let result: DiagnosticSubmission

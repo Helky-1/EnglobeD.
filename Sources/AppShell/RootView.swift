@@ -9,7 +9,6 @@ import CoreNetworking
 import CoreUI
 import FeatureHomeCore
 import FeatureProfiles
-import CrashReporting
 import FeatureAuth
 import FeatureDiscovery
 import FeatureDiscoveryCore
@@ -168,11 +167,6 @@ public struct RootView: View {
     @State private var displayVeil = DisplayVeilModel()
     @State private var foregroundProtection = TVProfileForegroundState()
 
-    /// Owns the opt-in crash reporter. Created once from the DSN baked into this
-    /// build (empty ⇒ a true no-op). Started/stopped in response to the app-wide
-    /// consent in `appState.crashReportingModel` — nothing is sent unless the user
-    /// has opted in AND a DSN is present.
-    @State private var crashReporting = CrashReportingController()
     private var releaseNotes: ReleaseNotesModel { .shared }
     @State private var pendingFeatureIntroduction: FeatureIntroduction?
     @State private var isDismissingFeatureIntroduction = false
@@ -236,31 +230,8 @@ public struct RootView: View {
         ThemePalette.palette(for: appState.profileSettings.themeModel.theme, systemColorScheme: systemColorScheme)
     }
 
-    /// Reconcile the crash reporter with the current opt-in consent. Safe to call
-    /// repeatedly: starts on the first opt-in, stops on opt-out, no-op otherwise
-    /// (and always a no-op when the build has no DSN).
     private func reconcileCrashReporting() {
-        crashReporting.setScreen(CrashReportScreen(context: MainThreadStallProbe.context))
-        crashReporting.apply(
-            enabled: appState.crashReportingModel.isEnabled,
-            context: makeCrashContext()
-        )
-    }
-
-    /// Non-secret context tagged onto crash reports: coarse provider *kinds*
-    /// (Jellyfin/Plex), version/build/tvOS/device — never server names or tokens.
-    private func makeCrashContext() -> CrashReportContext {
-        var seen = Set<String>()
-        let providers = appState.accountsProviders.accounts
-            .map { $0.server.provider.displayName }
-            .filter { seen.insert($0).inserted }
-        return CrashReportContext.make(
-            bundleIdentifier: Bundle.main.bundleIdentifier ?? "com.thatcube.Plozz",
-            version: AppInfo.marketingVersion,
-            build: AppInfo.build,
-            providers: providers,
-            environment: AppReleaseChannel.current.crashReportEnvironment
-        )
+        // Crash reporting / Sentry removed for Englobed sideload.
     }
 
     /// The identity of the whole signed-in subtree. Logged under the diagnostic
@@ -648,7 +619,7 @@ public struct RootView: View {
                 get: { appState.crashReportingModel.isEnabled },
                 set: { appState.crashReportingModel.isEnabled = $0; reconcileCrashReporting() }
             ),
-            isConfigured: crashReporting.isConfigured
+            isConfigured: false
         ) { [store = episodeDiagnosticStore] note, issue in
             await CrashDiagnostics.send(note: note, issue: issue, episodeRail: store?.lastSelection)
         })
@@ -684,7 +655,6 @@ public struct RootView: View {
     }
 
     private var needsDiagnosticConsent: Bool {
-        crashReporting.isConfigured && appState.crashReportingModel.needsConsent
     }
 
     private var showsStartupLogo: Bool {
@@ -821,7 +791,7 @@ public struct RootView: View {
                         ),
                         seriesTrackStore: SeriesTrackPreferenceStore(namespace: appState.profilesModel.activeNamespace),
                         crashReportingModel: appState.crashReportingModel,
-                        crashReportingConfigured: crashReporting.isConfigured,
+                        crashReportingConfigured: false,
                         shareScanStatusModel: appState.mediaShare.scanStatus,
                         audioController: appState.audioController,
                         homeLayoutStore: HomeLayoutStore(namespace: appState.profilesModel.activeNamespace),
@@ -1170,7 +1140,6 @@ public struct RootView: View {
             appState.retryWatchOutboxIfAllowed()
         }
         .onReceive(NotificationCenter.default.publisher(for: MainThreadStallProbe.contextDidChange)) { _ in
-            crashReporting.setScreen(CrashReportScreen(context: MainThreadStallProbe.context))
         }
         .onReceive(NotificationCenter.default.publisher(for: PlayerMarkerPreviewRequest.notification)) { _ in
             if PlayerMarkerPreviewRequest.isAvailable, DeveloperModeModel.shared.isEnabled,
