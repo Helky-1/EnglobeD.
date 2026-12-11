@@ -1,0 +1,28 @@
+---
+description: Obligations légales Englobed (GPL-3.0, provenance Plozz)
+alwaysApply: true
+---
+
+# Englobed — légal
+
+## Licence
+
+- Le code publié d’Englobed reste sous **GNU GPL-3.0** (fichier `LICENSE`).
+- Conserver **`LICENSE-EXCEPTION.md`** (exception App Store héritée de Plozz)
+  sans la supprimer ni la vider, sauf prompt explicite du mainteneur.
+
+## Provenance Plozz
+
+- Conserver **`NOTICE.md`** et les mentions de copyright **Plozz** /
+  contributeurs d’origine dans les fichiers qui les portent déjà.
+- Ne pas réécrire l’historique de licence pour faire croire à une œuvre
+  originale non dérivée.
+- Ne pas modifier `LICENSE` ni `NOTICE.md` dans le cadre des prompts de
+  guidance ou de refactor produit, sauf demande explicite.
+
+## Secrets et conformité pratique
+
+- Pas de secrets, tokens OAuth, clés API ou credentials dans le dépôt, les
+  logs, fixtures ou captures.
+- Les obligations LGPL / attributions des moteurs et libs tierces documentées
+  dans `NOTICE.md` restent à respecter lors de toute redistribution.

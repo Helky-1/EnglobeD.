@@ -1,0 +1,38 @@
+---
+description: Conventions SwiftUI et focus tvOS pour Englobed
+globs: "**/*.swift"
+alwaysApply: false
+---
+
+# Englobed — SwiftUI / tvOS
+
+## Focus et télécommande
+
+- Préserver le focus natif tvOS : déplacement prévisible, pas de pièges de
+  focus, cibles assez grandes pour la Siri Remote.
+- Ne pas importer de gestes ou layouts pensés iPhone/iPad.
+- Respecter accessibilité et fallbacks reduced-effects existants.
+
+## Continuité hero / navigation
+
+- Home : Play / Watchlist utilisables tout de suite ; ne pas bloquer le
+  premier plan sur l’artwork.
+- Slide hero déjà chargé : pas de fade / dim au changement de slide ou au pull.
+- Réserver dès la première frame l’espace des actions async (ex. trailer).
+- Detail : seed landscape seulement (pas de poster portrait étiré).
+- Navigation scoped à la stack propriétaire ; autres onglets intactes.
+
+## Perf et structure
+
+- Fichiers < ~500 lignes quand c’est raisonnable.
+- Dans les vues : `.task(id:)` plutôt que `Task { }` nu.
+- Pas de `UserDefaults` (ni I/O préférences) dans un `body`.
+- Rails / pages : scaffold de chargement existant ; pas de chemin placeholder
+  parallèle.
+- État : ownership, annulation et tests déterministes comme dans
+  `docs/state-management.md`.
+
+## Vérification
+
+Préférer `swift test --package-path …` sur le module touché. Ne pas proclamer
+un succès tvOS sans build / simulateur Apple TV.

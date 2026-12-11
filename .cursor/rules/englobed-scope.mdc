@@ -1,0 +1,35 @@
+---
+description: Périmètre produit Englobed et interdits (tvOS, Stremio, IPTV, Twitch)
+alwaysApply: true
+---
+
+# Englobed — périmètre
+
+Englobed est une app **Apple TV (tvOS uniquement)** : Stremio + IPTV + Twitch.
+Fork de Plozz (GPL-3.0), distribution sideload (IPA Codemagic + Signulous).
+
+## Dans le scope
+
+- UI et focus **tvOS** uniquement.
+- **Stremio** : compte, addons, flux **HTTP** ; infoHash / torrent natif grisé.
+- **IPTV** : M3U + XMLTV.
+- **Twitch** : OAuth device code ; HLS via module GQL/usher isolé et
+  remplaçable ; chat IRC ; qualité ; audio seul.
+- Comportement partagé dans `Feature*Core`, core, ou runtime ; shells minces.
+- Continuité hero / navigation, accessibilité, reduced-effects, preuves avant
+  affirmation.
+
+## Hors scope / interdits
+
+- iOS / iPadOS (code, gates, assets, cibles).
+- Serveurs Plex, Jellyfin, Emby, Silo ; partages réseau ; musique ;
+  téléchargements ; trackers (Trakt, Simkl, AniList, MAL, Last.fm) ; Seerr.
+- Torrent natif ; nouvelles dépendances sans demande explicite.
+- Secrets dans logs, commits, fixtures, screenshots.
+- Chemins TestFlight / App Store / fastlane comme livraison par défaut.
+
+## Discipline de prompt
+
+Exécuter uniquement le prompt demandé, puis s’arrêter et résumer
+(fichiers / tests / non vérifié tvOS / risques). Ne pas élargir le produit
+ni « désosser » hors demande. Voir `AGENTS.md` et `CLAUDE.md`.
