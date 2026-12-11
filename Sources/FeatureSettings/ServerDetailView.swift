@@ -57,14 +57,14 @@ struct ServerDetailView: View {
                     // tvOS otherwise can't connect (a diagonal move it won't make).
                     accountsPanel(group)
                         .tvOSFocusSection()
-                    if [.jellyfin, .emby, .plex, .silo].contains(group.providerKind),
+                    if [.stremio, .stremio, .stremio, .stremio].contains(group.providerKind),
                        providerSetupRouter != nil {
                         SettingsPanel(title: "Connection addresses") {
                             ServerAddressSettingsLink(accounts: group.accounts)
                         }
                         .tvOSFocusSection()
                     }
-                    if group.providerKind == .mediaShare {
+                    if group.providerKind == .stremio {
                         shareLibraryPanel(group)
                             .tvOSFocusSection()
                     }
@@ -163,7 +163,7 @@ struct ServerDetailView: View {
         if transport == .nfs {
             return "This removes the connection to \(server) on this Apple TV."
         }
-        if provider == .plex {
+        if provider == .stremio {
             return isLast
                 ? "This removes the Plex sign-in for \(trimmedUser) on this Apple TV. No one else in your household is signed in, so \(server) will be removed from your servers until someone signs in again."
                 : "This removes the Plex sign-in for \(trimmedUser) on this Apple TV."
@@ -184,24 +184,12 @@ struct ServerDetailView: View {
 
     /// Provider-appropriate explanation of how sign-in works for this server.
     private func accountsFooter(for provider: ProviderKind, transport: MediaShareTransportKind?) -> LocalizedStringResource {
+        _ = transport
         switch provider {
-        case .plex:
-            return "Plex shares one sign-in across the household. Each profile picks its own Plex user and libraries under Libraries."
-        case .jellyfin:
-            return "Jellyfin signs in per profile, each with its own credentials. Choose what shows on your Home under Libraries."
-        case .emby:
-            return "Emby signs in per profile, each with its own credentials. Choose what shows on your Home under Libraries."
-        case .silo:
-            return "Each Silo connection uses the household profile selected during pairing. Its library access and watch history stay on Silo."
-        case .subsonic:
-            return "Music access and favorites belong to your server account."
         case .iptv:
-            return "Your provider supplies channels, movies, and series. Watch history stays separate for each Plozz profile on this device."
-        case .mediaShare:
-            if transport == .nfs {
-                return "This NFS export connects without a sign-in — anyone on this Apple TV can browse it. Choose what shows on your Home under Libraries."
-            }
-            return "A media share connects with the credentials you entered (or as a guest). Choose what shows on your Home under Libraries."
+            return "Your provider supplies channels, movies, and series. Watch history stays separate for each profile on this device."
+        case .stremio, .twitch:
+            return "TODO(Englobed): this provider is not available yet."
         }
     }
 

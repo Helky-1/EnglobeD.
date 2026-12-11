@@ -313,7 +313,7 @@ extension LiveTVPrototypeImportModel {
                     guard supportsGuide else { continue }
                 }
                 guard let catalog = cachedServerCatalogs[source.id] else { continue }
-                let warmup = context.kind == .plex || context.provider.usesPerChannelLiveTVGuide
+                let warmup = context.kind == .stremio || context.provider.usesPerChannelLiveTVGuide
                     ? Array(catalog.channels.prefix(Self.serverGuideWarmupChannelLimit)) : catalog.channels
                 // An explicit per-channel refresh already invalidated its windows at admission.
                 // Reuse coverage the viewport obtained while another guide was pending.
@@ -369,7 +369,7 @@ extension LiveTVPrototypeImportModel {
 
     func authorizedContext(for source: LiveTVServerSource) -> LiveTVAuthorizedServerProvider? {
         guard let context = serverProviderResolver(source.accountID), context.accountID == source.accountID,
-              !context.authorizationID.isEmpty, [.jellyfin, .plex, .emby, .iptv].contains(context.kind)
+              !context.authorizationID.isEmpty, [.stremio, .stremio, .stremio, .iptv].contains(context.kind)
         else { return nil }
         return context
     }

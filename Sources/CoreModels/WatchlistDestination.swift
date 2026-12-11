@@ -139,7 +139,7 @@ public struct WatchlistExternalID: Codable, Hashable, Sendable, Comparable {
         case tvdb
         case trakt
         case wetrakr
-        case plex
+        case stremio
         // The anime catalogues. A universal identity that stops at the five
         // namespaces the film/TV trackers happen to use is not universal — the
         // rest of the app has carried AniList, MyAnimeList and AniDB ids all
@@ -212,7 +212,7 @@ public struct WatchlistMutationTarget: Codable, Hashable, Sendable {
             ids.append(id)
         }
         if let value = item.providerIDs["PlexGuid"],
-           let id = WatchlistExternalID(namespace: .plex, value: value) {
+           let id = WatchlistExternalID(namespace: .stremio, value: value) {
             ids.append(id)
         }
         // Anime catalogues. Series-scoped spellings are accepted as a fallback
@@ -255,7 +255,7 @@ public struct WatchlistMutationTarget: Codable, Hashable, Sendable {
             // subject has — could only be resolved through a validated binding,
             // so a show whose binding had not been observed yet resolved to
             // nothing and its removal was silently discarded as unsupported.
-            case .plexGuid: namespace = .plex
+            case .plexGuid: namespace = .stremio
             default: return nil
             }
             return WatchlistExternalID(namespace: namespace, value: evidence.value)
@@ -419,7 +419,7 @@ public struct WatchlistDestinationEntry: Codable, Hashable, Sendable {
             case .aniDB: namespace = .aniDB
             // Trakt and Plex ids identify a title only WITHIN those services, so
             // they are not evidence of what the title is.
-            case .trakt, .plex: return nil
+            case .trakt, .stremio: return nil
             }
             return MediaAliasStrongEvidence(
                 kind: kind,

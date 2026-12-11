@@ -838,7 +838,7 @@ extension Profile {
     /// rebuilt the entire Home screen, making the hero visibly load again.
     public func plexPlaybackIdentityKey(for accounts: [Account]) -> String {
         accounts
-            .filter { $0.server.provider == .plex }
+            .filter { $0.server.provider == .stremio }
             .map { account in
                 let homeUserID = homeUserBinding(forPlexAccount: account.id)?
                     .homeUserID ?? "owner"

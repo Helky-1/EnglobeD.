@@ -812,7 +812,7 @@ public extension UniversalWatchlistHost {
                 maxWidth: Int
             ) -> URL? {
                 guard let playbackProvider,
-                      playbackProvider.kind == .plex,
+                      playbackProvider.kind == .stremio,
                       item.kind == .movie || item.kind == .series,
                       let signed = playbackProvider.imageURL(
                           itemID: item.id,
@@ -1805,7 +1805,7 @@ public extension UniversalWatchlistHost {
             )
             let bindings = Set(sources.compactMap {
                 source -> MediaAliasProviderBindingKey? in
-                guard let kind = source.providerKind, kind.usesMediaBrowserAPI || kind == .silo else {
+                guard let kind = source.providerKind, kind.usesMediaBrowserAPI || kind == .stremio else {
                     return nil
                 }
                 return MediaAliasProviderBindingKey(
@@ -2143,7 +2143,7 @@ public extension UniversalWatchlistHost {
             ))
         }
         let bindings = refs.compactMap { ref -> MediaAliasProviderBindingKey? in
-            guard let kind = ref.providerKind, kind.usesMediaBrowserAPI || kind == .silo else { return nil }
+            guard let kind = ref.providerKind, kind.usesMediaBrowserAPI || kind == .stremio else { return nil }
             return MediaAliasProviderBindingKey(
                 providerKind: ref.providerKind!,
                 accountDescriptorID: ref.accountID,

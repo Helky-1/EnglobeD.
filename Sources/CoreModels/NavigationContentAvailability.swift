@@ -19,30 +19,24 @@ public struct NavigationContentAvailability: Equatable, Sendable {
         hasWatchlistItems: Bool,
         hasWatchlistTitles: Bool = false
     ) {
+        _ = discoveredAccountIDs
         let accountIDs = Set(accounts.map(\.id))
-        hasMusicOnlyAccount = !accounts.isEmpty && accounts.allSatisfy { $0.server.provider == .subsonic }
+        hasMusicOnlyAccount = false
         let hasLibraries = libraries.contains {
             accountIDs.contains($0.accountID)
                 && !disabledLibraryKeys.contains($0.key)
                 && !$0.library.isMusic
         }
-        // Keep established media navigation while an uncached server is loading
-        // or unreachable. Live-only IPTV must not invent a video library.
-        let hasUnresolvedMediaServer = accounts.contains {
-            $0.server.provider != .iptv && $0.server.provider != .subsonic
-                && !discoveredAccountIDs.contains($0.id)
-        }
-        hasSearchContent = hasLibraries || hasUnresolvedMediaServer || hasDiscoverySearch
-        hasHomeContent = hasSearchContent || accounts.contains { $0.server.provider == .plex }
+        let hasUnresolvedMediaServer = false
+        hasSearchContent = hasLibraries || hasDiscoverySearch
+        hasHomeContent = hasSearchContent || !accounts.isEmpty
         self.hasWatchlistItems = hasWatchlistItems
         let hasReleaseLibrary = libraries.contains {
             accountIDs.contains($0.accountID)
                 && !disabledLibraryKeys.contains($0.key)
                 && $0.library.supportsUpcomingReleases
         }
-        hasUpcomingContent = hasReleaseLibrary || hasUnresolvedMediaServer
-            || hasWatchlistTitles || hasDiscoverySearch
-        // Discovery can keep Home useful without making it the landing page for a live-only playlist.
+        hasUpcomingContent = hasReleaseLibrary || hasWatchlistTitles || hasDiscoverySearch
         prefersLiveTV = (!hasHomeContent && !hasMusicOnlyAccount)
             || (!accounts.isEmpty && accounts.allSatisfy { $0.server.provider == .iptv } && !hasLibraries)
     }
@@ -53,10 +47,17 @@ public struct NavigationContentAvailability: Equatable, Sendable {
         if !hasSearchContent { hidden.insert(NavigationLibraryLayout.searchKey) }
         if !hasWatchlistItems { hidden.insert(NavigationLibraryLayout.watchlistKey) }
         if !hasUpcomingContent { hidden.insert(NavigationLibraryLayout.upcomingKey) }
+        // Englobed tab bar only exposes Home, Live TV, and Settings.
+        hidden.formUnion([
+            NavigationLibraryLayout.searchKey,
+            NavigationLibraryLayout.watchlistKey,
+            NavigationLibraryLayout.upcomingKey,
+            NavigationLibraryLayout.musicKey,
+        ])
         return hidden
     }
 
-    public var prefersMusic: Bool { !hasHomeContent && hasMusicOnlyAccount }
+    public var prefersMusic: Bool { false }
 
     /// Only a successful answer can remove an account's remembered libraries.
     public static func reconcileLibraries(

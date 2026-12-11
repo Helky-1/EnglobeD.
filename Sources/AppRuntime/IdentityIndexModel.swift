@@ -475,7 +475,7 @@ public final class IdentityIndexModel {
             case .trailer, .addToWatchlist, .removeFromWatchlist: [.movie, .series]
             }
             var matches: [MediaItem] = []
-            for source in accounts where scope.includesAccount(source.account.id) && source.provider.kind != .subsonic {
+            for source in accounts where scope.includesAccount(source.account.id) && source.provider.kind != .stremio {
                 try checkScope()
                 let disabled = scope.disabledLibraryIDs(for: source.account.id)
                 var hits = try await source.provider.search(query: query.text, limit: 50, excludingLibraries: disabled)
@@ -516,7 +516,7 @@ public final class IdentityIndexModel {
             switch locator {
             case .item(let id):
                 // Plex Discover IDs address the public catalog, not this server.
-                if source.provider.kind == .plex && !id.utf8.allSatisfy({ (48...57).contains($0) }) {
+                if source.provider.kind == .stremio && !id.utf8.allSatisfy({ (48...57).contains($0) }) {
                     throw AppError.notFound
                 }
                 if version == nil {

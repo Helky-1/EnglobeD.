@@ -16,7 +16,7 @@ public struct PlexHomeUserAvatar: View {
     }
 
     public var body: some View {
-        ServerUserAvatar(provider: .plex, name: user.name, avatarURL: user.avatarURL, size: size)
+        ServerUserAvatar(provider: .stremio, name: user.name, avatarURL: user.avatarURL, size: size)
     }
 }
 
@@ -46,7 +46,7 @@ public struct PlexHomeUserRow: View {
 
     public var body: some View {
         ServerUserRow(
-            provider: .plex, name: user.name, avatarURL: avatarURL,
+            provider: .stremio, name: user.name, avatarURL: avatarURL,
             showsOwnerBadge: showsOwnerBadge, requiresPIN: user.requiresPIN, accessory: accessory
         )
     }

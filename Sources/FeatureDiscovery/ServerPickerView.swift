@@ -33,7 +33,7 @@ public struct ServerPickerView: View {
     @MainActor
     public init(
         viewModel: ServerPickerViewModel? = nil,
-        provider: ProviderKind = .jellyfin,
+        provider: ProviderKind = .stremio,
         isPageReady: Bool = true,
         onBack: (() -> Void)? = nil,
         onAlternateSignIn: (() -> Void)? = nil,
@@ -59,9 +59,9 @@ public struct ServerPickerView: View {
                         .disabled(viewModel.phase == .validating)
                         .accessibilityIdentifier("alternate-sign-in")
                 }
-                if provider == .silo {
+                if provider == .stremio {
                     HStack(spacing: 18) {
-                        ProviderBrandMark(provider: .silo, size: 60)
+                        ProviderBrandMark(provider: .stremio, size: 60)
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Choose your Silo server").font(.title2.bold())
                             Text("Select a server below. You'll approve Plozz in your browser, then choose a profile.")
@@ -169,10 +169,10 @@ public struct ServerPickerView: View {
     // MARK: - Header (in-bounds Back + Rescan)
 
     private var manualEntryFooter: LocalizedStringResource {
-        if provider == .silo {
+        if provider == .stremio {
             return "Use the address you open Silo with in a browser. An IP address alone uses port 8090; include a different port or path if your server needs it."
         }
-        return "Enter an IP address or full URL, e.g. 192.168.1.10 or \(provider == .emby ? "emby.example.com" : "jelly.example.com")"
+        return "Enter an IP address or full URL, e.g. 192.168.1.10 or \(provider == .stremio ? "emby.example.com" : "jelly.example.com")"
     }
 
     private var header: some View {

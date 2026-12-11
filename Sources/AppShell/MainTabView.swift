@@ -160,7 +160,7 @@ struct MainTabView: View {
 
     private var homeTabLabel: some View {
         RootNavigationTabLabel(
-            title: navigationTitles(NavigationLibraryLayout.homeKey, default: Text("Home")),
+            title: navigationTitles(NavigationLibraryLayout.homeKey, default: Text("Accueil")),
             systemImage: "house.fill",
             usesCompactSidebarText: navigationStyle == .sidebar
         )
@@ -192,7 +192,7 @@ struct MainTabView: View {
 
     private var settingsTabLabel: some View {
         RootNavigationTabLabel(
-            title: navigationTitles(NavigationLibraryLayout.settingsKey, default: Text("Settings")),
+            title: navigationTitles(NavigationLibraryLayout.settingsKey, default: Text("Réglages")),
             systemImage: "gearshape.fill",
             usesCompactSidebarText: navigationStyle == .sidebar
         )

@@ -15,6 +15,11 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
 
     public var id: Self { self }
 
+    /// Profile settings rows shown in the Englobed shell.
+    public static let englobedVisible: [ProfileSettingsCategory] = [
+        .playback, .subtitles, .appearance, .liveTV, .language,
+    ]
+
     public var assetIcon: String? { self == .seerr ? "SeerrIcon" : nil }
 
     public var localizedTitle: LocalizedStringResource? {

@@ -1008,7 +1008,7 @@ public struct ProfileEditorView: View {
     private func loadPhotoCandidates() async {
         // Pull Plex Home users for every signed-in Plex account in parallel
         // so the photo grid has every borrowable face on first render.
-        let plexAccounts = photoSourceAccounts.filter { $0.server.provider == .plex }
+        let plexAccounts = photoSourceAccounts.filter { $0.server.provider == .stremio }
         var plexHomeUsersByAccount: [String: [PlexHomeUser]] = [:]
         await withTaskGroup(of: (String, [PlexHomeUser]).self) { group in
             for account in plexAccounts {

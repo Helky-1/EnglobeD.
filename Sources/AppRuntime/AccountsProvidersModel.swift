@@ -182,7 +182,7 @@ public final class AccountsProvidersModel {
 
     public func profileUnlockAccount(for error: AppError) -> Account? {
         guard case let .profilePINRequired(id, revision) = error, !accountSelectionIsUnavailable else { return nil }
-        return navigationAccounts.first { $0.id == id && $0.credentialRevision == revision && $0.server.provider == .silo }
+        return navigationAccounts.first { $0.id == id && $0.credentialRevision == revision && $0.server.provider == .stremio }
     }
 
     public func makeAccountReauthentication(
@@ -228,7 +228,7 @@ public final class AccountsProvidersModel {
         guard !pending.isEmpty else { return nil }
         let active = activeAccountIDs
         return accounts.filter {
-            $0.server.provider == .plex && active.contains($0.id) && pending.contains($0.id)
+            $0.server.provider == .stremio && active.contains($0.id) && pending.contains($0.id)
         }.min { $0.id < $1.id }
     }
 
@@ -279,7 +279,7 @@ public final class AccountsProvidersModel {
         let current = watchMutationServerScope
         guard scope.accounts.allSatisfy({ expected in
             current.accounts.contains(expected)
-                && (expected.providerKind != .plex || isPlexIdentityResolved(expected.accountID))
+                && (expected.providerKind != .stremio || isPlexIdentityResolved(expected.accountID))
         }) else {
             throw WatchMutationServerScopeError.unavailable
         }
@@ -434,11 +434,8 @@ public final class AccountsProvidersModel {
 
     private static func liveTVKind(_ kind: ProviderKind) -> LiveTVPrototypeSource? {
         switch kind {
-        case .plex: .plex
-        case .jellyfin: .jellyfin
-        case .emby: .emby
         case .iptv: .iptv
-        case .mediaShare, .silo, .subsonic: nil
+        case .stremio, .twitch: nil
         }
     }
 
@@ -518,7 +515,7 @@ public final class AccountsProvidersModel {
     private func resolvedAccount(_ account: Account, provider: any MediaProvider) -> ResolvedAccount {
         ResolvedAccount(
             account: account, provider: provider,
-            plexHomeUserID: account.server.provider == .plex
+            plexHomeUserID: account.server.provider == .stremio
                 ? profilesModel.activeProfile.homeUserBinding(forPlexAccount: account.id)?.homeUserID : nil,
             credentialRevision: credentialRevision(account)
         )
@@ -543,19 +540,19 @@ public final class AccountsProvidersModel {
         for account: Account,
         token: String
     ) -> ProviderResolutionContext {
-        let localMediaContext = [.mediaShare, .iptv, .plex].contains(account.server.provider)
+        let localMediaContext = [.stremio, .iptv, .stremio].contains(account.server.provider)
             ? LocalMediaContext(
                 accountID: account.id,
                 profileID: profilesModel.activeProfileID,
                 profileNamespace: profilesModel.activeNamespace,
-                serverUserID: account.server.provider == .plex
+                serverUserID: account.server.provider == .stremio
                     ? (profilesModel.activeProfile.homeUserBinding(forPlexAccount: account.id)?.homeUserID ?? account.userID)
                     : nil
             )
             : nil
         let revision = credentialRevision(account)
         let cloudTokenResolver: (@Sendable () async throws -> String?)?
-        if account.server.provider == .plex {
+        if account.server.provider == .stremio {
             cloudTokenResolver = { [weak self] in
                 guard let self else { throw CancellationError() }
                 return try await self.cloudTokenResolver(account, revision)
@@ -614,7 +611,7 @@ public final class AccountsProvidersModel {
     }
 
     public func profileShowsPINLock(_ profile: Profile) -> Bool {
-        let plexIDs = Set(accounts.filter { $0.server.provider == .plex }.map(\.id))
+        let plexIDs = Set(accounts.filter { $0.server.provider == .stremio }.map(\.id))
         return profile.showsPINLock(
             activePlexAccountIDs: Set(activeAccountIDs(forProfile: profile.id)).intersection(plexIDs)
         )
@@ -653,9 +650,9 @@ public final class AccountsProvidersModel {
             let provider = published.connectionScopeKey == account.connectionScopeKey
                 ? self.provider(forAccountID: account.id) : nil
             let origin = provider as? any AuthenticatedHTTPOriginProviding
-            if account.server.provider == .emby, accountStore.requiresMediaBrowserLinkExchange(for: account),
+            if account.server.provider == .stremio, accountStore.requiresMediaBrowserLinkExchange(for: account),
                origin == nil { throw AppError.conflict }
-            guard account.server.provider != .plex || origin != nil else {
+            guard account.server.provider != .stremio || origin != nil else {
                 throw MediaTransportError.unsupportedCapability("dynamic authenticated HTTP origin")
             }
             return ManagedAuthenticatedHTTPResolver.Context(
@@ -676,7 +673,7 @@ public final class AccountsProvidersModel {
     /// Plex credentials stay staged until the Home identity flow commits its
     /// explicit targets. Every other provider joins only the initiating profile.
     public func connectAuthenticatedSource(_ account: Account) throws {
-        guard account.server.provider != .plex else { return }
+        guard account.server.provider != .stremio else { return }
         let profileID = profilesModel.activeProfileID
         try profilesModel.addSourceMemberships([account.id], for: profileID)
         if account.server.provider == .iptv {
@@ -701,7 +698,7 @@ public final class AccountsProvidersModel {
         if accounts.isEmpty { return true }
         // A failed or cancelled Plex Home decision leaves staged credentials,
         // not a configured viewer. Retrying must still complete first run.
-        guard provider == .plex, accounts.allSatisfy({ $0.server.provider == .plex }),
+        guard provider == .stremio, accounts.allSatisfy({ $0.server.provider == .stremio }),
               try profilesModel.confirmedSourceRoster().count == 1 else { return false }
         return try profilesModel.confirmedSourceMembership(for: profilesModel.activeProfileID).isEmpty
     }
@@ -757,8 +754,8 @@ public final class AccountsProvidersModel {
             // provider for browsing and playback. Keep those providers alive
             // while their full resolution context still matches.
             let retained = updated.compactMap { account -> ProviderResolutionContext? in
-                let isMediaShare = account.server.provider == .mediaShare
-                guard isMediaShare || account.server.provider == .silo, viewer == lastReloadedViewer,
+                let isMediaShare = account.server.provider == .stremio
+                guard isMediaShare || account.server.provider == .stremio, viewer == lastReloadedViewer,
                       localProviders == nil, !accountSelectionIsUnavailable,
                       activeAccountIDs.contains(account.id), selectedIDs.contains(account.id),
                       // Guest shares expose a confirmed, empty credential.
@@ -830,8 +827,8 @@ public final class AccountsProvidersModel {
                 .accountSnapshot, identities: [.profile: profileID, .account: account.id],
                 flags: [
                     .active: activeAccountIDs.contains(account.id), .iptv: account.server.provider == .iptv,
-                    .plex: account.server.provider == .plex, .jellyfin: account.server.provider == .jellyfin,
-                    .emby: account.server.provider == .emby
+                    .stremio: account.server.provider == .stremio, .stremio: account.server.provider == .stremio,
+                    .stremio: account.server.provider == .stremio
                 ]
             )
         }

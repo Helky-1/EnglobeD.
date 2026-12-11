@@ -92,7 +92,7 @@ public final class ManagedAuthenticatedHTTPResolver: AuthenticatedHTTPResourceRe
             URLQueryItem(name: $0.name, value: $0.value)
         }
         switch locator.provider {
-        case .silo, .iptv, .subsonic:
+        case .iptv:
             guard let resolver = context.resourceResolver else {
                 throw MediaTransportError.authentication(reason: "inactive provider playback grant")
             }
@@ -105,30 +105,9 @@ public final class ManagedAuthenticatedHTTPResolver: AuthenticatedHTTPResourceRe
                 throw MediaTransportError.authentication(reason: "provider playback identity changed")
             }
             return url
-        case .jellyfin, .emby:
-            // Jellyfin disables legacy api_key authentication by default.
-            // Emby retains its existing query-token contract.
-            let tokenParameter = locator.provider == .jellyfin ? "ApiKey" : "api_key"
-            queryItems.append(URLQueryItem(name: tokenParameter, value: token))
-            if let playSessionID = locator.playSessionID {
-                queryItems.append(
-                    URLQueryItem(name: "playSessionId", value: playSessionID)
-                )
-            }
-        case .plex:
-            queryItems.append(URLQueryItem(name: "X-Plex-Token", value: context.token))
-            if let playSessionID = locator.playSessionID {
-                queryItems.append(URLQueryItem(name: "session", value: playSessionID))
-                queryItems.append(
-                    URLQueryItem(
-                        name: "X-Plex-Session-Identifier",
-                        value: playSessionID
-                    )
-                )
-            }
-        case .mediaShare:
-            throw MediaTransportError.invalidInput(
-                reason: "media shares cannot resolve authenticated HTTP resources"
+        case .stremio, .twitch:
+            throw MediaTransportError.unsupportedCapability(
+                "TODO(Englobed): authenticated HTTP for \(locator.provider.rawValue)"
             )
         }
         components.queryItems = queryItems

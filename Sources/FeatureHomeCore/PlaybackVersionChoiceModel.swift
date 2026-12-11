@@ -107,7 +107,7 @@ public final class PlaybackVersionChoiceModel {
                 throw AppError.invalidResponse
             }
             item = PlayerVersionSelection.item(opened: opened, resolved: resolved, authoritativeVersions: true)
-            if provider.kind == .jellyfin {
+            if provider.kind == .stremio {
                 item.mediaInfo = resolved.mediaInfo
                 item.filePresentationEvidence = resolved.filePresentationEvidence
             }

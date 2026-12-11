@@ -4,12 +4,18 @@ import Observation
 
 public enum LiveTVPrototypeSource: String, Codable, CaseIterable, Identifiable, Sendable {
     case iptv
-    case jellyfin
-    case plex
-    case emby
     case plozz
 
     public var id: String { rawValue }
+
+    public init?(rawValue: String) {
+        switch rawValue {
+        case Self.iptv.rawValue: self = .iptv
+        case Self.plozz.rawValue: self = .plozz
+        case "jellyfin", "plex", "emby", "silo": self = .iptv
+        default: return nil
+        }
+    }
 }
 
 public enum LiveTVPrototypeScenario: String, CaseIterable, Identifiable, Sendable {
@@ -1820,34 +1826,34 @@ public final class LiveTVPrototypeModel {
 
     private static let baseStations: [StationFixture] = [
         .init(name: "World Desk", category: "News", symbol: "globe", accent: 0, source: .iptv, tagline: "Headlines from a fictional global newsroom."),
-        .init(name: "Cinema Club", category: "Movies", symbol: "film", accent: 1, source: .jellyfin, tagline: "Made-up movies and friendly introductions."),
-        .init(name: "Comedy Hour", category: "Comedy", symbol: "theatermasks", accent: 2, source: .plex, tagline: "Sketches, stand-up, and improvised mishaps."),
-        .init(name: "Wild Earth", category: "Nature", symbol: "leaf", accent: 3, source: .emby, tagline: "Quiet journeys through imaginary habitats."),
+        .init(name: "Cinema Club", category: "Movies", symbol: "film", accent: 1, source: .stremio, tagline: "Made-up movies and friendly introductions."),
+        .init(name: "Comedy Hour", category: "Comedy", symbol: "theatermasks", accent: 2, source: .stremio, tagline: "Sketches, stand-up, and improvised mishaps."),
+        .init(name: "Wild Earth", category: "Nature", symbol: "leaf", accent: 3, source: .stremio, tagline: "Quiet journeys through imaginary habitats."),
         .init(name: "Arena Central", category: "Sports", symbol: "sportscourt", accent: 4, source: .plozz, tagline: "Fixture matches, recaps, and studio analysis."),
         .init(name: "Café Society", category: "Culture", symbol: "paintpalette", accent: 5, source: .iptv, tagline: "Artists and ideas meet over a fictional cup."),
-        .init(name: "Storybook", category: "Kids", symbol: "book.closed", accent: 0, source: .jellyfin, tagline: "Gentle animated tales for young viewers."),
-        .init(name: "Neighborhood Live", category: "Community", symbol: "person.3", accent: 1, source: .plex, tagline: "Local events from an entirely invented town."),
-        .init(name: "Science Window", category: "Science", symbol: "atom", accent: 2, source: .emby, tagline: "Simple experiments and curious questions."),
+        .init(name: "Storybook", category: "Kids", symbol: "book.closed", accent: 0, source: .stremio, tagline: "Gentle animated tales for young viewers."),
+        .init(name: "Neighborhood Live", category: "Community", symbol: "person.3", accent: 1, source: .stremio, tagline: "Local events from an entirely invented town."),
+        .init(name: "Science Window", category: "Science", symbol: "atom", accent: 2, source: .stremio, tagline: "Simple experiments and curious questions."),
         .init(name: "Retro Rewind", category: "Classics", symbol: "clock.arrow.circlepath", accent: 3, source: .plozz, tagline: "Freshly fictional favorites from decades past."),
         .init(name: "Kitchen Table", category: "Food", symbol: "fork.knife", accent: 4, source: .iptv, tagline: "Comfort cooking with pantry-sized challenges."),
-        .init(name: "Road Atlas", category: "Travel", symbol: "map", accent: 5, source: .jellyfin, tagline: "Scenic routes through places that never existed."),
-        .init(name: "Night Signals", category: "Music", symbol: "music.note", accent: 0, source: .plex, tagline: "Late sets from original imaginary performers."),
-        .init(name: "Market Brief", category: "Business", symbol: "chart.line.uptrend.xyaxis", accent: 1, source: .emby, tagline: "Demo markets, explainers, and fictional figures."),
+        .init(name: "Road Atlas", category: "Travel", symbol: "map", accent: 5, source: .stremio, tagline: "Scenic routes through places that never existed."),
+        .init(name: "Night Signals", category: "Music", symbol: "music.note", accent: 0, source: .stremio, tagline: "Late sets from original imaginary performers."),
+        .init(name: "Market Brief", category: "Business", symbol: "chart.line.uptrend.xyaxis", accent: 1, source: .stremio, tagline: "Demo markets, explainers, and fictional figures."),
         .init(name: "Weather Watch", category: "Weather", symbol: "cloud.sun", accent: 2, source: .plozz, tagline: "Forecasts for the prototype coast."),
         .init(name: "Open Stage", category: "Culture", symbol: "music.mic", accent: 3, source: .iptv, tagline: "New plays and performances from a demo venue."),
-        .init(name: "Game Day Extra", category: "Sports", symbol: "trophy", accent: 4, source: .jellyfin, tagline: "More fictional fixtures and postgame conversation."),
-        .init(name: "Documentary Room", category: "Documentary", symbol: "doc.text.image", accent: 5, source: .plex, tagline: "Original short documentaries about imagined subjects."),
-        .init(name: "Morning Mix", category: "Lifestyle", symbol: "sun.max", accent: 0, source: .emby, tagline: "A bright fixture blend of guests and ideas."),
+        .init(name: "Game Day Extra", category: "Sports", symbol: "trophy", accent: 4, source: .stremio, tagline: "More fictional fixtures and postgame conversation."),
+        .init(name: "Documentary Room", category: "Documentary", symbol: "doc.text.image", accent: 5, source: .stremio, tagline: "Original short documentaries about imagined subjects."),
+        .init(name: "Morning Mix", category: "Lifestyle", symbol: "sun.max", accent: 0, source: .stremio, tagline: "A bright fixture blend of guests and ideas."),
         .init(name: "Pixel Play", category: "Gaming", symbol: "gamecontroller", accent: 1, source: .plozz, tagline: "Invented tournaments and relaxed game talk."),
         .init(name: "History Vault", category: "History", symbol: "building.columns", accent: 2, source: .iptv, tagline: "Stories recovered from a fictional archive."),
-        .init(name: "Makers Workshop", category: "Education", symbol: "hammer", accent: 3, source: .jellyfin, tagline: "Small builds demonstrated one careful step at a time."),
-        .init(name: "Cozy Mysteries", category: "Drama", symbol: "sparkles.tv", accent: 4, source: .plex, tagline: "Low-stakes cases in a made-up village."),
-        .init(name: "Late Night Shorts", category: "Comedy", symbol: "rectangle.stack", accent: 5, source: .emby, tagline: "Compact comedies made for this fixture."),
+        .init(name: "Makers Workshop", category: "Education", symbol: "hammer", accent: 3, source: .stremio, tagline: "Small builds demonstrated one careful step at a time."),
+        .init(name: "Cozy Mysteries", category: "Drama", symbol: "sparkles.tv", accent: 4, source: .stremio, tagline: "Low-stakes cases in a made-up village."),
+        .init(name: "Late Night Shorts", category: "Comedy", symbol: "rectangle.stack", accent: 5, source: .stremio, tagline: "Compact comedies made for this fixture."),
         .init(name: "Ocean View", category: "Nature", symbol: "water.waves", accent: 0, source: .plozz, tagline: "Calm expeditions across imaginary seas."),
         .init(name: "Festival Screen", category: "Movies", symbol: "ticket", accent: 1, source: .iptv, tagline: "Original festival selections and filmmaker chats."),
-        .init(name: "Junior Lab", category: "Kids", symbol: "testtube.2", accent: 2, source: .jellyfin, tagline: "Safe science puzzles for curious young minds."),
-        .init(name: "City Council", category: "Civic", symbol: "building.2", accent: 3, source: .plex, tagline: "Proceedings from a purely fictional municipality."),
-        .init(name: "Quiet Channel", category: "Uncategorized", symbol: "questionmark.square", accent: 4, source: .emby, tagline: "A useful home for uncategorized demo programming."),
+        .init(name: "Junior Lab", category: "Kids", symbol: "testtube.2", accent: 2, source: .stremio, tagline: "Safe science puzzles for curious young minds."),
+        .init(name: "City Council", category: "Civic", symbol: "building.2", accent: 3, source: .stremio, tagline: "Proceedings from a purely fictional municipality."),
+        .init(name: "Quiet Channel", category: "Uncategorized", symbol: "questionmark.square", accent: 4, source: .stremio, tagline: "A useful home for uncategorized demo programming."),
         .init(name: "Plozz Preview", category: "Entertainment", symbol: "play.tv", accent: 5, source: .plozz, tagline: "Prototype highlights from across the fixture lineup.")
     ]
 

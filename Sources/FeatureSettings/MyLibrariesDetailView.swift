@@ -50,8 +50,8 @@ private struct MyLibrariesContentView: View {
 
     private func searchGroup(for target: String) -> ServerAccountGroup? {
         let candidates = allGroups.filter {
-            target == "watcher-plex-user" ? $0.providerKind == .plex
-                : target == "watcher-server-user" ? $0.providerKind != .mediaShare : true
+            target == "watcher-plex-user" ? $0.providerKind == .stremio
+                : target == "watcher-server-user" ? $0.providerKind != .stremio : true
         }
         return candidates.first(where: isWatching) ?? candidates.first
     }
@@ -185,7 +185,7 @@ private struct MyLibrariesContentView: View {
                 if isWatching(group) {
                     // A media share has no watcher identity, so it skips "Watching
                     // as" (and the divider that would head it) and shows libraries.
-                    if group.providerKind != .mediaShare && group.providerKind != .iptv {
+                    if group.providerKind != .stremio && group.providerKind != .iptv {
                         PlozzDivider()
                         watchingAs(group)
                             .settingsSearchAnchor(
@@ -200,7 +200,7 @@ private struct MyLibrariesContentView: View {
                         Text("Libraries")
                             .font(.caption.weight(.semibold))
                             .plozzForeground(.secondary)
-                        if scope.presentation == .settings, group.providerKind == .mediaShare {
+                        if scope.presentation == .settings, group.providerKind == .stremio {
                             SettingsLibraryUpdateStatus(shareIDs: Set(
                                 group.accounts.filter { scope.isAccountIncludedInActiveProfile($0.id) }.map(\.id)
                             ))
@@ -243,7 +243,7 @@ private struct MyLibrariesContentView: View {
             Text("Watching as")
                 .font(.caption.weight(.semibold))
                 .plozzForeground(.secondary)
-            if group.providerKind == .plex {
+            if group.providerKind == .stremio {
                 ForEach(group.accounts) { account in
                     plexIdentityLink(account)
                         .settingsSearchAnchor(
@@ -529,18 +529,18 @@ private struct MyLibrariesContentView: View {
     private func plexAvatar(for binding: PlexHomeUserBinding?, account: Account, size: CGFloat) -> some View {
         let url = binding.flatMap { account.homePhotoURL(userID: $0.homeUserID, fallback: $0.avatarURL.flatMap(URL.init(string:))) }
         return ZStack {
-            Circle().fill(ProviderIcon.tint(.plex).opacity(0.18))
+            Circle().fill(ProviderIcon.tint(.stremio).opacity(0.18))
             if let url {
                 FallbackAsyncImage(urls: [url], variant: .musicThumbnail) {
-                    ProviderIcon(provider: .plex, size: size * 0.55)
+                    ProviderIcon(provider: .stremio, size: size * 0.55)
                 }
             } else {
-                ProviderIcon(provider: .plex, size: size * 0.55)
+                ProviderIcon(provider: .stremio, size: size * 0.55)
             }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(Circle().strokeBorder(ProviderIcon.tint(.plex).opacity(0.45), lineWidth: 1.5))
+        .overlay(Circle().strokeBorder(ProviderIcon.tint(.stremio).opacity(0.45), lineWidth: 1.5))
     }
 
     private func identityName(for binding: PlexHomeUserBinding?) -> String {   // l10n:content — Plex user name

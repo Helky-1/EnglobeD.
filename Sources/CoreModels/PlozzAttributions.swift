@@ -81,7 +81,7 @@ public enum PlozzAttributions {
                 + "a trademark of Plex, Inc.; Plozz is an unofficial client and is "
                 + "not endorsed by Plex, Inc. Emby and Silo are independent media "
                 + "server projects supported through their respective APIs. "
-                + "Sources: https://jellyfin.org, https://www.plex.tv, "
+                + "Sources: https://jellyfin.org, https://www.stremio.tv, "
                 + "https://emby.media and https://github.com/Silo-Server."
         ),
         PlozzAttribution(

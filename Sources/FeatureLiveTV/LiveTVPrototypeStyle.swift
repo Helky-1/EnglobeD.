@@ -159,9 +159,6 @@ extension LiveTVPrototypeSource {
     var title: Text {
         switch self {
         case .iptv: Text(verbatim: "IPTV")
-        case .jellyfin: Text(verbatim: "Jellyfin")
-        case .plex: Text(verbatim: "Plex")
-        case .emby: Text(verbatim: "Emby")
         case .plozz: Text("Plozz channels")
         }
     }

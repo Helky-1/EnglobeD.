@@ -32,18 +32,26 @@ public struct LyricLine: Codable, Hashable, Sendable {
 /// the Now Playing lyrics panel. Jellyfin, Emby and Plex supply server lyrics;
 /// `lrclib` is the keyless public fallback used when the server has none.
 public enum LyricsSource: String, Codable, Hashable, Sendable {
-    case jellyfin
-    case emby
-    case plex
+    /// Retired managed-server lyrics attribution; kept for persisted payloads.
+    case server
     case lrclib
 
-    /// Human-facing name shown next to the source logo.
     public var displayName: String {
         switch self {
-        case .jellyfin: return "Jellyfin"
-        case .emby: return "Emby"
-        case .plex: return "Plex"
+        case .server: return "Server"
         case .lrclib: return "LRCLIB"
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        switch raw {
+        case Self.server.rawValue, "jellyfin", "emby", "plex": self = .server
+        case Self.lrclib.rawValue: self = .lrclib
+        default:
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "Unknown lyrics source \(raw)")
+            )
         }
     }
 }

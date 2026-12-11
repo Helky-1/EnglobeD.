@@ -354,7 +354,7 @@ public final class ProviderCredentialSync {
 
     private func credentialDigest(for account: Account, captured: String? = nil) throws -> Data {
         let credential: String
-        if account.server.provider == .mediaShare {
+        if account.server.provider == .stremio {
             credential = try captured ?? MediaShareCredentialCodec.encode(accounts.mediaShareCredential(for: account.id))
         } else {
             guard let token = captured ?? accounts.token(for: account.id) else { throw AppError.unauthorized }
@@ -468,11 +468,11 @@ public final class ProviderCredentialSync {
             throw CancellationError()
         }
         account.server.name = descriptor.serverName
-        if account.server.provider == .mediaShare {
+        if account.server.provider == .stremio {
             account.server.mediaShareLibraryConfiguration = descriptor.mediaShareLibraryConfiguration
         }
         account.credentialRevision = CredentialRevision()
-        if account.server.provider == .mediaShare {
+        if account.server.provider == .stremio {
             guard let data = record.share, record.token == nil else {
                 throw AppError.invalidResponse
             }
@@ -558,7 +558,7 @@ public final class ProviderCredentialSync {
 
                 let raw: String
                 let portable: Bool
-                if account.server.provider == .mediaShare {
+                if account.server.provider == .stremio {
                     let credential = try accounts.mediaShareCredential(for: account.id, revision: account.credentialRevision)
                     raw = try MediaShareCredentialCodec.encode(credential)
                     if case .generatedKey = credential.authentication { portable = false }
@@ -583,7 +583,7 @@ public final class ProviderCredentialSync {
                     } else {
                         guard owner?.revision == account.credentialRevision,
                               owner?.credentialDigest == digest else { continue }
-                        if account.server.provider == .mediaShare {
+                        if account.server.provider == .stremio {
                             record = .init(version: 1, sourceDeviceID: deviceID, account: account,
                                            token: nil, share: raw)
                         } else {
@@ -608,7 +608,7 @@ public final class ProviderCredentialSync {
 
         private func currentDigest(_ account: Account) throws -> Data {
             let raw: String
-            if account.server.provider == .mediaShare {
+            if account.server.provider == .stremio {
                 raw = try MediaShareCredentialCodec.encode(
                     accounts.mediaShareCredential(for: account.id, revision: account.credentialRevision))
             } else {

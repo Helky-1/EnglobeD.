@@ -80,7 +80,7 @@ public struct LibraryPresentationSettingsView: View {
     @ViewBuilder private var libraryChoices: some View {
         if discoveryScope == requestID, let discovery {
             let libraries = discovery.libraries.filter {
-                visibility.isEnabled($0.key) && $0.providerKind != .mediaShare
+                visibility.isEnabled($0.key) && $0.providerKind != .stremio
                     && [.movie, .series, .mixedLibrary, .video, .collection].contains($0.library.kind)
             }
             ForEach(libraries, id: \.key) { library in

@@ -339,7 +339,7 @@ public struct TrackerHistoryImportPlan: Sendable {
                     accountID: accountID, itemID: candidate.item.id,
                     providerKind: serverScope.accounts.first(where: { $0.accountID == accountID })?.providerKind
                 )
-                let (change, comparison) = Self.compare(observation, to: candidate, isShare: target.providerKind == .mediaShare)
+                let (change, comparison) = Self.compare(observation, to: candidate, isShare: target.providerKind == .stremio)
                 if let change, let existing = existingChanges[ChangeKey(target: target, change: change)] {
                     result[existing].recordIDs.append(observation.recordID)
                     continue

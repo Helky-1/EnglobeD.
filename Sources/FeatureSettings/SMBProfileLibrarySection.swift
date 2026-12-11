@@ -31,7 +31,7 @@ public struct SMBProfileLibrarySection: View {
     public var body: some View {
         SettingsSectionGroup {
             HStack {
-                ProviderBrandMark(provider: .mediaShare, size: 32, mediaShareTransport: .smb)
+                ProviderBrandMark(provider: .stremio, size: 32, mediaShareTransport: .smb)
                 Text(verbatim: group.serverName)
                 Spacer()
                 if let name = group.accounts.first?.userName, !name.isEmpty {

@@ -142,7 +142,7 @@ public extension Account {
     var mediaLinkSourceID: String { Self.stableID(server: server, userID: userID) }
 
     private static func stableID(server: MediaServer, userID: String) -> String {
-        if server.provider == .mediaShare { return server.id }
+        if server.provider == .stremio { return server.id }
         return "\(server.provider.rawValue)|\(server.id)|\(userID)"
     }
 }

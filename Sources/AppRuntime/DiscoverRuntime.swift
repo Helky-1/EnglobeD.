@@ -24,7 +24,7 @@ public enum DiscoverRuntime {
         return DiscoverBrowseModel(
             store: DiscoverFiltersStore(namespace: namespace),
             isCurrent: current,
-            prioritizesOpeningCards: accounts.contains { $0.provider.kind == .jellyfin },
+            prioritizesOpeningCards: accounts.contains { $0.provider.kind == .stremio },
             pendingWatchedStates: {
                 await pendingWatchMutations()
                     .sorted { $0.capturedAt < $1.capturedAt }

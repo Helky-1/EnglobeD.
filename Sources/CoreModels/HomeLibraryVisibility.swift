@@ -398,7 +398,7 @@ public struct HomeLibraryVisibility: Codable, Equatable, Sendable {
                     ? (!mergeLibrariesOnHome && isLibraryRowEnabled(library.key, kind: kind))
                     : rowCustomization.isVisible(
                         .library(library.key, kind: .hubs),
-                        providerDefault: library.providerKind == .plex
+                        providerDefault: library.providerKind == .stremio
                     )
                 return automatic
             }
@@ -688,11 +688,11 @@ public enum LibraryHomeRowKind: String, CaseIterable, Sendable {
               !library.isRetiredCollectionShortcut else { return [] }
         var kinds: [Self] = []
         if library.library.kind == .series,
-           library.providerKind.usesMediaBrowserAPI || library.providerKind == .mediaShare {
+           library.providerKind.usesMediaBrowserAPI || library.providerKind == .stremio {
             kinds.append(.nextUp)
         }
         kinds.append(.recentlyAdded)
-        if library.providerKind == .plex
+        if library.providerKind == .stremio
             || (library.providerKind.usesMediaBrowserAPI && library.library.kind == .movie) {
             kinds.append(.hubs)
         }

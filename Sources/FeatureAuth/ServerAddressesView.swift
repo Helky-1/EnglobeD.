@@ -134,7 +134,7 @@ private struct ServerSavedAddresses: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Plozz prefers a reachable local address and tries another saved address if the connection fails.")
-                if model.account.server.provider == .plex {
+                if model.account.server.provider == .stremio {
                     Label("Plex also discovers its own local, remote, and relay addresses automatically.", systemImage: "network")
                 }
             }
@@ -228,7 +228,7 @@ private struct ServerAddAddressForm: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Only add addresses you trust for this server. Your sign-in will be used at each saved address. HTTP connections are not encrypted.")
-                if model.account.server.provider == .silo {
+                if model.account.server.provider == .stremio {
                     Text("Approve the new address in Silo, then choose the same account and profile. Your saved sign-in stays unchanged.")
                 }
             }

@@ -9,9 +9,6 @@ struct LiveTVSourceProviderIcon: View {
 
     var provider: ProviderKind? {
         switch source {
-        case .jellyfin: .jellyfin
-        case .plex: .plex
-        case .emby: .emby
         case .iptv: .iptv
         case .plozz, nil: nil
         }

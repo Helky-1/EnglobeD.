@@ -281,8 +281,8 @@ public struct SettingsView: View {
     private var activeProfileCanDownloadSubtitles: Bool {
         accounts.contains { account in
             isAccountIncludedInActiveProfile(account.id)
-                && (account.server.provider.usesMediaBrowserAPI || [.plex, .silo].contains(account.server.provider)
-                    || (OpenSubtitlesClient.configured != nil && [.mediaShare, .iptv].contains(account.server.provider)))
+                && (account.server.provider.usesMediaBrowserAPI || [.stremio, .stremio].contains(account.server.provider)
+                    || (OpenSubtitlesClient.configured != nil && [.stremio, .iptv].contains(account.server.provider)))
         }
     }
 
@@ -500,7 +500,7 @@ public struct SettingsView: View {
     @ViewBuilder
     private var profileOwnedRows: some View {
         SettingsControlRows(dividerLeadingInset: SettingsRowMetrics.iconTitleInset) {
-            ForEach(ProfileSettingsCategory.allCases) { category in
+            ForEach(ProfileSettingsCategory.englobedVisible) { category in
                 switch category {
                 case .libraries:
                     if showsParentalControlsSection {
@@ -564,31 +564,9 @@ public struct SettingsView: View {
                        value: Text(verbatim: profiles.count.formatted()),
                        route: .profile)
 
-                SettingsSectionButton(
-                    title: Text("Top Shelf"), icon: "rectangle.topthird.inset.filled",
-                    assetIcon: "TopShelfIcon", route: .topShelf
-                )
-
-                // Household-level, so it sits here rather than on a profile —
-                // one PIN for everyone, not a property of any one person.
                 sectionRow(KidsProfileCopy.parentalPIN, icon: "figure.and.child.holdinghands",
                        value: hasParentalPIN ? Text(ProfileLockCopy.on) : Text(ProfileLockCopy.off),
                        route: .parentalPIN)
-
-                // Cross-device sync + device pairing, combined under one entry that
-                // drills into a detail page (matches the Settings hierarchy).
-                if onSetSyncEnabled != nil || onSetUpAnotherDevice != nil {
-                    sectionRow("iCloud Sync", icon: "icloud",
-                           value: onSetSyncEnabled == nil ? nil : (syncEnabled ? Text("On") : Text("Off")),
-                           route: .syncSetup)
-                }
-                // Metadata (artwork/details enrichment) is household-wide: one set
-                // of providers + caches serves every profile, so it lives here.
-                if metadataSettings != nil {
-                    sectionRow("Metadata Providers", icon: "sparkles.rectangle.stack",
-                           value: nil,
-                           route: .metadata)
-                }
             }
             .padding(SettingsFormMetrics.groupInset)
         }

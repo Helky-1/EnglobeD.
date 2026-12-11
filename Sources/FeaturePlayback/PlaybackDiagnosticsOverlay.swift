@@ -669,7 +669,7 @@ struct PlaybackDiagnosticsOverlay: View {
         droppedVideoFrames: 0, frameRate: 23.976, observedFps: 23.9
     )
     d.serverName = "Brandoland"
-    d.sourceProvider = .plex
+    d.sourceProvider = .stremio
     d.observedBitrate = 11_900_000
     return ZStack {
         LinearGradient(colors: [.cyan, .white, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)

@@ -1668,7 +1668,7 @@ struct ProfileSetupFlowView: View {
                             ForEach(staged) { account in
                                 Label {
                                     Text(verbatim: account.server.name)
-                                } icon: { ProviderBrandMark(provider: .plex, size: 48) }
+                                } icon: { ProviderBrandMark(provider: .stremio, size: 48) }
                             }
                         }
                         Button("Continue", action: advance).plozzActionButton()
@@ -1796,20 +1796,20 @@ struct ProfileAccessGateView: View {
     private enum Step: Equatable {
         case parental(Profile)
         case profile(Profile)
-        case plex(PlexHomeUsersModel.PlexPINRequest)
+        case stremio(PlexHomeUsersModel.PlexPINRequest)
     }
 
     private static func pendingStep(_ app: AppState) -> Step? {
         if let profile = app.profileFlow.pendingParentalSwitch { return .parental(profile) }
         if let profile = app.profileFlow.pendingLockedProfile { return .profile(profile) }
-        return app.plexHomeUsers.pendingPlexPINRequest.map(Step.plex)
+        return app.plexHomeUsers.pendingPlexPINRequest.map(Step.stremio)
     }
 
     private var displayedStep: Step? {
         let pending = Self.pendingStep(appState)
         guard profileTransition != nil else { return pending }
         if profileTransition?.isSource == false { return retainedStep }
-        if case .profile = retainedStep, case .plex = pending,
+        if case .profile = retainedStep, case .selectPlexUser = pending,
            appState.plexHomeUsers.plexPINEntryAvailability == .checking {
             return retainedStep
         }
@@ -1865,7 +1865,7 @@ struct ProfileAccessGateView: View {
                 )
                 .id("profile-pin")
                 .transition(profileTransition == nil ? .opacity : .identity)
-            case let .plex(request):
+            case let .stremio(request):
                 PlexPINEntryView(
                     appState: appState,
                     userName: request.homeUserName,

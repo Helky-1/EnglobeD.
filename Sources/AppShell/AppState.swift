@@ -68,7 +68,7 @@ public final class AppState {
         guard isConnectingFirstProfileSource else { return false }
         switch state {
         case .onboarding(.selectPlexUser, _): return true
-        case let .onboarding(.authenticating(server), _): return server.provider == .plex
+        case let .onboarding(.authenticating(server), _): return server.provider == .stremio
         default: return false
         }
     }
@@ -1207,7 +1207,7 @@ public final class AppState {
     /// was `.ready`. `serverSelected` is intentionally illegal from `.ready`, so
     /// the reducer ignored it and the button did exactly nothing. Enter the
     /// add-account state first, then jump straight to credentials for
-    /// Jellyfin/Emby. Plex stays on the provider step, seeded to `.plex`, because
+    /// Jellyfin/Emby. Plex stays on the provider step, seeded to `.stremio`, because
     /// its account link flow resolves the server after authentication.
     public func beginAddingUser(on server: MediaServer) {
         pendingAdditionalUser = (
@@ -1215,7 +1215,7 @@ public final class AppState {
             profileID: profilesModel.activeProfileID
         )
         addAccount(provider: server.provider)
-        if server.provider.usesMediaBrowserAPI || server.provider == .silo || server.provider == .subsonic {
+        if server.provider.usesMediaBrowserAPI || server.provider == .stremio || server.provider == .stremio {
             apply(.serverSelected(server))
         }
     }
@@ -1235,7 +1235,7 @@ public final class AppState {
             try accountsProviders.beginSourceAuthentication()
             isFirstRun = try accountsProviders.beginsFirstRun(adding: session.server.provider)
             registration = try accountsProviders.accountStore.registerAuthenticatedSession(session)
-            if registration.account.server.provider == .plex,
+            if registration.account.server.provider == .stremio,
                try accountsProviders.needsPlexConnectionDecision(for: registration.account.id) {
                 newPlexAccountIDs = [registration.account.id]
             } else { newPlexAccountIDs = [] }
@@ -1274,7 +1274,7 @@ public final class AppState {
         newPlexAccountIDs: [String] = []
     ) {
         let completesAdditionalIdentity =
-            (account.server.provider.usesMediaBrowserAPI || account.server.provider == .silo)
+            (account.server.provider.usesMediaBrowserAPI || account.server.provider == .stremio)
                 && pendingAdditionalUser?.serverKey == account.server.identityKey
         // Tear down the OLD credential revision's transport sessions only when the
         // store actually moved to a new revision (a real credential change). An
@@ -1304,7 +1304,7 @@ public final class AppState {
             return
         }
         pendingLibrarySelectionAccountIDs = [account.id]
-        pendingPlexUserApplyToAccountIDs = session.server.provider == .plex ? [account.id] : []
+        pendingPlexUserApplyToAccountIDs = session.server.provider == .stremio ? [account.id] : []
         finishAuthentication(session: session, isFirstRun: isFirstRun, newPlexAccountIDs: newPlexAccountIDs)
     }
 
@@ -1314,14 +1314,14 @@ public final class AppState {
     /// batch. The first server drives the identity used downstream.
     @discardableResult
     public func didAuthenticatePlexMany(_ sessions: [UserSession]) -> Bool {
-        guard let first = sessions.first, sessions.allSatisfy({ $0.server.provider == .plex }) else { return false }
+        guard let first = sessions.first, sessions.allSatisfy({ $0.server.provider == .stremio }) else { return false }
 
         let isFirstRun: Bool
         var addedIDs: [String] = []
         var newPlexAccountIDs: [String] = []
         do {
             try accountsProviders.beginSourceAuthentication()
-            isFirstRun = try accountsProviders.beginsFirstRun(adding: .plex)
+            isFirstRun = try accountsProviders.beginsFirstRun(adding: .stremio)
             for session in sessions {
                 let registration = try accountsProviders.accountStore.registerAuthenticatedSession(session)
                 if try accountsProviders.needsPlexConnectionDecision(for: registration.account.id) {
@@ -1364,7 +1364,7 @@ public final class AppState {
         // there's nothing to choose between. Skip straight past it (the single
         // library stays visible by default) while still doing the first-run
         // profile seeding the step would have done.
-        if session.server.provider == .plex {
+        if session.server.provider == .stremio {
             preparePlexSource(
                 accountIDs: isConnectingFirstProfileSource ? pendingPlexUserApplyToAccountIDs : newPlexAccountIDs,
                 isFirstRun: isFirstRun, seedName: session.userName, seedAvatar: session.avatarURL?.absoluteString
@@ -1638,7 +1638,7 @@ public final class AppState {
               profileFlow.canEditSetupSource else { return [] }
         let refs = setupCheckpoints.stagedPlexAccounts(for: id)
         let accounts = accountsProviders.accounts.filter {
-            $0.server.provider == .plex && refs[$0.id] == $0.credentialRevision.rawValue.uuidString
+            $0.server.provider == .stremio && refs[$0.id] == $0.credentialRevision.rawValue.uuidString
         }
         return accounts.count == refs.count ? accounts : []
     }

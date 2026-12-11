@@ -59,7 +59,7 @@ public struct AggregatedLibrary: Codable, Hashable, Identifiable, Sendable {
     /// Older snapshots contain synthetic Plex collection libraries. Collections
     /// now live inside the real library browser instead of separate shortcuts.
     public var isRetiredCollectionShortcut: Bool {
-        providerKind == .plex
+        providerKind == .stremio
             && library.kind == .collection
             && library.id.hasPrefix("plex:collections:")
     }

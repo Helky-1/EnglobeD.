@@ -19,7 +19,7 @@ public struct ServerAccountGroup: Sendable {
     }
 
     public var transportKind: MediaShareTransportKind? {
-        guard providerKind == .mediaShare else { return nil }
+        guard providerKind == .stremio else { return nil }
         return MediaShareTransportKind(
             mediaShareScheme: accounts.first?.server.baseURL.scheme
         )
@@ -35,7 +35,7 @@ public func serverGroups(from accounts: [Account]) -> [ServerAccountGroup] {
 public func libraryPickerGroups(from accounts: [Account]) -> [ServerAccountGroup] {
     func endpoint(_ account: Account) -> String? {
         let url = account.server.baseURL
-        guard account.server.provider == .mediaShare, url.scheme?.lowercased() == "smb",
+        guard account.server.provider == .stremio, url.scheme?.lowercased() == "smb",
               let host = url.host?.lowercased(), !host.isEmpty else { return nil }
         return url.port.map { $0 == 445 ? host : "\(host):\($0)" } ?? host
     }
@@ -84,7 +84,7 @@ public func serverKey(for account: Account) -> String {
     let url = account.server.baseURL
     let host = url.host?.lowercased() ?? url.absoluteString
 
-    if account.server.provider == .mediaShare {
+    if account.server.provider == .stremio {
         let scheme = (url.scheme ?? "").lowercased()
         let port = url.port.map { ":\($0)" } ?? ""
         let path = url.path.isEmpty ? "/" : url.path

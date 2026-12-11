@@ -54,15 +54,6 @@ public struct ProviderResolutionContext: Equatable, Sendable {
         guard lhs.accountID == rhs.accountID,
               lhs.credentialRevision == rhs.credentialRevision,
               lhs.localMediaContext == rhs.localMediaContext else { return false }
-        if lhs.session.server.provider == .silo, rhs.session.server.provider == .silo {
-            // Silo resolves rotating bearer material through the credential store.
-            // The random revision still fences a different login, not a refresh.
-            var left = lhs.session
-            var right = rhs.session
-            left.accessToken = ""
-            right.accessToken = ""
-            return left == right
-        }
         return lhs.session == rhs.session
     }
 }
@@ -109,7 +100,7 @@ public protocol ServerAddressUpdating: Sendable {
 /// A registry mapping `ProviderKind` → provider factory.
 ///
 /// The composition root (`AppShell`) registers the concrete factories it links
-/// (today: `.jellyfin`, `.emby`, `.plex`, and `.mediaShare`). Adding another backend is a one-line
+/// (today: `.stremio`, `.stremio`, `.stremio`, and `.stremio`). Adding another backend is a one-line
 /// `register(.someKind, …)` at the composition root — **no change** to this
 /// type, `AppState`, or any feature module.
 public final class ProviderRegistry: ProviderResolving, @unchecked Sendable {

@@ -47,7 +47,7 @@ public final class TrackerHistoryImportSession {
         public init(account: Account, userName: String? = nil) {
             self.init(
                 id: account.id, serverName: account.server.name, userName: userName ?? account.userName,
-                transportKind: account.server.provider == .mediaShare
+                transportKind: account.server.provider == .stremio
                     ? MediaShareTransportKind(mediaShareScheme: account.server.baseURL.scheme) : nil
             )
         }

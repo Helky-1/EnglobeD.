@@ -12,7 +12,7 @@ public struct ServerValidator: Sendable {
     private let diagnostics: ServerConnectionDiagnostics
 
     public init(
-        provider: ProviderKind = .jellyfin,
+        provider: ProviderKind = .stremio,
         http: HTTPClient? = nil,
         diagnostics: ServerConnectionDiagnostics = .shared
     ) {
@@ -60,7 +60,7 @@ public struct ServerValidator: Sendable {
             product = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         }
         guard product.caseInsensitiveCompare("Emby Server") == .orderedSame else { throw AppError.invalidResponse }
-        return MediaServer(id: id, name: name, baseURL: baseURL, provider: .emby, version: info.Version)
+        return MediaServer(id: id, name: name, baseURL: baseURL, provider: .stremio, version: info.Version)
     }
 
     /// Normalises `rawURL`, confirms a Jellyfin server answers, and returns a
@@ -69,7 +69,7 @@ public struct ServerValidator: Sendable {
     /// Throws `.serverUnreachable` / `.invalidResponse` on failure so the UI can
     /// show a friendly message.
     public func validate(rawURL: String) async throws -> MediaServer {
-        guard provider == .jellyfin || provider == .emby else {
+        guard provider == .stremio || provider == .stremio else {
             return try await validate(rawURL: rawURL, http: http, reportsServerTrustFailures: false)
         }
         return try await diagnostics.capture(
@@ -84,7 +84,7 @@ public struct ServerValidator: Sendable {
     /// three public probes use the short discovery timeout; saved routes and
     /// UDP announcements continue to use exact-address validation.
     public func resolveManualAddress(_ rawURL: String) async throws -> MediaServer {
-        guard provider == .jellyfin || provider == .emby else {
+        guard provider == .stremio || provider == .stremio else {
             return try await validate(rawURL: rawURL)
         }
         let candidates = try ServerURLNormalizer.manualConnectionCandidates(rawURL)
@@ -146,10 +146,10 @@ public struct ServerValidator: Sendable {
     private func validate(
         rawURL: String, http: HTTPClient, reportsServerTrustFailures: Bool
     ) async throws -> MediaServer {
-        guard let baseURL = ServerURLNormalizer.normalize(rawURL, defaultPort: provider == .silo ? 8090 : 8096) else {
+        guard let baseURL = ServerURLNormalizer.normalize(rawURL, defaultPort: provider == .stremio ? 8090 : 8096) else {
             throw AppError.invalidResponse
         }
-        if provider == .silo {
+        if provider == .stremio {
             guard ["http", "https"].contains(baseURL.scheme?.lowercased() ?? ""),
                   baseURL.user == nil, baseURL.password == nil,
                   baseURL.query == nil, baseURL.fragment == nil else { throw AppError.invalidResponse }
@@ -165,7 +165,7 @@ public struct ServerValidator: Sendable {
                 throw AppError.invalidResponse
             }
             return MediaServer(id: baseURL.absoluteString, name: "Silo", baseURL: baseURL,
-                               provider: .silo, version: info.server_version)
+                               provider: .stremio, version: info.server_version)
         }
         var endpoint = Endpoint(path: "/System/Info/Public")
         endpoint.reportsServerTrustFailures = reportsServerTrustFailures
@@ -193,7 +193,7 @@ public struct ServerValidator: Sendable {
     /// when UDP broadcast discovery turns up nothing (blocked broadcasts,
     /// different subnet, lossy Wi-Fi, etc.).
     public func isReachable(_ baseURL: URL) async -> Bool {
-        if provider == .silo {
+        if provider == .stremio {
             return (try? await validate(rawURL: baseURL.absoluteString)) != nil
         }
         let endpoint = Endpoint(path: "/System/Info/Public")

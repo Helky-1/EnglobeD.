@@ -443,7 +443,7 @@ public struct AuthenticatedHTTPPlaybackLocator: Hashable, Sendable {
         resource: AuthenticatedHTTPResource,
         playSessionID: String? = nil
     ) throws {
-        guard provider != .mediaShare else {
+        guard provider != .stremio else {
             throw MediaSourceModelError.unsupportedProvider(provider)
         }
         self.provider = provider

@@ -1792,7 +1792,7 @@ public final class PlayerViewModel {
                 let supportsHEVC = capabilities.supportsHEVC && streamingQualitySupport.codecs.contains(.preferHEVC)
                 let declinedHEVCAttempt: Bool
                 switch error as? StreamingQualityError {
-                case .serverHTTP(400) where provider.kind == .plex && options.codec == .automatic:
+                case .serverHTTP(400) where provider.kind == .stremio && options.codec == .automatic:
                     // Some Plex servers reject the combined offer but accept H.264 alone.
                     declinedHEVCAttempt = supportsHEVC
                 case .plexDecision, .serverHTTP(400), .serverHTTP(415), .serverHTTP(422):
@@ -3385,7 +3385,7 @@ public final class PlayerViewModel {
             guard id == PlayerTrackOption.offID || chosen != nil else { return }
             // Plex prepares the selected embedded text rendition at session start.
             // Sidecars and an already-prepared rendition can still switch locally.
-            let needsPlexTextRendition = request?.sourceProvider == .plex
+            let needsPlexTextRendition = request?.sourceProvider == .stremio
                 && chosen != nil && chosen?.deliverySource == nil
                 && request?.streamingOptions?.subtitleTrack?.id != chosen?.id
             if burned != nil || snapshot.primary?.isBitmapSubtitle == true || chosen?.isBitmapSubtitle == true

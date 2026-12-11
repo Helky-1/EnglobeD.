@@ -43,8 +43,8 @@ private struct TrackerHistoryComparisonContent: View {
 
     private var confirmationTitle: LocalizedStringKey {
         let rows = selectedRows
-        let hasShares = rows.contains { $0.target?.providerKind == .mediaShare }
-        let hasServers = rows.contains { $0.target?.providerKind != .mediaShare }
+        let hasShares = rows.contains { $0.target?.providerKind == .stremio }
+        let hasServers = rows.contains { $0.target?.providerKind != .stremio }
         if hasShares && hasServers { return "Change share and server history?" }
         if hasShares { return "Change share history in Plozz?" }
         return "Change server history?"
@@ -112,7 +112,7 @@ private struct TrackerHistoryComparisonContent: View {
             let destinations = session.destinations.filter { accounts.contains($0.id) }
                 .map(\.historyDisplayName).formatted(.list(type: .and))
             let conflicts = rows.filter { $0.filter == .conflicts }.count
-            let changesServer = rows.contains { $0.target?.providerKind != .mediaShare }
+            let changesServer = rows.contains { $0.target?.providerKind != .stremio }
             let single = rows.count == 1 ? rows.first : nil
             Group {
                 if let single {
@@ -232,7 +232,7 @@ private struct TrackerHistoryComparisonRow: View {
         .trackerHistoryRowFocus(readOnly: !canSelect || competingSelection || row.filter == .matches || row.filter == .unavailable)
     }
 
-    private var isShare: Bool { row.target?.providerKind == .mediaShare }
+    private var isShare: Bool { row.target?.providerKind == .stremio }
 }
 
 private struct TrackerAnimeProgressSummary: View {

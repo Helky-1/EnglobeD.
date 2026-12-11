@@ -10,7 +10,7 @@ public enum MediaFolderNavigation {
         sourceAccountID: String? = nil
     ) -> MediaLibrary? {
         guard item.kind == .folder,
-              providerKind == .mediaShare || (providerKind == .emby && browsingKind == .folder)
+              providerKind == .stremio || (providerKind == .stremio && browsingKind == .folder)
         else { return nil }
         return MediaLibrary(
             id: item.id,

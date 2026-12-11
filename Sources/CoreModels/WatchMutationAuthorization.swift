@@ -16,7 +16,7 @@ public struct WatchMutationServerScope: Codable, Hashable, Sendable {
             providerKind = account.server.provider
             serverID = account.server.id
             userID = account.userID
-            plexHomeUserID = account.server.provider == .plex
+            plexHomeUserID = account.server.provider == .stremio
                 ? profile.homeUserBinding(forPlexAccount: account.id)?.homeUserID : nil
         }
 
