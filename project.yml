@@ -73,6 +73,10 @@ targets:
         # opt-in per-branch build sets it to " <slug>" so the separate app reads
         # "Plozz <slug>" and is distinguishable on the Apple TV home screen.
         CFBundleDisplayName: Englobed
+        CFBundleName: Englobed
+        CFBundleLocalizations:
+          - en
+          - fr
         # tvOS expects image-stack names here. actool's alternate-icon setting
         # emits the dictionary used by iOS, which Apple rejects on tvOS.
         CFBundleIcons:
@@ -206,17 +210,14 @@ targets:
         # Bonjour only when a service is actually used. Pairing remains optional.
         NSBonjourServices:
           - ${PLOZZ_PAIRING_SERVICE_TYPE}
-        # Jellyfin servers are user-controlled and frequently plain HTTP — on the
-        # LAN, behind a reverse proxy, or over Tailscale (the 100.64.0.0/10 CGNAT
-        # range, which is NOT covered by NSAllowsLocalNetworking). Since the user
-        # explicitly enters their own server address, allow arbitrary HTTP loads
-        # so Tailscale IPs (http://100.x.x.x:8096) and MagicDNS names resolve,
-        # as do public-IP IPTV playlists/guides. Do NOT add NSAllowsLocalNetworking
-        # here: when present, iOS/tvOS ignore NSAllowsArbitraryLoads entirely.
+        # ATS: IPTV playlists and Stremio addons are user-supplied hosts that are
+        # frequently plain HTTP (LAN, Tailscale CGNAT, public playlist mirrors).
+        # NSAllowsArbitraryLoads is intentional; do NOT add NSAllowsLocalNetworking
+        # or tvOS ignores NSAllowsArbitraryLoads entirely.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         # Deep links that launch the app straight into playback, used by the
-        # Top Shelf extension's cards (e.g. plozz://item/<id>).
+        # Top Shelf extension's cards (e.g. englobed://item/<id>).
         CFBundleURLTypes:
           - CFBundleURLName: com.englobed.tv.deeplink
             CFBundleURLSchemes:
