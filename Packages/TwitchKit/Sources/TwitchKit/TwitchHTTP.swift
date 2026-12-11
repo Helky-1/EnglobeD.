@@ -1,10 +1,15 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 enum TwitchHTTP {
     static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 20
+        #if canImport(Darwin)
         config.waitsForConnectivity = true
+        #endif
         return URLSession(configuration: config)
     }()
 

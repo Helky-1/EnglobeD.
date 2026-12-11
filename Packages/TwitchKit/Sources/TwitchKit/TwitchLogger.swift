@@ -21,8 +21,7 @@ public enum TwitchLogRedactor: Sendable {
     public static func redact(_ text: String) -> String {
         var output = text
         output = redactQueryParams(output, names: ["sig", "token", "access_token", "refresh_token", "client_secret"])
-        output = redactHeaderValues(output, names: ["Authorization", "Client-ID"])
-        // Bearer / OAuth blobs
+        // Bearer / OAuth blobs before generic header scrubbing.
         if let regex = try? NSRegularExpression(
             pattern: #"(?i)\b(Bearer|OAuth)\s+[A-Za-z0-9._\-]+"#
         ) {
@@ -34,6 +33,7 @@ public enum TwitchLogRedactor: Sendable {
                 withTemplate: "$1 <redacted>"
             )
         }
+        output = redactHeaderValues(output, names: ["Authorization", "Client-ID"])
         return output
     }
 

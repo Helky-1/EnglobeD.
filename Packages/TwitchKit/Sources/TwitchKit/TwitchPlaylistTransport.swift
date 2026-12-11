@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Transport injectable pour sonder les masters proxy (tests = faux transport).
 public protocol TwitchPlaylistTransporting: Sendable {

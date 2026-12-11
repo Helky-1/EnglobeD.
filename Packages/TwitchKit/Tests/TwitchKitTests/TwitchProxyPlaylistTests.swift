@@ -93,16 +93,13 @@ struct TwitchProxyPlaylistTests {
     }
 
     @Test func failedHostCooldownSkipsBuiltinCandidates() async {
-        let previous = TwitchProxyConfig.store
-        TwitchProxyConfig.store = MemoryKeyValueStore()
-        await TwitchProxyConfig.resetFailedProxyHostsForTests()
-        defer {
-            TwitchProxyConfig.store = previous
-            Task { await TwitchProxyConfig.resetFailedProxyHostsForTests() }
-        }
-
-        await TwitchProxyConfig.markFailedProxyHost("eu.luminous.dev")
-        let urls = await TwitchProxyConfig.builtinCandidateURLs(for: "xqc")
+        let health = ProxyHealth()
+        await health.markFailed("eu.luminous.dev")
+        let urls = await TwitchProxyConfig.builtinCandidateURLs(
+            for: "xqc",
+            store: MemoryKeyValueStore(),
+            health: health
+        )
         #expect(urls.contains { $0.host == "eu.luminous.dev" } == false)
         #expect(!urls.isEmpty)
     }

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Jeton d’accès playback live (GQL `streamPlaybackAccessToken`).
 public struct TwitchPlaybackAccessToken: Sendable, Equatable {

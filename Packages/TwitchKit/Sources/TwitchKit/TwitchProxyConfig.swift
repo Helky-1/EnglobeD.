@@ -28,10 +28,27 @@ public enum TwitchProxyConfig {
     ]
 
     /// Store injecté (tests : `MemoryKeyValueStore`). Pas de `UserDefaults` direct ici.
-    nonisolated(unsafe) public static var store: any KeyValueStoring = UserDefaultsKeyValueStore()
+    public static var store: any KeyValueStoring {
+        get { StoreBox.shared.get() }
+        set { StoreBox.shared.set(newValue) }
+    }
 
     /// Santé des hôtes (TTL 10 min).
     public static let health: ProxyHealth = .shared
+
+    private final class StoreBox: @unchecked Sendable {
+        static let shared = StoreBox()
+        private let lock = NSLock()
+        private var value: any KeyValueStoring = UserDefaultsKeyValueStore()
+        func get() -> any KeyValueStoring {
+            lock.lock(); defer { lock.unlock() }
+            return value
+        }
+        func set(_ newValue: any KeyValueStoring) {
+            lock.lock(); defer { lock.unlock() }
+            value = newValue
+        }
+    }
 
     public static func livePlaylistURL(base: String, channel: String) -> URL? {
         let login = channel.lowercased()
@@ -66,7 +83,13 @@ public enum TwitchProxyConfig {
         return enriched
     }
 
-    public static func builtinCandidateURLs(for channel: String) async -> [URL] {
+    public static func builtinCandidateURLs(
+        for channel: String,
+        store: (any KeyValueStoring)? = nil,
+        health: ProxyHealth? = nil
+    ) async -> [URL] {
+        let store = store ?? Self.store
+        let health = health ?? Self.health
         var urls: [URL] = []
         for base in livePlaylistBases {
             guard let url = livePlaylistURL(base: base, channel: channel) else { continue }
@@ -86,9 +109,13 @@ public enum TwitchProxyConfig {
     public static func rememberValidProxyHost(
         from url: URL,
         maxVideoHeight: Int? = nil,
-        latencySeconds: TimeInterval? = nil
+        latencySeconds: TimeInterval? = nil,
+        store: (any KeyValueStoring)? = nil,
+        health: ProxyHealth? = nil
     ) async {
         guard let host = url.host?.lowercased(), !host.isEmpty else { return }
+        let health = health ?? Self.health
+        let store = store ?? Self.store
         await health.rememberSuccess(
             host: host,
             maxVideoHeight: maxVideoHeight,

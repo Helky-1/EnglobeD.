@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 public struct TwitchResolvedMaster: Sendable {
     public let url: URL
@@ -44,13 +47,32 @@ public enum TwitchAdFreePlaylistResolver {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = perProxyTimeout
         config.timeoutIntervalForResource = perProxyTimeout
+        #if canImport(Darwin)
         config.waitsForConnectivity = false
+        #endif
         config.httpShouldSetCookies = false
         return URLSession(configuration: config, delegate: redirectGuard, delegateQueue: nil)
     }()
 
-    nonisolated(unsafe) public static var transport: any TwitchPlaylistTransporting =
-        URLSessionPlaylistTransport(session: defaultSession)
+    public static var transport: any TwitchPlaylistTransporting {
+        get { TransportBox.shared.get() }
+        set { TransportBox.shared.set(newValue) }
+    }
+
+    private final class TransportBox: @unchecked Sendable {
+        static let shared = TransportBox()
+        private let lock = NSLock()
+        private var value: any TwitchPlaylistTransporting =
+            URLSessionPlaylistTransport(session: defaultSession)
+        func get() -> any TwitchPlaylistTransporting {
+            lock.lock(); defer { lock.unlock() }
+            return value
+        }
+        func set(_ newValue: any TwitchPlaylistTransporting) {
+            lock.lock(); defer { lock.unlock() }
+            value = newValue
+        }
+    }
 
     public static let streamHeaders: [String: String] = [
         "Referer": "https://player.twitch.tv",
@@ -147,10 +169,15 @@ public enum TwitchAdFreePlaylistResolver {
         case failed(URL, String)
     }
 
-    static func raceBest(urls: [URL], preferredHost: String?) async -> ProbeOutcome {
-        await withTaskGroup(of: ProbeOutcome.self, returning: ProbeOutcome.self) { group in
+    static func raceBest(
+        urls: [URL],
+        preferredHost: String?,
+        transport: (any TwitchPlaylistTransporting)? = nil
+    ) async -> ProbeOutcome {
+        let transport = transport ?? Self.transport
+        return await withTaskGroup(of: ProbeOutcome.self, returning: ProbeOutcome.self) { group in
             for url in urls {
-                group.addTask { await probe(url) }
+                group.addTask { await probe(url, transport: transport) }
             }
 
             var successes: [ProxyPlaylistCandidate] = []
@@ -195,7 +222,10 @@ public enum TwitchAdFreePlaylistResolver {
         }
     }
 
-    static func probe(_ url: URL) async -> ProbeOutcome {
+    static func probe(
+        _ url: URL,
+        transport: (any TwitchPlaylistTransporting)? = nil
+    ) async -> ProbeOutcome {
         guard TwitchProxyConfig.isAllowedPlaylistMasterURL(url) else {
             return .failed(url, "first-party host")
         }
@@ -211,11 +241,13 @@ public enum TwitchAdFreePlaylistResolver {
             request.setValue(value, forHTTPHeaderField: key)
         }
         assert(request.value(forHTTPHeaderField: "Authorization") == nil)
+        let requestToSend = request
+        let activeTransport = transport ?? Self.transport
 
         let started = Date()
         do {
             let (data, response) = try await withTimeout(perProxyTimeout) {
-                try await transport.data(for: request)
+                try await activeTransport.data(for: requestToSend)
             }
             let latency = Date().timeIntervalSince(started)
             guard let http = response as? HTTPURLResponse else {

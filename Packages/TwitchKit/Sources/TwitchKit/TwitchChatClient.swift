@@ -1,18 +1,29 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+#if canImport(Combine)
 import Combine
+#endif
 
 /// IRC Twitch anonyme (`justinfan`) — lecture seule, emotes natives via tags IRC.
 /// Parsing hors MainActor ; tampon borné ; publication par lots ≤ 5 Hz.
 @MainActor
-public final class TwitchChatClient: ObservableObject {
+public final class TwitchChatClient: TwitchChatClientObserving {
     public static let endpoint = URL(string: "wss://irc-ws.chat.twitch.tv:443")!
     public static let maxBufferedMessages = 200
     /// Intervalle minimum entre deux publications de lot (≤ 5 Hz).
     public static let publishIntervalNanoseconds: UInt64 = 200_000_000
 
+#if canImport(Combine)
     @Published public private(set) var messages: [TwitchChatMessage] = []
     @Published public private(set) var isConnected = false
     @Published public private(set) var channel: String?
+#else
+    public private(set) var messages: [TwitchChatMessage] = []
+    public private(set) var isConnected = false
+    public private(set) var channel: String?
+#endif
 
     private var task: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
@@ -182,6 +193,12 @@ public final class TwitchChatClient: ObservableObject {
         messages = next
     }
 }
+
+#if canImport(Combine)
+public typealias TwitchChatClientObserving = ObservableObject
+#else
+public protocol TwitchChatClientObserving: AnyObject {}
+#endif
 
 /// Parsing IRC hors MainActor.
 public enum TwitchChatLineParser: Sendable {

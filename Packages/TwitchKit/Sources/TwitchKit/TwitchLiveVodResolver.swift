@@ -1,5 +1,7 @@
-import CryptoKit
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Méta live minimale pour construire le chemin CDN `index-dvr`.
 public struct TwitchLiveStreamMeta: Sendable, Equatable {
@@ -67,9 +69,7 @@ public enum TwitchLiveVodResolver {
     }
 
     public static func pathHashPrefix(_ slug: String) -> String {
-        let digest = Insecure.SHA1.hash(data: Data(slug.utf8))
-        let hex = digest.map { String(format: "%02x", $0) }.joined()
-        return String(hex.prefix(20))
+        String(TwitchSHA1.hexDigest(Data(slug.utf8)).prefix(20))
     }
 
     public static func baseDirectoryURL(domain: String, login: String, streamID: String, createdAtSeconds: Int64) -> URL? {

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Résolution master HLS via Usher officiel (peut contenir des pubs stitchées).
 public enum TwitchUsherPlaylist {

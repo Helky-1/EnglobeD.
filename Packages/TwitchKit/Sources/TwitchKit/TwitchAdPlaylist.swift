@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Résultat d’un sondage media playlist Twitch (pubs stitchées).
 public struct TwitchAdProbeResult: Sendable, Equatable {
