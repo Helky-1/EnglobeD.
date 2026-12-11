@@ -187,26 +187,6 @@ public enum PlozzAttributions {
             ]
         ),
         PlozzAttribution(
-            title: "SMBClient",
-            detail:
-                "SMB network shares use SMBClient by Kishikawa Katsumi, "
-                + "with Plozz's SMB3 and connection-handling changes. "
-                + "Upstream: https://github.com/kishikawakatsumi/SMBClient. "
-                + "Source: https://github.com/thatcube/SMBClient/tree/1a3cea5931e78fa8fb45d8dd3b617d537ae1e237.",
-            licenses: [.init("MIT", family: .mit)]
-        ),
-        PlozzAttribution(
-            title: "Swift Networking & Cryptography",
-            detail:
-                "Swift packages by Apple and their contributors support SSH/SFTP "
-                + "and cryptographic operations. "
-                + "Swift NIO 2.102.0: https://github.com/apple/swift-nio/tree/2.102.0. "
-                + "Swift NIO SSH 0.15.0: https://github.com/apple/swift-nio-ssh/tree/0.15.0. "
-                + "Swift Crypto 4.5.2: https://github.com/apple/swift-crypto/tree/4.5.2. "
-                + "Swift ASN.1 1.7.2: https://github.com/apple/swift-asn1/tree/1.7.2.",
-            licenses: [.init("Apache-2.0", family: .apache)]
-        ),
-        PlozzAttribution(
             title: "Swift Collections, Atomics & System",
             detail:
                 "Package dependencies include Swift Collections 1.6.0, Swift Atomics "

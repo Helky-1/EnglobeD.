@@ -1,8 +1,7 @@
 import AppRuntime
 import CoreModels
 import FeatureHomeCore
-import MediaTransportCore
-import ProviderShare
+
 
 extension AppState {
     var detailPlaybackPreparation: DetailPlaybackPreparationEnvironment {
@@ -22,20 +21,15 @@ extension AppState {
                     isAuthorized: self.isActiveProfileAuthorized
                 )
             },
-            exactFileRelativePath: { ShareProvider.exactFileRelativePath(for: $0) },
+            exactFileRelativePath: { _ in nil },
             provider: { [weak self] accountID in
                 guard let self, self.isActiveProfileAuthorized else { return nil }
                 return self.accountsProviders.resolvedActiveAccounts.first {
                     $0.account.id == accountID
                 }?.provider
             },
-            reserve: { [weak self] locator, position in
-                guard let self, self.isActiveProfileAuthorized else { throw CancellationError() }
-                let handle = try self.mediaShare.networkFileResolver.beginPreparation(locator, startPosition: position)
-                return DetailPlaybackPreparationReservation(
-                    cancel: { handle.cancel() },
-                    requestPlaybackHandoff: { handle.requestPlaybackHandoff() }
-                )
+            reserve: { _, _ in
+                throw MediaTransportError.unsupportedCapability("network file preparation")
             }
         )
     }

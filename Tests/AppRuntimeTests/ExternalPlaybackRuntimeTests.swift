@@ -1,6 +1,5 @@
 import CoreModels
 import CoreNetworking
-import MediaTransportCore
 
 import XCTest
 @testable import AppRuntime

@@ -1327,7 +1327,7 @@ private struct LiveTVCacheRow {
     }
 }
 
-/// Follows the existing CatalogConnection ownership pattern without importing ProviderShare.
+/// Follows the existing CatalogConnection ownership pattern without importing share providers.
 private final class LiveTVCacheConnection {
     static let guideDocumentSelect = "SELECT payload FROM documents WHERE kind='guide' AND source=?"
     static let accountProgrammePageSelect =

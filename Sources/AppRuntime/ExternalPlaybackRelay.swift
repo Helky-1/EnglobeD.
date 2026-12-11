@@ -1,7 +1,6 @@
 import CoreModels
 import CoreNetworking
 import Foundation
-import MediaTransportCore
 
 @MainActor
 final class ExternalPlaybackRelay {

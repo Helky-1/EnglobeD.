@@ -1,6 +1,5 @@
 import CoreModels
 import Foundation
-import MediaTransportCore
 
 /// The transport-agnostic download orchestrator: turns ``DownloadRequest``s into
 /// durable, resumable downloads, draining them with bounded concurrency while

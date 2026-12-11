@@ -10,7 +10,7 @@ import FeatureHome
 import FeatureLiveTV
 import FeatureMusic
 import FeaturePlayback
-import MediaTransportCore
+
 import MetadataKit
 import FeatureSearch
 import FeatureSettings

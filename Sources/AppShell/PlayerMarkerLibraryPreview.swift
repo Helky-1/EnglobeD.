@@ -26,7 +26,7 @@ struct PlayerMarkerLibraryPreview: View {
                         guard let appState, MarkerPreviewLibrarySource.authorizationID(appState) == scope,
                               appState.isActiveProfileAuthorized else { throw CancellationError() }
                         let engine = try PlozzigenVideoEngine(
-                            networkFileResolver: appState.mediaShare.networkFileResolver,
+                            networkFileResolver: UnavailableNetworkFileResolver(),
                             authenticatedHTTPResolver: appState.authenticatedHTTPResolver
                         )
                         engine.configureLiveOutput(.init(

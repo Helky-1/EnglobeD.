@@ -15,18 +15,18 @@ import FeatureProfiles
 import FeatureSyncSetup
 import FeatureSyncCloud
 import FeatureWatchlistCore
-import MediaTransportCore
+
 import MediaDownloads
-import MediaTransportFTP
-import MediaTransportHTTP
-import MediaTransportSMB
-import MediaTransportWebDAV
-import MediaTransportSFTP
-import MediaTransportNFS
+
+
+
+
+
+
 import ProviderJellyfin
 import ProviderSilo
 import ProviderPlex
-import ProviderShare
+
 import EnginePlozzigen
 import RatingsService
 
@@ -945,7 +945,6 @@ public final class AppState {
         // attempted-vs-persisted so we can gate completion and report failures.
         let descByID = Dictionary(received.config.accounts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let secretByID = Dictionary((received.secrets?.accounts ?? []).map { ($0.accountID, $0) }, uniquingKeysWith: { a, _ in a })
-        let shareByID = Dictionary((received.secrets?.shares ?? []).map { ($0.accountID, $0) }, uniquingKeysWith: { a, _ in a })
         var expected = 0, added = 0
         var failedAccountIDs: [String] = []
         for auth in received.application.authorizedAuthorizations {
@@ -967,38 +966,6 @@ public final class AppState {
                     failedAccountIDs.append(desc.id)
                     PlozzLog.auth.error("Sync setup: failed to add transferred account \(desc.id): \(error.localizedDescription)")
                 }
-            } else if let share = shareByID[auth.id] {
-                guard let baseURL = desc.candidateBaseURLs.first else {
-                    PlozzLog.auth.error("Sync setup: share \(desc.id) has no reachable URL — skipping (re-add it on this device)")
-                    continue
-                }
-                guard let envelope = try? MediaShareCredentialCodec.decodeVersioned(share.credentialEnvelope) else {
-                    PlozzLog.auth.error("Sync setup: share \(desc.id) credential envelope failed to decode — skipping")
-                    continue
-                }
-                if case .generatedKey = envelope.authentication {
-                    // The SSH key never travelled — don't restore a share that can't
-                    // authenticate; the user re-adds it here (not counted as expected).
-                    PlozzLog.auth.error("Sync setup: share \(desc.id) uses a device-local SSH key — skipping (re-add it on this device)")
-                    continue
-                }
-                expected += 1
-                let server = MediaServer(id: desc.serverID, name: desc.serverName, baseURL: baseURL,
-                                         provider: .mediaShare,
-                                         connectionURLs: desc.candidateBaseURLs.isEmpty ? nil : desc.candidateBaseURLs,
-                                         mediaShareLibraryConfiguration: desc.mediaShareLibraryConfiguration)
-                let account = Account(id: desc.id, server: server, userID: desc.userID, userName: desc.userName,
-                                      avatarURL: desc.avatarURL, deviceID: store.deviceID())
-                do {
-                    try accountsProviders.prepareSourceRegistration()
-                    try store.addMediaShare(account, credential: envelope, generatedPrivateKey: nil)
-                    added += 1
-                }
-                catch {
-                    failedAccountIDs.append(desc.id)
-                    PlozzLog.auth.error("Sync setup: failed to add transferred share \(desc.id): \(error.localizedDescription)")
-                }
-            }
         }
         let outcome = SyncSetupService.ApplyOutcome(
             expectedCredentialed: expected, addedCredentialed: added,
@@ -1077,28 +1044,6 @@ public final class AppState {
     )
     public let authenticatedHTTPResolver: any AuthenticatedHTTPResourceResolving
 
-    /// The media-share runtime facet — owns the share runtime/coordinator, its
-    /// network-file resolver, the account-lifecycle service, the app-wide scan
-    /// status, the active-share set, and the "Scan now" entry point. Built in
-    /// `init` once the accounts hub exists (it depends into the hub for rescans).
-    public let mediaShare: MediaShareRuntimeFacet
-
-    @ObservationIgnored
-    private lazy var mediaShareWorkScope = MediaShareWorkScopeController(
-        snapshot: { [weak self] in
-            guard let self else { return .paused }
-            return .resolve(
-                profileID: profilesModel.activeProfileID,
-                isProfileAuthorized: isActiveProfileAuthorized,
-                activeAccountIDs: accountsProviders.activeAccountIDs,
-                accounts: accountsProviders.accounts,
-                visibility: profileSettings.homeLibraryVisibilityModel.visibility
-            )
-        },
-        apply: { [runtime = mediaShare.runtime] scope, revision in
-            await runtime.setAutomaticWorkScope(scope, revision: revision)
-        }
-    )
     private let durableLocalStateStore: DurableLocalStateStore?
     /// Optional tvOS system-user seam (default app-owned no-op). See
     /// `SystemProfileBridging`.
@@ -1109,7 +1054,6 @@ public final class AppState {
         accountStore: AccountPersisting? = nil,
         registry: ProviderRegistry? = nil,
         authenticatedHTTPResolver: (any AuthenticatedHTTPResourceResolving)? = nil,
-        mediaShareRuntime: (any MediaShareRuntime)? = nil,
         durableLocalStateStore: DurableLocalStateStore? = nil,
         profilesModel: ProfilesModel? = nil,
         systemBridge: SystemProfileBridging? = nil,
@@ -1166,8 +1110,6 @@ public final class AppState {
                 ? nil
                 : Self.universalWatchlistStorageDirectory()
         )
-        let resolvedRuntime: any MediaShareRuntime = mediaShareRuntime
-            ?? AppShellMediaShareRuntimeFactory.make(accountStore: resolvedAccountStore)
         let defaultAuthenticatedHTTPResolver: ManagedAuthenticatedHTTPResolver?
         let resolvedAuthenticatedHTTPResolver: any AuthenticatedHTTPResourceResolving
         if let authenticatedHTTPResolver {
@@ -1181,7 +1123,6 @@ public final class AppState {
             defaultAuthenticatedHTTPResolver = resolver
         }
         let resolvedRegistry = registry ?? Self.makeDefaultRegistry(
-            runtime: resolvedRuntime,
             authenticatedHTTPResolver: resolvedAuthenticatedHTTPResolver,
             durableLocalStateStore: resolvedDurableLocalStateStore,
             siloCredentials: resolvedAccountStore as? any RotatingCredentialStoring
@@ -1196,22 +1137,10 @@ public final class AppState {
             registry: resolvedRegistry,
             profilesModel: resolvedProfilesModel
         )
-        // The media-share runtime facet, built once the hub exists (it depends
-        // into the hub for the rescan path). Owns the runtime, account service,
-        // scan status, and the scan-reporter wiring.
-        self.mediaShare = MediaShareRuntimeFacet(
-            runtime: resolvedRuntime,
-            accountsProviders: self.accountsProviders
-        )
-        // Step 9: the household TMDB BYOK key model. Reads/writes the same
-        // household-global Keychain item the media-share pipeline reads for its
-        // provider config, and drives verification + credential-change invalidation
-        // through the media-share facet.
-        let tmdbKeyMediaShare = self.mediaShare
         self.tmdbUserKeyModel = TMDBUserKeyModel(
             store: TMDBUserKeyStore(secureStore: KeychainStore(service: "com.plozz.app.household")),
-            validator: { token in await tmdbKeyMediaShare.validateTMDBUserKey(token) },
-            onCredentialSuperseded: { token in await tmdbKeyMediaShare.invalidateTMDBCredential(forToken: token) }
+            validator: { _ in false },
+            onCredentialSuperseded: { _ in }
         )
         self.systemBridge = systemBridge ?? Self.makeDefaultSystemBridge()
 
@@ -1253,34 +1182,9 @@ public final class AppState {
             },
             secretsProvider: {
                 var accts: [AccountSecret] = []
-                var shares: [ShareSecret] = []
-                for account in syncAccounts.accounts {
-                    guard account.server.provider.permitsCredentialTransfer else { continue }
-                    if account.server.provider == .mediaShare {
-                        if let envelope = try? syncStore.mediaShareCredential(for: account.id) {
-                            if case .generatedKey = envelope.authentication {
-                                // SSH key is device-local (Keychain) and never
-                                // travels; don't advertise a share that couldn't
-                                // authenticate on the other device.
-                                PlozzLog.auth.info("Sync setup: skipping generated-key SFTP share \(account.id) — key is device-local")
-                            } else if let encoded = try? MediaShareCredentialCodec.encode(envelope) {
-                                shares.append(ShareSecret(accountID: account.id, credentialEnvelope: encoded))
-                            }
-                        }
-                        continue
-                    }
-                    guard let token = syncStore.token(for: account.id) else { continue }
-                    accts.append(AccountSecret(
-                        accountID: account.id,
-                        provider: account.server.provider,
-                        token: token,
-                        deviceID: account.deviceID,
-                        trustedOrigin: LocalAuthorization.origin(of: account.server.baseURL)
-                    ))
-                }
                 return SyncSecretsBundle(
                     accounts: accts,
-                    shares: shares
+                    shares: []
                 )
             }
         )
@@ -1341,21 +1245,12 @@ public final class AppState {
             Task { await self?.prepareUniversalWatchlist() }
         }
         accountsProviders.onActiveAccountsChanged = { [weak self] resolved, accounts in
-            self?.plexHomeUsers.activeAccountsDidChange()
-            self?.mediaShare.setActiveShareAccounts(resolved, accounts: accounts)
-        }
-        mediaShareWorkScope.start()
-    }
+            self?.plexHomeUsers.activeAccountsDidChange()        }    }
 
     private static func makeDefaultAccountStore() -> AccountPersisting {
         do {
             return try DefaultAccountStoreFactory.make()
-        } catch {
-            reportMediaSharePersistenceFailure(
-                error,
-                operation: "credential-infrastructure-init"
-            )
-            return DefaultAccountStoreFactory.makeCredentialOnlyFallback()
+        } catch {            return DefaultAccountStoreFactory.makeCredentialOnlyFallback()
         }
     }
 
@@ -1385,7 +1280,6 @@ public final class AppState {
     /// single `register(kind, …)` line; the media-share provider is registered
     /// by the runtime, which owns the transport composition and coordinator.
     private static func makeDefaultRegistry(
-        runtime: any MediaShareRuntime,
         authenticatedHTTPResolver: any AuthenticatedHTTPResourceResolving,
         durableLocalStateStore: DurableLocalStateStore?,
         siloCredentials: (any RotatingCredentialStoring)?
@@ -1421,10 +1315,6 @@ public final class AppState {
                 connectionRefresh: PlexProvider.connectionRefresh(for: context.session)
             )
         }
-        runtime.registerProvider(
-            into: registry,
-            durableLocalStateStore: durableLocalStateStore
-        )
         return registry
     }
 
@@ -1656,9 +1546,7 @@ public final class AppState {
         // persisted revision back rather than trusting the freshly-minted one.
         if let previousAccount,
            let persisted = accountsProviders.accountStore.loadAccounts().first(where: { $0.id == account.id }),
-           previousAccount.credentialRevision != persisted.credentialRevision {
-            mediaShare.accountService.retireCredential(for: previousAccount)
-        }
+           previousAccount.credentialRevision != persisted.credentialRevision {        }
         // A (re)added server clears any household-removal tombstone for it, so its
         // descriptor syncs again and peers stop treating it as removed.
         clearRemovalTombstone(for: account.id)
@@ -1706,9 +1594,7 @@ public final class AppState {
                 clearRemovalTombstone(for: registration.account.id)
                 accountsProviders.didAuthenticateLocally(accountID: registration.account.id)
                 if let previousAccount = registration.previousAccount,
-                   previousAccount.credentialRevision != registration.account.credentialRevision {
-                    mediaShare.accountService.retireCredential(for: previousAccount)
-                }
+                   previousAccount.credentialRevision != registration.account.credentialRevision {                }
                 if !addedIDs.contains(registration.account.id) {
                     addedIDs.append(registration.account.id)
                 }
@@ -1742,16 +1628,6 @@ public final class AppState {
         // there's nothing to choose between. Skip straight past it (the single
         // library stays visible by default) while still doing the first-run
         // profile seeding the step would have done.
-        if session.server.provider == .mediaShare {
-            beginLibrarySelection(
-                isFirstRun: isFirstRun,
-                seedName: session.userName,
-                seedAvatar: session.avatarURL?.absoluteString,
-                applyPlexIdentity: false,
-                skipSelectionStep: true
-            )
-            return
-        }
         if session.server.provider == .plex {
             preparePlexSource(
                 accountIDs: isConnectingFirstProfileSource ? pendingPlexUserApplyToAccountIDs : newPlexAccountIDs,
@@ -2240,403 +2116,6 @@ public final class AppState {
         didAuthenticate(session)
     }
 
-    /// Persist a newly-configured local media share as an account. Builds a
-    /// synthetic `MediaServer` (`smb://host[:port]/share`) + `UserSession` whose
-    /// `accessToken` carries the SMB password (Keychain-backed like any other
-    /// account) and runs it through the normal authenticated-account path, so a
-    /// share joins the multi-account list and the library-selection step exactly
-    /// like Plex/Jellyfin. There's no network round-trip — the share is validated
-    /// lazily when its library is first scanned.
-    public func didConfigureShare(
-        host: String,
-        port: Int?,
-        share: String,
-        username: String,
-        password: String,
-        displayName: String,
-        subpath: String = "",
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareSMB(
-                host: host,
-                port: port,
-                share: share,
-                username: username,
-                password: password,
-                displayName: displayName,
-                subpath: subpath,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid share address")))
-            return
-        }
-        let isFirstRun =
-            accountsProviders.accounts.isEmpty
-            && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(
-                error,
-                operation: "media-share-save"
-            )
-            apply(.authenticationFailed(.unknown("Couldn’t save this SMB share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
-    /// The stable identity for a media share, used as BOTH the `MediaServer.id`
-    /// and (via `didAuthenticate`) the `Account.id`, so re-adding the same share
-    /// — e.g. to update its password — updates the existing account in place
-    /// instead of creating a duplicate.
-    ///
-    /// Identity = host + non-default port + share + exact selected subpath + user.
-    /// Host, share, and username are case-folded because SMB treats those values as
-    /// case-insensitive; the subpath keeps its case for Samba shares backed by a
-    /// case-sensitive filesystem. An empty username folds to `guest`.
-    static func mediaShareServerID(
-        host: String,
-        port: Int?,
-        share: String,
-        subpath: String = "",
-        username: String
-    ) -> String {
-        MediaShareAccountConfigurationService.smbID(
-            host: host,
-            port: port,
-            share: share,
-            subpath: subpath,
-            username: username
-        )
-    }
-
-    /// The credential a WebDAV share is being added with. Mirrors the vault's
-    /// `MediaShareAuthentication` cases WebDAV permits, kept as a small onboarding
-    /// input type so the UI (Phase 3) doesn't depend on FeatureAuth internals.
-    public typealias WebDAVShareAuth = MediaShareWebDAVAuth
-
-    /// Stable identity for a WebDAV share. Unlike SMB, WebDAV paths are
-    /// case-sensitive and http vs https are genuinely different origins, so both
-    /// the scheme and the exact-case path are part of the identity; the host is
-    /// folded (DNS is case-insensitive) and the port is explicit. The principal
-    /// distinguishes different users on the same URL.
-    static func webDAVShareID(
-        scheme: String,
-        host: String,
-        port: Int?,
-        path: String,
-        principal: String
-    ) -> String {
-        MediaShareAccountConfigurationService.webDAVID(
-            scheme: scheme,
-            host: host,
-            port: port,
-            path: path,
-            principal: principal
-        )
-    }
-
-    /// Secret-safe persistence failure identity for device diagnostics. Never
-    /// includes URLs, account ids, usernames, or credential values.
-    static func mediaSharePersistenceDiagnostic(_ error: any Error) -> String {
-        if let error = error as? AccountStoreError {
-            return "AccountStoreError.\(error)"
-        }
-        if let error = error as? CredentialMutationJournalError {
-            return "CredentialMutationJournalError.\(error)"
-        }
-        if let error = error as? MediaCredentialError {
-            return "MediaCredentialError.\(error)"
-        }
-        if let error = error as? DurableLocalStateError {
-            return "DurableLocalStateError.\(error)"
-        }
-        #if canImport(Security)
-        if let error = error as? KeychainError {
-            switch error {
-            case .unexpectedStatus(let status):
-                return "KeychainError.unexpectedStatus(\(status))"
-            case .encodingFailed:
-                return "KeychainError.encodingFailed"
-            }
-        }
-        #endif
-        return "Error.\(String(reflecting: type(of: error)))"
-    }
-
-    private static func reportMediaSharePersistenceFailure(
-        _ error: any Error,
-        operation: String
-    ) {
-        let diagnostic = mediaSharePersistenceDiagnostic(error)
-        PlozzLog.auth.error(
-            "Media-share persistence failed operation=\(operation) error=\(diagnostic)"
-        )
-        BrowseDiagnostics.emit(
-            "mediaSharePersistenceFailed operation=\(operation) error=\(diagnostic)"
-        )
-    }
-
-    /// Adds (or updates in place) a WebDAV media share. Persists through the
-    /// credential-envelope path — NOT the SMB token path — because a single
-    /// access-token string can't carry a bearer token plus a TLS leaf pin, and
-    /// `AccountStore`'s legacy token path is SMB-only. The credential bytes live
-    /// only in the vault; the account record stays secret-free.
-    public func didConfigureWebDAVShare(
-        baseURL: URL,
-        auth: WebDAVShareAuth,
-        trustPin: SHA256Fingerprint? = nil,
-        displayName: String,
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        if trustPin != nil, baseURL.scheme?.lowercased() != "https" {
-            apply(.authenticationFailed(.unknown("A certificate pin requires HTTPS")))
-            return
-        }
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareWebDAV(
-                baseURL: baseURL,
-                auth: auth,
-                trustPin: trustPin,
-                displayName: displayName,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch is MediaShareAccountConfigurationError {
-            apply(.authenticationFailed(.unknown("Invalid WebDAV address")))
-            return
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid WebDAV credentials")))
-            return
-        }
-        let isFirstRun = accountsProviders.accounts.isEmpty && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(error, operation: "webdav-save")
-            apply(.authenticationFailed(.unknown("Couldn’t save this WebDAV share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
-    // MARK: - NFS / SFTP / FTP media shares (unified onboarding)
-
-    /// The default share name when the user leaves the nickname blank: the last
-    /// meaningful path component (the folder/share they picked) with the transport
-    /// label appended, e.g. "Media (SFTP)" or "appledemo (WebDAV)". Far more
-    /// readable than the raw `host/path`, and the transport suffix disambiguates
-    /// the same folder added over two protocols. Falls back to the host when the
-    /// path is the root.
-    static func defaultShareName(
-        path: String,
-        host: String,
-        transport: MediaShareTransportKind
-    ) -> String {
-        MediaShareAccountConfigurationService.defaultShareName(
-            path: path,
-            host: host,
-            transport: transport
-        )
-    }
-
-    /// Stable identity for a filesystem media share whose paths are case-sensitive
-    /// (NFS/SFTP/FTP run over POSIX servers, unlike SMB). Scheme, host (folded —
-    /// DNS is case-insensitive), explicit port, exact-case path, and principal all
-    /// participate so `sftp://h/a` and `sftp://h/b`, or two different users on one
-    /// server, are distinct accounts, while re-adding the same share updates it in
-    /// place. No default-port folding: NFS/SFTP/FTP have no http-style implicit
-    /// default that changes the origin.
-    static func mediaShareFilesystemID(
-        scheme: String,
-        host: String,
-        port: Int?,
-        path: String,
-        principal: String
-    ) -> String {
-        MediaShareAccountConfigurationService.filesystemID(
-            scheme: scheme,
-            host: host,
-            port: port,
-            path: path,
-            principal: principal
-        )
-    }
-
-    /// Adds (or updates in place) an NFS export as a media share. NFS is
-    /// credential-free (`AUTH_UNIX`, no password), so the vault stores
-    /// `.noCredentials`; the export path is the share root.
-    public func didConfigureNFSShare(
-        host: String,
-        port: Int?,
-        exportPath: String,
-        subpath: String = "",
-        displayName: String,
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareNFS(
-                host: host,
-                port: port,
-                exportPath: exportPath,
-                subpath: subpath,
-                displayName: displayName,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid NFS address")))
-            return
-        }
-        let isFirstRun =
-            accountsProviders.accounts.isEmpty
-            && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(
-                error,
-                operation: "media-share-save"
-            )
-            apply(.authenticationFailed(.unknown("Couldn’t save this NFS share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
-    /// Adds (or updates in place) an SFTP media share. Password auth (SSH requires
-    /// a username); the vault mandates a host-key pin, captured during onboarding
-    /// and passed here.
-    public func didConfigureSFTPShare(
-        host: String,
-        port: Int?,
-        path: String,
-        username: String,
-        password: String,
-        hostKeyPin: SHA256Fingerprint,
-        displayName: String,
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareSFTP(
-                host: host,
-                port: port,
-                path: path,
-                username: username,
-                password: password,
-                hostKeyPin: hostKeyPin,
-                displayName: displayName,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid SFTP address or credentials")))
-            return
-        }
-        let isFirstRun =
-            accountsProviders.accounts.isEmpty
-            && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(
-                error,
-                operation: "media-share-save"
-            )
-            apply(.authenticationFailed(.unknown("Couldn’t save this SFTP share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
-    /// Adds (or updates in place) an FTP/FTPS media share. `baseURL` carries the
-    /// real scheme (`ftp` plaintext / `ftps` implicit TLS); a TLS pin requires
-    /// `ftps`.
-    public func didConfigureFTPShare(
-        baseURL: URL,
-        auth: MediaShareFTPAuth,
-        trustPin: SHA256Fingerprint? = nil,
-        displayName: String,
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareFTP(
-                baseURL: baseURL,
-                auth: auth,
-                trustPin: trustPin,
-                displayName: displayName,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid FTP address or credentials")))
-            return
-        }
-        let isFirstRun =
-            accountsProviders.accounts.isEmpty
-            && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(
-                error,
-                operation: "media-share-save"
-            )
-            apply(.authenticationFailed(.unknown("Couldn’t save this FTP share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
     /// Begins adding another account from inside the signed-in app.
     public func addAccount(
         provider: ProviderKind? = nil, playlist: LiveTVPlaylistSource? = nil, iptvAccount: Account? = nil
@@ -2695,7 +2174,6 @@ public final class AppState {
     /// Removes one account; the last removal onboards only server-only installs.
     public func removeAccount(id: String) {
         let removedAccount = accountsProviders.accounts.first { $0.id == id }
-        let shareAccountKey = mediaShare.accountService.mediaShareAccountKey(for: removedAccount)
         plexHomeUsers.preserveLegacyOrigins(beforeRemoving: [id])
         do {
             try accountsProviders.accountStore.remove(id: id)
@@ -2709,13 +2187,8 @@ public final class AppState {
         }
         var pending = PendingSyncedServersStore()
         pending.ignore(id)
-        if let removedAccount {
-            mediaShare.accountService.retireCredential(for: removedAccount)
-        }
-        if let shareAccountKey {
-            mediaShare.scanStatus.removeShare(shareID: shareAccountKey)
-            mediaShare.accountService.invalidate(shareAccountKey: shareAccountKey)
-        }
+        if let removedAccount {        }
+        if let shareAccountKey {        }
         plexHomeUsers.forgetAccount(id)
         // The "who are you here?" question is persisted and gates the watchlist
         // import. With the account gone nothing can ask it, so an entry left
@@ -2738,7 +2211,6 @@ public final class AppState {
     /// Removes every media account without revoking standalone admission.
     public func signOutAll() {
         let removedAccounts = accountsProviders.accounts
-        let shareAccountKeys = mediaShare.accountService.mediaShareAccountKeys(in: removedAccounts)
         plexHomeUsers.preserveLegacyOrigins(beforeRemoving: Set(removedAccounts.map(\.id)))
         do {
             try accountsProviders.accountStore.clearAll()
@@ -2753,13 +2225,8 @@ public final class AppState {
         let confirmedShareAccountKeys = shareAccountKeys.filter {
             !retainedAccountIDs.contains($0)
         }
-        confirmedRemovedAccounts.forEach(mediaShare.accountService.retireCredential)
-        confirmedShareAccountKeys.forEach {
-            mediaShare.scanStatus.removeShare(shareID: $0)
-        }
-        for accountKey in confirmedShareAccountKeys {
-            mediaShare.accountService.invalidate(shareAccountKey: accountKey)
-        }
+        confirmedShareAccountKeys.forEach {        }
+        for accountKey in confirmedShareAccountKeys {        }
         var releasedIdentityGate = false
         for account in confirmedRemovedAccounts {
             plexHomeUsers.forgetAccount(account.id)
@@ -2791,7 +2258,6 @@ public final class AppState {
     @discardableResult
     public func resetToFirstRunForDebugging(afterSyncErasure: Bool = false) -> Bool {
         let removedAccounts = accountsProviders.accounts
-        let shareAccountKeys = mediaShare.accountService.mediaShareAccountKeys(in: removedAccounts)
         do {
             try accountsProviders.accountStore.clearAll()
         } catch {
@@ -2805,13 +2271,8 @@ public final class AppState {
         let confirmedShareAccountKeys = shareAccountKeys.filter {
             !retainedAccountIDs.contains($0)
         }
-        confirmedRemovedAccounts.forEach(mediaShare.accountService.retireCredential)
-        confirmedShareAccountKeys.forEach {
-            mediaShare.scanStatus.removeShare(shareID: $0)
-        }
-        for accountKey in confirmedShareAccountKeys {
-            mediaShare.accountService.invalidate(shareAccountKey: accountKey)
-        }
+        confirmedShareAccountKeys.forEach {        }
+        for accountKey in confirmedShareAccountKeys {        }
         guard accountsProviders.accounts.isEmpty else {
             apply(.accountsChanged(accountsProviders.accounts))
             return false

@@ -1,6 +1,5 @@
 import CoreModels
 import Foundation
-import MediaTransportCore
 
 /// Resolves secret-free managed-provider playback locators against the active
 /// account identity and app-held credential.

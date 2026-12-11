@@ -18,9 +18,9 @@ extension AppState {
             tmdbKey: tmdbUserKeyModel,
             baselineOrder: baseline.order,
             baselineDisabled: baseline.disabledSources,
-            diagnosticsSnapshot: { [mediaShare] in await mediaShare.metadataDiagnosticsSnapshot() },
-            applyCacheBudgets: { [mediaShare] settings in await mediaShare.applyCacheBudgets(settings) },
-            clearCaches: { [mediaShare] in await mediaShare.clearMetadataCaches() }
+            diagnosticsSnapshot: { MetadataEnrichmentDiagnosticsSnapshot() },
+            applyCacheBudgets: { _ in },
+            clearCaches: { }
         )
     }
 }

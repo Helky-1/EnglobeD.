@@ -1,5 +1,5 @@
 import CoreModels
-import MediaTransportCore
+
 import XCTest
 @testable import MediaDownloads
 

@@ -5,7 +5,7 @@ import CoreUI
 import FeatureHome
 import FeatureMusic
 import FeaturePlayback
-import MediaTransportCore
+
 import MetadataKit
 import FeatureSearch
 import FeatureSettings

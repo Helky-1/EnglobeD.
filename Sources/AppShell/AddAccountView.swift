@@ -1,6 +1,6 @@
 #if canImport(SwiftUI)
 import SwiftUI
-import FeatureShareOnboarding
+
 import CoreModels
 import CoreUI
 import FeatureAuth
@@ -16,9 +16,6 @@ struct AddAccountView: View {
     let onIPTVAuthenticated: (UserSession) throws -> Void
     let onSubsonicAuthenticated: (UserSession) throws -> Void
     let onPlexAuthenticatedMany: ([UserSession]) throws -> Void
-    let onShareConfigured: (ShareDraft) -> Void
-    let onWebDAVShareConfigured: (WebDAVShareConfiguration) -> Void
-    let onMediaShareConfigured: (MediaShareOnboardingResult) -> Void
     let onCancel: () -> Void
     var onSetUpFromAnotherDevice: (() -> Void)?
     let onSkipSource: (() -> Void)?
@@ -47,9 +44,6 @@ struct AddAccountView: View {
         onIPTVAuthenticated: ((UserSession) throws -> Void)? = nil,
         onSubsonicAuthenticated: ((UserSession) throws -> Void)? = nil,
         onPlexAuthenticatedMany: @escaping ([UserSession]) throws -> Void = { _ in },
-        onShareConfigured: @escaping (ShareDraft) -> Void = { _ in },
-        onWebDAVShareConfigured: @escaping (WebDAVShareConfiguration) -> Void = { _ in },
-        onMediaShareConfigured: @escaping (MediaShareOnboardingResult) -> Void = { _ in },
         onCancel: @escaping () -> Void,
         onSetUpFromAnotherDevice: (() -> Void)? = nil,
         onSkipSource: (() -> Void)? = nil,
@@ -65,9 +59,6 @@ struct AddAccountView: View {
         self.onIPTVAuthenticated = onIPTVAuthenticated ?? onPlexAuthenticated
         self.onSubsonicAuthenticated = onSubsonicAuthenticated ?? onPlexAuthenticated
         self.onPlexAuthenticatedMany = onPlexAuthenticatedMany
-        self.onShareConfigured = onShareConfigured
-        self.onWebDAVShareConfigured = onWebDAVShareConfigured
-        self.onMediaShareConfigured = onMediaShareConfigured
         self.onCancel = onCancel
         self.onSetUpFromAnotherDevice = onSetUpFromAnotherDevice
         self.onSkipSource = onSkipSource
@@ -153,13 +144,7 @@ struct AddAccountView: View {
                 onCancel: navigateBackToChooser
             )
         case .mediaShare:
-            AddMediaShareView(
-                isPageReady: pageIsReady,
-                onBack: navigateBackToChooser,
-                onSMBConfigured: onShareConfigured,
-                onWebDAVConfigured: onWebDAVShareConfigured,
-                onMediaShareConfigured: onMediaShareConfigured
-            )
+            EmptyView()
         }
     }
 
@@ -191,7 +176,6 @@ struct AddAccountView: View {
         case .silo: "silo"
         case .subsonic: "subsonic"
         case .iptv: "iptv"
-        case .mediaShare: "mediaShare"
         }
     }
 
@@ -256,7 +240,6 @@ private enum ProviderChooserFocus: Hashable {
     case silo
     case subsonic
     case iptv
-    case mediaShare
     case setUpFromAnotherDevice
 
     init(provider: ProviderKind) {
@@ -267,7 +250,7 @@ private enum ProviderChooserFocus: Hashable {
         case .silo: self = .silo
         case .subsonic: self = .subsonic
         case .iptv: self = .iptv
-        case .mediaShare: self = .mediaShare
+        case .mediaShare: self = .iptv
         }
     }
 }
@@ -355,8 +338,7 @@ private struct ProviderChooserView: View {
              (.some(.plex), .left),
              (.some(.silo), .left),
              (.some(.subsonic), .left),
-             (.some(.iptv), .left),
-             (.some(.mediaShare), .left):
+             (.some(.iptv), .left):
             focusedControl = .back
         case (.some(.back), .right):
             focusedControl = .jellyfin
@@ -435,16 +417,6 @@ private struct ProviderChoiceGroup: View {
                 focusedControl: focusedControl
             ) {
                 onSelect(.silo)
-            }
-
-            Divider().padding(.horizontal, 1)
-
-            ProviderChoiceRow(
-                provider: .mediaShare,
-                height: AppReleaseChannel.current.isBeta ? 88 : 108,
-                focusedControl: focusedControl
-            ) {
-                onSelect(.mediaShare)
             }
 
             Divider().padding(.horizontal, 1)

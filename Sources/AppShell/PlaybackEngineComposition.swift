@@ -1,7 +1,7 @@
 #if canImport(SwiftUI)
 import CoreModels
 import FeaturePlayback
-import MediaTransportCore
+
 #if canImport(UIKit)
 import EnginePlozzigen
 #endif
@@ -67,22 +67,7 @@ enum HybridPlayback {
                     playbackPreferences: playbackPreferences
                 )
             },
-            probeSourceDynamicRange: { request in
-                guard case .some(.networkFile(let locator)) = request.playbackSource else {
-                    return nil
-                }
-                // A probe reads headers; it must NOT preempt a library scan the way
-                // starting playback does.
-                let prober = PlozzigenNetworkFileStreamProber(
-                    resolver: networkFileResolver.withoutPlaybackAdmission()
-                )
-                guard let facts = await prober.probe(locator: locator) else {
-                    return nil
-                }
-                return SourceDynamicRange.classify(
-                    videoRangeType: facts.videoRangeType
-                )
-            },
+            probeSourceDynamicRange: { _ in nil },
             makeScrubStillExtractor: { source, activeEngine in
                 PlozzigenScrubStillExtractor(
                     source: source,

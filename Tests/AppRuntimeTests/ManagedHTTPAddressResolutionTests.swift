@@ -3,7 +3,7 @@ import CoreModels
 import CoreSecureStore
 import FeatureAuthCore
 import Foundation
-import MediaTransportCore
+
 import ProviderJellyfin
 import ProviderSilo
 @testable import TestSupportNetworking

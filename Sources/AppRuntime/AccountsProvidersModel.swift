@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import CoreModels
 import CoreNetworking
-import MediaTransportCore
+
 import FeatureAuthCore
 import CryptoKit
 import FeatureLiveTVCore
@@ -711,14 +711,6 @@ public final class AccountsProvidersModel {
         }
     }
 
-    public func registerMediaShare(
-        _ prepared: PreparedMediaShareAccount, using service: MediaShareAccountConfigurationService
-    ) throws {
-        try beginSourceAuthentication()
-        try service.persist(prepared)
-        try connectAuthenticatedSource(prepared.account)
-    }
-
     public func needsPlexConnectionDecision(for accountID: String) throws -> Bool {
         let roster = try profilesModel.confirmedSourceRoster()
         return try !roster.contains {
@@ -903,19 +895,7 @@ public final class AccountsProvidersModel {
     }
 
     public func applySyncedMediaShareLibraries(_ descriptors: [SyncedAccountDescriptor]) {
-        let localShareIDs = Set(accounts.filter { $0.server.provider == .mediaShare }.map(\.id))
-        var updated = false
-        for descriptor in descriptors
-        where descriptor.provider == .mediaShare && localShareIDs.contains(descriptor.id) {
-            do {
-                if try accountStore.updateMediaShareLibrary(from: descriptor) {
-                    updated = true
-                }
-            } catch {
-                PlozzLog.sync.error("Could not apply synced share library \(descriptor.id): \(error)")
-            }
-        }
-        if updated { reloadAccounts() }
+        _ = descriptors
     }
 
     /// Retries credentials whose launch-time Keychain read failed, without

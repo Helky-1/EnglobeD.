@@ -28,14 +28,6 @@
       }
     },
     {
-      "identity": "smbclient",
-      "kind": "remoteSourceControl",
-      "location": "https://github.com/thatcube/SMBClient.git",
-      "state": {
-        "revision": "1a3cea5931e78fa8fb45d8dd3b617d537ae1e237"
-      }
-    },
-    {
       "identity": "swift-asn1",
       "kind": "remoteSourceControl",
       "location": "https://github.com/apple/swift-asn1.git",
@@ -78,15 +70,6 @@
       "state": {
         "revision": "a931f2c1de8dd49381ce3bf2e279d033f68d8865",
         "version": "2.102.0"
-      }
-    },
-    {
-      "identity": "swift-nio-ssh",
-      "kind": "remoteSourceControl",
-      "location": "https://github.com/apple/swift-nio-ssh.git",
-      "state": {
-        "revision": "3ec281496f28a3b6581afd946b759e2642f5cd8d",
-        "version": "0.15.0"
       }
     },
     {

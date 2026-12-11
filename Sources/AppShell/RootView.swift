@@ -767,7 +767,7 @@ public struct RootView: View {
                         accountsProviders: appState.accountsProviders,
                         detailSnapshotCache: detailCache,
                         currentAccounts: { appState.accountsProviders.homeAccounts },
-                        networkFileResolver: appState.mediaShare.networkFileResolver,
+                        networkFileResolver: UnavailableNetworkFileResolver(),
                         authenticatedHTTPResolver: appState.authenticatedHTTPResolver,
                         offlinePlaybackResolver: appState.offlinePlaybackResolver,
                         profileSettings: appState.profileSettings,
@@ -777,7 +777,7 @@ public struct RootView: View {
                         seriesTrackStore: SeriesTrackPreferenceStore(namespace: appState.profilesModel.activeNamespace),
                         crashReportingModel: appState.crashReportingModel,
                         crashReportingConfigured: false,
-                        shareScanStatusModel: appState.mediaShare.scanStatus,
+                        shareScanStatusModel: ShareScanStatusModel(),
                         audioController: appState.audioController,
                         homeLayoutStore: HomeLayoutStore(namespace: appState.profilesModel.activeNamespace),
                         homeContentStore: HomeContentStore(namespace: appState.profilesModel.activeNamespace),
@@ -844,8 +844,8 @@ public struct RootView: View {
                         onRemoveAccount: { appState.removeAccount(id: $0.id) },
                         onRemoveAccountEverywhere: { appState.removeAccountEverywhere(id: $0.id) },
                         offersRemoveEverywhere: appState.offersRemoveEverywhere,
-                        onRescanShare: { appState.mediaShare.rescanShare(accountID: $0) },
-                        onPollShares: { appState.mediaShare.pollSharesForChanges() },
+                        onRescanShare: { _ in },
+                        onPollShares: { },
                         onSignOutAll: { appState.signOutAll() },
                         onSwitchProfile: { appState.profileFlow.requestProfileSelection() },
                         debugActions: debugActions,
@@ -1178,7 +1178,6 @@ public struct RootView: View {
                 },
                 onBackgroundWorkAllowed: { allowed in
                     appState.setWatchRetryActive(allowed)
-                    appState.mediaShare.setBackgroundWorkAllowed(allowed)
                     appState.accountsProviders.setTrackerHistorySyncForeground(allowed)
                     if allowed { Task { await appState.synchronizeTrackerHistoryOnForeground() } }
                 },
@@ -1493,63 +1492,6 @@ private struct OnboardingPageContent: View {
                 onPlexAuthenticatedMany: { sessions in
                     guard permitsSetup() else { throw AppError.cancelled }
                     guard appState.didAuthenticatePlexMany(sessions) else { throw AppError.invalidResponse }
-                },
-                onShareConfigured: { draft in
-                    guard permitsSetup() else { return }
-                    appState.didConfigureShare(
-                        host: draft.host,
-                        port: draft.port,
-                        share: draft.share,
-                        username: draft.username,
-                        password: draft.password,
-                        displayName: draft.displayName,
-                        subpath: draft.subpath,
-                        libraryConfiguration: draft.libraryConfiguration
-                    )
-                },
-                onWebDAVShareConfigured: { config in
-                    guard permitsSetup() else { return }
-                    appState.didConfigureWebDAVShare(
-                        baseURL: config.baseURL,
-                        auth: config.auth,
-                        trustPin: config.trustPin,
-                        displayName: config.displayName,
-                        libraryConfiguration: config.libraryConfiguration
-                    )
-                },
-                onMediaShareConfigured: { result in
-                    guard permitsSetup() else { return }
-                    switch result {
-                    case let .nfs(config):
-                        appState.didConfigureNFSShare(
-                            host: config.host,
-                            port: config.port,
-                            exportPath: config.exportPath,
-                            subpath: config.subpath,
-                            displayName: config.displayName,
-                            libraryConfiguration: config.libraryConfiguration
-                        )
-                    case let .sftp(config):
-                        appState.didConfigureSFTPShare(
-                            host: config.host,
-                            port: config.port,
-                            path: config.path,
-                            username: config.username,
-                            password: config.password,
-                            hostKeyPin: config.hostKeyPin,
-                            displayName: config.displayName,
-                            libraryConfiguration: config.libraryConfiguration
-                        )
-                    case let .ftp(config):
-                        appState.didConfigureFTPShare(
-                            baseURL: config.baseURL,
-                            auth: config.auth,
-                            trustPin: config.trustPin,
-                            displayName: config.displayName,
-                            libraryConfiguration: config.libraryConfiguration
-                        )
-                    }
-
                 },
                 onCancel: cancel,
                 onSetUpFromAnotherDevice: onSetUpFromAnotherDevice,

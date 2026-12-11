@@ -124,7 +124,7 @@ final class ProviderCredentialSyncTests: XCTestCase {
             .anonymous, .bearer(token: "fixture-token")
         ]
         for authentication in authentications {
-            let suite = "ProviderShareSync.\(UUID())"
+            let suite = "MediaShareSync.\(UUID())"
             let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             defer { defaults.removePersistentDomain(forName: suite) }
             func makeStore() throws -> AccountStore {

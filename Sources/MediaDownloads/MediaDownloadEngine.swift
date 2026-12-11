@@ -1,6 +1,5 @@
 import CoreModels
 import Foundation
-import MediaTransportCore
 
 public enum MediaDownloadError: Error, Sendable, Equatable {
     case unsupportedSource

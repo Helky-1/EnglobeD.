@@ -44,7 +44,6 @@ let package = Package(
         .library(name: "ProviderSubsonic", targets: ["ProviderSubsonic"]),
         .library(name: "ProviderIPTV", targets: ["ProviderIPTV"]),
         .library(name: "ProviderPlex", targets: ["ProviderPlex"]),
-        .library(name: "ProviderShare", targets: ["ProviderShare"]),
         .library(name: "RatingsService", targets: ["RatingsService"]),
         .library(name: "CoreSecureStore", targets: ["CoreSecureStore"]),
         .library(name: "FeatureAuthCore", targets: ["FeatureAuthCore"]),
@@ -65,19 +64,11 @@ let package = Package(
         .library(name: "FeatureMusic", targets: ["FeatureMusic"]),
         .library(name: "TopShelfKit", targets: ["TopShelfKit"]),
         .library(name: "MediaDownloads", targets: ["MediaDownloads"]),
-        .library(name: "MediaTransportCore", targets: ["MediaTransportCore"]),
-        .library(name: "MediaTransportHTTP", targets: ["MediaTransportHTTP"]),
-        .library(name: "MediaTransportSMB", targets: ["MediaTransportSMB"]),
-        .library(name: "MediaTransportWebDAV", targets: ["MediaTransportWebDAV"]),
-        .library(name: "MediaTransportSFTP", targets: ["MediaTransportSFTP"]),
-        .library(name: "TransportNFS", targets: ["TransportNFS"]),
-        .library(name: "MediaTransportNFS", targets: ["MediaTransportNFS"]),
         .library(name: "AppRuntime", targets: ["AppRuntime"]),
         .library(name: "AppShell", targets: ["AppShell"]),
         .library(name: "HeroUI", targets: ["HeroUI"]),
         .library(name: "OpenSubtitlesService", targets: ["OpenSubtitlesService"]),
         .library(name: "NavigationUpdateLink", targets: ["NavigationUpdateLink"]),
-        .library(name: "MediaTransportFTP", targets: ["MediaTransportFTP"])],
     dependencies: [
         // AetherEngine — production media player engine for Apple platforms.
         // FFmpeg demuxes, VideoToolbox decodes, AVPlayer handles Dolby Atmos.
@@ -266,51 +257,7 @@ let package = Package(
         // The retired hybrid-engine target needed
         // direct FFmpegBuild/LibDovi declarations; current Plozz targets do not
         // consume those products. AetherEngine owns their version alignment.
-
-        // SMBClient — pure-Swift, MIT SMB client over NWConnection. Declared here
-        // for the isolated **MediaTransportSMB** adapter and ProviderShare's
-        // pre-save discovery/share enumeration. Browsing and scanning consume the
-        // protocol-neutral MediaTransportCore contracts. AetherEngine already pulls
-        // SMBClient transitively and owns the playback byte-reads (SMBConnection);
-        // SwiftPM unifies both onto one version.
-        //
-        // Pinned to our SMBClient fork, which adds SMB 3.x + 3.1.1
-        // GCM encryption and Session.isGuestSession (see the guest/credential
-        // handling in ProviderShare/SMBDiscovery). This root-level reference
-        // overrides the same-identity ("smbclient") reference AetherEngine pulls
-        // transitively, so BOTH browse and playback use the SMB3 fork. Proposed
-        // upstream as kishikawakatsumi/SMBClient#234; switch back to
-        //   .package(url: "https://github.com/kishikawakatsumi/SMBClient", from: "0.3.1"),
-        // once that lands.
-        // This pin also consumes connection completion once across queued
-        // network-state callbacks, including failure after a successful connect.
-        // Its checked share-list decoder handles Windows replies with null fields.
-        // Authenticated, unencrypted SMB 3.1.1 share connections are always signed.
-        .package(url: "https://github.com/thatcube/SMBClient.git", revision: "1a3cea5931e78fa8fb45d8dd3b617d537ae1e237"),
-
-        // swift-nio-ssh — Apple's pure-Swift SSH protocol implementation
-        // (Apache-2.0), used ONLY by the isolated **MediaTransportSFTP** adapter.
-        // It declares tvOS support directly and rides Apple's own swift-nio +
-        // swift-crypto (no third-party fork), so the security-critical SSH/host-key
-        // layer stays on a maintained upstream. It provides the SSH transport only
-        // — MediaTransportSFTP layers a thin, read-only SFTP v3 subsystem client on
-        // top (INIT/REALPATH/OPENDIR/OPEN/FSTAT/READ/CLOSE) behind the neutral
-        // MediaTransportCore contracts, mirroring MediaTransportSMB's shape. This is
-        // the deliberate alternative to Citadel, whose main rides a stale personal
-        // fork-of-a-fork of swift-nio-ssh for that same credential/host-key path.
-        .package(url: "https://github.com/apple/swift-nio-ssh.git", from: "0.11.0"),
-
-        // swift-nio — declared directly so MediaTransportSFTP can import the NIO
-        // core products (NIOCore/NIOPosix/NIOFoundationCompat/NIOConcurrencyHelpers)
-        // it needs to drive swift-nio-ssh's channels. Already resolved transitively
-        // via swift-nio-ssh; SwiftPM unifies the version.
-        .package(url: "https://github.com/apple/swift-nio.git", from: "2.81.0"),
-
-        // swift-crypto — declared directly for MediaTransportSFTP's SSH host-key
-        // SHA-256 fingerprinting (and, in tests, ed25519 key material for the
-        // pin). Apple-maintained, tvOS-supported, already resolved transitively
-        // via swift-nio-ssh; SwiftPM unifies the version.
-        .package(url: "https://github.com/apple/swift-crypto.git", "3.0.0" ..< "5.0.0")],
+        ]]]],
     targets: [
         // MARK: Core
         .target(
@@ -370,52 +317,10 @@ let package = Package(
             name: "ProviderPlex",
             dependencies: ["CoreModels", "CoreNetworking"]
         ),
-        // Network-share backend for SMB, WebDAV, NFS, SFTP and FTP/FTPS.
-        // Owns the local catalog and watch state behind `MediaProvider`.
-        // Browsing, scanning and playback use injected MediaTransportCore sessions;
-        // SMBClient remains for setup-time SMB discovery/share enumeration.
-        // See docs/media-share-work-scope.md and docs/playback-engines.md.
-        .target(
-            name: "ProviderShare",
-            dependencies: [
-                "CoreModels",
-                "CoreNetworking",
-                "MediaTransportCore",
-                "MetadataKit",
-                .product(name: "SMBClient", package: "SMBClient")]
-        ),
         .target(
             name: "RatingsService",
             dependencies: ["CoreModels", "CoreNetworking"]
         ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
-        ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
-        ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
-        ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
-        ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking"]
-        ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
-        ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
-        ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
-        ),
-        .target(
-            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
-        ),
-
         // MARK: Features
         .target(
             name: "FeatureDiscoveryCore",
@@ -550,12 +455,6 @@ let package = Package(
         //
 
         // MARK: Protocol-neutral media transport
-        .target(
-            name: "MediaTransportCore",
-            dependencies: ["CoreModels"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-
         // MARK: Offline downloads (headless, shared, platform-neutral)
         //
         // The offline-download FOUNDATION: a durable, resumable, transport-agnostic
@@ -565,7 +464,7 @@ let package = Package(
         // Feature / provider modules — arch-guard keeps it a clean lower layer.
         .target(
             name: "MediaDownloads",
-            dependencies: ["CoreModels", "MediaTransportCore"]
+            dependencies: ["CoreModels"]
         ),
 
         // MARK: WebDAV/HTTP transport
@@ -584,22 +483,7 @@ let package = Package(
         // (the package as a whole stays pinned to Swift 5 language mode; see
         // `swiftLanguageModes` below) so this new surface is held to a
         // stricter bar from day one.
-        .target(
-            name: "MediaTransportHTTP",
-            dependencies: ["CoreModels", "CoreNetworking", "MediaTransportCore"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-
         // MARK: SMB transport
-        .target(
-            name: "MediaTransportSMB",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore",
-                .product(name: "SMBClient", package: "SMBClient")],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-
         // MARK: WebDAV transport
         //
         // Composes the MediaTransportHTTP primitives (OPTIONS/PROPFIND/range
@@ -607,16 +491,6 @@ let package = Package(
         // adapter, mirroring MediaTransportSMB's shape. No SMBClient/URLSession
         // logic of its own — it only wires the HTTP primitives to the
         // protocol-neutral filesystem/byte-source contracts.
-        .target(
-            name: "MediaTransportWebDAV",
-            dependencies: [
-                "CoreModels",
-                "CoreNetworking",
-                "MediaTransportCore",
-                "MediaTransportHTTP"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-
         // MARK: SFTP transport
         //
         // Layers a thin, read-only SFTP v3 subsystem client on top of Apple's
@@ -627,20 +501,6 @@ let package = Package(
         // and host-key verification; this module only frames the SFTP messages we
         // need and wires them to the protocol-neutral filesystem/byte-source
         // contracts.
-        .target(
-            name: "MediaTransportSFTP",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore",
-                .product(name: "NIOSSH", package: "swift-nio-ssh"),
-                .product(name: "NIOCore", package: "swift-nio"),
-                .product(name: "NIOPosix", package: "swift-nio"),
-                .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
-                .product(name: "NIOFoundationCompat", package: "swift-nio"),
-                .product(name: "Crypto", package: "swift-crypto")],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-
         // MARK: NFS transport
         //
         // `TransportNFS` is a self-contained, dependency-free pure-Swift NFSv3
@@ -650,26 +510,12 @@ let package = Package(
         // a compliance risk for a closed-source App Store app). Foundation +
         // Network only; no CoreModels/MediaTransportCore dependency so the whole
         // protocol layer is unit-testable in isolation.
-        .target(
-            name: "TransportNFS",
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-
         // MARK: MediaTransportNFS adapter
         //
         // Composes the TransportNFS client into a MediaTransportCore adapter,
         // mirroring MediaTransportSMB/MediaTransportWebDAV exactly. The NFS
         // backend sits behind a protocol seam so the adapter/session/filesystem/
         // byte-source can be proven hermetically with a stubbed backend.
-        .target(
-            name: "MediaTransportNFS",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore",
-                "TransportNFS"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-
         // MARK: FTP/FTPS transport
         //
         // A minimal FTP protocol engine over Network.framework (NWConnection),
@@ -678,14 +524,6 @@ let package = Package(
         // (TLS from connect); explicit FTPS (AUTH TLS/StartTLS) is unavailable on
         // tvOS (Network.framework has no StartTLS) and is rejected at connect.
         // Random-access playback reads use REST (restart offset) + RETR.
-        .target(
-            name: "MediaTransportFTP",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-
         // libass is built from pinned upstream source to retain ARM NEON kernels.
         // Only font/text libraries are prebuilt; no second media engine is linked.
         .binaryTarget(
@@ -794,7 +632,6 @@ let package = Package(
                 "CoreModels",
                 "CoreNetworking",
                 "MetadataKit",
-                "MediaTransportCore",
                 "FeaturePlayback",
                 .product(name: "AetherEngine", package: "AetherEngine"),
                 "Libass",
@@ -815,47 +652,20 @@ let package = Package(
                 "FeatureLiveTVCore",
                 "FeaturePlayback",
                 "FeatureWatchlistCore",
-                "MediaTransportCore",
-                "MediaTransportFTP",
-                "MediaTransportHTTP",
-                "MediaTransportNFS",
-                "MediaTransportSFTP",
-                "MediaTransportSMB",
-                "MediaTransportWebDAV",
                 "ProviderJellyfin",
                 "ProviderSilo",
                 "ProviderSubsonic",
                 "ProviderPlex",
                 "ProviderIPTV",
-                "ProviderShare",
                 "CoreSecureStore",
                 "RatingsService",
                 "FeatureSyncCloud"
             ]
         ),
-
-        // MARK: Shared media-share onboarding (used by both tvOS + iOS shells)
-        .target(
-            name: "FeatureShareOnboarding",
-            dependencies: [
-                "AppRuntime",
-                "CoreModels",
-                "CoreNetworking",
-                "FeatureAuthCore",
-                "ProviderShare",
-                "MediaTransportHTTP",
-                "MediaTransportWebDAV",
-                "MediaTransportSFTP",
-                "MediaTransportFTP",
-                "MediaTransportNFS",
-                "MediaTransportSMB"]
-        ),
-
         // MARK: App composition root
         .target(
             name: "AppShell",
             dependencies: [
-                "FeatureShareOnboarding",
                 "AppRuntime",
                 "CoreModels",
                 "CoreNetworking",
@@ -865,19 +675,11 @@ let package = Package(
                 "FeatureDiscoveryCore",
                 "FeatureAuth",
                 "FeatureHomeCore",
-                "MediaTransportCore",
-                "MediaTransportHTTP",
-                "MediaTransportSMB",
-                "MediaTransportWebDAV",
-                "MediaTransportSFTP",
-                "MediaTransportNFS",
-                "MediaTransportFTP",
                 "MediaDownloads",
                 "MetadataKit",
                 "ProviderJellyfin",
                 "ProviderSilo",
                 "ProviderPlex",
-                "ProviderShare",
                 "RatingsService",
                 "FeatureHome",
                 "FeatureLiveTV",
@@ -945,11 +747,11 @@ let package = Package(
         ),
         .testTarget(
             name: "MediaDownloadsTests",
-            dependencies: ["MediaDownloads", "CoreModels", "MediaTransportCore"]
+            dependencies: ["MediaDownloads", "CoreModels"]
         ),
         .testTarget(
             name: "AppShellTests",
-            dependencies: ["AppRuntime", "AppShell", "CoreModels", "FeatureHomeCore", "FeatureShareOnboarding", "MediaTransportHTTP", "MediaTransportSFTP", "MediaTransportFTP", "MediaTransportNFS", "MediaTransportWebDAV"]
+            dependencies: ["AppRuntime", "AppShell", "CoreModels", "FeatureHomeCore"]
         ),
         .testTarget(
             name: "CoreUITests",
@@ -1040,79 +842,8 @@ let package = Package(
             dependencies: ["AppRuntime", "FeaturePlayback", "FeatureAuthCore", "ProviderJellyfin", "ProviderPlex", "ProviderSilo", "CoreNetworking", "CoreModels", "TestSupportNetworking"]
         ),
         .testTarget(
-            name: "ProviderShareTests",
-            dependencies: ["ProviderShare", "CoreModels", "MediaTransportCore", "TestSupportPerformance"]
-        ),
-        .testTarget(
             name: "FeatureSettingsTests",
             dependencies: ["FeatureSettings", "CoreModels", "TestSupportNetworking"]
-        ),
-        .testTarget(
-            name: "MediaTransportCoreTests",
-            dependencies: ["MediaTransportCore", "CoreModels"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-        .testTarget(
-            name: "MediaTransportHTTPTests",
-            dependencies: ["MediaTransportHTTP", "MediaTransportCore", "TestSupportNetworking", "TestSupportPerformance"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-        .testTarget(
-            name: "MediaTransportSMBTests",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore",
-                "MediaTransportSMB"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-        .testTarget(
-            name: "MediaTransportWebDAVTests",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore",
-                "MediaTransportHTTP",
-                "MediaTransportWebDAV",
-                "TestSupportNetworking",
-                "TestSupportPerformance"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-        .testTarget(
-            name: "MediaTransportSFTPTests",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore",
-                "MediaTransportSFTP",
-                .product(name: "NIOSSH", package: "swift-nio-ssh"),
-                .product(name: "NIOCore", package: "swift-nio"),
-                .product(name: "NIOEmbedded", package: "swift-nio"),
-                .product(name: "Crypto", package: "swift-crypto")],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-        .testTarget(
-            name: "TransportNFSTests",
-            dependencies: ["TransportNFS"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-        .testTarget(
-            name: "MediaTransportNFSTests",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore",
-                "MediaTransportNFS",
-                "TransportNFS"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-        .testTarget(
-            name: "MediaTransportFTPTests",
-            dependencies: [
-                "CoreModels",
-                "MediaTransportCore",
-                "MediaTransportFTP"],
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
-        ),
-        .testTarget(
-            name: "FTPPlaybackIntegrationTests",
-            dependencies: ["CoreModels", "EnginePlozzigen", "MediaTransportCore", "MediaTransportFTP"]
         ),
         .testTarget(
             name: "EnginePlozzigenTests",
@@ -1120,9 +851,6 @@ let package = Package(
                 .target(name: "DiscNavigation", condition: .when(platforms: [.tvOS])),
                 "CoreModels",
                 "EnginePlozzigen",
-                "MediaTransportCore",
-                "MediaTransportHTTP",
-                "MediaTransportWebDAV",
                 "TestSupportNetworking",
                 "TestSupportPerformance",
                 .product(name: "AetherEngine", package: "AetherEngine")],
