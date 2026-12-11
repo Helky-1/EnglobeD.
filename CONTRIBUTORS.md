@@ -1,5 +1,7 @@
 # Contributors
 
+**Englobed** is maintained by [Helky-1](https://github.com/Helky-1).
+
 Plozz is maintained by [Brandon Moore](https://github.com/brandomoore).
 Thank you to the community contributors below, and to everyone helping with
 reports, testing, translations, documentation and support.

@@ -1,11 +1,33 @@
+# Origine du projet
+
+**Englobed** est dérivé de **Plozz**
+([github.com/brandomoore/Plozz](https://github.com/brandomoore/Plozz)),
+Copyright (c) 2026 Brandon Moore, publié sous la **GNU GPL-3.0** (voir
+[`LICENSE`](LICENSE) et [`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md)).
+
+Modifications majeures prévues pour Englobed (migration en cours) :
+
+- retrait des cibles et chemins **iOS / iPadOS** ;
+- retrait des serveurs média (Plex, Jellyfin, Emby, Silo), partages réseau,
+  musique, trackers et Seerr ;
+- ajout de **Stremio** (compte, addons, flux HTTP) et **Twitch** (OAuth device
+  code, HLS, chat) ;
+- distribution **sideload** (IPA non signée / Signulous), hors App Store.
+
+Les mentions de copyright et d’attribution Plozz / contributeurs d’origine
+restent. Le reste de ce fichier documente les obligations LGPL liées au moteur
+de lecture hérité.
+
+---
+
 # LGPL Compliance — FFmpeg (via AetherEngine / FFmpegBuild)
 
-Plozz's on-device decode engine, **Plozzigen** (the app's branding of the
+Englobed's on-device decode engine, **Plozzigen** (the app's branding of the
 **AetherEngine** media engine), uses **FFmpeg** to demux and software-decode the
-formats `AVPlayer` can't. Plozz does **not** build FFmpeg itself — it is pulled
+formats `AVPlayer` can't. Englobed does **not** build FFmpeg itself — it is pulled
 in transitively, as prebuilt xcframeworks, by AetherEngine via the
 **FFmpegBuild** Swift package. This documents FFmpeg's licensing and the LGPL
-obligations Plozz must meet to ship it.
+obligations Englobed must meet to ship it.
 
 ## TL;DR
 
@@ -28,7 +50,7 @@ embedded in the app bundle as frameworks (`AetherLibavcodec.framework`,
 | libzvbi 0.2.46 (teletext decoder) | bundled by FFmpegBuild; GPL sources excluded by its build recipe | LGPL-2.0-or-later, conveyed under LGPL-2.1; `ure.c` MIT |
 | libdovi (Dolby Vision RPU parser) | `github.com/superuser404notfound/LibDovi` @ `2.2.0` | MIT |
 
-Plozz's own `Package.swift` declares **only** AetherEngine for this stack;
+Englobed's own `Package.swift` declares **only** AetherEngine for this stack;
 FFmpegBuild and LibDovi are its transitive dependencies (AetherEngine owns their version
 alignment). The concrete pins live in the committed root `Package.resolved`.
 `tools/generate-project.sh` copies that canonical lock into generated Xcode
@@ -38,11 +60,11 @@ projects at
 ## Engine linkage and LibTrueHD
 
 The pinned fork exports AetherEngine dynamically to separate its decoder
-runtime from Plozz's Objective-C/C++ unwind table. Both apps embed and sign
+runtime from Englobed's Objective-C/C++ unwind table. Both apps embed and sign
 `AetherEngine.framework`; FFmpeg remains in separate dynamic frameworks.
 
 [LibTrueHD 3.1.0](https://github.com/superuser404notfound/LibTrueHD/tree/3.1.0)
-was linked in earlier builds. Plozz now disables the `TrueHDObjectAudio` and
+was linked in earlier builds. Englobed now disables the `TrueHDObjectAudio` and
 `DTSXObjectAudio` package traits; LibTrueHD is no longer resolved or linked.
 Ordinary channel-audio decoding remains available through FFmpeg. LibTrueHD's C API and
 Apple packaging are MIT, copyright Quick104 and Vincent Herbst; the compiled
@@ -64,7 +86,7 @@ plus AAC-LC and ALAC encoders for silent tails when audio ends before video.
 It ships **no CLI binaries, no network/protocol stack, and no GPL
 or nonfree components** — so there is no GPL/nonfree taint to redistribution.
 
-## LGPL obligations (what Plozz must satisfy to ship)
+## LGPL obligations (what Englobed must satisfy to ship)
 
 The bundled LGPL libraries impose **relink**, **source-offer**, and
 **attribution** duties:

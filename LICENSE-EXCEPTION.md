@@ -1,5 +1,9 @@
 # App Store Exception
 
+> **Note Englobed :** Cette exception a été accordée par l'auteur original de
+> Plozz ; elle ne s'applique pas automatiquement à Englobed, distribué par
+> sideload uniquement.
+
 Plozz — Copyright (c) 2026 Brandon Moore
 
 Plozz is licensed under the **GNU General Public License, version 3** (see
