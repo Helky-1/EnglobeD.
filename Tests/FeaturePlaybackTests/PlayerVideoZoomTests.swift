@@ -656,7 +656,6 @@ final class PlayerVideoZoomTests: XCTestCase {
         XCTAssertEqual(engine.output.frame, frame)
     }
 
-    #if os(tvOS)
     func testSafeAreaFittingOptInIsInertOnTelevision() throws {
         let controller = UIViewController()
         controller.additionalSafeAreaInsets = UIEdgeInsets(top: 20, left: 60, bottom: 40, right: 10)
@@ -672,7 +671,6 @@ final class PlayerVideoZoomTests: XCTestCase {
         XCTAssertEqual(engine.output.frame, television)
         XCTAssertTrue(engine.transportCalls.isEmpty)
     }
-    #endif
 }
 
 @MainActor

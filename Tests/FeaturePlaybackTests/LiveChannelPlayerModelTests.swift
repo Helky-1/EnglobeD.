@@ -1715,20 +1715,14 @@ final class LiveChannelPlayerModelTests: XCTestCase {
         defer { model.stop() }
         await model.start()
         model.handleScenePhase(.inactive)
-        #if os(tvOS)
         XCTAssertEqual(engine.pauseCount, 0)
         XCTAssertFalse(engine.isPaused)
         XCTAssertEqual(model.phase, .playing)
-        #else
-        XCTAssertTrue(engine.isPaused)
-        #endif
         model.handleScenePhase(.active)
         XCTAssertEqual(engine.liveLoads, 1)
         XCTAssertEqual(engine.stopCount, 0)
         XCTAssertEqual(model.phase, .playing)
-        #if os(tvOS)
         XCTAssertEqual(engine.playCount, 0, "Closing an overlay must not synthesize a resume")
-        #endif
     }
 
     func testInactiveReturnKeepsUserPausedStreamPaused() async {
@@ -1747,7 +1741,6 @@ final class LiveChannelPlayerModelTests: XCTestCase {
         XCTAssertEqual(engine.liveLoads, 1)
     }
 
-    #if os(tvOS)
     func testSourceResetUnderSystemOverlayCanStillRecover() async {
         let engine = LiveEngineSpy()
         let model = makeModel(engine: engine)
@@ -1765,7 +1758,6 @@ final class LiveChannelPlayerModelTests: XCTestCase {
         model.handleScenePhase(.active)
         XCTAssertEqual(engine.liveLoads, 2)
     }
-    #endif
 
     private func waitForLiveLoads(
         _ expected: Int,
@@ -2001,7 +1993,6 @@ private final class LiveTestClock {
     var now: TimeInterval = 0
 }
 
-#if os(tvOS)
 @MainActor
 final class LiveChannelFullscreenPresentationTests: XCTestCase {
     func testColdFullscreenTuneKeepsMatchingOffUntilTheSDRProbeCompletes() async throws {
@@ -2204,7 +2195,6 @@ private struct LiveFullscreenHarness: View {
         }
     }
 }
-#endif
 
 @MainActor
 final class LiveEngineSpy: LiveChannelEngine {

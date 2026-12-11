@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import CoreModels
 import OpenSubtitlesService
@@ -1585,4 +1584,3 @@ private struct SyncComparisonPanel: View {
     }
 }
 
-#endif

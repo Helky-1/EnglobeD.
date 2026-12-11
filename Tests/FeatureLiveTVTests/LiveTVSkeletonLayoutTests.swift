@@ -6,7 +6,6 @@ import XCTest
 
 @MainActor
 final class LiveTVSkeletonLayoutTests: XCTestCase {
-    #if os(tvOS)
     func testHorizontalNavigationInsetsBrowsingWithoutShrinkingFullscreenBounds() {
         let keylines = EdgeInsets(top: 124, leading: 96, bottom: 0, trailing: 80)
         for safeArea in [
@@ -55,7 +54,6 @@ final class LiveTVSkeletonLayoutTests: XCTestCase {
             }
         }
     }
-    #endif
 
     func testHeroArtworkGeometryUsesTheSameLayoutAtEveryViewport() {
         for size in [CGSize(width: 1920, height: 1080), CGSize(width: 1024, height: 768),

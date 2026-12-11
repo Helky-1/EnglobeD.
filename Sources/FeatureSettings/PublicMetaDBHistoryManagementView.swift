@@ -160,11 +160,7 @@ struct PublicMetaDBHistoryDateView: View {
 
     private var selectedDate: PublicMetaDB.WatchDate? {
         if unknownDate { return .unknown }
-        #if os(tvOS)
         return Self.parsedDate(dateText).map(PublicMetaDB.WatchDate.known)
-        #else
-        return .known(date)
-        #endif
     }
 
     static func parsedDate(_ input: String) -> Date? {
@@ -204,22 +200,16 @@ struct PublicMetaDBHistoryDateView: View {
                 SettingsSectionGroup {
                     Toggle("Watch date unknown", isOn: $unknownDate)
                     if !unknownDate {
-                        #if os(tvOS)
                         TextField("Date and time (ISO 8601)", text: $dateText)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                        #else
-                        DatePicker("Watch date", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                        #endif
                     }
                 } footer: {
-                    #if os(tvOS)
                     if !unknownDate {
                         Text(selectedDate == nil
                              ? "Enter a date with a time zone, such as 2026-01-15T20:30:00Z."
                              : "Include the time zone, for example 2026-01-15T20:30:00Z.")
                     }
-                    #endif
                 }
                 SettingsSectionGroup {
                     Button("Review change") {

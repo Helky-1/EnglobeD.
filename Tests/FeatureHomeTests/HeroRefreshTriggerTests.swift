@@ -136,7 +136,6 @@ final class HeroRefreshTriggerTests: XCTestCase {
     }
     @MainActor
     func testShowcaseKeepsWatchedTitlesThroughCacheAndLoadedDisplayPasses() {
-        #if os(tvOS)
         var settings = HeroSettings.default
         settings.style = .followsFocus
         settings.sources = [.featured]
@@ -161,12 +160,10 @@ final class HeroRefreshTriggerTests: XCTestCase {
         XCTAssertEqual(displayed(), [item])
         runtime.resetForSourceScopeChange()
         XCTAssertTrue(displayed().isEmpty)
-        #endif
     }
 
     @MainActor
     func testShowcaseCacheUsesTheSameFeaturedConfigurationAsLiveCuration() throws {
-        #if os(tvOS)
         var settings = HeroSettings.default
         settings.style = .followsFocus
         settings.showsDiscoverRow = true
@@ -191,7 +188,6 @@ final class HeroRefreshTriggerTests: XCTestCase {
         XCTAssertNil(runtime.completedKey)
         settings.showsDiscoverRow = false
         XCTAssertNil(HomeView.curationSettings(for: settings))
-        #endif
     }
 
     @MainActor

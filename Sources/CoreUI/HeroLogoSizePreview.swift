@@ -47,12 +47,8 @@ public struct HeroLogoSizePreview: View {
         if surface == .detail && !mobile {
             detailScene
         } else {
-            #if os(tvOS)
             HomeLayoutSwatch(style: surface == .showcase ? .followsFocus : .carousel,
                             cornerRadius: 0, logoSize: size, textSize: textSize)
-            #else
-            standardScene
-            #endif
         }
     }
 
@@ -80,25 +76,9 @@ public struct HeroLogoSizePreview: View {
         return HStack(alignment: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 24) {
                 HeroLogoPreviewWordmark(size: size, layout: layout)
-                #if os(tvOS)
                 HeroPreviewMetadata(scale: metadataScale)
                 HeroPreviewSynopsis(scale: scale, lines: PlozzTypography.detailDescriptionLines)
                 HeroPreviewActions()
-                #else
-                let description = PlozzTypography.heroDescription.scaled(by: scale)
-                Capsule().fill(.white.opacity(0.5))
-                    .frame(width: 300, height: PlozzTypography.heroMetadata.scaled(by: metadataScale).pointSize * 0.7)
-                VStack(alignment: .leading, spacing: description.pointSize * 0.4 + description.lineSpacing) {
-                    ForEach(0..<PlozzTypography.detailDescriptionLines, id: \.self) { line in
-                        Capsule().fill(.white.opacity(0.35))
-                            .frame(width: descriptionWidth * (line == 3 ? 0.775 : 1), height: description.pointSize * 0.6)
-                    }
-                }
-                HStack(spacing: 24) {
-                    Capsule().fill(.white.opacity(0.85)).frame(width: 168, height: 64)
-                    Circle().fill(.white.opacity(0.25)).frame(width: 64, height: 64)
-                }
-                #endif
             }
             .frame(width: descriptionWidth, alignment: .leading)
             .frame(width: 1320, alignment: .leading)
@@ -117,94 +97,19 @@ public struct HeroLogoSizePreview: View {
                     HomePreviewArtwork()
                         .frame(width: EpisodeColumnCard.artworkSize.width, height: EpisodeColumnCard.artworkSize.height)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
-                    #if os(tvOS)
                     Text("Episode \(index + 1)")
                         .font(.system(size: episodeTitle.pointSize, weight: .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     HeroPreviewSynopsis(scale: scale, lines: 3)
-                    #else
-                    let episodeDescription = PlozzTypography.episodeDescription.scaled(by: scale)
-                    Capsule().fill(.white.opacity(0.7))
-                        .frame(width: 360, height: episodeTitle.pointSize * 0.7)
-                    VStack(alignment: .leading, spacing: episodeDescription.pointSize * 0.4 + episodeDescription.lineSpacing) {
-                        ForEach(0..<3) { line in
-                            Capsule().fill(.white.opacity(index == 0 ? 0.4 : 0.2))
-                                .frame(width: line == 2 ? 350 : 460, height: episodeDescription.pointSize * 0.6)
-                        }
-                    }
-                    #endif
                 }
                 .frame(width: EpisodeColumnCard.artworkSize.width, alignment: .leading)
             }
         }
     }
 
-    #if !os(tvOS)
-    private var standardScene: some View {
-        let textScale = PlozzTypography.scale(local: textSize.scale, app: appTextScale)
-        let metadataScale = PlozzTypography.heroMetadataScale(local: textSize.scale, app: appTextScale)
-        let leading: CGFloat = mobile ? 22 : 144
-        let availableWidth = screen.width - leading * 2
-        let minimumWidth: CGFloat = layout == .compact ? 500 : 0
-        let descriptionScale = surface == .home
-            ? HeroLogoSizing.homeTextWidth(
-                for: layout, logoSize: size, minimumWidth: minimumWidth, availableWidth: availableWidth
-            ) / HeroLogoSizing.homeTextWidth(
-                for: layout, minimumWidth: minimumWidth, availableWidth: availableWidth
-            )
-            : textScale
-        let wordmark = HeroLogoPreviewWordmark(
-            size: size, layout: layout, availableWidth: mobile ? screen.width - leading * 2 : .infinity
-        )
-        let fitted = wordmark.fittedSize
-        let showsActions = surface != .showcase
-        let railTop: CGFloat = showsActions ? 980 : 640
-        let detailsHeight: CGFloat = 18 * metadataScale + (2 * 18 + (showsActions ? 3 : 2) * 22) * textScale
-            + (showsActions ? 76 : 0)
-        let baseline: CGFloat = mobile ? 205 : min(showsActions ? 640 : 300, railTop - 32 - detailsHeight - 28)
-        let alignment: HorizontalAlignment = layout == .compact ? .center : .leading
-        return ZStack(alignment: .topLeading) {
-            HomePreviewBackdrop(style: surface == .showcase ? .followsFocus : .carousel, size: screen)
-            VStack(alignment: alignment, spacing: 0) {
-                wordmark
-                    .padding(.bottom, mobile ? 16 : 28)
-                VStack(alignment: alignment, spacing: (mobile ? 10 : 22) * textScale) {
-                    Capsule().fill(.white.opacity(0.5))
-                        .frame(width: (mobile ? 160 : 300) * metadataScale, height: (mobile ? 5 : 18) * metadataScale)
-                    Capsule().fill(.white.opacity(0.3))
-                        .frame(width: (mobile ? 250 : 480) * descriptionScale, height: (mobile ? 5 : 18) * textScale)
-                    Capsule().fill(.white.opacity(0.3))
-                        .frame(width: (mobile ? 210 : 400) * descriptionScale, height: (mobile ? 5 : 18) * textScale)
-                    if surface != .showcase {
-                        HStack(spacing: mobile ? 12 : 24) {
-                            Capsule().fill(.white.opacity(0.85))
-                                .frame(width: mobile ? 92 : 168, height: mobile ? 32 : 64)
-                            Circle().fill(.white.opacity(0.25))
-                                .frame(width: mobile ? 32 : 64, height: mobile ? 32 : 64)
-                        }
-                        .padding(.top, mobile ? 4 : 12)
-                    }
-                }
-            }
-            .frame(width: availableWidth, alignment: Alignment(horizontal: alignment, vertical: .top))
-            .padding(.horizontal, leading)
-            .offset(y: baseline - fitted.height)
-            if !mobile {
-                HStack(spacing: 32) {
-                    ForEach(0..<5) { _ in
-                        RoundedRectangle(cornerRadius: 16).fill(.white.opacity(0.14))
-                            .frame(width: 360, height: 210)
-                    }
-                }
-                .offset(x: leading, y: railTop)
-            }
-        }
-    }
-    #endif
 }
 
-#if os(tvOS)
 struct HeroPreviewMetadata: View {
     let scale: CGFloat
 
@@ -270,7 +175,6 @@ struct HeroPreviewActions: View {
             .background(.white.opacity(0.18), in: Circle())
     }
 }
-#endif
 
 struct HeroLogoPreviewWordmark: View {
     let size: HeroLogoSize

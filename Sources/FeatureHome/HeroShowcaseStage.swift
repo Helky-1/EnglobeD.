@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreNetworking
 import CoreUI
@@ -871,4 +870,3 @@ struct HeroShowcaseStage: UIViewControllerRepresentable {
         override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
     }
 }
-#endif

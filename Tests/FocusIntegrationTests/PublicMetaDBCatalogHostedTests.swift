@@ -126,7 +126,6 @@ final class PublicMetaDBCatalogHostedTests: XCTestCase {
         }
     }
 
-    #if os(tvOS)
     func testWebsiteEntryRendersExactChallengeAndSwitchingToManualRevokesIt() async throws {
         let revoked = expectation(description: "Old challenge revoked")
         try await withService(connected: false, http: PairingUIHTTP(onRevoke: { revoked.fulfill() })) { service in
@@ -151,7 +150,6 @@ final class PublicMetaDBCatalogHostedTests: XCTestCase {
             XCTAssertEqual(service.phase, .disconnected)
         }
     }
-    #endif
 
     func testUnavailablePairingShowsItsActualError() async throws {
         try await withService(connected: false, http: PairingUIHTTP(unavailable: true)) { service in
@@ -160,12 +158,8 @@ final class PublicMetaDBCatalogHostedTests: XCTestCase {
             try await withWindow(keyEntryFixture(service)) { window in
                 let text = try await renderedKeyEntry(window, expectedURL: nil)
                 XCTAssertTrue(text.contains("QR code unavailable"), text)
-                #if os(tvOS)
                 XCTAssertTrue(text.contains("Try again") && text.contains("Cancel"), text)
                 XCTAssertTrue(text.contains("Enter API key manually"), text)
-                #else
-                XCTAssertTrue(text.contains("API key"), text)
-                #endif
                 XCTAssertFalse(text.contains("Something went wrong"), text)
             }
         }

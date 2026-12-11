@@ -20,17 +20,11 @@ public struct SettingsSwitchToggleStyle: ToggleStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        #if os(iOS)
-        Toggle(configuration)
-            .toggleStyle(.switch)
-            .tint(nil)
-        #else
         Toggle(configuration)
             .toggleStyle(.automatic)
             .font(SettingsRowMetrics.titleFont)
             .buttonStyle(SettingsFormButtonStyle())
             .padding(.leading, flushLeading && groupFlushLeading ? -SettingsRowMetrics.horizontalPadding : 0)
-        #endif
     }
 }
 

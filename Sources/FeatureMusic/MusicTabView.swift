@@ -45,10 +45,6 @@ public struct MusicTabView<LandingActions: View>: View {
     private let onNavigateBack: (() -> Void)?
     private let landingActions: LandingActions
     private let keepsNavigationBar: Bool
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.themePalette) private var palette
-    #endif
 
     @State private var navigation: MusicNavigation
     /// The shell's chrome model, present only under the custom navigation rail.
@@ -94,21 +90,6 @@ public struct MusicTabView<LandingActions: View>: View {
             .navigationDestination(for: MusicRoute.self) { route in
                 destination(for: route)
             }
-            #if os(iOS)
-            .background { AppBackground(palette: palette) }
-            .navigationTitle(Text(verbatim: ""))
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar(sizeClass == .compact && onNavigateBack == nil && !keepsNavigationBar ? .hidden : .visible,
-                     for: .navigationBar)
-            .toolbar {
-                if let onNavigateBack, navigation.path.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Back", systemImage: "chevron.backward", action: onNavigateBack)
-                            .labelStyle(.iconOnly)
-                    }
-                }
-            }
-            #endif
         }
         // The Now Playing control is no longer a fixed overlay — it lives inside
         // each page's header and scrolls with the content. We plumb the "open the
@@ -168,9 +149,6 @@ public struct MusicTabView<LandingActions: View>: View {
                     controller: controller,
                     onSelectRoute: { navigation.path.append($0) }
                 )
-                #if os(iOS)
-                .background { AppBackground(palette: palette) }
-                #endif
             case let .artist(artist):
                 ArtistDetailView(
                     viewModel: ArtistDetailViewModel(artist: artist, context: context),
@@ -191,9 +169,7 @@ public struct MusicTabView<LandingActions: View>: View {
                 )
             }
         }
-        #if os(tvOS)
         .toolbar(.hidden, for: .tabBar)
-        #endif
         // Re-inject the "open full player" action here too. Custom environment
         // values set on the NavigationStack (line ~68) are inherited by the root
         // content but NOT reliably by `navigationDestination`-pushed views, so

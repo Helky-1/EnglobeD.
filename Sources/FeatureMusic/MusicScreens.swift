@@ -4,19 +4,11 @@ import CoreModels
 import CoreUI
 
 private enum MusicLayout {
-    #if os(iOS)
-    static let isMobile = true
-    static let gridMinimum: CGFloat = 156
-    static let artworkWidth: CGFloat? = nil
-    static let title: Font = .title.bold()
-    static let screenPadding: CGFloat = 20
-    #else
     static let isMobile = false
     static let gridMinimum: CGFloat = 280
     static let artworkWidth: CGFloat? = 480
     static let title: Font = .system(size: 40, weight: .bold)
     static let screenPadding = PlozzTheme.Metrics.screenPadding
-    #endif
 }
 
 // MARK: - Landing
@@ -47,20 +39,7 @@ struct MusicLandingView<LandingActions: View>: View {
 
     var body: some View {
         Group {
-            #if os(iOS)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    PlozziOSPageHeader(navigationTitles(NavigationLibraryLayout.musicKey, default: Text("Music"))) {
-                        landingActions
-                    }
-                    .padding(.bottom, 20)
-                    landingState
-                }
-            }
-            .scrollsTopNavigation()
-            #else
             landingState
-            #endif
         }
         .navigationEntryFocus(viewModel.state == .idle || viewModel.state.isLoading ? .pending : nil)
         .task(id: retryRevision) { await viewModel.load() }
@@ -92,13 +71,9 @@ struct MusicLandingView<LandingActions: View>: View {
             content: content, controller: controller, onSelectRoute: onSelectRoute,
             onPlayTrack: onPlayTrack, layout: layout
         )
-        #if os(tvOS)
         ScrollView { sections }
             .scrollClipDisabled()
             .scrollsTopNavigation()
-        #else
-        sections
-        #endif
     }
 }
 
@@ -111,16 +86,9 @@ struct MusicLandingContent: View {
 
     @Environment(\.plozzMetrics) private var metrics
     @Environment(\.plozzNavigationContentInset) private var navigationContentInset
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
 
     private var sectionSpacing: CGFloat {
-        #if os(iOS)
-        PlozziOSMediaRailLayout.sectionGap(metrics: metrics)
-        #else
         metrics.rowSpacing
-        #endif
     }
 
     var body: some View {
@@ -221,19 +189,6 @@ struct MusicLandingContent: View {
     /// buttons' left margin. No header — the labelled buttons are self-evident.
     @ViewBuilder
     private func entryTiles(trailing: AnyView?) -> some View {
-        #if os(iOS)
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                browseButtons
-            }
-        }
-        .contentMargins(
-            .horizontal,
-            PlozziOSMediaRailLayout.pageInset(for: sizeClass, usesDesktopSizing: metrics.usesDesktopSizing),
-            for: .scrollContent
-        )
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        #else
         HStack(alignment: .center, spacing: metrics.cardSpacing) {
             browseButtons
             Spacer(minLength: metrics.cardSpacing)
@@ -244,7 +199,6 @@ struct MusicLandingContent: View {
             PlozzTheme.Metrics.screenPadding + navigationContentInset
         )
         .padding(.trailing, PlozzTheme.Metrics.screenPadding)
-        #endif
     }
 
     @ViewBuilder private var browseButtons: some View {
@@ -340,22 +294,11 @@ private struct BrowseButton: View {
     }
 
     var body: some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect {
             NativeMusicBrowseButton(title: title, action: action)
         } else {
             customButton
         }
-        #else
-        Button(action: action) {
-            Text(title).font(.subheadline.weight(.medium))
-                .fixedSize(horizontal: true, vertical: false)
-        }
-        .modifier(MobileMusicBrowseStyle())
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .tint(palette.primaryText)
-        #endif
     }
 
     private var customButton: some View {
@@ -377,23 +320,7 @@ private struct BrowseButton: View {
     }
 }
 
-#if os(iOS)
-private struct MobileMusicBrowseStyle: ViewModifier {
-    @Environment(\.plozzReducePanelGlass) private var reducePanelGlass
-    @Environment(\.plozzReduceTransparency) private var reduceTransparency
 
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if reducePanelGlass || reduceTransparency {
-            content.buttonStyle(.bordered)
-        } else {
-            content.plozzActionButton(role: .secondary)
-        }
-    }
-}
-#endif
-
-#if os(tvOS)
 private struct NativeMusicBrowseButton: View {
     let title: LocalizedStringResource
     let action: () -> Void
@@ -420,7 +347,6 @@ private struct NativeMusicBrowseStyle: ViewModifier {
         }
     }
 }
-#endif
 
 /// A horizontal rail with a title.
 private struct MusicRow<Content: View>: View {
@@ -434,27 +360,8 @@ private struct MusicRow<Content: View>: View {
     @Environment(\.plozzNavigationContentInset) private var navigationContentInset
     @Environment(\.plozzPinnedSidebarActive) private var pinnedSidebarActive
     @Environment(\.plozzCardFocusStyle) private var focusStyle
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
 
     var body: some View {
-        #if os(iOS)
-        let spacing = PlozziOSMediaRailLayout.visibleGap(metrics: metrics)
-        let inset = PlozziOSMediaRailLayout.pageInset(for: sizeClass, usesDesktopSizing: metrics.usesDesktopSizing)
-        PlozziOSMediaSection(title: Text(title)) {
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: spacing) {
-                    content()
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, inset, for: .scrollContent)
-            .fittingSpecialtyMediaRail(leadingInset: inset, spacing: spacing)
-            .scrollTargetBehavior(.viewAligned)
-            .plozziOSMediaRailClearance()
-        }
-        #else
         let trailingInset = max(MusicLayout.screenPadding, metrics.railShadowClearance)
         VStack(alignment: .leading, spacing: metrics.sectionTitleSpacing) {
             HStack(spacing: 24) {
@@ -489,10 +396,8 @@ private struct MusicRow<Content: View>: View {
                 }
                 .contentMargins(.leading, MusicLayout.screenPadding, for: .scrollContent)
                 .contentMargins(.trailing, trailingInset, for: .scrollContent)
-                #if os(tvOS)
                 .scrollClipDisabled(focusStyle.usesSystemEffect)
                 .ignoresSafeArea(.container, edges: .trailing)
-                #endif
                 .fittingSpecialtyMediaRail(leadingInset: MusicLayout.screenPadding, spacing: metrics.cardSpacing,
                                            horizontalContentMargins: MusicLayout.screenPadding + trailingInset)
                 .scrollTargetBehavior(.viewAligned)
@@ -503,7 +408,6 @@ private struct MusicRow<Content: View>: View {
                 .padding(.bottom, MusicLayout.isMobile ? 0 : metrics.railBottomClearanceOffset)
             }
         }
-        #endif
     }
 }
 
@@ -522,9 +426,7 @@ struct MusicPageHeader: View {
             Text(title).font(MusicLayout.isMobile ? .largeTitle.bold() : titleFont)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 24)
-            #if os(tvOS)
             NowPlayingCard(controller: controller)
-            #endif
         }
         .padding(.horizontal, MusicLayout.screenPadding)
     }
@@ -759,15 +661,6 @@ struct ArtistDetailView: View {
     @Environment(\.plozzMetrics) private var metrics
 
     var body: some View {
-        #if os(iOS)
-        MobileMusicArtistDetail(
-            artist: viewModel.artist,
-            albums: viewModel.albums,
-            onSelectAlbum: onSelectAlbum
-        )
-        .task { await viewModel.load() }
-        .detailOpenFeedback()
-        #else
         let columns = [GridItem(.adaptive(minimum: MusicLayout.isMobile ? MusicLayout.gridMinimum : (280 * metrics.scale).rounded()), spacing: metrics.gridSpacing)]
         return ScrollView {
             VStack(alignment: .leading, spacing: metrics.rowSpacing) {
@@ -796,17 +689,13 @@ struct ArtistDetailView: View {
                     }
                     Spacer()
                     // Now Playing card scrolls with the page, pinned top-right.
-                    #if os(tvOS)
                     NowPlayingCard(controller: controller)
-                    #endif
                 }
                 .padding(.horizontal, PlozzTheme.Metrics.screenPadding)
                 // Make the hero its own focus section so pressing Up from anywhere
                 // in the albums grid below reliably lands on the Now Playing card,
                 // even when it's far to the right (off the album's vertical axis).
-                #if os(tvOS)
                 .focusSection()
-                #endif
 
                 Text("Albums").font(.system(size: metrics.sectionHeaderFontSize, weight: .bold))
                     .padding(.horizontal, PlozzTheme.Metrics.screenPadding)
@@ -820,16 +709,13 @@ struct ArtistDetailView: View {
                 // Own focus section so pressing Down from the Now Playing card
                 // (pinned top-right of the hero) drops back into the grid, even
                 // though no album sits directly beneath it.
-                #if os(tvOS)
                 .focusSection()
-                #endif
             }
             .padding(.vertical, metrics.rowSpacing)
         }
         .scrollClipDisabled()
         .task { await viewModel.load() }
         .detailOpenFeedback()
-        #endif
     }
 }
 
@@ -845,19 +731,6 @@ struct AlbumDetailView: View {
     @FocusState private var playFocused: Bool
 
     var body: some View {
-        #if os(iOS)
-        MobileMusicAlbumDetail(
-            album: viewModel.album,
-            tracks: viewModel.tracks,
-            nowPlayingTrack: controller.currentTrack,
-            isPlaying: controller.isPlaying,
-            onPlay: { play(from: nil) },
-            onShuffle: shuffle,
-            onPlayTrack: { play(from: $0) }
-        )
-        .task { await viewModel.load() }
-        .detailOpenFeedback()
-        #else
         MusicDetailLayout(
             tracks: viewModel.tracks,
             artworkFallback: viewModel.album.artworkURL,
@@ -878,7 +751,6 @@ struct AlbumDetailView: View {
             try? await Task.sleep(for: .milliseconds(50))
             if !viewModel.tracks.isEmpty { playFocused = true }
         }
-        #endif
     }
 
     private let columnWidth = MusicLayout.artworkWidth
@@ -917,11 +789,9 @@ struct AlbumDetailView: View {
             // The Now Playing card sits under the Play/Shuffle buttons. It shows
             // whenever something is playing (including a track from this very
             // album) so the user always has a quick way back to the player.
-            #if os(tvOS)
             NowPlayingCard(controller: controller, fillWidth: true)
                 .frame(width: columnWidth)
                 .padding(.top, 12)
-            #endif
         }
     }
 
@@ -968,19 +838,6 @@ struct PlaylistDetailView: View {
     @FocusState private var playFocused: Bool
 
     var body: some View {
-        #if os(iOS)
-        MobileMusicPlaylistDetail(
-            playlist: viewModel.playlist,
-            tracks: viewModel.tracks,
-            nowPlayingTrack: controller.currentTrack,
-            isPlaying: controller.isPlaying,
-            onPlay: { play(from: nil) },
-            onShuffle: shuffle,
-            onPlayTrack: { play(from: $0) }
-        )
-        .task { await viewModel.load() }
-        .detailOpenFeedback()
-        #else
         MusicDetailLayout(
             tracks: viewModel.tracks,
             artworkFallback: viewModel.playlist.artworkURL,
@@ -1003,7 +860,6 @@ struct PlaylistDetailView: View {
             try? await Task.sleep(for: .milliseconds(50))
             if !viewModel.tracks.isEmpty { playFocused = true }
         }
-        #endif
     }
 
     private let columnWidth = MusicLayout.artworkWidth
@@ -1029,11 +885,9 @@ struct PlaylistDetailView: View {
             // The Now Playing card sits under the Play/Shuffle buttons. It shows
             // whenever something is playing (including a track from this very
             // playlist) so the user always has a quick way back to the player.
-            #if os(tvOS)
             NowPlayingCard(controller: controller, fillWidth: true)
                 .frame(width: columnWidth)
                 .padding(.top, 12)
-            #endif
         }
     }
 
@@ -1163,20 +1017,6 @@ struct MusicDetailLayout<InfoColumn: View>: View {
     @State private var infoHeight: CGFloat = 0
 
     var body: some View {
-        #if os(iOS)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                info.frame(maxWidth: .infinity, alignment: .center)
-                TrackListView(
-                    tracks: tracks, artworkFallback: artworkFallback,
-                    showArtist: showArtist, showArtwork: showArtwork,
-                    nowPlayingTrack: nowPlayingTrack, isPlaying: isPlaying,
-                    onPlayTrack: onPlayTrack
-                )
-            }
-            .padding()
-        }
-        #else
         GeometryReader { geo in
             // Give the album/playlist info column ~a third of the screen so the
             // Play and Shuffle buttons fit comfortably side by side.
@@ -1248,7 +1088,6 @@ struct MusicDetailLayout<InfoColumn: View>: View {
             .padding(.leading, PlozzTheme.Metrics.screenPadding)
             .padding(.trailing, trailingPad)
         }
-        #endif
     }
 }
 

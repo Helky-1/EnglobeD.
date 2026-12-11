@@ -8,13 +8,6 @@ import UIKit
 struct SeerSettingsPage<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        #if os(iOS)
-        SettingsPageScroll {
-            content
-                .frame(maxWidth: 720, alignment: .leading)
-                .frame(maxWidth: .infinity)
-        }
-        #else
         ScrollView {
             content
                 .frame(maxWidth: PlozzTheme.Metrics.settingsContentMaxWidth, alignment: .leading)
@@ -22,7 +15,6 @@ struct SeerSettingsPage<Content: View>: View {
                 .padding(PlozzTheme.Metrics.screenPadding)
         }
         .scrollClipDisabled()
-        #endif
     }
 }
 
@@ -31,11 +23,6 @@ public struct SeerConnectionsView: View {
     public init(seer: SeerService) { self.seer = seer }
 
     public var body: some View {
-        #if os(iOS)
-        List { SeerConnectionsContent(seer: seer) }
-            .settingsPageSurface()
-            .navigationTitle(Text(verbatim: "Seerr"))
-        #else
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 SettingsPageHeader(verbatim: "Seerr")
@@ -46,7 +33,6 @@ public struct SeerConnectionsView: View {
             .padding(PlozzTheme.Metrics.screenPadding)
         }
         .scrollClipDisabled()
-        #endif
     }
 }
 
@@ -65,11 +51,6 @@ struct SeerConnectionsContent: View {
         }
         if seer.profileConnections.connections.isEmpty {
             SeerSignInForm(seer: seer)
-                #if os(iOS)
-                .listRowInsets(EdgeInsets(top: 16, leading: 0, bottom: 16, trailing: 0))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                #endif
         } else {
             SettingsSectionGroup("Accounts") {
                 ForEach(seer.profileConnections.connections) { connection in
@@ -259,19 +240,12 @@ struct SeerAccountPage<Content: View>: View {
         NavigationStack {
             SeerSettingsPage {
                 VStack(alignment: .leading, spacing: 24) {
-                    #if os(tvOS)
                     SettingsPageHeader(title)
                         .environment(\.settingsPageBackButton, AnyView(SettingsBackButton { dismiss() }))
-                    #endif
                     content
                 }
             }
-            #if os(iOS)
-            .navigationTitle(title)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Text(dismissTitle) } } }
-            #else
             .onExitCommand { dismiss() }
-            #endif
             .background { SettingsPageBackground() }
         }
     }
@@ -345,11 +319,7 @@ private final class SeerDestinationController: UIViewController {
             transition.animate(alongsideTransition: nil) { [weak self] _ in self?.update() }
             return
         }
-        #if os(tvOS)
         let style: UIAlertController.Style = .alert
-        #else
-        let style: UIAlertController.Style = .actionSheet
-        #endif
         let connections = seer.profileConnections.connections
         let servers = Set(connections.map(\.baseURL))
         let alert = UIAlertController(
@@ -368,13 +338,6 @@ private final class SeerDestinationController: UIViewController {
             guard let self, seer.pendingDestination == requestID else { return }
             seer.chooseDestination(nil)
         })
-        #if os(iOS)
-        if let popover = alert.popoverPresentationController {
-            popover.sourceView = presenter.view
-            popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
-            popover.permittedArrowDirections = []
-        }
-        #endif
         presentedRequestID = requestID
         choice = alert
         presenter.present(alert, animated: true)

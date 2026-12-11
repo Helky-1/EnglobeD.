@@ -21,7 +21,6 @@ public struct HeaderReviewScoreCountPicker: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         SettingsStepper(
             options: Array(DetailPageSettings.headerRatingCountRange),
             selection: $settings.maxHeaderRatings,
@@ -30,14 +29,6 @@ public struct HeaderReviewScoreCountPicker: View {
             verbatimTitle: { $0.formatted(.number.locale(locale)) }
         )
         .accessibilityIdentifier("maximum-ratings-shown")
-        #else
-        Picker("Maximum ratings shown", selection: $settings.maxHeaderRatings) {
-            ForEach(Array(DetailPageSettings.headerRatingCountRange), id: \.self) { count in
-                Text(count, format: .number).tag(count)
-            }
-        }
-        .accessibilityIdentifier("maximum-ratings-shown")
-        #endif
     }
 }
 
@@ -111,9 +102,6 @@ public struct DetailHeaderMetadataRow: View {
                     }
                     .lineLimit(nil)
                     .navigationTitle(Text(detailsTitle))
-                    #if os(iOS)
-                    .toolbarTitleDisplayMode(.inline)
-                    #endif
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showsDetails = false }

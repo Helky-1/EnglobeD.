@@ -111,7 +111,6 @@ public struct ProfileActionsSheet: View {
 
     @ViewBuilder
     private var actionsContent: some View {
-        #if os(tvOS)
         // Content-sized: roomy fixed width, intrinsic height from the header and
         // action rows. No ScrollView, fixed height, or filler Spacer.
         VStack(alignment: .leading, spacing: 28) {
@@ -139,40 +138,6 @@ public struct ProfileActionsSheet: View {
         .background { AppBackground(palette: palette).ignoresSafeArea() }
         .onExitCommand(perform: onClose)
         .environment(\.colorScheme, palette.isLight ? .light : .dark)
-        #else
-        ZStack {
-            AppBackground(palette: palette).ignoresSafeArea()
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    header
-                    ProfileActionsList(
-                        profile: profile,
-                        syncEnabled: syncEnabled,
-                        offersPlexPINReuse: offersPlexPINReuse,
-                        hasParentalPIN: hasParentalPIN,
-                restrictedActionsSealed: restrictedActionsSealed,
-                        onEditAppearance: onEditAppearance,
-                onEditLock: { setupStep = .lock },
-                onCreateParentalPIN: { setupStep = .parental },
-                        onSetLock: onSetLock,
-                        onSetKids: onSetKids,
-                onSetParentalPIN: onSetParentalPIN,
-                        validatePlexPIN: validatePlexPIN,
-                        onDelete: onDelete,
-                        isUnlocked: isUnlocked,
-                        onUnlock: onUnlock
-                    )
-                }
-                .frame(maxWidth: 1000, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.horizontal, 60)
-                .padding(.vertical, 60)
-            }
-            .scrollClipDisabled()
-        }
-        .environment(\.colorScheme, palette.isLight ? .light : .dark)
-        #endif
     }
 
     private var header: some View {

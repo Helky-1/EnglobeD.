@@ -270,11 +270,7 @@ struct PlayerCardMetrics: Equatable {
         detailChromeHeight: 84
     )
 
-    #if os(tvOS)
     static let platformDefault = tv
-    #else
-    static let platformDefault = horizontalWide
-    #endif
 
     /// The widths the horizontal anchors describe. Below the first the card is
     /// drawn at its narrow size, above the second at its full one, and in between
@@ -302,77 +298,9 @@ struct PlayerCardMetrics: Equatable {
     /// makes, and it is why a phone on its side should look like an iPad rather
     /// than like a phone.
     static func resolved(forWidth width: CGFloat, height: CGFloat, infoPairWidth: CGFloat? = nil) -> PlayerCardMetrics {
-        #if os(tvOS)
         return .tv
-        #else
-        // Zero on the very first pass, before the geometry reader has reported.
-        // Assume the roomy layout rather than the cramped one: a card that starts
-        // full and stays full is the common case, and guessing narrow would make
-        // every iPad open with a visible re-layout.
-        guard width > 0, height > 0 else { return .horizontalWide }
-
-        if width > height || width >= horizontalBlend.upperBound {
-            var metrics = interpolate(
-                from: horizontalNarrow,
-                to: horizontalWide,
-                at: progress(infoPairWidth.map { $0 / 2 } ?? width, in: horizontalBlend)
-            )
-            // Height has the final say. The blend answers "how big should this
-            // card be for its width", which on a short landscape screen can still
-            // be more than there is room for.
-            let ceiling = height * horizontalHeightShare - metrics.contentPadding * 2
-            metrics.contentHeight = max(min(metrics.contentHeight, ceiling), 96).rounded()
-            if let infoPairWidth {
-                // Size for a possible match, not its arrival or expiry. Keep both
-                // pieces of art only if the Info card also has room for text and actions.
-                let artwork = metrics.contentHeight * (16 / 9.0 + 2)
-                let gutters = 4 * metrics.contentPadding + 3 * metrics.columnSpacing + 16
-                let actions = 3 * 44.0 + 2 * 12
-                metrics.showsThumbnail = infoPairWidth - artwork - gutters - actions >= 10 * metrics.bodySize
-            }
-            metrics.castIdentityWidth = identityWidth(forCardWidth: width, metrics: metrics)
-            return metrics
-        }
-
-        var metrics = interpolate(
-            from: verticalNarrow,
-            to: verticalWide,
-            at: progress(width, in: verticalBlend)
-        )
-        let available = height - chromeHeight - metrics.contentPadding * 2
-        metrics.contentHeight = max(min(metrics.contentHeight, available), 160).rounded()
-        metrics.castIdentityWidth = identityWidth(forCardWidth: width, metrics: metrics)
-        return metrics
-        #endif
     }
 
-    #if !os(tvOS)
-    /// The live player's cards on touch.
-    ///
-    /// Every live card is a band — the Info card, a row of On Now cards, the
-    /// Stats columns, the guide grid — with no column form, so a phone stood
-    /// up keeps the horizontal layout rather than VOD's vertical one, at about
-    /// the same height as landscape's. Landscape is VOD's, slightly smaller.
-    static func liveTouch(forWidth width: CGFloat, height: CGFloat) -> PlayerCardMetrics {
-        guard width > 0, height > 0 else { return .horizontalWide }
-        if width > height || width >= horizontalBlend.upperBound {
-            var metrics = resolved(forWidth: width, height: height)
-            // A touch smaller than VOD's: live cards sit over a picture that is
-            // still moving, and there's no scrub row between them and it.
-            metrics.contentHeight = max((metrics.contentHeight * 0.9).rounded(), 96)
-            return metrics
-        }
-        var metrics = interpolate(
-            from: horizontalNarrow,
-            to: horizontalWide,
-            at: progress(width, in: verticalBlend)
-        )
-        // Roughly landscape's band: portrait's height to spare goes to the
-        // video, not the card.
-        metrics.contentHeight = min(max(height * 0.15, 100), 150).rounded()
-        return metrics
-    }
-    #endif
 
     /// Where `value` sits across `range`, as 0…1.
     private static func progress(_ value: CGFloat, in range: ClosedRange<CGFloat>) -> CGFloat {

@@ -47,16 +47,12 @@ private struct SpecialtyRailSizing: ViewModifier {
 
 public extension View {
     func mediaRailViewportWidth(_ width: Binding<CGFloat>, horizontalContentMargins: CGFloat = 0) -> some View {
-        #if os(tvOS)
         // tvOS excludes explicit scroll-content margins from containerSize.
         // Recover those margins (not inherited sidebar/safe-area insets) before
         // the rail measures from its first artwork to its physical trailing edge.
         onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width + horizontalContentMargins } action: { _, value in
             width.wrappedValue = value
         }
-        #else
-        onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.wrappedValue = $0 }
-        #endif
     }
 
     /// Measure the scroll container once per resize, never its offset or each cell.

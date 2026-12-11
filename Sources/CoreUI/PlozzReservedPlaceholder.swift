@@ -1,7 +1,4 @@
 import SwiftUI
-#if os(iOS)
-import UIKit
-#endif
 
 /// Reserves a view's final geometry while its content is still loading.
 ///
@@ -72,9 +69,6 @@ public struct PlozzReservedPlaceholder<Placeholder: View, Content: View>: View {
 public struct PlozzFadeInOnAppear: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visible = false
-    #if os(iOS)
-    @State private var pageHasAppeared = false
-    #endif
     private let duration: Double
     private let isReady: Bool
     private let hasRevealed: Binding<Bool>?
@@ -87,11 +81,7 @@ public struct PlozzFadeInOnAppear: ViewModifier {
     }
 
     private var canReveal: Bool {
-        #if os(iOS)
-        isReady && pageHasAppeared
-        #else
         isReady
-        #endif
     }
 
     public func body(content: Content) -> some View {
@@ -99,9 +89,6 @@ public struct PlozzFadeInOnAppear: ViewModifier {
             .opacity(visible ? 1 : 0)
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
-            #if os(iOS)
-            .plozzOnPageAppearanceChange { pageHasAppeared = $0 }
-            #endif
             .task(id: canReveal) {
                 guard canReveal, !visible, !Task.isCancelled else { return }
                 if reduceMotion {
@@ -121,66 +108,8 @@ public struct PlozzFadeInOnAppear: ViewModifier {
     }
 }
 
-#if os(iOS)
-private struct PlozzPageAppearanceReader: UIViewControllerRepresentable {
-    let startsDuringTransition: Bool
-    let onChange: (Bool) -> Void
-
-    func makeUIViewController(context: Context) -> Controller {
-        let controller = Controller()
-        controller.startsDuringTransition = startsDuringTransition
-        controller.onChange = onChange
-        return controller
-    }
-
-    func updateUIViewController(_ controller: Controller, context: Context) {
-        controller.startsDuringTransition = startsDuringTransition
-        controller.onChange = onChange
-    }
-
-    final class Controller: UIViewController {
-        var startsDuringTransition = false
-        var onChange: ((Bool) -> Void)?
-
-        override func loadView() {
-            view = UIView()
-            view.isUserInteractionEnabled = false
-            view.accessibilityElementsHidden = true
-        }
-
-        override func viewDidAppear(_ animated: Bool) {
-            super.viewDidAppear(animated)
-            onChange?(true)
-        }
-
-        override func viewWillAppear(_ animated: Bool) {
-            super.viewWillAppear(animated)
-            onChange?(startsDuringTransition)
-        }
-
-        override func viewWillDisappear(_ animated: Bool) {
-            super.viewWillDisappear(animated)
-            onChange?(false)
-        }
-    }
-}
-#endif
 
 public extension View {
-    #if os(iOS)
-    /// Reports native entry completion (or entry start when requested), and leaving the page.
-    func plozzOnPageAppearanceChange(
-        startsDuringTransition: Bool = false,
-        perform: @escaping (Bool) -> Void
-    ) -> some View {
-        background {
-            PlozzPageAppearanceReader(startsDuringTransition: startsDuringTransition, onChange: perform)
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-    #endif
 
     func plozzFadeInOnAppear(
         duration: Double = 0.24, isReady: Bool = true, hasRevealed: Binding<Bool>? = nil

@@ -1172,11 +1172,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             var inspection: PlozzigenLiveSourceProbe.Inspection?
             let declaredHLS = url.pathExtension.lowercased() == "m3u8"
                 && LiveTVPlaylistSource.isSupportedURL(url)
-            #if os(tvOS)
             let inspectRewind = localRewind || preparesRewind
-            #else
-            let inspectRewind = localRewind
-            #endif
             let needsProbe = PlozzigenLiveSourceProbe.isRequired(for: url) || (inspectRewind && declaredHLS)
             if needsProbe, engine.state != .idle { engine.stop(resetDisplayCriteria: false) }
             let cachedRoute = needsProbe && httpHeaders.isEmpty
@@ -1209,11 +1205,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
                                           localRewind: localRewind, preparesRewind: preparesRewind, ingestHLS: inspection?.localHLS == true,
                                           outputPolicy: outputPolicy)
             softwareRewindNeedsPromotion = options.softwareDVRRetention?.promotionWindowSeconds != nil
-            #if os(tvOS)
             guideRewindRole = localRewind ? .watching : preparesRewind ? .preview : nil
-            #else
-            guideRewindRole = softwareRewindNeedsPromotion ? .preview : nil
-            #endif
             // A native HLS video-carriage retry can land on an audio decoder. Its lack
             // of video is not proof of radio, even when the engine skips a known-bad bypass.
             liveDemuxPermitsRadio = !options.nativeRemoteHLS && inspection?.advertisesVideo != true
@@ -1346,7 +1338,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
     }
 
     private func reconcileLiveDisplayPolicy() {
-        #if os(tvOS)
         guard !outputLoadInProgress, outputPolicyReload == nil, status == .ready, engine.isSessionReady,
               let loadedDisplaySuppression,
               failedDisplaySuppression != liveOutputPolicy.suppressesDisplayMatching,
@@ -1387,7 +1378,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
                 onFailure?(failure)
             }
         }
-        #endif
     }
 
     nonisolated static func supportsFELConversion(for request: PlaybackRequest) -> Bool {
@@ -1517,16 +1507,11 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         options.readsContainerAttachmentsAtOpen = true
         options.dolbyVisionHandling = .profile7MELOnly
         options.liveFastJoin = outputPolicy.allowsFastJoin && buffer == .automatic
-        #if os(tvOS)
         if options.liveFastJoin && format == .transportStream {
             options.prefersDirectLiveH264 = true
         }
         // Even an HLS or unknown container can ultimately land on the software decoder.
         let needsGuideCushion = localRewind || preparesRewind
-        #else
-        // Mobile keeps native video available for AirPlay and its existing retention policy.
-        let needsGuideCushion = !localRewind && preparesRewind && options.liveFastJoin && format == .transportStream
-        #endif
         if localRewind || needsGuideCushion {
             // A fixed-delay feeder needs its lead plus Aether's 15-second GOP margin even with history off.
             let cushion = needsGuideCushion ? (buffer.seconds.map { $0 + 15 } ?? 6) : 0
@@ -1558,9 +1543,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
 
     nonisolated static func applyLiveOutputPolicy(_ policy: LiveChannelOutputPolicy, to options: inout LoadOptions) {
         options.preparesNativeHLSVolumeGain = !policy.sharesAudioSession
-        #if os(tvOS)
         options.displayCriteriaOwner = policy.suppressesDisplayMatching ? .host : .engine
-        #endif
         options.suppressDisplayCriteria = policy.suppressesDisplayMatching
         options.matchContentEnabled = !policy.suppressesDisplayMatching
     }
@@ -1570,33 +1553,24 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
     ) async throws {
         guard outputPolicy.isAudible, !outputPolicy.sharesAudioSession else { return }
         try Task.checkCancellation()
-        #if os(iOS) || os(tvOS)
         // Browsing previews mix with other audio. Aether preserves host category
         // settings, so each movie load must clear that process-wide preview policy.
         try await Task.detached(priority: .userInitiated) {
             let session = AVAudioSession.sharedInstance()
-            #if os(tvOS)
             let defaultPolicy: AVAudioSession.RouteSharingPolicy = .longFormAudio
-            #else
-            let defaultPolicy: AVAudioSession.RouteSharingPolicy = .default
-            #endif
             let policy = session.category == .playback ? session.routeSharingPolicy : defaultPolicy
             try session.setCategory(.playback, mode: .moviePlayback, policy: policy, options: [])
         }.value
-        #endif
         try Task.checkCancellation()
     }
 
     nonisolated static func activateLiveAudioSession(
         for generation: UInt64, current: OSAllocatedUnfairLock<UInt64?>,
         activate: @escaping @Sendable () throws -> Void = {
-            #if os(iOS) || os(tvOS)
             try AVAudioSession.sharedInstance().setActive(true)
-            #endif
         }
     ) async throws {
         try Task.checkCancellation()
-        #if os(iOS) || os(tvOS)
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask(priority: .userInitiated) {
                 // Stop and channel replacement use this same lock. Neither can
@@ -1609,7 +1583,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             }
             try await group.waitForAll()
         }
-        #endif
         try Task.checkCancellation()
     }
 
@@ -2285,24 +2258,14 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         case .idle, .paused, .ended, .error: return false
         }
     }
-    #if os(iOS) || os(tvOS)
     public func previewVideoFrame() -> CVPixelBuffer? { engine.latestSoftwareVideoFrame() }
     public var previewFrameGeneration: UInt64? { engine.softwareVideoFrameGeneration }
-    #endif
     public var needsBackgroundReload: Bool { hasReachedSessionReadiness && !engine.isSessionReady }
     public var isSessionReloading: Bool { needsBackgroundReload }
 
     private var backgroundAudioEnabled = false
 
     public func setBackgroundAudioEnabled(_ enabled: Bool) {
-        #if os(iOS)
-        backgroundAudioEnabled = enabled
-        engine.currentAVPlayer?.audiovisualBackgroundPlaybackPolicy = enabled ? .continuesIfPossible : .automatic
-        // Leave Aether's PiP/background master enabled. The host pauses ordinary
-        // video by default; the engine keeps native or software audio alive only
-        // when the host intentionally leaves it playing.
-        engine.backgroundPlaybackEnabled = true
-        #endif
     }
 
     /// The layer actually presenting video on the native path, for a host-built
@@ -2759,10 +2722,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] player in
                 guard let player else { return }
-                #if os(iOS)
-                player.audiovisualBackgroundPlaybackPolicy =
-                    self?.backgroundAudioEnabled == true ? .continuesIfPossible : .automatic
-                #endif
                 player.allowsExternalPlayback = true
                 player.usesExternalPlaybackWhileExternalScreenIsActive = true
                 self?.applyAVPlayerSubtitleStyle(to: player)
@@ -2793,14 +2752,12 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             }
             .store(in: &cancellables)
 
-        #if os(tvOS)
         // Native HLS can become ready before its source format and dimensions arrive.
         engine.$sourceVideoWidth
             .combineLatest(engine.$sourceVideoHeight, engine.$sourceVideoFormat)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.reconcileLiveDisplayPolicy() }
             .store(in: &cancellables)
-        #endif
 
         // State → status/isPaused/onEnded/onFailure
         engine.$state
@@ -3208,9 +3165,6 @@ public enum PlozzigenVideoEngineFactory {
 }
 #endif
 
-#if os(iOS)
-extension PlozzigenVideoEngine: PictureInPicturePresentingEngine {}
-#endif
 
 // MARK: - Song identification (#351)
 

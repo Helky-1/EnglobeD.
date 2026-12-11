@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import SwiftUI
 import UIKit
@@ -351,4 +350,3 @@ public final class NativePosterCaptionLine: UIView {
         label.layer.add(animation, forKey: Self.animationKey)
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import XCTest
 @testable import FeatureSettings
@@ -41,4 +40,3 @@ final class SettingsLibrarySummaryTests: XCTestCase {
         )
     }
 }
-#endif

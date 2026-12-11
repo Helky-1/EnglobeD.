@@ -53,11 +53,7 @@ final class PlayerInfoContrastHostedTests: XCTestCase {
                         y: probe.frame.maxY - metrics.contentPadding - 36,
                         width: 150, height: 36
                     )
-                    #if os(tvOS)
                     let lightBackground = false
-                    #else
-                    let lightBackground = palette.isLight && (effects.flat || effects.opaque)
-                    #endif
                     XCTAssertGreaterThan(try contrastingPixels(
                         image, in: badgeRect, lightBackground: lightBackground
                     ), 60, "\(name): Dolby and 5.1 must contrast with the playback surface.")
@@ -66,7 +62,6 @@ final class PlayerInfoContrastHostedTests: XCTestCase {
         }
     }
 
-    #if os(tvOS)
     func testNativePlayerHostingPreservesReadableBadges() async throws {
         let window = try await makeWindow()
         let previous = window.windowScene?.windows.first(where: \.isKeyWindow)
@@ -131,7 +126,6 @@ final class PlayerInfoContrastHostedTests: XCTestCase {
             }
         }
     }
-    #endif
 
     func testSharedBadgeRowStillRespectsBrowsingThemes() throws {
         for system in [ColorScheme.light, .dark] {

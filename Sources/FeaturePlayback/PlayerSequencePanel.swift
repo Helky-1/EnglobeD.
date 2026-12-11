@@ -156,15 +156,10 @@ struct PlayerSequencePanel: View {
         } else if browser.episodes.isEmpty {
             emptyRow("No episodes available")
         } else {
-            #if os(tvOS)
             nativeEpisodeRow(browser)
-            #else
-            episodeRow(browser)
-            #endif
         }
     }
 
-    #if os(tvOS)
     private func nativeEpisodeRow(_ browser: PlayerEpisodeBrowser) -> some View {
         var elements = browser.episodes.map(NativeEpisodeElement.episode)
         if let error = browser.previousLoadError { elements.insert(.previousError(error), at: 0) }
@@ -208,7 +203,6 @@ struct PlayerSequencePanel: View {
         return (nativeEpisodeFocusID ?? browser.initialEntryID ?? browser.episodes.first?.id)
             .map(PlayerControls.FocusSlot.episodeItem)
     }
-    #endif
 
     private func emptyRow(_ title: LocalizedStringKey) -> some View {
         Text(title)

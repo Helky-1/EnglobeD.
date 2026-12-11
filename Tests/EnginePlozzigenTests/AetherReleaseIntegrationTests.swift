@@ -436,12 +436,6 @@ final class AetherReleaseIntegrationTests: XCTestCase {
         repaired.streamingOptions = .init(quality: .low)
         repaired.negotiatedStreamingVideoCodec = .hevc
         var cases = [(repaired, "plozz-stream")]
-        #if os(iOS)
-        var wrapped = PlaybackRequest(item: movie, streamURL: base.appendingPathComponent("quiet-aac.mp4"))
-        wrapped.subtitleTracks = [.init(id: 1, kind: .subtitle, displayTitle: "English", language: "en",
-                                        deliverySource: .localFile(base.appendingPathComponent("sub.vtt")))]
-        cases.append((wrapped, SubtitleHLSComposer.scheme))
-        #endif
         for (request, scheme) in cases {
             await engine.load(request: request, startPosition: 0)
             let player = try XCTUnwrap(engine.underlyingPlayer)

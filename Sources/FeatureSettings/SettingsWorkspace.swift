@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreUI
 import CoreModels
 import FeatureProfiles
@@ -308,4 +307,3 @@ struct SettingsWorkspaceProfileLabel: View {
         .padding(SettingsWorkspaceHeaderMetrics.controlInset)
     }
 }
-#endif

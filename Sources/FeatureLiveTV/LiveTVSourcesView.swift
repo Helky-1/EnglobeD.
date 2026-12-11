@@ -224,16 +224,7 @@ public struct LiveTVSourcesView: View {
         Group {
             if shouldPresent { gatedContent }
         }
-        #if os(tvOS)
         .toggleStyle(SettingsSwitchToggleStyle(flushLeading: false))
-        #elseif os(iOS)
-        .toggleStyle(SettingsSwitchToggleStyle())
-        // The embedded pane is one List row; its child groups cannot clear
-        // that row's system background or its extra insets.
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-        #endif
         .task(id: catalogReloadRevision) {
             model.reload()
             if model.hasLoaded {
@@ -583,9 +574,7 @@ private struct LiveTVSourcesContent: View {
     }
 
     private struct LiveTVConfiguredSourceRow: View {
-        #if os(tvOS)
         @Environment(LiveTVGuidePreparationModel.self) private var guidePreparation: LiveTVGuidePreparationModel?
-        #endif
         let source: LiveTVConfiguredSourceItem
         let model: LiveTVSourceManagementModel
         let imports: LiveTVPrototypeImportModel?
@@ -675,13 +664,11 @@ private struct LiveTVSourcesContent: View {
                     .buttonStyle(SettingsFocusButtonStyle(size: .contained))
                     .disabled(profileSourceDestination == nil)
                     .accessibilityIdentifier("live-tv-source-details-\(source.id)")
-                    #if os(tvOS)
                     if source.isEnabled, let preparation = guidePreparation?.statuses[source.accountID] {
                         LiveTVGuidePreparationStatus(status: preparation)
                             .font(SettingsRowMetrics.descriptionFont)
                             .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
                     }
-                    #endif
                     if source.isEnabled, let imports {
                         LiveTVSourceErrors(imports: imports, sourceID: source.id, retry: retrySource)
                     }
@@ -720,32 +707,6 @@ private struct LiveTVSourcesContent: View {
                 .buttonStyle(SettingsFocusButtonStyle(size: .contained))
                 .accessibilityIdentifier("live-tv-add-playlist")
             }
-            #if os(iOS)
-            if connectIPTV != nil || providerSetupRouter != nil {
-                Button {
-                    if let connectIPTV { connectIPTV(nil, .file) }
-                    else { providerSetupRouter?.connectIPTV(mode: .file) }
-                } label: {
-                    LiveTVSetupActionLabel(title: "Playlist file (M3U)", symbol: "doc.badge.plus")
-                }
-                .buttonStyle(SettingsFocusButtonStyle(size: .contained))
-                .accessibilityIdentifier("live-tv-import-playlist")
-            } else if let imports, imports.supportsDurableCatalog {
-                SettingsPageLink {
-                    LiveTVImportedPlaylistEditor(
-                        sources: model, imports: imports, didConfigurePlaylist: didConfigurePlaylist,
-                        didImportPlaylist: didImportPlaylist
-                    )
-                } label: {
-                    LiveTVSetupActionLabel(
-                        title: "Playlist file (M3U)", symbol: "doc.badge.plus"
-                    )
-                }
-                .buttonStyle(SettingsFocusButtonStyle(size: .contained))
-                .accessibilityHint("Choose a saved playlist from Files.")
-                .accessibilityIdentifier("live-tv-import-playlist")
-            }
-            #endif
             SettingsPageLink {
                 LiveTVServerSetupView(
                     sources: model, choices: serverChoices,
@@ -1054,7 +1015,6 @@ private struct LiveTVGuideDaysPicker: View {
     let identifier: String
 
     var body: some View {
-        #if os(tvOS)
         HStack(spacing: 24) {
             Label { Text(title) } icon: { Image(systemName: symbol) }
             Spacer(minLength: 16)
@@ -1073,12 +1033,6 @@ private struct LiveTVGuideDaysPicker: View {
             .buttonStyle(.bordered)
             .accessibilityIdentifier(identifier)
         }
-        #else
-        VStack(alignment: .leading, spacing: 12) {
-            Label { Text(title) } icon: { Image(systemName: symbol) }
-            SettingsOptionPicker(options: options, selection: $selection) { value in "\(value) days" }
-        }
-        #endif
     }
 }
 
@@ -1467,13 +1421,7 @@ struct LiveTVServerSourceSummary: View {
                         Image(systemName: "checkmark.circle")
                     }
                 } else if let preparation {
-                    #if os(tvOS)
                     LiveTVGuidePreparationStatus(status: preparation)
-                    #else
-                    if preparation.phase != .loading {
-                        LiveTVGuidePreparationStatus(status: preparation)
-                    }
-                    #endif
                     refreshed?.settingsHelperText()
                 }
             }
@@ -1483,11 +1431,7 @@ struct LiveTVServerSourceSummary: View {
 }
 
 private var liveTVSourceRowInsets: EdgeInsets {
-    #if os(tvOS)
     let horizontal = SettingsRowMetrics.horizontalPadding
-    #else
-    let horizontal: CGFloat = 0
-    #endif
     return .init(top: 8, leading: horizontal, bottom: 8, trailing: horizontal)
 }
 
@@ -1507,11 +1451,7 @@ private struct LiveTVPlaylistSourceRow: View {
             contentInsets: liveTVSourceRowInsets,
             icon: {
                 LiveTVPlaylistSourceIcon(source: source, size: iconSize)
-                    #if os(tvOS)
                     .font(.body)
-                    #else
-                    .font(.system(size: 22))
-                    #endif
                     .settingsRowIcon()
             },
             secondary: {
@@ -1534,10 +1474,6 @@ private struct LiveTVPlaylistSourceRow: View {
     }
 
     private var iconSize: CGFloat {
-        #if os(tvOS)
         40
-        #else
-        SettingsRowMetrics.iconColumnWidth
-        #endif
     }
 }

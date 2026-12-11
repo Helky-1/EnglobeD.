@@ -24,11 +24,7 @@ public struct OpenSubtitlesSettingsLink: View {
                     enabled ? Text("On") : Text("Off")
                 }
             }
-            #if os(tvOS)
             .buttonStyle(SettingsFormButtonStyle())
-            #else
-            .settingsActionRow()
-            #endif
         }
     }
 
@@ -72,9 +68,7 @@ public struct OpenSubtitlesSettingsLink: View {
                         } label: {
                             SettingsDisclosureLabel { Text("Sign in to OpenSubtitles") }
                         }
-                        #if os(tvOS)
                         .buttonStyle(SettingsFormButtonStyle())
-                        #endif
                     } description: {
                         Text("Optional. Use your account's download allowance instead of the guest limit.")
                     }

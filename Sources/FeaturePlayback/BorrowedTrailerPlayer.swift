@@ -1,4 +1,3 @@
-#if os(tvOS)
 import AVFoundation
 import CoreModels
 import CoreNetworking
@@ -175,4 +174,3 @@ final class BorrowedTrailerEngine: VideoEngine, SeekScrubCoordinatorHost {
     func selectSubtitleTrack(_ track: MediaTrack?) {}
     private func finite(_ value: Double) -> Double { value.isFinite ? max(0, value) : 0 }
 }
-#endif

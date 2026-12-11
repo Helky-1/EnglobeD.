@@ -60,19 +60,11 @@ struct InfoPanelView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var badgePalette: ThemePalette {
-        #if os(iOS)
-        nativeGlass ? .dark : palette
-        #else
         palette
-        #endif
     }
 
     private var badgeColorScheme: ColorScheme {
-        #if os(iOS)
-        nativeGlass ? .dark : colorScheme
-        #else
         colorScheme
-        #endif
     }
 
     let model: PlayerControlsModel
@@ -475,17 +467,12 @@ struct InfoPanelView: View {
             // and text colours — applied OUTSIDE this scope — change instantly.
             .animation(.easeOut(duration: 0.2), value: isFocused)
         }
-        #if os(iOS)
-        .playerTouchPanelAction()
-        .accessibilityAddTraits(prominent ? .isSelected : [])
-        #else
         .buttonStyle(InfoActionButtonStyle(
             focused: isFocused,
             prominent: prominent,
             hPadding: metrics.actionHPadding,
             vPadding: metrics.actionVPadding
         ))
-        #endif
         .accessibilityLabel(Text(title))
         .focused($focus, equals: slot)
     }

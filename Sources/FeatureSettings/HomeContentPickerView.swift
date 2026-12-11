@@ -63,11 +63,6 @@ struct HomeContentPickerView: View {
                 Button("Retry") { revision += 1 }.plozzActionButton(role: .secondary)
             }
         }
-        #if os(iOS)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) { HomeContentPickerDoneButton() }
-        }
-        #endif
         .settingsPageDestination(isPresented: $choosingCollections) {
             HeroCollectionPickerView(
                 selections: $selections[containers: false, allowsEmpty: allowsEmpty], libraries: availableLibraries,
@@ -221,12 +216,8 @@ private struct HomeContentSelectionSummary: View {
                             .labelStyle(.iconOnly)
                             .settingsControlTarget()
                     }
-                    #if os(tvOS)
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    #else
-                    .buttonStyle(.borderless)
-                    #endif
                     .accessibilityLabel(Text("Remove \(source.localizedTitle.map(Text.init) ?? Text(verbatim: source.title))"))
                     .accessibilityIdentifier("home-content-remove-\(source.home?.rawValue ?? "server")")
                     .disabled(!allowsEmpty && selections.count == 1)
@@ -242,9 +233,7 @@ struct HomeContentPickerDoneButton: View {
 
     var body: some View {
         Button("Done") { dismiss() }
-            #if os(tvOS)
             .buttonStyle(.bordered)
-            #endif
             .accessibilityIdentifier("home-content-done")
     }
 }

@@ -13,35 +13,22 @@ struct HomeEditorPage<HeaderActions: View, Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: pageSpacing) {
-                #if os(tvOS)
                 if showsHeader { SettingsPageHeader(title, trailing: headerActions) }
-                #endif
                 content()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            #if os(tvOS)
             .padding(.horizontal, SettingsFormMetrics.pageInset)
             .padding(.top, SettingsFormMetrics.pageTopInset)
             .padding(.bottom, SettingsFormMetrics.pageBottomInset)
-            #endif
         }
         .navigationTitle(title)
-        #if os(iOS)
-        .settingsPageSurface()
-        #endif
-        #if os(tvOS)
         .scrollClipDisabled()
         .toggleStyle(SettingsSwitchToggleStyle())
         .toolbar(.hidden, for: .tabBar)
-        #endif
     }
 
     private var pageSpacing: CGFloat {
-        #if os(tvOS)
         SettingsFormMetrics.navigationRowSpacing
-        #else
-        12
-        #endif
     }
 }
 
@@ -51,86 +38,16 @@ extension HomeEditorPage where HeaderActions == EmptyView {
     }
 }
 
-#if os(iOS)
-struct HomeEditorSaveAction: ViewModifier {
-    var title: Text = Text("Save changes")
-    let isEnabled: Bool
-    let identifier: String
-    let action: @MainActor () async throws -> Void
-    @State private var isSaving = false
-    @State private var saveFailed = false
-    @SettingsPageDismiss private var dismiss
-
-    func body(content: Content) -> some View {
-        content
-            .disabled(isSaving)
-            .onSubmit(submit)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(action: submit) {
-                        if isSaving {
-                            ProgressView()
-                        } else {
-                            Label { title } icon: { Image(systemName: "checkmark") }
-                                .labelStyle(.iconOnly)
-                        }
-                    }
-                    .accessibilityLabel(isSaving ? Text("Saving…") : title)
-                    .accessibilityIdentifier(identifier)
-                    .disabled(!isEnabled || isSaving)
-                }
-            }
-            .task(id: isSaving) {
-                guard isSaving else { return }
-                defer { isSaving = false }
-                do {
-                    try Task.checkCancellation()
-                    try await action()
-                    try Task.checkCancellation()
-                    dismiss()
-                } catch is CancellationError {
-                    // Leaving an editor cancels its pending save, not the next page.
-                } catch {
-                    saveFailed = true
-                    PlozzLog.app.error("Could not save settings editor")
-                }
-            }
-            .alert("Couldn't save changes", isPresented: $saveFailed) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Try again.")
-            }
-    }
-
-    private func submit() {
-        guard isEnabled, !isSaving else { return }
-        isSaving = true
-    }
-}
-#endif
 
 struct HomeEditorLink<Destination: View, Label: View>: View {
     @ViewBuilder let destination: () -> Destination
     @ViewBuilder let label: () -> Label
-    #if !os(tvOS)
-    @State private var isPresented = false
-    #endif
 
     var body: some View {
-        #if os(tvOS)
         SettingsPageLink(destination: destination) {
             label().padding(16)
         }
             .buttonStyle(SettingsFocusButtonStyle(size: .navigation))
-        #else
-        Button { isPresented = true } label: {
-            label().padding(14)
-                .settingsGroupSurface(cornerRadius: 12)
-                .contentShape(Rectangle())
-        }
-            .buttonStyle(.plain)
-            .navigationDestination(isPresented: $isPresented, destination: destination)
-        #endif
     }
 }
 
@@ -253,15 +170,11 @@ struct HomeRowNameField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        #if os(tvOS)
         if let autosave {
             HomeEditorAutosavingNameInput(
                 "Name", name: name, prompt: prompt, identifier: identifier, axis: .horizontal, save: autosave
             )
         } else { field }
-        #else
-        field
-        #endif
     }
 
     private var field: some View {
@@ -337,9 +250,6 @@ struct UpcomingRowEditorPreview: View {
         let releases = sample?.upcoming.map { Array($0.releases(including: included).prefix(8)) } ?? sample?.releases ?? []
         if let preview, !releases.isEmpty {
             preview(title, releases, appearance.style, spoilers, isShowcase)
-                #if os(iOS)
-                .padding(.horizontal, -MobileSettingsMetrics.pageInset)
-                #endif
         } else {
             let selected = appearance.style ?? .poster
             HomeRowLayoutDiagram(title: title, style: isShowcase ? selected.showcaseStyle : selected,
@@ -391,20 +301,8 @@ struct HomeRowFieldsEditor: View {
     }
 
     var body: some View {
-        #if os(iOS)
-        fields.modifier(HomeEditorSaveAction(
-            isEnabled: trimmedName != (visibility.visibility.homeRowName(for: choice.id) ?? "")
-                || appearance != visibility.visibility.homeRowAppearance(for: choice.id)
-                || (choice.id.isUpcoming && included != visibility.visibility.upcomingCategories(for: choice.id)),
-            identifier: "home-section-name-save", action: save
-        ))
-        #elseif os(tvOS)
         fields.onChange(of: appearance) { _, value in visibility.setHomeRowAppearance(value, for: choice.id) }
             .onChange(of: included) { _, value in visibility.setUpcomingCategories(value, for: choice.id) }
-        #else
-        fields
-        Button("Save changes", action: save)
-        #endif
         if choice.id.isUpcoming {
             UpcomingRowFilters(included: $included)
         }
@@ -448,12 +346,7 @@ struct HomeRowRemoveAction: View {
                 Text("Remove from Home")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            #if os(iOS)
-            .settingsActionRow()
-            .foregroundStyle(.red)
-            #else
             .plozzActionButton(role: .secondary)
-            #endif
             .accessibilityIdentifier("home-section-remove")
         }
         .padding(.top, 16)
@@ -472,9 +365,7 @@ struct HomeSectionSettingsView: View {
     @Environment(\.themePalette) private var palette
     @Environment(CardStyleSettingsModel.self) private var cards
     @Environment(LibraryPresentationSettingsModel.self) private var libraryPresentation: LibraryPresentationSettingsModel?
-    #if os(tvOS)
     @Environment(HeroSettingsModel.self) private var hero
-    #endif
     @SettingsPageDismiss private var dismiss
     @State private var failed = false
 
@@ -516,18 +407,10 @@ struct HomeSectionSettingsView: View {
                 ), playbackDetails: visibility.continueWatchingPlaybackDetails,
                    captions: cards.captions, isShowcase: previewsShowcase)
                 .settingsSearchAnchor("continue-artwork-layout")
-                #if os(tvOS)
                 SettingsControlGroup { presentationControls }
-                #else
-                SettingsSectionGroup { presentationControls }
-                #endif
                 Text("Appearance also applies on Recommended.")
                     .settingsHelperText()
-                #if os(tvOS)
                 SettingsControlGroup { behaviorControls }
-                #else
-                SettingsSectionGroup { behaviorControls }
-                #endif
             }
             if !previewsShowcase, visibility.visibility.dismissedEmptyHomeRows.contains(choice.id) {
                 Button("Show empty message") {
@@ -593,11 +476,7 @@ struct HomeSectionSettingsView: View {
     }
 
     private var previewsShowcase: Bool {
-        #if os(tvOS)
         hero.settings.followsFocus
-        #else
-        false
-        #endif
     }
 }
 
@@ -607,24 +486,6 @@ struct ContinueWatchingActionControl: View {
     var body: some View {
         let selection = visibility.continueWatchingAction
         Group {
-            #if os(iOS)
-            ViewCustomizationMenu(
-                id: "continue-watching-action",
-                title: LocalizedStringResource(
-                    "Tap action",
-                    comment: "Short label for the Continue Watching setting on iPhone and iPad that chooses whether tapping a movie or episode plays it or opens its detail page."
-                ),
-                value: selection.displayName, detail: selection.detail,
-                selection: Binding(
-                    get: { visibility.continueWatchingAction },
-                    set: { visibility.setContinueWatchingAction($0) }
-                )
-            ) {
-                ForEach(ContinueWatchingAction.allCases, id: \.self) { action in
-                    Text(action.displayName).tag(action)
-                }
-            }
-            #else
             VStack(alignment: .leading, spacing: 12) {
                 ViewCustomizationRow(
                     id: "continue-watching-action", title: "Center button action",
@@ -632,14 +493,11 @@ struct ContinueWatchingActionControl: View {
                 ) {
                     visibility.setContinueWatchingAction(selection == .play ? .openDetails : .play)
                 }
-                #if os(tvOS)
                 Text("Play/Pause always starts playback.")
                     .settingsHelperText()
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("continue-watching-remote-help")
-                #endif
             }
-            #endif
         }
     }
 }
@@ -650,27 +508,12 @@ private struct ContinueWatchingPlaybackDetailsControl: View {
     var body: some View {
         let selection = visibility.continueWatchingPlaybackDetails
         Group {
-            #if os(iOS)
-            ViewCustomizationMenu(
-                id: "continue-watching-playback-details", title: "Playback details",
-                value: selection.displayName, detail: selection.detail,
-                selection: Binding(
-                    get: { visibility.continueWatchingPlaybackDetails },
-                    set: { visibility.setContinueWatchingPlaybackDetails($0) }
-                )
-            ) {
-                ForEach(ContinueWatchingPlaybackDetails.allCases, id: \.self) { details in
-                    Text(details.displayName).tag(details)
-                }
-            }
-            #else
             ViewCustomizationRow(
                 id: "continue-watching-playback-details", title: "Playback details",
                 value: selection.displayName, detail: selection.detail
             ) {
                 visibility.setContinueWatchingPlaybackDetails(selection == .detailed ? .progressOnly : .detailed)
             }
-            #endif
         }
     }
 }
@@ -747,9 +590,7 @@ public struct HomeHeroSettingsView: View {
     let visibility: HomeLibraryVisibilityModel
     let initialPage: HeroSettingsPage?
     @Environment(HeroSettingsModel.self) private var hero
-    #if os(tvOS)
     @State private var navigation = SettingsDetailNavigation()
-    #endif
 
     public init(
         libraries: [AggregatedLibrary], accounts: [ResolvedAccount], visibility: HomeLibraryVisibilityModel,
@@ -763,11 +604,7 @@ public struct HomeHeroSettingsView: View {
 
     private var resolvedPage: HeroSettingsPage? {
         guard let initialPage else { return nil }
-        #if os(tvOS)
         guard hero.settings.spotlightEnabled else { return nil }
-        #else
-        guard hero.settings.isEnabled else { return nil }
-        #endif
         switch initialPage {
         case .libraries where !hero.effectiveSettings.isEnabled(.randomFromLibrary): return .titles
         case .collections where !hero.effectiveSettings.isEnabled(.collection): return .titles
@@ -787,15 +624,11 @@ public struct HomeHeroSettingsView: View {
         if let resolvedPage {
             HeroSettingsScreen(page: resolvedPage, libraries: availableLibraries, accounts: accounts)
         } else {
-        #if os(tvOS)
         SettingsDetailPages(navigation: navigation) {
             page
         } detail: {
             HeroSettingsDestination(libraries: availableLibraries, accounts: accounts)
         }
-        #else
-        page
-        #endif
         }
     }
 
@@ -810,7 +643,6 @@ public struct HomeHeroSettingsView: View {
     }
 }
 
-#if os(tvOS)
 struct HomeRowStyleSettingsView: View {
     let libraries: [AggregatedLibrary]
     let accounts: [ResolvedAccount]
@@ -857,7 +689,6 @@ struct HomeRowStyleSettingsView: View {
         }
     }
 }
-#endif
 
 struct HomeCatalogStatus: View {
     let inventory: HomeSectionCatalogModel
@@ -913,17 +744,9 @@ struct HomeRowPresetPicker: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 presetLabel
-                #if os(iOS)
-                Spacer(minLength: 12)
-                #endif
                 picker
-                    #if os(iOS)
-                    .fixedSize()
-                    #endif
             }
-                #if !os(iOS)
                 .fixedSize(horizontal: true, vertical: false)
-                #endif
             VStack(alignment: .leading, spacing: 4) {
                 presetLabel
                 picker.fixedSize(horizontal: false, vertical: true)
@@ -956,11 +779,6 @@ struct HomeRowPresetPicker: View {
 
     private var presetLabel: some View {
         Text("Preset")
-            #if os(iOS)
-            .font(.subheadline.weight(.semibold))
-            .settingsRowSecondary()
-            .fixedSize()
-            #endif
     }
 
     @ViewBuilder private var picker: some View {
@@ -973,19 +791,9 @@ struct HomeRowPresetPicker: View {
                     .font(.caption2.weight(.semibold))
                     .accessibilityHidden(true)
             }
-            #if os(iOS)
-                .font(.subheadline.weight(.semibold))
-                .padding(.vertical, 6)
-            #endif
         }
-        #if os(tvOS)
         .menuStyle(.button)
         .plozzActionButton(role: .secondary)
-        #else
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .frame(minHeight: 44)
-        #endif
         .accessibilityLabel(Text("Preset"))
         .accessibilityValue(currentTitle)
         .accessibilityIdentifier("home-row-preset")

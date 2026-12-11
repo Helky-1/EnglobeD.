@@ -11,21 +11,13 @@ enum PrototypeLayout {
     static let sectionGap = PlozzTheme.Spacing.large
     static let cellGap = PlozzTheme.Spacing.xSmall
     static let columnGap = cellGap
-    #if os(iOS)
-    static let rowGap = cellGap
-    #else
     static let rowGap = PlozzTheme.Spacing.medium
-    #endif
     static let rowInset = PlozzTheme.Spacing.medium
     static let logoRadius = PlozzTheme.Metrics.Radius.content
     /// Compact TV and phone rows use smaller corners; tablet rows retain
     /// their concentric logo-plate inset.
     static var rowRadius: CGFloat {
-        #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .phone ? 14 : logoRadius + rowInset
-        #else
         PlozzTheme.Metrics.Radius.content
-        #endif
     }
     static let programInset: CGFloat = 0
     static var programRadius: CGFloat { rowRadius - programInset }
@@ -39,7 +31,6 @@ enum PrototypeLayout {
     static let controlRadius = PlozzTheme.Metrics.Radius.control
     static let controlInset = PlozzTheme.Spacing.xSmall
     static let controlGroupRadius = controlRadius + controlInset
-    #if os(tvOS)
     static let inset = PlozzTheme.Spacing.xLarge
     static let stationSize: CGFloat = 96
     static let controlHeight: CGFloat = 56
@@ -47,33 +38,12 @@ enum PrototypeLayout {
     static let sectionFontSize: CGFloat = 22
     static let rowTextVerticalInset: CGFloat = 20
     static let rowHeight = ceil(UIFont.systemFont(ofSize: guideFontSize).lineHeight) + rowTextVerticalInset * 2
-    #else
-    static let inset = PlozzTheme.Spacing.medium
-    static let stationSize: CGFloat = 80
-    static let controlHeight: CGFloat = 44
-    static let guideFontSize: CGFloat = 16
-    static let sectionFontSize: CGFloat = 14
-    static let rowHeight = stationSize + rowInset * 2
-    #endif
-    #if os(tvOS)
     static let stationColumnWidth: CGFloat = 140
     static let guideStationArtworkInset: CGFloat = 4
     static let guideStationHorizontalArtworkInset: CGFloat? = 20
-    #else
-    static let stationColumnWidth = stationSize * 1.75 + rowInset * 2
-    static let guideStationArtworkInset = stationArtworkInset
-    static let guideStationHorizontalArtworkInset: CGFloat? = nil
-    #endif
     static var guideShape: UnevenRoundedRectangle {
-        #if os(tvOS)
         let bottom: CGFloat = 0
         let trailing: CGFloat = 0
-        #else
-        // Square along the bottom: the list fades out toward the tab bar
-        // (see the guide's scroll fade) rather than being cut by a curve.
-        let bottom: CGFloat = 0
-        let trailing = guideRadius
-        #endif
         return UnevenRoundedRectangle(
             topLeadingRadius: guideRadius, bottomLeadingRadius: bottom,
             bottomTrailingRadius: bottom, topTrailingRadius: trailing
@@ -87,19 +57,11 @@ enum PrototypeLayout {
     // The guide's own vertical rhythm on touch is a step tighter than the
     // TV's: section labels and the time ruler read at arm's length, and every
     // point they give back is guide.
-    #if os(iOS)
-    static let sectionLabelHeight: CGFloat = 22
-    static let rulerHeight: CGFloat = 28
-    static let sectionLabelGap: CGFloat = 2
-    static let toolbarGuideGap: CGFloat = 4
-    static let rulerGap: CGFloat = 4
-    #else
     static let sectionLabelHeight: CGFloat = 44
     static let rulerHeight: CGFloat = 44
     static let sectionLabelGap: CGFloat = rowGap
     static let toolbarGuideGap: CGFloat = sectionGap
     static let rulerGap: CGFloat = gap
-    #endif
     static let compactStationWidth: CGFloat = 88
     static let compactRowHeight: CGFloat = 64
 
@@ -110,11 +72,7 @@ enum PrototypeLayout {
     /// left room for barely one. The extra width goes to programme time
     /// instead (`viewportSeconds` stays width-based).
     static func usesCompactRows(_ width: CGFloat) -> Bool {
-        #if os(iOS)
-        isCompact(width) || UIDevice.current.userInterfaceIdiom == .phone
-        #else
         isCompact(width)
-        #endif
     }
 
     static func stationWidth(for width: CGFloat) -> CGFloat {
@@ -125,11 +83,9 @@ enum PrototypeLayout {
         usesCompactRows(width) ? scaledHeight * compactRowHeight / rowHeight : scaledHeight
     }
 
-    #if os(tvOS)
     static func guideSectionLabelHeight(fontSize: CGFloat) -> CGFloat {
         max(sectionLabelHeight, ceil(UIFont.systemFont(ofSize: fontSize, weight: .medium).lineHeight))
     }
-    #endif
 
     static func timelineWidth(for width: CGFloat) -> CGFloat {
         max(1, width - stationWidth(for: width) - columnGap)
@@ -298,7 +254,6 @@ struct PrototypeGuideButtonStyle: PrimitiveButtonStyle {
 
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect {
             PrototypeNativeGuideButton(
                 configuration: configuration, surface: surface, focusChanged: focusChanged
@@ -306,9 +261,6 @@ struct PrototypeGuideButtonStyle: PrimitiveButtonStyle {
         } else {
             fallback(configuration)
         }
-        #else
-        fallback(configuration)
-        #endif
     }
 
     private func fallback(_ configuration: Configuration) -> some View {
@@ -322,7 +274,6 @@ struct PrototypeGuideButtonStyle: PrimitiveButtonStyle {
     }
 }
 
-#if os(tvOS)
 private struct PrototypeNativeGuideButton: View {
     let configuration: PrimitiveButtonStyleConfiguration
     let surface: PrototypeButtonSurface
@@ -363,7 +314,6 @@ struct PrototypeNativeGuideLabel<Content: View>: View {
             .onChange(of: focused, initial: true) { _, value in focusChanged?(value) }
     }
 }
-#endif
 
 struct PrototypeGuideStationStyle: ViewModifier {
     let focusChanged: ((Bool) -> Void)?
@@ -371,15 +321,11 @@ struct PrototypeGuideStationStyle: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect {
             content.buttonStyle(.plain).focusEffectDisabled()
         } else {
             content.buttonStyle(PrototypeGuideButtonStyle(surface: .station, focusChanged: focusChanged))
         }
-        #else
-        content.buttonStyle(PrototypeGuideButtonStyle(surface: .station, focusChanged: focusChanged))
-        #endif
     }
 }
 
@@ -427,11 +373,7 @@ private struct PrototypeButtonBody: View {
     /// A tapped guide cell wears the focus outline, since touch has no focus
     /// of its own to show which programme the info bar is describing.
     private var showsTouchSelection: Bool {
-        #if os(iOS)
-        selected && (surface == .program || surface == .guide)
-        #else
         false
-        #endif
     }
 
     var body: some View {
@@ -461,18 +403,11 @@ private struct PrototypeButtonBody: View {
             // Directional entry gates remove candidates without dimming the rail.
             .transaction { $0.animation = nil }
             .onChange(of: focused, initial: true) { _, value in
-                #if os(iOS)
-                // Touch has no focus to lose: a tapped selection stands until
-                // another tap replaces it, even as its row scrolls away and back.
-                if value { focusChanged?(value) }
-                #else
                 focusChanged?(value)
-                #endif
             }
     }
 }
 
-#if os(tvOS)
 struct LiveTVGuidePanel: UIViewRepresentable {
     static let radius = PrototypeLayout.rowRadius + PrototypeLayout.sectionGap
     @Environment(\.plozzReduceTransparency) private var reduceTransparency
@@ -505,7 +440,6 @@ struct LiveTVGuidePanel: UIViewRepresentable {
         }
     }
 }
-#endif
 
 struct PrototypeGuideSurface: View {
     @Environment(\.plozzReduceTransparency) private var reduceTransparency

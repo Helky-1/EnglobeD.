@@ -30,18 +30,6 @@ public struct PersonDetailView: View {
 
     @Environment(\.plozzMetrics) private var metrics
     @Environment(\.locale) private var locale
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    private var onSelectArtwork: ((MediaItem, MediaArtworkZoomSource) -> Void)?
-
-    public func artworkNavigation(
-        _ action: @escaping (MediaItem, MediaArtworkZoomSource) -> Void
-    ) -> Self {
-        var copy = self
-        copy.onSelectArtwork = action
-        return copy
-    }
-    #endif
     @Environment(\.dismiss) private var dismiss
 
     /// Until credits arrive there is nothing focusable on this page, and on tvOS a
@@ -61,27 +49,15 @@ public struct PersonDetailView: View {
     /// iOS surface in this app uses for the same jobs, and they scale with the
     /// user's chosen text size for free.
     private var nameFont: Font {
-        #if os(tvOS)
         .system(size: metrics.sectionHeaderFontSize * 1.6, weight: .bold)
-        #else
-        .largeTitle.bold()
-        #endif
     }
 
     private var roleFont: Font {
-        #if os(tvOS)
         .system(size: metrics.sectionHeaderFontSize * 0.8)
-        #else
-        .title3
-        #endif
     }
 
     private var bodyFont: Font {
-        #if os(tvOS)
         .system(size: metrics.sectionHeaderFontSize * 0.72)
-        #else
-        .body
-        #endif
     }
 
     /// Where a rail's content starts. The skeleton uses this too — a placeholder
@@ -96,11 +72,7 @@ public struct PersonDetailView: View {
     /// inset instead. Everywhere else that leaves the headshot, the headings and
     /// the posters all running into the screen's edge, so the page supplies one.
     private var pageInset: CGFloat {
-        #if os(iOS)
-        return PlozziOSMediaRailLayout.pageInset(for: horizontalSizeClass, usesDesktopSizing: metrics.usesDesktopSizing)
-        #else
         return PlozzTheme.Metrics.screenPadding
-        #endif
     }
 
     /// Whether the header has to stack rather than sit side by side.
@@ -109,11 +81,7 @@ public struct PersonDetailView: View {
     /// text column stops being a gutter: on a phone the name wrapped onto two
     /// lines and the biography was reduced to three words and a "MORE".
     private var stacksHeader: Bool {
-        #if os(tvOS)
         return false
-        #else
-        return availableWidth > 0 && availableWidth < 500
-        #endif
     }
 
     /// Across a room this is 220; on a phone that is most of the screen.
@@ -157,11 +125,7 @@ public struct PersonDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: PlozzTheme.Spacing.large) {
                 header
-                #if os(iOS)
-                PlozziOSHomeRailLayout(pageInset: pageInset) { _ in credits }
-                #else
                 credits
-                #endif
             }
             .padding(.top, PlozzTheme.Spacing.large)
         }
@@ -416,9 +380,6 @@ public struct PersonDetailView: View {
                 leadingInset: railInset,
                 onSelect: onSelectItem
             )
-                #if os(iOS)
-                .artworkNavigation(onSelectArtwork)
-                #endif
                 // Each shelf is its own focus section, which MediaRowView
                 // deliberately does NOT do by default — ordinary rows stay
                 // unsectioned to preserve tvOS's column-aligned projection.
@@ -568,11 +529,7 @@ private extension View {
     /// for iOS.
     @ViewBuilder
     func personFocusSection() -> some View {
-        #if os(tvOS)
         focusSection()
-        #else
-        self
-        #endif
     }
 }
 #endif

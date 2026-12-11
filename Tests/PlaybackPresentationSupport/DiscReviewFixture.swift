@@ -4,20 +4,12 @@ import CoreUI
 import SwiftUI
 import UIKit
 import FeatureHomeCore
-#if os(iOS)
-import FeatureAuth
-@testable import AppShelliOS
-#else
 @testable import FeatureHome
-#endif
 
 /// Real production views with deterministic, local-only disc data for visual review.
 @MainActor
 struct DiscReviewFixture: View {
     @State private var fixture = DiscReviewState()
-    #if os(iOS)
-    @State private var keyboardActions = PlozziOSPlayerKeyboardActions()
-    #endif
 
     var body: some View {
         Group {
@@ -41,7 +33,6 @@ struct DiscReviewFixture: View {
         let item: MediaItem
         let isHome: Bool
         @State private var trailer = HeroTrailerController()
-        #if os(tvOS)
         @State private var background = HeroBackgroundSettingsModel(store: InMemoryHeroBackgroundSettingsStore())
 
         var body: some View {
@@ -51,52 +42,6 @@ struct DiscReviewFixture: View {
             .environment(trailer)
             .environment(background)
         }
-        #else
-        @State private var appModel: PlozziOSAppModel = {
-            SyncSetupFeatureFlag().isEnabled = false
-            let defaults = UserDefaults(suiteName: "DiscReview.\(UUID().uuidString)")!
-            let model = PlozziOSAppModel(
-                accountStore: AccountStore(secureStore: InMemorySecureStore()),
-                profileStore: ProfileStore(defaults: defaults)
-            )
-            model.settings.heroBackground.settings.detailMode = .off
-            return model
-        }()
-        @State private var sidebar = PlozziOSSidebarGeometryModel()
-        @State private var actions = DiscReviewActions()
-        @State private var pendingResume: MediaItem?
-
-        var body: some View {
-            NavigationStack {
-                ScrollView {
-                    if isHome {
-                        PlozziOSHomeHeroForeground(
-                            item: item, detailItem: item, watchlistItem: item,
-                            presentation: HeroPresentation(item: item, artworkStyle: .landscape, surface: .home),
-                            style: UIDevice.current.userInterfaceIdiom == .phone ? .compactPortrait : .landscape,
-                            onPlay: { pendingResume = $0 }
-                        )
-                        .padding(24)
-                        .frame(maxWidth: .infinity, minHeight: 600, alignment: .bottomLeading)
-                    } else {
-                        PlozziOSDetailHeroSection(
-                            item: item, backdropItem: item, playableItem: item, sources: [],
-                            selectedSourceAccountID: nil, versions: item.versions, selectedVersionID: nil,
-                            onSelectSource: { _ in }, onSelectVersion: { _ in }, actionHandler: actions,
-                            onPlay: { selected, _ in pendingResume = selected }
-                        )
-                    }
-                }
-            }
-            .resumePrompt(item: $pendingResume, anchorID: isHome ? item.id : "play") { _, _ in
-                pendingResume = nil
-            }
-            .environment(appModel)
-            .environment(trailer)
-            .environment(sidebar)
-            .environment(\.plozzMetrics, .touch(density: .standard))
-        }
-        #endif
     }
 
     @MainActor
@@ -109,30 +54,7 @@ struct DiscReviewFixture: View {
 
     private var player: some View {
         ZStack {
-            #if os(tvOS)
             PlayerView(viewModel: fixture.player)
-            #else
-            PlayerView(viewModel: fixture.player, showsSharedControls: false, showsLoadingOverlay: false)
-            if fixture.player.phase == .ready, !fixture.player.showBringUpSpinner,
-               fixture.engine.discMenu?.presentsMenu != true {
-                PlozziOSPlayerControlsOverlay(
-                    viewModel: fixture.player, keyboardActions: keyboardActions,
-                    hasVersions: false, versionsPresented: false,
-                    onShowVersions: {}, onClose: {}
-                )
-            } else {
-                VStack {
-                    HStack {
-                        PlozziOSPlayerCloseButton(action: {})
-                        Spacer()
-                    }
-                    Spacer()
-                }
-                .foregroundStyle(.white)
-                .modifier(PlayerTouchChromePadding())
-            }
-            PlayerLoadingOverlay(viewModel: fixture.player, discMenuRequested: fixture.opensMenu)
-            #endif
         }
         .onChange(of: fixture.player.phase) { _, phase in
             if phase == .ready, fixture.scenario == "videos" { fixture.player.showsDiscVideos = true }
@@ -284,18 +206,7 @@ private struct AtlasRoot: View {
             case "trakt-export": if exportReady { TraktHistoryExportView(service:data.trakt) }
             case "simkl-export": if exportReady { SimklHistoryExportView(service:data.simkl) }
             case "wetrakr-export": if exportReady { WetrakrHistoryExportView(service:data.wetrakr) }
-            #if os(iOS)
-            case "trackers":
-                SettingsPageList {
-                    NavigationLink("PublicMetaDB") {
-                        AtlasPublic(mode: "connected", data: data)
-                            .navigationTitle("PublicMetaDB")
-                    }
-                }
-                .navigationTitle("Settings")
-            #else
             case "trackers": AtlasExtra(mode: mode, data: data)
-            #endif
             case "anilist-export","mal-export","onboarding": AtlasExtra(mode:mode,data:data)
             default: AtlasPublic(mode:mode,data:data)
             }
@@ -417,9 +328,7 @@ private struct AtlasHTTP: HTTPClient {
 
 import AniListService
 import MALService
-#if os(tvOS)
 @testable import AppShell
-#endif
 private struct AtlasAnimeHTTP: HTTPClient {
     func send(_ endpoint:Endpoint,baseURL:URL) async throws -> (Data,HTTPURLResponse) {
         let body:String
@@ -441,18 +350,14 @@ private struct AtlasAnimeHTTP: HTTPClient {
     @State var playback=PlaybackSettingsModel(store:PlaybackSettingsStore(defaults:UserDefaults(suiteName:"local-only.tracker-atlas")!))
     @State var last=LastFmService(config:.init(apiKey:"not-networked",sharedSecret:"not-networked"),http:AtlasHTTP(),tokenStore:InMemoryLastFmTokenStore(tokens:.init(sessionKey:"not-networked",username:"Mara")))
     @State var pub=PublicMetaDBService(accountToolsEnabled:false,credentials:AtlasCreds(),http:AtlasHTTP(),defaults:UserDefaults(suiteName:"local-only.tracker-atlas")!)
-    #if os(tvOS)
     @State private var trackerNavigation = SettingsPageNavigation<Int>()
-    #endif
     @State var ready=false
     @ViewBuilder var body:some View {
         Group {
             if !ready { ProgressView() }
             else if mode=="anilist-export" { AniListHistoryExportView(service:ani) }
             else if mode=="mal-export" { MALHistoryExportView(service:mal) }
-            #if os(tvOS)
             elseViewTV
-            #endif
         }.task {
             guard !ready else {return}
             let source=data.makeExportSource()
@@ -465,7 +370,6 @@ private struct AtlasAnimeHTTP: HTTPClient {
             ready=true
         }
     }
-    #if os(tvOS)
     @ViewBuilder var elseViewTV:some View {
         if ready && mode=="onboarding" { AddAccountView(deviceID:"local",canReturnToApp:false,onMediaBrowserServerSelected:{_ in},onPlexAuthenticated:{_ in},onCancel:{},onSetUpFromAnotherDevice:{}) }
         if ready && mode == "trackers" {
@@ -484,7 +388,6 @@ private struct AtlasAnimeHTTP: HTTPClient {
             .background(ThemePalette.dark.settingsBackground)
         }
     }
-    #endif
 }
 
 @MainActor @Observable

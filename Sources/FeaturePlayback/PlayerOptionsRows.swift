@@ -125,7 +125,6 @@ struct PlayerOptionsInputScope<Screen: Equatable, Content: View>: View {
     @State private var accelerator = SubtitleStyleAccelerator()
 
     var body: some View {
-        #if os(tvOS)
         PlayerOptionsFocusScope(
             content: content,
             screen: screen,
@@ -146,9 +145,6 @@ struct PlayerOptionsInputScope<Screen: Equatable, Content: View>: View {
                 move(direction)
             }
         )
-        #else
-        content
-        #endif
     }
 
     private var focusedRow: PlayerOptionsRowSpec? {

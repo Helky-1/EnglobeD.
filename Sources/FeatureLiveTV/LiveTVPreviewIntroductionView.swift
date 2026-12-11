@@ -9,20 +9,15 @@ struct LiveTVPreviewIntroductionPresentation: ViewModifier {
     @Environment(\.isEnabled) private var isEnabled
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         // Only an explicit action records a choice, not a scene-driven dismissal.
         content.plozzSheet(isPresented: .constant(isPresented && isEnabled), onDismiss: onDismiss) {
             LiveTVPreviewIntroductionView(choose: choose)
                 .interactiveDismissDisabled()
         }
         .navigationEntryFocus(isPresented ? .pending : nil)
-        #else
-        content
-        #endif
     }
 }
 
-#if os(tvOS)
 struct LiveTVPreviewIntroductionView: View {
     let choose: (LiveTVPreviewStyle) -> Void
 
@@ -43,4 +38,3 @@ struct LiveTVPreviewIntroductionView: View {
         .padding(40)
     }
 }
-#endif

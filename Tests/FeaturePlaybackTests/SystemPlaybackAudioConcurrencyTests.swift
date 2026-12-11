@@ -1,4 +1,3 @@
-#if os(tvOS)
 import Synchronization
 import XCTest
 @testable import FeaturePlayback
@@ -112,4 +111,3 @@ private final class SuspendedSystemAudioBackend: SystemPlaybackAudioControlling 
         writeCount += 1
     }
 }
-#endif

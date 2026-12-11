@@ -1,7 +1,6 @@
 import CoreImage
 import XCTest
 
-#if os(tvOS)
 @MainActor
 final class PublicMetaDBLiveTVTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz")
@@ -727,4 +726,3 @@ final class PublicMetaDBLiveTVTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Connected"].exists)
     }
 }
-#endif

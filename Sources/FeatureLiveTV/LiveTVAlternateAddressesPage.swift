@@ -26,9 +26,6 @@ struct LiveTVAlternateAddressesPage: View {
                     .textContentType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    #if os(iOS)
-                    .keyboardType(.URL)
-                    #endif
                     .settingsSignInFields()
                     .privacySensitive()
                     .accessibilityLabel(Text("Server address"))

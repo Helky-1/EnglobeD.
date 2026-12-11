@@ -27,10 +27,8 @@ struct TrackerHistoryImportFixture: View {
         }
         .sheet(isPresented: $comparing) {
             VStack(alignment: .leading, spacing: 8) {
-                #if os(tvOS)
                 // Keep fixture actions out of the Down path to offscreen Settings rows.
                 if testsOngoingSync { fixtureControls }
-                #endif
                 NavigationStack {
                     if ProcessInfo.processInfo.arguments.contains("--history-wetrakr-export") {
                         WetrakrHistoryExportView(service: model.wetrakr)
@@ -44,28 +42,14 @@ struct TrackerHistoryImportFixture: View {
                             makeSession: model.makeExportSession
                         )
                     } else if ProcessInfo.processInfo.arguments.contains("--history-direct-sync") {
-                        #if os(iOS)
-                        List {
-                            TrackerHistorySyncLink(makeSession: model.makeSession)
-                                .settingsSearchGroup(SettingsSearchCatalog.targets(on: .trakt))
-                        }
-                        .settingsPageSurface()
-                        #else
                         TrackerHistorySyncLink(makeSession: model.makeSession)
-                        #endif
                     } else {
                         TrackerHistoryImportView(makeSession: model.makeSession)
                     }
                 }
-                #if os(tvOS)
                 if !testsOngoingSync { fixtureControls }
-                #else
-                fixtureControls
-                #endif
             }
-            #if os(tvOS)
             .frame(minWidth: 1600, minHeight: 900)
-            #endif
         }
         .environment(\.themePalette, .dark)
         .preferredColorScheme(.dark)
@@ -98,9 +82,7 @@ struct TrackerHistoryImportFixture: View {
         }
         .frame(maxWidth: 1200, alignment: .leading)
         .frame(maxWidth: .infinity)
-        #if os(tvOS)
         .focusSection()
-        #endif
     }
 
     private var report: some View {

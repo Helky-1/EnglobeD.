@@ -56,12 +56,6 @@ public struct PlexAccountLinkView: View {
     }
 
     public var body: some View {
-        #if os(iOS)
-        NavigationStack {
-            PlexMobileLinkView(viewModel: viewModel, isNavigationRoot: isNavigationRoot, onCancel: onCancel)
-        }
-        #else
         PlexLinkView(viewModel: viewModel, onCancel: onCancel)
-        #endif
     }
 }

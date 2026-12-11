@@ -39,176 +39,6 @@ public enum PlayerTouchLayout {
     }
 }
 
-#if os(iOS)
-public struct PlayerTouchScrubPreview: View {
-    private let image: CGImage?
-    private let size: CGSize
-
-    public init(image: CGImage?, availableSize: CGSize, maximumWidth: CGFloat = 360) {
-        self.image = image
-        self.size = PlayerTouchLayout.scrubPreviewSize(availableSize: availableSize, maximumWidth: maximumWidth)
-    }
-
-    public var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 12).fill(.black.opacity(0.72))
-            if let image {
-                Image(decorative: image, scale: 1).resizable().scaledToFit()
-            } else {
-                ProgressView().tint(.white)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.2), lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.45), radius: 12, y: 4)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-public extension View {
-    func playerTouchChromeHidden(_ hidden: Bool) -> some View {
-        modifier(PlayerTouchChromeVisibility(hidden: hidden))
-    }
-}
-
-private struct PlayerTouchChromeVisibility: ViewModifier {
-    let hidden: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        // Opacity alone leaves native glass controls in the accessibility tree.
-        if hidden {
-            content.hidden()
-        } else {
-            content
-        }
-    }
-}
-
-extension View {
-    func playerTouchPanelAction() -> some View {
-        buttonStyle(PlayerTouchPanelActionStyle())
-            .controlSize(.regular)
-            .buttonBorderShape(.capsule)
-            .frame(minWidth: 44, minHeight: 44)
-            .fixedSize(horizontal: true, vertical: false)
-    }
-}
-
-private struct PlayerTouchPanelActionStyle: PrimitiveButtonStyle {
-    @Environment(\.playerControlForeground) private var foreground
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label
-                .foregroundStyle(foreground)
-                .frame(minWidth: 20, minHeight: 28)
-        }
-        .buttonStyle(.bordered)
-        .tint(foreground)
-    }
-}
-
-/// Keep native edge margins without adding them to the window's safe area.
-public struct PlayerTouchChromePadding: ViewModifier {
-    private let isEnabled: Bool
-    private let clearsCameraByRow: Bool
-
-    public init(isEnabled: Bool = true, clearsCameraByRow: Bool = false) {
-        self.isEnabled = isEnabled
-        self.clearsCameraByRow = clearsCameraByRow
-    }
-
-    public func body(content: Content) -> some View {
-        content.modifier(WindowSafeAreaPadding(
-            isEnabled: isEnabled, minimumInset: PlayerTouchLayout.edgeInset,
-            minimumHorizontalInset: PlayerTouchLayout.horizontalInset,
-            balancesLandscapeMargins: true, clearsCameraByRow: clearsCameraByRow
-        ))
-    }
-}
-
-extension EnvironmentValues {
-    @Entry var playerCameraCorners: [CGRect] = []
-    @Entry var playerCornerPadding: EdgeInsets = EdgeInsets()
-}
-
-public extension View {
-    /// Apply to a horizontal control row, not the video or its full-screen overlay.
-    func playerCameraSafeRow(minimumHitHeight: CGFloat = 0) -> some View {
-        modifier(PlayerCameraSafeRow(minimumHitHeight: minimumHitHeight))
-    }
-
-    func playerUpNextCorner(resting: Bool) -> some View {
-        modifier(PlayerUpNextCorner(resting: resting))
-    }
-
-    func playerCameraSafeTimeline() -> some View {
-        modifier(PlayerCameraSafeTimeline())
-    }
-}
-
-private struct PlayerUpNextCorner: ViewModifier {
-    let resting: Bool
-    @Environment(\.playerCornerPadding) private var padding
-
-    func body(content: Content) -> some View {
-        content
-            .playerCameraSafeRow()
-            .padding(EdgeInsets(
-                top: 0, leading: padding.leading, bottom: resting ? padding.bottom : 0, trailing: padding.trailing
-            ))
-    }
-}
-
-private struct PlayerCameraSafeTimeline: ViewModifier {
-    @Environment(\.playerCameraCorners) private var corners
-    @State private var lift: CGFloat = 0
-
-    func body(content: Content) -> some View {
-        let hitHeight: CGFloat = 44
-        content
-            .playerCameraSafeRow(minimumHitHeight: hitHeight)
-            .padding(.bottom, lift)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                guard !corners.isEmpty else { return 0 }
-                // The tabs anchor the bottom of this slot. Measure the unlifted
-                // hit band from that edge so padding cannot feed back into itself.
-                let slot = proxy.frame(in: .global)
-                let hitBottom = slot.maxY + (hitHeight - PlayerTouchLayout.timelineRowHeight) / 2
-                let band = CGRect(x: slot.minX, y: hitBottom - hitHeight, width: slot.width, height: hitHeight)
-                return corners.filter { $0.minY > 0 && !$0.intersection(band).isEmpty }
-                    .map { hitBottom - $0.minY }.max() ?? 0
-            } action: { lift = $0 }
-    }
-}
-
-private struct PlayerCameraSafeRow: ViewModifier {
-    let minimumHitHeight: CGFloat
-    @Environment(\.playerCameraCorners) private var corners
-    @Environment(\.layoutDirection) private var direction
-    @State private var row = CGRect.zero
-
-    func body(content: Content) -> some View {
-        let hitBand = row.insetBy(dx: 0, dy: -max(0, minimumHitHeight - row.height) / 2)
-        let collisions = corners.filter { !$0.intersection(hitBand).isEmpty }
-        let left = collisions.filter { $0.midX < row.midX }.map { $0.maxX - row.minX }.max() ?? 0
-        let right = collisions.filter { $0.midX >= row.midX }.map { row.maxX - $0.minX }.max() ?? 0
-        content
-            .padding(.leading, direction == .rightToLeft ? right : left)
-            .padding(.trailing, direction == .rightToLeft ? left : right)
-            // Measure the row's OUTER allocation, never the child moved by the padding.
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGRect.self) { proxy in
-                corners.isEmpty ? .zero : proxy.frame(in: .global)
-            } action: { row = $0 }
-    }
-}
-#endif
 
 public struct PlayerGlassControlGroup<Content: View>: View {
     private let content: Content
@@ -221,11 +51,7 @@ public struct PlayerGlassControlGroup<Content: View>: View {
     public var body: some View {
         Group {
             if nativeGlass, #available(iOS 26.0, tvOS 26.0, *) {
-                #if os(iOS)
-                controls.glassEffect(.clear, in: Capsule())
-                #else
                 controls.glassEffect(.regular, in: Capsule())
-                #endif
             } else {
                 controls
                     .plozzFrostedBackground(Capsule())
@@ -283,15 +109,7 @@ private struct PlayerNativeTouchTabStyle: PrimitiveButtonStyle {
     @Environment(\.playerControlForeground) private var foreground
 
     func makeBody(configuration: Configuration) -> some View {
-        #if os(iOS)
-        if #available(iOS 26.1, *) {
-            button(configuration).buttonStyle(.glass(.clear))
-        } else {
-            button(configuration).buttonStyle(PlayerClearTouchTabStyle())
-        }
-        #else
         button(configuration).buttonStyle(.glass)
-        #endif
     }
 
     private func button(_ configuration: Configuration) -> some View {
@@ -305,15 +123,4 @@ private struct PlayerNativeTouchTabStyle: PrimitiveButtonStyle {
     }
 }
 
-#if os(iOS)
-@available(iOS 26.0, *)
-private struct PlayerClearTouchTabStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .glassEffect(.clear.interactive(), in: Capsule())
-    }
-}
-#endif
 #endif

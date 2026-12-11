@@ -27,10 +27,6 @@ public struct SubsonicSignInView: View {
                 SettingsSectionGroup {
                     TextField("Server address", text: $model.address)
                         .textContentType(.URL)
-                        #if os(iOS)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        #endif
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("subsonic-address")
                 }
@@ -38,9 +34,6 @@ public struct SubsonicSignInView: View {
                 SettingsSectionGroup {
                     TextField("Username", text: $model.username)
                         .textContentType(.username)
-                        #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                        #endif
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("subsonic-username")
                     Picker("Sign in with", selection: $model.usesAPIKey) {
@@ -91,21 +84,14 @@ public struct SubsonicSignInView: View {
                 }
             }
             .controlSize(.large)
-            #if os(iOS)
-            .frame(maxWidth: 640)
-            .padding(20)
-            #else
             .frame(maxWidth: 840)
             .padding(32)
-            #endif
             .frame(maxWidth: .infinity)
         }
         .background { SettingsPageBackground() }
         .settingsSignInFields()
         .onDisappear { model.cancel() }
-        #if os(tvOS)
         .onExitCommand(perform: cancel)
-        #endif
     }
 
     private func cancel() { model.cancel(); onCancel() }

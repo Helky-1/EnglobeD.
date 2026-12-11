@@ -61,9 +61,7 @@ public struct ProfileSetupLibrariesView: View {
                     MyLibrariesDetailView(scope: scope)
                     doneBar
                 }
-                #if os(tvOS)
                 .onExitCommand(perform: onBack)
-                #endif
                 .navigationDestination(for: SettingsRoute.self) { route in
                     // Both identity pages the Libraries screen can push. Missing
                     // one here would dead-end that row during setup only, which

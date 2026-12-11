@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import CoreUI
 
@@ -79,4 +78,3 @@ private struct NavigationGlassPageButtonStyle: ButtonStyle {
             .contentShape(Capsule())
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(iOS) || os(tvOS)
 import AVFoundation
 import CoreModels
 import XCTest
@@ -84,4 +83,3 @@ final class PlaybackAudioOutputTests: XCTestCase {
         XCTAssertEqual(reads, 2)
     }
 }
-#endif

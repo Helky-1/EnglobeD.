@@ -118,9 +118,7 @@ public struct LastFmListeningHistoryView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        #if os(tvOS)
         .focusable()
-        #endif
     }
 }
 #endif

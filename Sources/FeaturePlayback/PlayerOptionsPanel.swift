@@ -103,7 +103,6 @@ struct PlayerOptionsPanel: View {
                 if let error = model.upscaling.error { Text(error) }
             }
             .onAppear { reconcileSubtitleScreen() }
-            #if os(tvOS)
             .onAppear {
                 if category == .audio { model.systemAudio.refresh() }
             }
@@ -127,7 +126,6 @@ struct PlayerOptionsPanel: View {
             } message: {
                 Text("Try changing this setting in Apple TV Settings.")
             }
-            #endif
             .onChange(of: model.subtitleStyleAdjustable) { _, _ in reconcileSubtitleScreen() }
             .onChange(of: backRequest) { _, _ in
                 if category == .subtitles, subtitleScreen != .tracks {
@@ -234,15 +232,11 @@ struct PlayerOptionsPanel: View {
             ).first.map { .row($0.slot) }
         case .audio:
             if audioScreen == .sync { return .row(0) }
-            #if os(tvOS)
             if audioScreen == .dialogue {
                 return dialogueRows(model: model).first(where: \.isSelected).map { .row($0.id) } ?? .subBack
             }
             return audioRows(model: model, actions: PlayerOptionsActions()).isEmpty
                 ? .subBack : .row(selectedRowIndex(for: panel, model: model))
-            #else
-            return .row(selectedRowIndex(for: panel, model: model))
-            #endif
         case .version:
             return .row(selectedRowIndex(for: panel, model: model))
         case .sync:
@@ -274,9 +268,7 @@ struct PlayerOptionsPanel: View {
         // room to be readable without being absurdly wide.
         case .subtitles where subtitleScreen == .download: return 860
         case .subtitles: return SubtitleStylePanel.panelWidth
-        #if os(tvOS)
         case .audio: return 580
-        #endif
         default: return standardWidth
         }
     }
@@ -726,13 +718,11 @@ struct PlayerOptionsPanel: View {
         // The stepper owns a native hosting boundary, not the panel's FocusState.
         // Keep competing controls ineligible until it reports actual entry.
         if screen == .sync { return }
-        #if os(tvOS)
         if screen == .options, model.systemAudio.values[.enhanceDialogue] != nil {
             restoreFocus(.row(SystemPlaybackAudioSetting.enhanceDialogue.rawValue))
         } else {
             restoreFocus(preferredFocus)
         }
-        #endif
     }
 
     @ViewBuilder
@@ -744,7 +734,6 @@ struct PlayerOptionsPanel: View {
                 onControlFocus: { syncControlHasReceivedFocus = true }
             )
         } else {
-            #if os(tvOS)
             if audioScreen == .dialogue {
                 PlayerMenuRowStack(
                     rows: Self.dialogueRows(model: model, selected: {
@@ -760,13 +749,9 @@ struct PlayerOptionsPanel: View {
                     content: AudioPaneView(rows: rows, palette: palette, focus: $focus, close: close)
                 )
             }
-            #else
-            AudioPaneView(rows: Self.audioRows(model: model, actions: actions), palette: palette, focus: $focus, close: close)
-            #endif
         }
     }
 
-    #if os(tvOS)
     static func dialogueRows(model: PlayerControlsModel, selected: @escaping () -> Void = {}) -> [TrackRow] {
         let audio = model.systemAudio
         guard audio.dialogueLevel != nil else { return [] }
@@ -784,7 +769,6 @@ struct PlayerOptionsPanel: View {
             )
         }
     }
-    #endif
 
     static func availableSubtitleScreen(
         _ screen: SubtitleScreen, model: PlayerControlsModel, offersDualSubtitles: Bool
@@ -905,7 +889,6 @@ struct PlayerOptionsPanel: View {
             ))
             index += 1
         }
-        #if os(tvOS)
         let audio = model.systemAudio
         var adjustments: [TrackRow] = []
         for setting in audio.availableSettings {
@@ -956,7 +939,6 @@ struct PlayerOptionsPanel: View {
         }
         if !adjustments.isEmpty, !rows.isEmpty { rows[0].startsSection = true }
         rows = adjustments + rows
-        #endif
         return rows
     }
 

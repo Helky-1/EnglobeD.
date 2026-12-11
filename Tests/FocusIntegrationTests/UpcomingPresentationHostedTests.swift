@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 @testable import CoreUI
 @testable import FeatureHomeCore
@@ -719,4 +718,3 @@ private struct PinnedUpcoming: View {
         .environment(\.plozzNavigationStyle, .rail)
     }
 }
-#endif

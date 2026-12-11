@@ -7,10 +7,8 @@ final class PlozzTypographyTests: XCTestCase {
         XCTAssertEqual(PlozzTypography.heroDescription.pointSize, 24)
         XCTAssertEqual(PlozzTypography.heroDescription.lineSpacing, 3)
         XCTAssertEqual(PlozzTypography.detailDescriptionLines, 4)
-        #if os(tvOS)
         XCTAssertEqual(PlozzTypography.heroDescription.scaled(by: HeroTextSize(rawValue: -5).scale).pointSize, 18)
         XCTAssertEqual(PlozzTypography.heroDescription.scaled(by: HeroTextSize(rawValue: 5).scale).pointSize, 36)
-        #endif
     }
 
     func testAppAndLocalAdjustmentsComposeOnceForEverySemanticStyle() {
@@ -26,7 +24,6 @@ final class PlozzTypographyTests: XCTestCase {
     }
 
     func testEpisodeDescriptionsMatchHeroTextAtEveryTVAdjustment() {
-        #if os(tvOS)
         for step in -5...5 {
             for appScale in [CGFloat(1), CGFloat(1.2)] {
                 let scale = PlozzTypography.scale(local: HeroTextSize(rawValue: step).scale, app: appScale)
@@ -36,13 +33,8 @@ final class PlozzTypographyTests: XCTestCase {
                                      description.pointSize)
             }
         }
-        #else
-        XCTAssertEqual(PlozzTypography.episodeDescription.pointSize, 20)
-        XCTAssertEqual(PlozzTypography.episodeDescription.lineSpacing, 2)
-        #endif
     }
 
-    #if os(tvOS)
     func testSecondaryHeroTextKeepsNativeScalingAndEveryLocalStep() throws {
         let native = MetadataBadgeSpacing.textScale(for: .accessibility5)
         let sizes = HeroTextSize.allSizes
@@ -57,7 +49,6 @@ final class PlozzTypographyTests: XCTestCase {
         }
         XCTAssertEqual(try XCTUnwrap(scales.last) / native, 1.125, accuracy: 0.001)
     }
-    #endif
 
     func testHeightIncludesEveryInterlineGapAndScrimCoversTheLargerBlock() {
         let style = PlozzTypography.heroDescription.scaled(by: 1.5)

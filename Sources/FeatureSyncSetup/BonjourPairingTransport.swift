@@ -21,13 +21,7 @@ public enum BonjourPairingError: Error, Equatable {
     case timedOut
 
     static func isLocalNetworkDenial(_ error: NWError, path: NWPath? = nil) -> Bool {
-        #if os(iOS)
-        guard !ProcessInfo.processInfo.isiOSAppOnMac else { return false }
-        if case .dns(let code) = error, Int(code) == kDNSServiceErr_PolicyDenied { return true }
-        return path?.unsatisfiedReason == .localNetworkDenied
-        #else
         return false
-        #endif
     }
 }
 
@@ -89,12 +83,6 @@ public final class BonjourPairingHost: @unchecked Sendable {
 
     /// Advertise and wait for the first connection, returning a link over it.
     public func awaitConnection() async throws -> PairingLink {
-        #if os(iOS)
-        // A TCP listener can be ready without its Bonjour service being discoverable.
-        // Observe the policy for our actual pairing service while waiting for a peer.
-        let discovery = BonjourPairingBrowser()
-        defer { discovery.stop() }
-        #endif
         return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<PairingLink, Error>) in
             let once = Once()
             do {
@@ -136,11 +124,6 @@ public final class BonjourPairingHost: @unchecked Sendable {
                     once.run { cont.resume(throwing: CancellationError()) }
                     return
                 }
-                #if os(iOS)
-                discovery.start(onPolicyChange: { denied in
-                    if denied { once.run { cont.resume(throwing: BonjourPairingError.localNetworkDenied) } }
-                }, onChange: { _ in })
-                #endif
             } catch {
                 once.run { cont.resume(throwing: BonjourPairingError.listenerFailed) }
             }

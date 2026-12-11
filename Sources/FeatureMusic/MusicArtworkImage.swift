@@ -98,21 +98,13 @@ private struct OptionalMediaEdge: ViewModifier {
 
 enum MusicTileSizing {
     static func margin(isArtist: Bool, metrics: PlozzMetrics, borderless: Bool) -> CGFloat {
-        #if os(tvOS)
         isArtist ? metrics.circleFocusPadding : (borderless ? metrics.borderlessCardSideMargin : metrics.cardInset)
-        #else
-        0
-        #endif
     }
 
     static func edge(isArtist: Bool, viewport: MediaRailViewport, metrics: PlozzMetrics,
                      margin: CGFloat, coverWidth: CGFloat = 260) -> CGFloat {
-        #if os(tvOS)
         let preferred = isArtist ? metrics.artistTileDiameter : (coverWidth * metrics.scale).rounded()
         return max(1, viewport.slot(preferred: preferred + 2 * margin, sideMargin: margin) - 2 * margin)
-        #else
-        return viewport.slot(preferred: 150)
-        #endif
     }
 }
 
@@ -179,7 +171,6 @@ struct MusicCard: View {
     }
 
     var body: some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect {
             NativeArtworkPoster(
                 width: scaledWidth, title: title, subtitle: subtitle,
@@ -190,20 +181,6 @@ struct MusicCard: View {
         } else {
             customCard
         }
-        #else
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                artwork.frame(width: scaledWidth, height: scaledWidth)
-                BorderlessCardCaption(
-                    title: Text(verbatim: title), subtitle: subtitle,
-                    horizontalInset: 0, usesPosterTypography: true
-                )
-            }
-            .frame(width: scaledWidth, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        #endif
     }
 
     @ViewBuilder
@@ -378,26 +355,6 @@ struct ArtistCard: View {
     var body: some View {
         let margin = MusicTileSizing.margin(isArtist: true, metrics: metrics, borderless: false)
         let diameter = MusicTileSizing.edge(isArtist: true, viewport: viewport, metrics: metrics, margin: margin)
-        #if os(iOS)
-        Button(action: action) {
-            VStack(spacing: 8) {
-                MusicArtworkImage(
-                    url: artist.artworkURL,
-                    systemPlaceholder: "music.mic",
-                    cornerRadius: diameter / 2,
-                    asyncFallbackURL: MusicArtworkFallback.artistImage(name: artist.name),
-                    pinIdentity: artist.id
-                )
-                .frame(width: diameter, height: diameter)
-                .clipShape(Circle())
-                Text(artist.name)
-                    .font(.system(size: metrics.posterTitleFontSize, weight: .semibold))
-                    .lineLimit(2)
-            }
-            .frame(width: diameter)
-        }
-        .buttonStyle(.plain)
-        #else
         CircularFocusTile(
             diameter: diameter,
             focusPadding: metrics.circleFocusPadding,
@@ -421,7 +378,6 @@ struct ArtistCard: View {
             }
         )
         .plozzCircularFocusStyle()
-        #endif
     }
 }
 

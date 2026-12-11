@@ -113,9 +113,7 @@ public struct PublicMetaDBSettingsContent: View {
     private func beginEntry() {
         key = ""
         showingEntry = true
-        #if os(tvOS)
         startPairing()
-        #endif
     }
 
     private func startPairing() {
@@ -155,15 +153,12 @@ struct PublicMetaDBKeyEntryView: View {
     let onConnect: () -> Void
     let onRetry: () -> Void
     let onCancel: () -> Void
-    #if os(tvOS)
     @Environment(\.isEnabled) private var isEnabled
     @State private var manual = false
     private enum EntryFocus { case manualAction, key }
     @FocusState private var entryFocus: EntryFocus?
-    #endif
 
     var body: some View {
-        #if os(tvOS)
         VStack(alignment: .leading, spacing: SettingsFormMetrics.controlSpacing) {
             if manual {
                 keyField.focused($entryFocus, equals: .key)
@@ -190,14 +185,8 @@ struct PublicMetaDBKeyEntryView: View {
             guard !Task.isCancelled, isEnabled else { return }
             entryFocus = manual ? .key : .manualAction
         }
-        #else
-        keyField
-        statusRows
-        actions
-        #endif
     }
 
-    #if os(tvOS)
     private var websiteEntry: some View {
         let pairing = service.browserPairing
         return TrackerPhoneEntryPanel(
@@ -222,7 +211,6 @@ struct PublicMetaDBKeyEntryView: View {
             }
         }
     }
-    #endif
 
     private var keyField: some View {
         SecureField("API key", text: $key)

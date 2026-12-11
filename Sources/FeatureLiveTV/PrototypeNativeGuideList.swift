@@ -91,7 +91,6 @@ final class PrototypeGuideCollectionLayout: UICollectionViewLayout {
 }
 #endif
 
-#if os(tvOS)
 @MainActor
 final class PrototypeGuideScrollController {
     fileprivate weak var collection: UICollectionView?
@@ -492,4 +491,3 @@ final class GuideHorizontalPressRecognizer: UIGestureRecognizer {
         super.reset()
     }
 }
-#endif

@@ -2,7 +2,6 @@ import CoreImage
 import Foundation
 import XCTest
 
-#if os(tvOS)
 /// Drives the normally configured TV app without fixtures or credential seeding.
 /// Explicit lifecycle scenarios relaunch it with no custom arguments or environment.
 @MainActor
@@ -456,7 +455,6 @@ final class PublicMetaDBLiveConnectionTests: XCTestCase {
         try focused(target)
     }
 }
-#endif
 
 enum PublicMetaDBLiveManualInput {
     enum Failure: Error {
@@ -469,22 +467,9 @@ enum PublicMetaDBLiveManualInput {
 
     static func readKey() async throws -> String {
         let environment = ProcessInfo.processInfo.environment
-        #if os(iOS)
-        // XCTest can retain its launch environment. Pass the file name, not the one-shot capability.
-        guard let path = environment["PLOZZ_TRACKER_MANUAL_INPUT_URL_FILE"], path.hasPrefix("/"),
-              let attributes = try? FileManager.default.attributesOfItem(atPath: path),
-              attributes[.type] as? FileAttributeType == .typeRegular,
-              let mode = attributes[.posixPermissions] as? NSNumber, mode.intValue & 0o077 == 0,
-              let size = attributes[.size] as? NSNumber, (1...2048).contains(size.intValue),
-              let contents = try? String(contentsOfFile: path, encoding: .utf8) else {
-            throw Failure.requiresPrivateLoopbackLocatorFile
-        }
-        let location = contents.trimmingCharacters(in: .whitespacesAndNewlines)
-        #else
         guard let location = environment["PLOZZ_TRACKER_MANUAL_INPUT_URL"] else {
             throw Failure.requiresOneShotLoopbackInputURL
         }
-        #endif
         guard let url = URL(string: location), url.scheme == "http", url.host == "127.0.0.1",
               url.user == nil, url.password == nil, url.query == nil, url.fragment == nil else {
             throw Failure.requiresOneShotLoopbackInputURL

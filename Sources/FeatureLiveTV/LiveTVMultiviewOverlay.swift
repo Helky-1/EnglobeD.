@@ -5,23 +5,15 @@ import SwiftUI
 
 enum LiveTVMultiviewGeometry {
     static var videoCornerRadius: CGFloat {
-        #if os(tvOS)
         20
-        #else
-        10
-        #endif
     }
 
     static func presentationFrame(
         in slot: CGRect, aspectRatio: CGFloat?, focusActive: Bool, layout: LiveTVMultiviewLayout = .corner
     ) -> CGRect {
         let picture = contentFrame(in: slot, aspectRatio: aspectRatio)
-        #if os(tvOS)
         let inset = focusActive && layout == .corner ? focusInset(for: picture.width) : 0
         return picture.insetBy(dx: inset, dy: inset * picture.height / max(1, picture.width))
-        #else
-        return picture
-        #endif
     }
 
     static func focusInset(for width: CGFloat) -> CGFloat {
@@ -43,12 +35,8 @@ enum LiveTVMultiviewGeometry {
     }
 
     static func viewport(in size: CGSize, isEditing: Bool = false, editingInsets: EdgeInsets? = nil) -> CGRect {
-        #if os(tvOS)
         let viewingMargin = min(CGFloat(12), max(0, min(size.width, size.height) / 2))
         let canvas = CGRect(origin: .zero, size: size).insetBy(dx: viewingMargin, dy: viewingMargin)
-        #else
-        let canvas = CGRect(origin: .zero, size: size)
-        #endif
         guard isEditing else { return canvas }
         if let insets = editingInsets {
             return CGRect(
@@ -57,16 +45,10 @@ enum LiveTVMultiviewGeometry {
                 height: max(1, size.height - insets.top - insets.bottom)
             )
         }
-        #if os(tvOS)
         let margin = min(CGFloat(24), min(size.width, size.height) / 12)
         return CGRect(
             x: margin, y: margin, width: max(1, size.width - 2 * margin),
             height: max(1, size.height - margin - min(156, size.height / 4)))
-        #else
-        let horizontal = min(CGFloat(24), size.width / 12)
-        let vertical = min(CGFloat(100), size.height / 4)
-        return canvas.insetBy(dx: horizontal, dy: vertical)
-        #endif
     }
 
     static func focusViewport(
@@ -74,13 +56,8 @@ enum LiveTVMultiviewGeometry {
     ) -> CGRect {
         if isEditing { return viewport(in: size, isEditing: true, editingInsets: editingInsets) }
         guard chromeVisible else { return viewport(in: size) }
-        #if os(tvOS)
         let top = min(CGFloat(156), size.height / 4)
         let bottom = min(CGFloat(156), size.height / 4)
-        #else
-        let top = min(CGFloat(90), size.height / 4)
-        let bottom = min(CGFloat(110), size.height / 4)
-        #endif
         let canvas = viewport(in: size)
         return CGRect(x: canvas.minX, y: top, width: canvas.width, height: max(1, size.height - top - bottom))
     }
@@ -99,12 +76,10 @@ enum LiveTVMultiviewGeometry {
             return isEditing ? contentFrame(in: area, aspectRatio: aspectRatio) : area
         }
         let index = ordered.firstIndex(of: id) ?? 0
-        #if os(tvOS)
         if layout == .mainAndStack || layout == .sideBySide {
             let ratios = ordered.map { validAspectRatio(aspectRatios[$0] ?? aspectRatio) }
             return packedFrame(index: index, ratios: ratios, area: area, layout: layout, gap: isEditing ? 24 : 8)
         }
-        #endif
         if layout == .mainAndStack {
             let gap = min(CGFloat(16), max(0, min(area.width, area.height) / 12))
             let sideWidth = area.width * 0.28
@@ -122,11 +97,7 @@ enum LiveTVMultiviewGeometry {
             return isEditing ? contentFrame(in: slot, aspectRatio: aspectRatio) : slot
         }
         if layout == .sideBySide {
-            #if os(tvOS)
             let gap: CGFloat = isEditing ? 0 : 8
-            #else
-            let gap: CGFloat = 0
-            #endif
             let horizontal = area.width >= area.height
             let slot: CGRect
             if ordered.count > 2 {
@@ -218,7 +189,6 @@ enum LiveTVMultiviewGeometry {
         ratio.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 16 / 9
     }
 
-    #if os(tvOS)
     private static func packedFrame(
         index: Int, ratios: [CGFloat], area: CGRect, layout: LiveTVMultiviewLayout, gap: CGFloat
     ) -> CGRect {
@@ -257,7 +227,6 @@ enum LiveTVMultiviewGeometry {
             + CGFloat(row) * (height + gap)
         return CGRect(x: x, y: y, width: height * ratios[index], height: height)
     }
-    #endif
 }
 
 struct LiveTVMultiviewChromeState: Equatable {
@@ -267,18 +236,12 @@ struct LiveTVMultiviewChromeState: Equatable {
 
     mutating func activity(at time: TimeInterval, blocked: Bool = false) {
         guard !blocked else { return }
-        #if !os(tvOS)
-        guard !isEditing else { return }
-        #endif
         inactivity.recordInteraction(at: time)
         isVisible = true
     }
 
     mutating func editing(at time: TimeInterval, blocked: Bool = false) {
         guard !blocked else { return }
-        #if !os(tvOS)
-        guard !isEditing else { return }
-        #endif
         activity(at: time)
         isEditing = true
     }
@@ -294,11 +257,7 @@ struct LiveTVMultiviewChromeState: Equatable {
     }
 
     func canAutoHide(blocked: Bool) -> Bool {
-        #if os(tvOS)
         isVisible && !blocked
-        #else
-        isVisible && !isEditing && !blocked
-        #endif
     }
 }
 
@@ -369,7 +328,6 @@ struct LiveTVMultiviewOverlay: View {
                         .transition(.identity)
                     }
                 }
-                #if os(tvOS)
                 .background {
                     TVFocusActivityObserver(
                         onActivity: {},
@@ -391,7 +349,6 @@ struct LiveTVMultiviewOverlay: View {
                     onFocusPresentationChange(shown)
                 }
                 .onDisappear { onFocusPresentationChange(false) }
-                #endif
                 .onAppear {
                     if coordinator.isEditingLayout { beginEditing() } else { activity() }
                     presentFocus()
@@ -411,10 +368,8 @@ struct LiveTVMultiviewOverlay: View {
                     )
                     try? await Task.sleep(for: .seconds(delay))
                     guard !Task.isCancelled, autoHideRequest != nil else { return }
-                    #if os(tvOS)
                     coordinator.finishEditingLayout()
                     showsFocusPresentation = false
-                    #endif
                     chrome.hide()
                 }
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: coordinator.layout)
@@ -453,20 +408,14 @@ struct LiveTVMultiviewOverlay: View {
             }
         }
         .playerPlatformAppearance()
-        #if os(tvOS)
         .onExitCommand(perform: back)
         .onChange(of: backRequest) { _, _ in back() }
-        #endif
     }
 
     private var autoHideRequest: TimeInterval? {
         let mode = playbackSettings?.settings.controlsAutoHide ?? PlaybackSettings.default.controlsAutoHide
         guard !switchControl, mode.allowsHiding(paused: coordinator.audiblePane?.isPaused == true) else { return nil }
-        #if os(tvOS)
         let editingBlocks = false
-        #else
-        let editingBlocks = coordinator.isEditingLayout
-        #endif
         let blocked = editingBlocks || focusOutsideContent || exitDestination != nil || coordinator.issue != nil || voiceOver
             || coordinator.panes.contains {
                 $0.preparation.failure != nil
@@ -476,40 +425,26 @@ struct LiveTVMultiviewOverlay: View {
     }
 
     private var idleDelay: TimeInterval {
-        #if os(tvOS)
         10
-        #else
-        PlaybackControlsInactivity.defaultGrace
-        #endif
     }
 
     private func activity() {
-        #if os(tvOS)
         guard !focusOutsideContent else { return }
         if !chrome.isVisible {
             coordinator.beginEditingLayout()
         }
         presentFocus()
-        #else
-        guard !chrome.isEditing else { return }
-        #endif
         chrome.activity(at: ProcessInfo.processInfo.systemUptime)
     }
 
     private func beginEditing() {
-        #if os(tvOS)
         guard !focusOutsideContent else { return }
         presentFocus()
-        #else
-        guard !chrome.isEditing else { return }
-        #endif
         chrome.editing(at: ProcessInfo.processInfo.systemUptime, blocked: focusOutsideContent)
     }
 
     private func startSetup() {
-        #if os(tvOS)
         restoringSetupFocus = true
-        #endif
         coordinator.beginEditingLayout()
         beginEditing()
     }
@@ -527,12 +462,8 @@ struct LiveTVMultiviewOverlay: View {
             if chrome.isVisible && !coordinator.isEditingLayout {
                 chrome.watching(at: ProcessInfo.processInfo.systemUptime)
             }
-            #if os(tvOS)
             // Ordinary TV audio follows completed user movement, not a style's default-focus handoff.
             if chrome.isVisible, voiceOver { selectPreparedAudio(id) }
-            #else
-            if chrome.isVisible { selectPreparedAudio(id) }
-            #endif
         } else if focusedPaneID == id {
             focusedPaneID = nil
             // Native context-menu focus can leave the anchor without entering another SwiftUI view.
@@ -541,12 +472,9 @@ struct LiveTVMultiviewOverlay: View {
     }
 
     private func presentFocus() {
-        #if os(tvOS)
         showsFocusPresentation = true
-        #endif
     }
 
-    #if os(tvOS)
     private func activity(keeping nativeFrame: CGRect, size: CGSize) {
         guard !focusOutsideContent else { return }
         let waking = !chrome.isVisible
@@ -595,7 +523,6 @@ struct LiveTVMultiviewOverlay: View {
         selectPreparedAudio(id)
         onRequestVideoFocus(id)
     }
-    #endif
 
     private func back() {
         if coordinator.expandedPaneID != nil {
@@ -639,11 +566,9 @@ struct LiveTVMultiviewOverlay: View {
     }
 
     private func restoreAudiblePaneFocus() {
-        #if os(tvOS)
         if coordinator.audiblePane?.preparation.current != nil {
             onRestoreVideoFocus()
         }
-        #endif
     }
 
 }
@@ -711,37 +636,25 @@ private struct LiveTVMultiviewPaneViewport: View {
                         retry: { coordinator.retry(pane.id) }
                     )
                     .frame(width: frame.width, height: frame.height)
-                    #if os(tvOS)
                     .allowsHitTesting(pane.preparation.current == nil || pane.preparation.failure != nil)
-                    #endif
                     .position(x: frame.midX - viewport.minX, y: frame.midY - viewport.minY)
                     .zIndex(pane.id == coordinator.primaryPaneID ? 0 : 1)
-                    #if os(tvOS)
                     .animation(reduceMotion ? nil : MultiviewMotion.animation, value: frame)
                     .animation(reduceMotion ? nil : MultiviewMotion.animation, value: focusFrame)
                     .animation(reduceMotion ? nil : MultiviewMotion.animation, value: pictureFrame)
-                    #endif
                 }
 
             }
         }
         // Prepared pictures own native focus in the retained video layer below this overlay.
         .frame(width: viewport.width, height: viewport.height, alignment: .topLeading)
-        #if os(tvOS)
         .focusScope(focusScope)
-        #endif
         .position(x: viewport.midX, y: viewport.midY)
-        #if os(tvOS)
         .animation(reduceMotion ? nil : MultiviewMotion.animation, value: viewport)
-        #endif
     }
 
     private var paneOutlineVisible: Bool {
-        #if os(tvOS)
         false
-        #else
-        coordinator.isEditingLayout
-        #endif
     }
 }
 
@@ -765,15 +678,6 @@ private struct LiveTVMultiviewChrome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        #if os(iOS)
-        LiveTVMultiviewTouchChrome(
-            coordinator: coordinator, safeAreaInsets: safeAreaInsets,
-            exit: exit, collapse: collapse, watch: watch, setup: setup,
-            editing: editing, add: add, replace: replace,
-            isFavorite: isFavorite, toggleFavorite: toggleFavorite,
-            onEditingInsetsChange: onEditingInsetsChange
-        )
-        #else
         GeometryReader { geometry in
             LiveTVMultiviewToolbar(
                 coordinator: coordinator, add: add,
@@ -797,7 +701,6 @@ private struct LiveTVMultiviewChrome: View {
             guard toolbarHeight > 0 else { return }
             onEditingInsetsChange(insets)
         }
-        #endif
     }
 
     private var televisionEditingInsets: EdgeInsets {
@@ -883,32 +786,14 @@ private struct LiveTVMultiviewPaneControl: View {
                     .frame(width: pictureFrame.width, height: pictureFrame.height)
                     .position(x: pictureFrame.midX, y: pictureFrame.midY)
             }
-            #if os(tvOS)
             if pane.preparation.isPreparing, pane.preparation.current != nil {
                 ProgressView()
                     .tint(.white)
                     .position(x: focusFrame.midX, y: focusFrame.midY)
             }
-            #endif
-            #if !os(tvOS)
-            if chromeVisible {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    LiveTVMultiviewCaption(pane: pane, audible: audible)
-                }
-                .frame(width: focusFrame.width, height: focusFrame.height)
-                .position(x: focusFrame.midX, y: focusFrame.midY)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-            #endif
-            #if os(tvOS)
             if pane.preparation.current == nil {
                 interactivePictureControl
             }
-            #else
-            interactivePictureControl
-            #endif
 
             if let failure = pane.preparation.failure {
                 LiveTVMultiviewFailure(
@@ -926,16 +811,9 @@ private struct LiveTVMultiviewPaneControl: View {
             if chromeVisible && showsOutline {
                 if nativeFocused {
                     PrototypeFocusOutline(cornerRadius: LiveTVMultiviewGeometry.videoCornerRadius)
-                        #if os(tvOS)
                         .frame(width: pictureFrame.width, height: pictureFrame.height)
                         .position(x: pictureFrame.midX, y: pictureFrame.midY)
-                        #endif
                 } else {
-                    #if !os(tvOS)
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(audible ? palette.accent : .white.opacity(0.15), lineWidth: 2)
-                        .allowsHitTesting(false)
-                    #endif
                 }
             }
         }
@@ -964,28 +842,19 @@ private struct LiveTVMultiviewPaneControl: View {
             .accessibilityValue(audible ? Text("Audio on") : Text("Muted"))
             .accessibilityIdentifier("live-multiview-pane-\(pane.id.uuidString)")
             .contextMenu {
-                #if !os(tvOS)
-                Button("Listen", systemImage: "speaker.wave.2") { editing(); listen() }
-                    .disabled(pane.preparation.current == nil)
-                #endif
                 Button("Make main video", systemImage: "rectangle.inset.filled") { editing(); promote() }
                     .disabled(pane.preparation.current == nil)
                 Button("Replace channel", systemImage: "arrow.triangle.2.circlepath", action: replace)
-                #if os(tvOS)
                 if let remove {
                     Button("Remove", systemImage: "minus.circle", role: .destructive, action: remove)
                 }
-                #endif
             }
-            #if os(tvOS)
             .frame(width: focusFrame.width, height: focusFrame.height)
             .position(x: focusFrame.midX, y: focusFrame.midY)
-            #endif
     }
 
     @ViewBuilder
     private var pictureControl: some View {
-        #if os(tvOS)
         Color.clear
             .accessibilityElement(children: .ignore)
             .focusableCard(
@@ -995,14 +864,9 @@ private struct LiveTVMultiviewPaneControl: View {
                 action: activate
             )
             .prefersDefaultFocus(audible && pane.preparation.current != nil, in: focusScope)
-        #else
-        Button(action: activate) { Color.clear.contentShape(Rectangle()) }
-            .buttonStyle(.plain)
-        #endif
     }
 }
 
-#if os(tvOS)
 struct LiveTVMultiviewFocusCaption: View {
     let channel: LiveTVPrototypeChannel?
     let isFocused: Bool
@@ -1049,7 +913,6 @@ struct LiveTVMultiviewFocusCaption: View {
         }
     }
 }
-#endif
 
 private struct LiveTVMultiviewCaption: View {
     let pane: LiveTVMultiviewPane
@@ -1057,15 +920,7 @@ private struct LiveTVMultiviewCaption: View {
 
     var body: some View {
         Group {
-            #if os(iOS)
-            ViewThatFits(in: .horizontal) {
-                contents.fixedSize(horizontal: true, vertical: false)
-                liveTVChannelLabel(pane.channel?.name).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            #else
             contents
-            #endif
         }
         .font(.caption.weight(.semibold))
         .padding(.horizontal, 14)
@@ -1122,12 +977,10 @@ private struct LiveTVMultiviewFailure: View {
                 }
                 LiveTVMultiviewAction(title: "Retry", symbol: "arrow.clockwise", action: retry, editing: editing)
                 LiveTVMultiviewAction(title: "Replace", symbol: "arrow.triangle.2.circlepath", action: replace, editing: editing)
-                #if os(tvOS)
                 if let remove {
                     Button("Remove", systemImage: "minus.circle", role: .destructive, action: remove)
                         .playerGlassButton(prominent: false)
                 }
-                #endif
             }
             HStack {
                 if report != nil {
@@ -1135,11 +988,9 @@ private struct LiveTVMultiviewFailure: View {
                 }
                 Button("Retry", systemImage: "arrow.clockwise", action: retry)
                 Button("Replace", systemImage: "arrow.triangle.2.circlepath", action: replace)
-                #if os(tvOS)
                 if let remove {
                     Button("Remove", systemImage: "minus.circle", role: .destructive, action: remove)
                 }
-                #endif
             }
             .labelStyle(.iconOnly)
         }
@@ -1171,15 +1022,12 @@ private struct LiveTVMultiviewToolbar: View {
                     LiveTVMultiviewLayoutOptions(coordinator: coordinator, setup: setup)
                 } label: {
                     Label { Text("Layout") } icon: { layoutSymbol }
-                    #if os(tvOS)
                         .labelStyle(.titleAndIcon)
-                    #endif
                 }
                 .focused($layoutFocused)
                 .onChange(of: layoutFocused) { _, focused in
                     if focused { editing(); setupFocused() }
                 }
-                #if os(tvOS)
                 .prefersDefaultFocus(true, in: focusScope)
                 .task(id: restoresSetupFocus) {
                     guard restoresSetupFocus else { return }
@@ -1187,12 +1035,7 @@ private struct LiveTVMultiviewToolbar: View {
                     guard !Task.isCancelled else { return }
                     if layoutFocused { setupFocused() } else { layoutFocused = true }
                 }
-                #endif
-                #if os(tvOS)
                 .playerGlassButton(prominent: false)
-                #else
-                .plozzActionButton(role: .secondary)
-                #endif
                 .accessibilityIdentifier("live-multiview-layout")
                 .accessibilityLabel(Text("Layout"))
                 if toggleFavorite != nil || coordinator.expandedPaneID != nil {
@@ -1229,10 +1072,8 @@ private struct LiveTVMultiviewToolbar: View {
         .defaultScrollAnchor(.center, for: .alignment)
         .fixedSize(horizontal: false, vertical: true)
         .environment(\.colorScheme, .dark)
-        #if os(tvOS)
         .background { VideoCardFocusReturnGuide().padding(.top, -24) }
         .focusSection()
-        #endif
     }
 
     private var layoutSymbol: Image {
@@ -1318,15 +1159,9 @@ private struct LiveTVMultiviewAction: View {
             action()
         } label: {
             Label(title, systemImage: symbol)
-            #if os(tvOS)
                 .labelStyle(.titleAndIcon)
-            #endif
         }
-        #if os(tvOS)
         .playerGlassButton(prominent: false)
-        #else
-        .plozzActionButton(role: .secondary)
-        #endif
         .focused($focused)
         .onChange(of: focused) { _, focused in
             if focused { editing() }

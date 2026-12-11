@@ -1,4 +1,3 @@
-#if os(tvOS)
 import TVServices
 
 /// Shared by the extension and tests, without the app's model or artwork stack.
@@ -112,4 +111,3 @@ public enum TopShelfContentBuilder {
         return calendar.date(from: components)
     }
 }
-#endif

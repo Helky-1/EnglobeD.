@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import SwiftUI
 
@@ -128,4 +127,3 @@ public extension NativeArtworkPoster where Overlay == EmptyView {
         )
     }
 }
-#endif

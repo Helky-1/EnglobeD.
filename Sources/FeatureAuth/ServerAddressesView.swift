@@ -3,9 +3,6 @@ import SwiftUI
 import CoreModels
 import CoreUI
 import FeatureAuthCore
-#if os(iOS)
-import UIKit
-#endif
 
 public struct ServerAddressesView: View {
     @State private var model: ServerAddressesModel
@@ -52,9 +49,7 @@ public struct ServerAddressesView: View {
                 .scrollClipDisabled()
             }
         }
-        #if os(tvOS)
         .defaultFocus($closeFocused, true, priority: .userInitiated)
-        #endif
         .onDisappear {
             operation?.cancel()
             model.cancel()
@@ -76,13 +71,9 @@ private struct ServerAddressesHeader: View {
                 .labelStyle(.iconOnly)
                 .plozzActionButton(role: .secondary)
                 .accessibilityIdentifier("closeServerAddresses")
-                #if os(tvOS)
                 .focused(closeFocused)
-                #endif
         }
-        #if os(tvOS)
         .focusSection()
-        #endif
     }
 }
 
@@ -159,9 +150,7 @@ private struct ServerSavedAddresses: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        #if os(tvOS)
         .focusSection()
-        #endif
         .confirmationDialog("Remove this address?", isPresented: Binding(
             get: { pendingRemoval != nil },
             set: { if !$0 { pendingRemoval = nil } }
@@ -178,9 +167,6 @@ private struct ServerSavedAddresses: View {
 private struct ServerAddressRow: View {
     let url: URL
     let isOriginal: Bool
-    #if os(iOS)
-    @State private var copied = false
-    #endif
 
     private var displayAddress: String {
         let fullAddress = url.absoluteString
@@ -205,20 +191,6 @@ private struct ServerAddressRow: View {
                 .font(.caption.weight(.medium))
                 .plozzForeground(.secondary)
                 Spacer(minLength: 0)
-                #if os(iOS)
-                Button {
-                    UIPasteboard.general.string = url.absoluteString
-                    copied = true
-                } label: {
-                    if copied {
-                        Label("Copied", systemImage: "checkmark")
-                    } else {
-                        Label("Copy address", systemImage: "doc.on.doc")
-                    }
-                }
-                .labelStyle(.iconOnly)
-                .plozzActionButton(role: .secondary)
-                #endif
             }
             Text(verbatim: displayAddress)
                 .font(.footnote.monospaced())
@@ -246,10 +218,6 @@ private struct ServerAddAddressForm: View {
                     .plozzForeground(.secondary)
                 TextField("Server address", text: $model.address, prompt: Text(verbatim: "https://media.example.com"))
                     .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.URL)
-                    #endif
                     .disabled(model.isWorking)
                     .accessibilityIdentifier("serverAddressInput")
             }
@@ -275,9 +243,7 @@ private struct ServerAddAddressForm: View {
                 }
             }
         }
-        #if os(tvOS)
         .focusSection()
-        #endif
     }
 }
 #endif

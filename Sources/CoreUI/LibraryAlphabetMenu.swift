@@ -1,9 +1,7 @@
 #if canImport(SwiftUI)
 import CoreModels
 import SwiftUI
-#if os(tvOS)
 import UIKit
-#endif
 
 /// Shared entry point; platforms retain their own grid and scrolling machinery.
 public struct LibraryAlphabetMenu: View {
@@ -14,9 +12,7 @@ public struct LibraryAlphabetMenu: View {
     let onDismiss: (UUID) -> Void
     let onCancel: () -> Void
     let onRetry: () -> Void
-    #if os(tvOS)
     @State private var pendingSelection: UUID?
-    #endif
 
     public init(entries: [LibraryLetterIndexEntry], isLoading: Bool, isJumping: Bool,
                 onSelect: @escaping (String, UUID?) -> Void, onDismiss: @escaping (UUID) -> Void,
@@ -38,13 +34,9 @@ public struct LibraryAlphabetMenu: View {
             }
             ForEach(entries, id: \.letter) { entry in
                 Button(entry.letter) {
-                    #if os(tvOS)
                     let id = UUID()
                     pendingSelection = id
                     onSelect(entry.letter, id)
-                    #else
-                    onSelect(entry.letter, nil)
-                    #endif
                 }
                 .accessibilityLabel("Jump to \(entry.letter)")
             }
@@ -56,7 +48,6 @@ public struct LibraryAlphabetMenu: View {
         }
         .disabled(isLoading)
         .accessibilityIdentifier("library-alphabet-menu")
-        #if os(tvOS)
         .background {
             LibraryAlphabetMenuCompletion(selection: pendingSelection) { id in
                 pendingSelection = nil
@@ -65,11 +56,9 @@ public struct LibraryAlphabetMenu: View {
             .allowsHitTesting(false)
         }
         .onDisappear { pendingSelection = nil }
-        #endif
     }
 }
 
-#if os(tvOS)
 /// A Menu action runs before UIKit dismisses its presentation. Let its real
 /// focus restoration finish before scrolling and handing focus to library content.
 struct LibraryAlphabetMenuCompletion: UIViewControllerRepresentable {
@@ -149,7 +138,6 @@ struct LibraryAlphabetMenuCompletion: UIViewControllerRepresentable {
         }
     }
 }
-#endif
 
 /// Uses the root's existing watchlist/status toast, without adding another host
 /// or focus target. A completed jump can only dismiss its own status generation.

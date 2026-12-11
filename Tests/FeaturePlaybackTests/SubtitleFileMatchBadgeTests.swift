@@ -48,7 +48,6 @@ final class SubtitleFileMatchBadgeTests: XCTestCase {
     }
     #endif
 
-    #if os(tvOS)
     func testTVBadgeUsesLargerTypeAndCompactIconSpacing() throws {
         let reference = HStack(spacing: 4) {
             Image(systemName: "checkmark.seal.fill")
@@ -76,7 +75,6 @@ final class SubtitleFileMatchBadgeTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(image.height, 21, "Keep the TV badge readable beside its metadata")
         }
     }
-    #endif
 
     func testOnlyConfirmedMatchesDrawABadgeInLightDarkAndFocusedRows() throws {
         for scheme in [ColorScheme.light, .dark] {

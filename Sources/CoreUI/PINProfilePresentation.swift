@@ -47,7 +47,6 @@ struct PINProfileEntryLayout<Badge: View, Pad: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        #if os(tvOS)
         HStack(spacing: PINMetrics.columnGap) {
             PINProfileIdentity(
                 transition: transition, title: title, name: name, showsLock: showsLock,
@@ -74,46 +73,6 @@ struct PINProfileEntryLayout<Badge: View, Pad: View>: View {
         .frame(maxWidth: PINMetrics.compositionWidth, maxHeight: .infinity)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, PINMetrics.horizontalPadding)
-        #else
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: 24) {
-                    let layout = geometry.size.width > geometry.size.height
-                        ? AnyLayout(HStackLayout(alignment: .center, spacing: 40))
-                        : AnyLayout(VStackLayout(spacing: 24))
-                    layout {
-                        PINProfileIdentity(
-                            transition: transition, title: title, name: name, showsLock: showsLock,
-                            availability: availability, isSubmitting: isSubmitting, errorMessage: errorMessage,
-                            footnote: footnote, sequenceStep: sequenceStep, badge: badge
-                        )
-                        .frame(maxWidth: 320)
-
-                        ZStack {
-                            if availability == .available {
-                                pad()
-                            } else {
-                                PINProfileRequirementState(
-                                    availability: availability, errorMessage: errorMessage,
-                                    onRetry: onRetry
-                                )
-                            }
-                        }
-                        .frame(width: PINMetrics.padWidth)
-                        .frame(minHeight: PINMetrics.dotSize + 28
-                            + PINMetrics.keyDiameter * 4 + PINMetrics.keySpacing * 3)
-                    }
-                    Button("Cancel", action: onCancel)
-                        .plozzActionButton(role: .secondary)
-                        .modifier(PINKeyEntrance(enabled: true, position: 0, reduceMotion: reduceMotion))
-                }
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: max(0, geometry.size.height - 48))
-                .padding(24)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-        }
-        #endif
     }
 }
 
@@ -154,22 +113,14 @@ private struct PINProfileIdentity<Badge: View>: View {
                 )
                 .accessibilityIdentifier("profile-pin-name")
                 .accessibilityAddTraits(.isHeader)
-                #if os(iOS)
-                .modifier(PINInlineSubmission(isSubmitting, diameter: 15, relativeTo: .title2))
-                #endif
             if availability == .available {
                 Text(title)
                     .font(.subheadline)
                     .foregroundStyle(palette.secondaryText)
                     .accessibilityIdentifier("pin-entry-title")
-                    #if os(tvOS)
                     .modifier(PINPromptEntrance(
                         isReady: transition.isSource && transition.isIdentitySettled, reduceMotion: reduceMotion
                     ))
-                    #else
-                    .modifier(PINKeyEntrance(enabled: true, position: 0, reduceMotion: reduceMotion))
-                    .opacity(transition.isSource ? 1 : 0)
-                    #endif
             } else {
                 Text(verbatim: " ").font(.subheadline).accessibilityHidden(true)
             }
@@ -191,7 +142,6 @@ private struct PINProfileIdentity<Badge: View>: View {
     }
 
     private var identityName: some View {
-        #if os(tvOS)
         HStack(spacing: 6) {
             name
             if showsLock {
@@ -203,13 +153,9 @@ private struct PINProfileIdentity<Badge: View>: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityValue(showsLock ? Text(ProfileLockCopy.title) : Text(verbatim: ""))
-        #else
-        PINIdentityName(name: name, showsLock: showsLock)
-        #endif
     }
 }
 
-#if os(tvOS)
 private struct PINPromptEntrance: ViewModifier {
     let isReady: Bool
     let reduceMotion: Bool
@@ -225,7 +171,6 @@ private struct PINPromptEntrance: ViewModifier {
             .onAppear { hasAppeared = true }
     }
 }
-#endif
 
 private struct PINProfileRequirementState: View {
     let availability: PINEntryAvailability

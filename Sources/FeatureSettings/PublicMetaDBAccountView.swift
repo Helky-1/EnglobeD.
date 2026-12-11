@@ -50,9 +50,7 @@ struct PublicMetaDBContentLabel: View {
                 Text(content.mediaType == .movie ? "Movie" : "TV show").foregroundStyle(.secondary)
             }
         }
-        #if os(tvOS)
         .focusable(allowsFocus)
-        #endif
         .task(id: Request(content: content, connection: service?.connectionID)) {
             guard let service, service.resolveCatalogItem != nil else { return }
             await lookup.load(service: service) {
@@ -259,7 +257,6 @@ private struct PublicMetaDBPickItemsView: View {
 struct PublicMetaDBPage<Content: View>: View {
     @ViewBuilder let content: () -> Content
     var body: some View {
-        #if os(tvOS)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
                 content()
@@ -270,9 +267,6 @@ struct PublicMetaDBPage<Content: View>: View {
             .padding(.vertical, 40)
         }
         .scrollClipDisabled()
-        #else
-        SettingsPageList { content() }
-        #endif
     }
 }
 #endif

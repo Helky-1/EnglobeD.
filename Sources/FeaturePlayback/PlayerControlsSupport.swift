@@ -402,16 +402,11 @@ public struct PlayerScrubTrackSurface: View {
 
     public var body: some View {
         if #available(iOS 26.0, tvOS 26.0, *), usesNativeGlass {
-            #if os(iOS)
-            PlayerNativeGlassSurface(Capsule(), glass: .clear)
-                .frame(height: height)
-            #else
             PlayerNativeGlassSurface(Capsule())
                 .frame(height: height)
                 .background {
                     Capsule().fill(.white.opacity(Self.glassBackingOpacity))
                 }
-            #endif
         } else {
             Capsule()
                 .fill(.white.opacity(Self.flatFillOpacity))
@@ -439,11 +434,7 @@ public struct PlayerGlassCircleSurface: View {
                 .plozzFrostedBackground(shape)
                 .plozzFrostedBorder(shape)
         } else if #available(iOS 26.0, tvOS 26.0, *) {
-            #if os(iOS)
-            PlayerNativeGlassSurface(shape, glass: .clear)
-            #else
             PlayerNativeGlassSurface(shape)
-            #endif
         } else {
             shape.fill(.clear).plozzFrostedBackground(shape).plozzFrostedBorder(shape)
         }
@@ -468,20 +459,9 @@ public struct PlayerGlassCircleButtonStyle: ButtonStyle {
             if grouped {
                 label(configuration)
             } else {
-                #if os(iOS)
-                if nativeGlass, #available(iOS 26.0, *) {
-                    label(configuration)
-                        .glassEffect(.clear.interactive(), in: Circle())
-                } else {
-                    label(configuration)
-                        .background { PlayerGlassCircleSurface() }
-                        .clipShape(Circle())
-                }
-                #else
                 label(configuration)
                     .background { PlayerGlassCircleSurface() }
                     .clipShape(Circle())
-                #endif
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: grouped ? 0 : diameter / 2))
@@ -579,11 +559,7 @@ struct PlayerTabButtonStyle: ButtonStyle {
                 .plozzFrostedBackground(shape, raised: selected)
                 .plozzFrostedBorder(shape)
         } else if !reduceTransparency, #available(iOS 26.0, tvOS 26.0, *) {
-            #if os(tvOS)
             PlayerNativeGlassSurface(shape, glass: selected ? .regular.tint(.white.opacity(0.30)) : .regular)
-            #else
-            PlayerNativeGlassSurface(shape)
-            #endif
         } else {
             shape.fill(.clear)
                 .plozzFrostedBackground(shape, raised: selected)
@@ -651,13 +627,9 @@ struct PanelGlassBackground: ViewModifier {
                     .plozzFrostedBackground(shape)
                     .plozzFrostedBorder(shape)
             } else if #available(iOS 26.0, tvOS 26.0, *) {
-                #if os(iOS)
-                content.background { PlayerNativeGlassSurface(shape, glass: mediaGlass ? .clear : .regular) }
-                #else
                 content
                     .background { PlayerNativeGlassSurface(shape) }
                     .overlay(shape.stroke(.white.opacity(0.12), lineWidth: 1))
-                #endif
             } else {
                 content
                     .plozzFrostedBackground(shape)
@@ -694,11 +666,7 @@ struct TrackControlsTopKey: PreferenceKey {
 extension View {
     @ViewBuilder
     func plozzFocusSection() -> some View {
-        #if os(tvOS)
         focusSection()
-        #else
-        self
-        #endif
     }
 
     @ViewBuilder
@@ -707,7 +675,6 @@ extension View {
         onPlayPause: @escaping () -> Void,
         onMove: @escaping (PlozzMoveCommandDirection) -> Void
     ) -> some View {
-        #if os(tvOS)
         self
             .onExitCommand(perform: onExit)
             .onPlayPauseCommand(perform: onPlayPause)
@@ -720,16 +687,12 @@ extension View {
                 @unknown default: break
                 }
             }
-        #else
-        self
-        #endif
     }
 
     @ViewBuilder
     func plozzMoveCommand(
         perform action: @escaping (PlozzMoveCommandDirection) -> Void
     ) -> some View {
-        #if os(tvOS)
         onMoveCommand { direction in
             switch direction {
             case .up: action(.up)
@@ -739,8 +702,5 @@ extension View {
             @unknown default: break
             }
         }
-        #else
-        self
-        #endif
     }
 }

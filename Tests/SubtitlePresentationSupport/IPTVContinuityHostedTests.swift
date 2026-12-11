@@ -59,7 +59,6 @@ final class IPTVContinuityHostedTests: XCTestCase {
         try await exercise(fragmented: false, observationSeconds: 58, localRewind: true, raw: true)
     }
 
-    #if os(tvOS)
     func testSDRPreviewDisplayPromotionKeepsDecodingAcrossThreeLiveTransports() async throws {
         for (raw, fragmented) in [(true, false), (false, false), (false, true)] {
             try await exercise(fragmented: fragmented, observationSeconds: 16, raw: raw, checksDisplayPromotion: true)
@@ -118,7 +117,6 @@ final class IPTVContinuityHostedTests: XCTestCase {
         try await exercise(fragmented: false, observationSeconds: 12, localRewind: true,
                            promotesPreview: true, renditionDelay: .milliseconds(80))
     }
-    #endif
 
     func testRawTransportStreamKeepsPresentingFramesWithoutLocalRewind() async throws {
         try await exercise(fragmented: false, raw: true)
@@ -255,11 +253,7 @@ final class IPTVContinuityHostedTests: XCTestCase {
 
         let started = ContinuousClock.now
         await model.start()
-        #if os(tvOS)
         let expectedRawRoute = LiveChannelEngineRoute.software
-        #else
-        let expectedRawRoute = LiveChannelEngineRoute.localHLS
-        #endif
         if raw {
             XCTAssertEqual(engine.liveSnapshot.route, expectedRawRoute)
             if expectedRawRoute == .localHLS {

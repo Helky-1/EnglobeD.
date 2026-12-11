@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import UIKit
 
@@ -71,4 +70,3 @@ struct LiveChannelRemotePresses: UIViewRepresentable {
         ) -> Bool { true }
     }
 }
-#endif

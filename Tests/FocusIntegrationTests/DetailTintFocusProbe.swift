@@ -1,4 +1,3 @@
-#if os(tvOS)
 import UIKit
 import XCTest
 
@@ -54,4 +53,3 @@ enum DetailTintFocusProbe {
         return try XCTUnwrap(frame, "A native focus item must provide its coordinate space.")
     }
 }
-#endif

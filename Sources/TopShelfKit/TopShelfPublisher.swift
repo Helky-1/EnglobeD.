@@ -2,9 +2,7 @@ import Foundation
 import CoreModels
 import Observation
 import OSLog
-#if os(tvOS)
 import TVServices
-#endif
 
 /// Maps the app's domain models onto a `TopShelfSnapshot` and publishes it to
 /// the shared App Group container for the Top Shelf extension to render.
@@ -24,9 +22,7 @@ public enum TopShelfPublisher {
 
     @MainActor
     fileprivate static func notifyChange() {
-        #if os(tvOS)
         TVTopShelfContentProvider.topShelfContentDidChange()
-        #endif
     }
 
     /// Builds and saves a snapshot from the Home screen's two playable rows.

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 import UIKit
 import CoreUI
@@ -137,4 +136,3 @@ final class NavigationRailEdgeCatcherTests: XCTestCase {
         var ownsHorizontalNavigationInput = true
     }
 }
-#endif

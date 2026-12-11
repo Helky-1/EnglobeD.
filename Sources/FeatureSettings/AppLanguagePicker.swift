@@ -16,10 +16,8 @@ struct AppLanguagePicker: View {
     @Bindable var model: AppLanguageSettingsModel
     var isCategoryRow = false
     @Environment(\.locale) private var locale
-    #if os(tvOS)
     @State private var showingFeedback = false
     @Environment(SettingsNavigationModel.self) private var navigation: SettingsNavigationModel?
-    #endif
 
     private var languages: [AppLanguage] { AppLanguage.available() }
 
@@ -76,7 +74,6 @@ struct AppLanguagePicker: View {
     /// menu — which on tvOS is a scrollable overlay the remote is already good at.
     @ViewBuilder
     private var languageMenu: some View {
-        #if os(tvOS)
         SettingsMenuRow(
             title: "Language", value: label(for: model.language),
             icon: isCategoryRow ? "globe" : nil
@@ -84,15 +81,6 @@ struct AppLanguagePicker: View {
             languageOptions
         }
         .settingsSearchAnchor("language")
-        #else
-        Menu {
-            languageOptions
-        } label: {
-            menuLabel
-        }
-        .menuStyle(.button)
-        .settingsSearchAnchor("language")
-        #endif
     }
 
     @ViewBuilder
@@ -102,14 +90,12 @@ struct AppLanguagePicker: View {
                 label(for: language).tag(language)
             }
         }
-        #if os(tvOS)
         if isCategoryRow, translationIssueURL != nil {
             Button("Send Feedback") {
                 showingFeedback = true
             }
             .accessibilityIdentifier("settings-language-feedback")
         }
-        #endif
     }
 
     private var menuLabel: some View {
@@ -139,7 +125,6 @@ struct AppLanguagePicker: View {
     }
 
     var body: some View {
-        #if os(tvOS)
         if isCategoryRow {
             languageMenu
                 .settingsCategoryFocus(.language)
@@ -160,9 +145,6 @@ struct AppLanguagePicker: View {
         } else {
             detailContent
         }
-        #else
-        detailContent
-        #endif
     }
 
     private var detailContent: some View {
@@ -175,18 +157,11 @@ struct AppLanguagePicker: View {
             }
 
             if let translationIssueURL {
-                #if os(tvOS)
                 translationFeedback(for: translationIssueURL)
-                #else
-                Link(destination: translationIssueURL) {
-                    Label("Send Feedback", systemImage: "exclamationmark.bubble")
-                }
-                #endif
             }
         }
     }
 
-    #if os(tvOS)
     private func translationFeedback(for url: URL) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Send Feedback")
@@ -195,6 +170,5 @@ struct AppLanguagePicker: View {
                 .frame(width: 180, height: 180)
         }
     }
-    #endif
 }
 #endif

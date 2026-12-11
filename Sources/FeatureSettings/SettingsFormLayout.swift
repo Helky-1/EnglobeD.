@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreUI
 import SwiftUI
 
@@ -295,4 +294,3 @@ private struct SettingsFormRowContent: View {
         .toolbar(.hidden, for: .tabBar)
     }
 }
-#endif

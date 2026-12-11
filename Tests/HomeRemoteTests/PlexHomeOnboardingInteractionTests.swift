@@ -13,41 +13,24 @@ final class PlexHomeOnboardingInteractionTests: XCTestCase {
         activate(app.buttons["plex-home-add-all"])
         let parent = app.buttons["plex-home-user-parent"]
         XCTAssertTrue(parent.waitForExistence(timeout: 5))
-        #if os(tvOS)
         waitForFocus(parent)
-        #endif
         XCTAssertTrue(app.frame.contains(parent.frame), "Initial focus must be fully inside the viewport.")
         XCTAssertTrue(parent.isHittable)
         capture(app, name: "Long Plex Home list entry")
         let last = app.buttons["plex-home-user-viewer-13"]
-        #if os(tvOS)
         for _ in 0..<15 { XCUIRemote.shared.press(.down) }
         waitForFocus(last)
-        #else
-        for _ in 0..<10 {
-            if last.isHittable { break }
-            app.scrollViews.firstMatch.swipeUp()
-        }
-        #endif
         XCTAssertTrue(last.isHittable)
         XCTAssertTrue(app.frame.contains(last.frame))
         capture(app, name: "Long Plex Home list last user")
-        #if os(tvOS)
         XCUIRemote.shared.press(.select)
-        #else
-        last.tap()
-        #endif
         let result = app.staticTexts["plex-home-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertEqual(result.label, "viewer-13:all")
     }
 
     private var app: XCUIApplication {
-        #if os(tvOS)
         XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.FocusHost")
-        #else
-        XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.PresentationHost")
-        #endif
     }
 
     func testAddAllTransitionsToUsersAndKeepsTheImportChoice() {
@@ -62,20 +45,14 @@ final class PlexHomeOnboardingInteractionTests: XCTestCase {
         XCTAssertEqual(app.buttons["plex-home-just-me"].label, "Choose one profile")
         XCTAssertTrue(app.staticTexts["Who should use Cedar House?"].exists)
         XCTAssertTrue(app.staticTexts["New profiles from Plex"].exists)
-        #if os(tvOS)
         XCTAssertTrue(app.staticTexts["Already on this Apple TV"].exists)
-        #endif
-        #if os(tvOS)
         waitForFocus(addAll)
-        #endif
         capture(app, name: "Plex Home import choice")
         activate(addAll)
         let parent = app.buttons["plex-home-user-parent"]
         XCTAssertTrue(parent.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["plex-home-result"].exists)
-        #if os(tvOS)
         waitForFocus(parent)
-        #endif
         let name = parent.staticTexts["server-user-name"]
         let owner = parent.staticTexts["Account owner"]
         let pin = parent.staticTexts["PIN required"]
@@ -105,13 +82,7 @@ final class PlexHomeOnboardingInteractionTests: XCTestCase {
         activate(app.buttons["plex-home-just-me"])
         let parent = app.buttons["plex-home-user-parent"]
         XCTAssertTrue(parent.waitForExistence(timeout: 5))
-        #if os(tvOS)
         XCUIRemote.shared.press(.menu)
-        #else
-        let back = app.buttons["plex-home-back"]
-        if !back.waitForExistence(timeout: 2) { app.scrollViews.firstMatch.swipeUp() }
-        activate(back)
-        #endif
         activate(app.buttons["plex-home-add-all"])
         activate(app.buttons["plex-home-user-parent"])
         let result = app.staticTexts["plex-home-result"]
@@ -151,7 +122,6 @@ final class PlexHomeOnboardingInteractionTests: XCTestCase {
 
     private func activate(_ button: XCUIElement) {
         XCTAssertTrue(button.waitForExistence(timeout: 10))
-        #if os(tvOS)
         let defaultButton = button.identifier == "plex-home-just-me"
             || button.identifier == "plex-home-add-all"
             ? app.buttons["plex-home-add-all"]
@@ -162,9 +132,6 @@ final class PlexHomeOnboardingInteractionTests: XCTestCase {
             waitForFocus(button)
         }
         XCUIRemote.shared.press(.select)
-        #else
-        button.tap()
-        #endif
     }
 
     private func assertPreviewCount(_ count: Int, in app: XCUIApplication) {
@@ -178,14 +145,12 @@ final class PlexHomeOnboardingInteractionTests: XCTestCase {
         }
     }
 
-    #if os(tvOS)
     private func waitForFocus(_ element: XCUIElement) {
         let focused = NSPredicate { _, _ in element.hasFocus }
         XCTAssertEqual(XCTWaiter.wait(
             for: [XCTNSPredicateExpectation(predicate: focused, object: nil)], timeout: 5
         ), .completed)
     }
-    #endif
 
     private func capture(_ app: XCUIApplication, name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

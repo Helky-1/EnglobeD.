@@ -13,13 +13,8 @@ final class MetadataTextScalingTests: XCTestCase {
     }
 
     func testReviewScoresScaleTheirIconsFontAndGapTogether() {
-        #if os(iOS)
-        let iconSize: CGFloat = 20
-        let fontSize: CGFloat = 15
-        #else
         let iconSize: CGFloat = 24
         let fontSize: CGFloat = 23
-        #endif
         for scale: CGFloat in [0.75, 1, 1.25, 1.5] {
             for source in RatingSource.allCases {
                 let rating = ExternalRating(source: source, value: 84, scale: .percent)
@@ -39,13 +34,8 @@ final class MetadataTextScalingTests: XCTestCase {
     }
 
     func testCertificateBorderThicknessAndHeightTrackItsText() throws {
-        #if os(iOS)
-        let border: CGFloat = 2
-        let height: CGFloat = 32
-        #else
         let border: CGFloat = 3
         let height: CGFloat = 36
-        #endif
         for scale: CGFloat in [0.75, 1, 1.25, 1.5] {
             let badge = MediaBadgeChip(badge: MediaBadge("PG", style: .rating))
                 .environment(\.horizontalSizeClass, .regular)

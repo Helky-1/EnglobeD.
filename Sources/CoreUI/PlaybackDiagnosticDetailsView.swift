@@ -27,13 +27,7 @@ public struct PlaybackDiagnosticDetailsView: View {
     private var supportText: String { // l10n:content — technical support report
         let version = AppVersionIdentity.current
         let os = ProcessInfo.processInfo.operatingSystemVersion
-        #if os(tvOS)
         let platform = "tvOS"
-        #elseif os(iOS)
-        let platform = "iOS"
-        #else
-        let platform = "macOS"
-        #endif
         return report.supportText
             + "\napp_version=\(version.displayVersion)\napp_build=\(version.build)"
             + "\nplatform=\(platform)\nos_version=\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
@@ -42,11 +36,9 @@ public struct PlaybackDiagnosticDetailsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                #if !os(iOS)
                 Text("Details")
                     .font(.largeTitle.bold())
                     .accessibilityAddTraits(.isHeader)
-                #endif
                 if let message = report.message {
                     Text(message).font(.body).fixedSize(horizontal: false, vertical: true)
                 }
@@ -71,28 +63,16 @@ public struct PlaybackDiagnosticDetailsView: View {
                 }
                 submission?.form(for: report)
                 Text(verbatim: supportText)
-                    #if os(tvOS)
                     .font(.system(.body, design: .monospaced))
-                    #else
-                    .font(.system(.callout, design: .monospaced))
-                    #endif
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(24)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 18))
-                    #if os(iOS)
-                    .textSelection(.enabled)
-                    #elseif os(tvOS)
                     .focusable()
-                    #endif
                     .accessibilityIdentifier("playback-diagnostic-report")
                 Text("Sharing is optional. This report excludes server addresses, credentials, account names, and media titles.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                #if os(iOS)
-                ShareLink(item: supportText) { Label("Share details", systemImage: "square.and.arrow.up") }
-                    .plozzActionButton(role: .primary)
-                #endif
             }
             .frame(maxWidth: 1_000, alignment: .leading)
             .padding(32)
@@ -100,10 +80,6 @@ public struct PlaybackDiagnosticDetailsView: View {
         }
         .background { SettingsPageBackground() }
         .tint(palette.primaryText)
-        #if os(iOS)
-        .navigationTitle("Details")
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 }
 
@@ -121,17 +97,9 @@ public struct PlaybackDiagnosticDetailsSheet: View {
         NavigationStack {
             PlaybackDiagnosticDetailsView(report: report, onRetry: onRetry)
                 .toolbar {
-                    #if os(iOS)
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
-                            .accessibilityIdentifier("playback-diagnostics-close")
-                    }
-                    #else
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
                     }
-                    #endif
                 }
         }
     }

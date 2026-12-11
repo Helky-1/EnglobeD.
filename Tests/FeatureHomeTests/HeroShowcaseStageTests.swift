@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreNetworking
 @testable import CoreUI
@@ -1151,4 +1150,3 @@ private final class StageVirtualFocusItem: NSObject, UIFocusItem {
     func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool { true }
     func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {}
 }
-#endif

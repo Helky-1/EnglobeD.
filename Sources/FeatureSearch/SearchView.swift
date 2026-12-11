@@ -63,32 +63,23 @@ public struct SearchView: View {
                 .allowsHitTesting(showsBrowser && isActive)
                 .accessibilityHidden(!showsBrowser || !isActive)
                 .opacity(showsBrowser ? 1 : 0)
-                #if os(tvOS)
                 .background {
                     NativeFocusRegionObserver(
                         isEnabled: showsBrowser && isActive, onFocusExited: { browseHasFocus = false },
                         onFocusEntered: { browseHasFocus = true }
                     )
                 }
-                #endif
             }
             if !showsBrowser {
                 editor
             }
         }
-        #if os(tvOS)
         .background {
             NativeSearchScopes(scopes: scopes, selection: $scope)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        #endif
         .searchable(text: $viewModel.query, prompt: "Movies, shows, people, and studios")
-        #if !os(tvOS)
-        .searchScopes($scope) {
-            ForEach(scopes, id: \.self) { kind in Text(kind.title).tag(kind) }
-        }
-        #endif
         .environment(\.plozzCardCaptionView, .search)
         .onChange(of: isActive ? submittedTerm : nil, initial: true) { _, term in
             guard let term else { return }
@@ -157,7 +148,6 @@ public struct SearchView: View {
     }
 }
 
-#if os(tvOS)
 /// The native scope bar replaces the separator under the keyboard. Its titles
 /// arrive with provider results, after the search controller is already active.
 private struct NativeSearchScopes: UIViewControllerRepresentable {
@@ -255,7 +245,6 @@ private struct NativeSearchScopes: UIViewControllerRepresentable {
         }
     }
 }
-#endif
 
 private struct SearchCards: View {
     let items: [MediaItem]
@@ -303,9 +292,7 @@ private struct SearchCards: View {
             }
         }
         .padding(.vertical, metrics.sectionTitleSpacing)
-        #if os(tvOS)
         .focusSection()
-        #endif
         .onChange(of: focusedID.wrappedValue) { previous, current in
             if current == nil { focusedOrder = [] }
             else if previous == nil { focusedOrder = items.map(\.stablePresentationID) }

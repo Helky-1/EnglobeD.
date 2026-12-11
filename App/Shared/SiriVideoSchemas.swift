@@ -215,23 +215,4 @@ struct UnsavePlozzSelection {
     }
 }
 
-#if os(iOS)
-@available(iOS 27.3, *)
-@AppIntent(.tool)
-struct ReviewMissingSeasons: AppIntent {
-    static let title: LocalizedStringResource = "Review Missing Seasons"
-    static let description = IntentDescription("Open a show's missing seasons in Plozz to choose which ones to request.")
-    static let supportedModes: IntentModes = .foreground
-    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-
-    @Parameter(title: "TV Show", description: "The name of the show whose missing seasons you want to review.")
-    var show: String
-
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        try VideoActionInbox.shared.submit(show, action: .reviewMissingSeasons)
-        return .result()
-    }
-}
-#endif
 #endif

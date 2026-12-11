@@ -1,4 +1,3 @@
-#if os(tvOS)
 import AVFoundation
 import CoreNetworking
 import Foundation
@@ -294,4 +293,3 @@ extension View {
         modifier(SystemPlaybackAudioObservation(audio: audio, isVisible: isVisible))
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import Observation
 import SwiftUI
 
@@ -77,4 +76,3 @@ struct VideoAudioGlow: View {
         .onDisappear { isPresented = false }
     }
 }
-#endif

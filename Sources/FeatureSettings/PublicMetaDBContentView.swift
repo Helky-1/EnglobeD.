@@ -147,9 +147,6 @@ struct PublicMetaDBCatalogRows<Rows: View>: View {
                 ForEach(rows) { row in
                     VStack(alignment: .leading, spacing: 0) {
                         row
-                            #if os(iOS)
-                            .frame(minHeight: MobileSettingsMetrics.rowMinHeight)
-                            #endif
                         if row.id != rows.last?.id {
                             PlozzDivider().accessibilityHidden(true)
                         }

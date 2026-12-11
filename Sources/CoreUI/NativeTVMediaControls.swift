@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreNetworking
 import Observation
@@ -1238,4 +1237,3 @@ struct NativePosterPlaceholder: UIViewRepresentable {
         return image
     }
 }
-#endif

@@ -8,11 +8,7 @@ import MetadataKit
 import SwiftUI
 import UIKit
 import XCTest
-#if os(iOS)
-@testable import AppShelliOS
-#else
 @testable import FeatureHome
-#endif
 
 @MainActor
 final class RelatedTitlesPerformanceTests: XCTestCase {
@@ -70,9 +66,6 @@ final class RelatedTitlesPerformanceTests: XCTestCase {
     private struct Rows: View {
         let loader: RelatedTitlesLoader
         let probe: Probe
-        #if os(iOS)
-        let app: PlozziOSAppModel
-        #endif
 
         var body: some View {
             VStack(alignment: .leading, spacing: 40) {
@@ -94,13 +87,7 @@ final class RelatedTitlesPerformanceTests: XCTestCase {
         }
 
         @ViewBuilder private var related: some View {
-            #if os(iOS)
-            PlozziOSRelatedSection(entries: loader.entries, inset: 24, onSelect: { _, _ in })
-                .environment(app)
-                .environment(\.plozzMetrics, .touch(density: .standard))
-            #else
             RelatedRowView(entries: loader.entries, hasResolved: loader.hasResolved, onSelect: { _ in })
-            #endif
         }
     }
 
@@ -111,11 +98,6 @@ final class RelatedTitlesPerformanceTests: XCTestCase {
         let scroll = UIScrollView()
         let artworkFolder: URL
         let artwork: URL
-        #if os(iOS)
-        let app: PlozziOSAppModel
-        let defaults: UserDefaults
-        let suite: String
-        #endif
         var host: UIHostingController<Rows>?
 
         init() throws {
@@ -133,14 +115,6 @@ final class RelatedTitlesPerformanceTests: XCTestCase {
                 $0.fill(CGRect(x: 0, y: 0, width: 200, height: 300))
             }
             try XCTUnwrap(image.pngData()).write(to: artwork)
-            #if os(iOS)
-            suite = "RelatedPerformance.\(UUID().uuidString)"
-            defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-            app = PlozziOSAppModel(
-                accountStore: AccountStore(secureStore: InMemorySecureStore()),
-                profileStore: ProfileStore(defaults: defaults)
-            )
-            #endif
             window.rootViewController = controller
             scroll.frame = window.bounds
             scroll.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -210,11 +184,7 @@ final class RelatedTitlesPerformanceTests: XCTestCase {
             ) : nil
             defer { detail?.suspendEnrichment() }
             let probe = Probe()
-            #if os(iOS)
-            let root = Rows(loader: loader, probe: probe, app: app)
-            #else
             let root = Rows(loader: loader, probe: probe)
-            #endif
             let host = UIHostingController(rootView: root)
             self.host = host
             controller.addChild(host)
@@ -288,9 +258,6 @@ final class RelatedTitlesPerformanceTests: XCTestCase {
             window.isHidden = true
             window.rootViewController = nil
             previous?.makeKeyAndVisible()
-            #if os(iOS)
-            defaults.removePersistentDomain(forName: suite)
-            #endif
             do { try FileManager.default.removeItem(at: artworkFolder) }
             catch { XCTFail("Could not remove owned Related artwork: \(error)") }
         }

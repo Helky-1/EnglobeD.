@@ -788,9 +788,7 @@ public struct ItemDetailView: View {
                         // Whenever focus lands on (or moves between) any hero action
                         // button, re-pin the page to the hero top.
                         onHeroActionFocused: {
-                            #if os(tvOS)
                             guard !DetailTransitionNavigation.isRestoringSourcePage else { return }
-                            #endif
                             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
                                 proxy.scrollTo(Self.topAnchorID, anchor: .top)
                             }
@@ -888,9 +886,7 @@ public struct ItemDetailView: View {
             // Without this the movie hero stays scrolled down after tvOS frames
             // the bottom-anchored Play button on first focus.
             .onChange(of: playFocused) { _, focused in
-                #if os(tvOS)
                 guard !DetailTransitionNavigation.isRestoringSourcePage else { return }
-                #endif
                 if focused {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
                         proxy.scrollTo(Self.topAnchorID, anchor: .top)
@@ -1079,15 +1075,11 @@ public struct ItemDetailView: View {
 
 private struct DetailForegroundWidth: ViewModifier {
     func body(content: Content) -> some View {
-        #if os(tvOS)
         // Constrain the ScrollView's actual content, not an outer wrapper. A
         // vertical ScrollView may keep a transient 2,408-point coordinate space
         // during a cold NavigationStack push even inside a 1,760-point frame; its
         // exact-width child remains centered at x=80 and cannot lay out off-screen.
         content.frame(width: UIScreen.main.bounds.width - 160, alignment: .leading)
-        #else
-        content.frame(maxWidth: .infinity, alignment: .leading)
-        #endif
     }
 }
 #endif

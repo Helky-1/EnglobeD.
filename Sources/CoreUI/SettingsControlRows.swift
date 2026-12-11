@@ -1,7 +1,6 @@
 #if canImport(SwiftUI)
 import SwiftUI
 
-#if os(tvOS)
 private extension EnvironmentValues {
     @Entry var settingsCardInset: CGFloat? = nil
 }
@@ -36,15 +35,12 @@ public extension View {
         return padding(inset).environment(\.settingsCardInset, inset)
     }
 }
-#endif
 
 /// A control and its supporting copy form one row, including for group separators.
 public struct SettingsDescribedControl<Control: View, Description: View>: View {
     private let control: Control
     private let description: Description
-    #if os(tvOS)
     @Environment(\.settingsCardInset) private var cardInset
-    #endif
 
     public init(@ViewBuilder control: () -> Control, @ViewBuilder description: () -> Description) {
         self.control = control()
@@ -52,28 +48,17 @@ public struct SettingsDescribedControl<Control: View, Description: View>: View {
     }
 
     public var body: some View {
-        #if os(iOS)
-        let descriptionSpacing: CGFloat = 0
-        #else
         let descriptionSpacing = SettingsFormMetrics.relatedControlSpacing
-        #endif
         VStack(alignment: .leading, spacing: descriptionSpacing) {
             control
-                #if os(iOS)
-                .frame(minHeight: MobileSettingsMetrics.rowMinHeight - 2 * MobileSettingsMetrics.controlVerticalInset)
-                #endif
             Group { description }
                 .settingsHelperText()
                 .fixedSize(horizontal: false, vertical: true)
-                #if os(tvOS)
                 .alignmentGuide(DescriptionBoundary.alignment) {
                     $0[.bottom] + (cardInset == nil ? 0 : SettingsFormMetrics.descriptionBoundarySpacing)
                 }
                 .padding(.bottom, cardInset.map { max(0, SettingsFormMetrics.descriptionBoundarySpacing - $0) }
                          ?? PlozzTheme.Spacing.medium)
-                #elseif os(iOS)
-                .padding(.bottom, MobileSettingsMetrics.descriptionBottomInset - MobileSettingsMetrics.controlVerticalInset)
-                #endif
         }
     }
 }
@@ -97,7 +82,6 @@ public struct SettingsControlRows<Content: View>: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         VStack(alignment: .leading, spacing: 0) {
             Group(subviews: content) { rows in
                 ForEach(rows) { row in
@@ -116,11 +100,6 @@ public struct SettingsControlRows<Content: View>: View {
             }
         }
         .environment(\.settingsRowsHaveDividers, true)
-        #else
-        VStack(alignment: .leading, spacing: nonTVSpacing) {
-            content
-        }
-        #endif
     }
 }
 #endif

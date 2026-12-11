@@ -7,9 +7,6 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
     case subtitles
     case liveTV
     case libraries
-    #if os(iOS)
-    case downloads
-    #endif
     case appearance
     case screensNavigation
     case trackers
@@ -26,9 +23,6 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
         case .subtitles: "Subtitles"
         case .liveTV: "Live TV"
         case .libraries: SettingsCopy.sources
-        #if os(iOS)
-        case .downloads: "Downloads"
-        #endif
         case .appearance: "Appearance"
         case .screensNavigation: "Screens & Navigation"
         case .trackers: "Trackers"
@@ -43,9 +37,6 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
         case .subtitles: "captions.bubble"
         case .liveTV: "antenna.radiowaves.left.and.right"
         case .libraries: "externaldrive.connected.to.line.below"
-        #if os(iOS)
-        case .downloads: "arrow.down.circle"
-        #endif
         case .appearance: "paintpalette"
         case .screensNavigation: "rectangle.3.group"
         case .trackers: "link"

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreImage
 import CoreNetworking
@@ -141,4 +140,3 @@ final class SiloOnboardingHostedTests: XCTestCase {
     }
 }
 
-#endif

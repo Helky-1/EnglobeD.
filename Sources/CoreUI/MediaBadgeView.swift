@@ -26,11 +26,7 @@ enum MetadataBadgeSpacing {
     }
 
     static func ratingGap(for dynamicTypeSize: DynamicTypeSize) -> CGFloat {
-        #if os(iOS)
-        betweenRatings * textScale(for: dynamicTypeSize)
-        #else
         betweenRatings
-        #endif
     }
 }
 
@@ -64,11 +60,7 @@ extension EnvironmentValues {
     }
 
     fileprivate var mediaChipTextScale: CGFloat {
-        #if os(tvOS)
         self[MetadataTextScaleKey.self] ?? MetadataBadgeSpacing.textScale(for: dynamicTypeSize)
-        #else
-        metadataTextScale
-        #endif
     }
 }
 
@@ -95,9 +87,6 @@ public struct MediaBadgeRow: View {
 public struct MetadataMediaBadgeChip: View {
     private let badge: MediaBadge
     private let adjacentSpacing: CGFloat?
-    #if !os(tvOS)
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    #endif
     @Environment(\.mediaBadgeScale) private var containerScale
     @Environment(\.mediaChipTextScale) private var contentScale
 
@@ -116,19 +105,11 @@ public struct MetadataMediaBadgeChip: View {
     }
 
     private var compactScale: CGFloat {
-        #if os(iOS)
-        18 / (badge.style == .prominent ? 22 : 26)
-        #else
         0.75
-        #endif
     }
 
     private var textScale: CGFloat {
-        #if os(tvOS)
         contentScale
-        #else
-        MetadataBadgeSpacing.textScale(for: dynamicTypeSize) * contentScale
-        #endif
     }
 }
 
@@ -141,9 +122,6 @@ public struct MediaBadgeChip: View {
     @Environment(\.mediaChipTextScale) private var textScale
     private var scale: CGFloat { containerScale * textScale }
     @Environment(\.plozzShowsContentRatings) private var showsContentRatings
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
 
     public init(badge: MediaBadge, adjacentSpacing: CGFloat? = nil) {
         self.badge = badge
@@ -223,11 +201,7 @@ public struct MediaBadgeChip: View {
         let rating = ContentRatingPresentation(badge.label)
         return HStack(spacing: 4 * scale) {
             Text(verbatim: rating.label)
-                #if os(tvOS)
                 .font(.custom("Bungee-Regular", fixedSize: ratingFontSize * scale))
-                #else
-                .font(.custom("Bungee-Regular", size: ratingFontSize * scale))
-                #endif
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: 150 * scale)
@@ -248,35 +222,19 @@ public struct MediaBadgeChip: View {
     }
 
     private var ratingFontSize: CGFloat {
-        #if os(iOS)
-        horizontalSizeClass == .compact ? 13 : 15
-        #else
         18
-        #endif
     }
 
     private var ratingHeight: CGFloat {
-        #if os(iOS)
-        horizontalSizeClass == .compact ? 28 : 32
-        #else
         36
-        #endif
     }
 
     private var ratingHPadding: CGFloat {
-        #if os(iOS)
-        horizontalSizeClass == .compact ? 8 : 9
-        #else
         11
-        #endif
     }
 
     private var ratingBorderWidth: CGFloat {
-        #if os(iOS)
-        2
-        #else
         3
-        #endif
     }
 }
 

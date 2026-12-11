@@ -10,11 +10,7 @@ import SwiftUI
 import UIKit
 import Vision
 import XCTest
-#if os(tvOS)
 @testable import AppShell
-#else
-@testable import AppShelliOS
-#endif
 
 @MainActor
 final class IPTVLibrarySelectionHostedTests: XCTestCase {
@@ -117,7 +113,6 @@ final class IPTVLibrarySelectionHostedTests: XCTestCase {
         XCTAssertNil(imports.serverSources.first?.failure)
     }
 
-    #if os(tvOS)
     func testTVGuideProgressClearsSetupActionAndRemainsBesideThePlaylist() async throws {
         let suite = "TVGuideSetup.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -324,7 +319,6 @@ final class IPTVLibrarySelectionHostedTests: XCTestCase {
         XCTAssertEqual(state.state, .ready)
         XCTAssertEqual(mounts, 1, "Account setup must not replace the originating navigation tree.")
     }
-    #endif
 
     func testEnrolledPlaylistAppearsOnTheAlreadyOpenSourcesScreen() async throws {
         try await assertPlaylistAppears(channelCount: 1)
@@ -430,7 +424,6 @@ final class IPTVLibrarySelectionHostedTests: XCTestCase {
         let account = Account(id: Account.stableID(for: provider.session), from: provider.session)
         let controller: UIViewController
         let completed: () -> Bool
-        #if os(tvOS)
         let registry = ProviderRegistry()
         registry.register(.iptv) { _ in provider }
         let profiles = ProfilesModel(store: ProfileStore(defaults: defaults))
@@ -450,29 +443,6 @@ final class IPTVLibrarySelectionHostedTests: XCTestCase {
                 .environment(\.gradientBackgroundsEnabled, true)
         )
         completed = { state.state == .ready && state.pendingLibrarySelectionAccountIDs.isEmpty }
-        #else
-        let profileStore = ProfileStore(defaults: defaults)
-        profileStore.setFirstRunProfileSetupComplete(true)
-        let app = PlozziOSAppModel(
-            appAdmissionStore: AppAdmissionStore(defaults: defaults),
-            accountStore: AccountStore(secureStore: InMemorySecureStore()),
-            profileStore: profileStore
-        )
-        app.accountsProviders.registry.register(.iptv) { _ in provider }
-        XCTAssertTrue(app.persist([provider.session]))
-        let selectionDeadline = ContinuousClock.now + .seconds(5)
-        while app.pendingLibrarySelection == nil, ContinuousClock.now < selectionDeadline {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        XCTAssertEqual(app.pendingLibrarySelection?.accountIDs, [account.id])
-        controller = UIHostingController(rootView:
-            PlozziOSLibrarySelectionView(
-                appModel: app, accountIDs: [account.id]
-            ).environment(\.themePalette, ThemePalette.dark)
-                .environment(\.gradientBackgroundsEnabled, true)
-        )
-        completed = { app.pendingLibrarySelection == nil }
-        #endif
         controller.overrideUserInterfaceStyle = .dark
         let sceneDeadline = ContinuousClock.now + .seconds(5)
         while !UIApplication.shared.connectedScenes.contains(where: { $0.activationState == .foregroundActive }),
@@ -497,13 +467,6 @@ final class IPTVLibrarySelectionHostedTests: XCTestCase {
         }
         try await Task.sleep(for: .milliseconds(200))
         window.layoutIfNeeded()
-        #if os(iOS)
-        func containsClippingList(_ view: UIView) -> Bool {
-            view is UICollectionView || view is UITableView || view.subviews.contains(where: containsClippingList)
-        }
-        XCTAssertFalse(containsClippingList(controller.view),
-                       "The discovery card must not inherit a Form row's different corner mask.")
-        #endif
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
@@ -528,7 +491,6 @@ final class IPTVLibrarySelectionHostedTests: XCTestCase {
     }
 }
 
-#if os(tvOS)
 private struct ReturningSourcesNavigationFixture: View {
     let state: AppState
     let didMount: () -> Void
@@ -547,7 +509,6 @@ private struct ReturningSourcesNavigationFixture: View {
         .modifier(AccountSetupOverlay(appState: state, deviceColorScheme: .dark))
     }
 }
-#endif
 
 private actor HostedIPTVSourceProvider: ServerLiveTVProviding {
     let channelCount: Int
@@ -640,7 +601,6 @@ private actor LibrarySelectionGate {
     }
 }
 
-#if os(tvOS)
 private struct GuideSelectionProvider: MediaProvider, ServerLiveTVProviding {
     let libraryGate: LibrarySelectionGate
     let guideGate: GuideSelectionGate
@@ -696,4 +656,3 @@ private actor GuideSelectionGate {
         pending = nil
     }
 }
-#endif

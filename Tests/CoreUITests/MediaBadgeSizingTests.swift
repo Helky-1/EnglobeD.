@@ -36,11 +36,7 @@ final class MediaBadgeSizingTests: XCTestCase {
     }
 
     private func metadataScale(for badge: MediaBadge) -> CGFloat {
-        #if os(iOS)
-        18 / (badge.style == .prominent ? 22 : 26)
-        #else
         0.75
-        #endif
     }
 
     func testFrenchWarningBadgeIsCompactAndUnknownDescriptionsAreBounded() {
@@ -73,7 +69,6 @@ final class MediaBadgeSizingTests: XCTestCase {
         XCTAssertFalse(destination.plozzShowsContentRatings)
     }
 
-    #if os(tvOS)
     func testCertificateMeasuresItsWholeBorderedBoxWithoutScalingTheFontTwice() {
         let badge = MediaBadgeChip(badge: MediaBadge("TV-14", style: .rating))
         let baseline = size(of: badge.environment(\.dynamicTypeSize, .large))
@@ -86,7 +81,6 @@ final class MediaBadgeSizingTests: XCTestCase {
             XCTAssertEqual(box.height, baseline.height * scale, accuracy: 1)
         }
     }
-    #endif
 
     func testMetadataBadgesUsePlatformCompactScale() {
         for badge in badges {
@@ -196,13 +190,8 @@ final class MediaBadgeSizingTests: XCTestCase {
     }
 
     func testRatingIconsUseFourPointGapsWithoutChangingTheirSize() {
-        #if os(iOS)
-        let iconSize: CGFloat = 20
-        let font = Font.subheadline.weight(.medium)
-        #else
         let iconSize: CGFloat = 24
         let font = Font.system(size: 23, weight: .medium)
-        #endif
         for source in RatingSource.allCases {
             let rating = ExternalRating(source: source, value: 84, scale: .percent)
             let icon = size(of: RatingSourceIcon(rating: rating, size: iconSize))
@@ -398,42 +387,11 @@ final class MediaBadgeSizingTests: XCTestCase {
         }
     }
 
-    #if os(iOS)
-    func testMixedMetadataBadgeGapsTrackDynamicTypeTogether() {
-        let rating = RatingBadge(rating: .init(source: .imdb, value: 8.2, scale: .outOfTen))
-        let age = FamilyGuidanceAgeBadge(age: 14)
-        let resolution = MetadataMediaBadgeChip(badge: .init("4K", style: .prominent))
-        let range = MetadataMediaBadgeChip(badge: .init("Dolby Vision", style: .dolby))
-        for textSize in [DynamicTypeSize.xSmall, .large, .xxxLarge, .accessibility3] {
-            let traits = UITraitCollection(preferredContentSizeCategory: textSize.plozzContentSizeCategory)
-            let standardTraits = UITraitCollection(preferredContentSizeCategory: .large)
-            let textScale = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits).pointSize
-                / UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: standardTraits).pointSize
-            let row = WrappingHStackLayout(spacing: 16) { age; rating; resolution; range }
-                .environment(\.dynamicTypeSize, textSize).fixedSize()
-            let expected = HStack(spacing: 14 * textScale) {
-                age
-                rating
-                HStack(spacing: 12 * textScale) { resolution; range }
-            }.environment(\.dynamicTypeSize, textSize).fixedSize()
-            XCTAssertEqual(size(of: row).width, size(of: expected).width, accuracy: 0.5, "\(textSize)")
-        }
-    }
-    #endif
 
     func testFamilyGuidanceBadgeUsesCompactUnframedLayout() throws {
-        #if os(iOS)
-        let iconSlot: CGFloat = 24
-        let font = Font.subheadline.weight(.medium)
-        #else
         let iconSlot: CGFloat = 32
         let font = Font.system(size: 23, weight: .medium)
-        #endif
-        #if os(tvOS)
         let iconGap: CGFloat = -1
-        #else
-        let iconGap: CGFloat = 4
-        #endif
         for locale in [Locale(identifier: "en_US"), Locale(identifier: "fr_FR")] {
             for age in [14.0, 14.5] {
                 let badge = FamilyGuidanceAgeBadge(age: age)
@@ -465,7 +423,6 @@ final class MediaBadgeSizingTests: XCTestCase {
         }
     }
 
-    #if os(tvOS)
     func testFamilyGuidanceMarkStaysVisuallyCloseToItsAge() throws {
         for palette in [ThemePalette.dark, .light] {
             let renderer = ImageRenderer(content: FamilyGuidanceAgeBadge(age: 11)
@@ -492,7 +449,6 @@ final class MediaBadgeSizingTests: XCTestCase {
             add(attachment)
         }
     }
-    #endif
 
     private func rgbaPixels(in image: CGImage) throws -> [UInt8] {
         var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
@@ -526,41 +482,6 @@ final class MediaBadgeSizingTests: XCTestCase {
         }
     }
 
-    #if os(iOS)
-    func testResolutionAndDolbyMarksAreComparableToMetadataTextHeight() {
-        let textHeight = size(of: Text("2025")
-            .font(.subheadline)
-            .environment(\.dynamicTypeSize, .large)).height
-        for badge in badges.prefix(3) {
-            let badgeHeight = size(of: MetadataMediaBadgeChip(badge: badge)
-                .environment(\.dynamicTypeSize, .large)).height
-            XCTAssertGreaterThanOrEqual(badgeHeight, textHeight * 0.85, badge.label)
-            XCTAssertLessThanOrEqual(badgeHeight, textHeight * 1.2, badge.label)
-        }
-    }
-
-    func testBadgeHeightTracksTheMetadataTextSize() {
-        let badge = MediaBadge("4K", style: .prominent)
-        let normalHeight = size(of: MetadataMediaBadgeChip(badge: badge)
-            .environment(\.dynamicTypeSize, .large)).height
-        let normalTextHeight = size(of: Text("2025")
-            .font(.subheadline)
-            .environment(\.dynamicTypeSize, .large)).height
-        for category in [DynamicTypeSize.xSmall, .xxxLarge, .accessibility3] {
-            let badgeHeight = size(of: MetadataMediaBadgeChip(badge: badge)
-                .environment(\.dynamicTypeSize, category)).height
-            let textHeight = size(of: Text("2025")
-                .font(.subheadline)
-                .environment(\.dynamicTypeSize, category)).height
-            XCTAssertEqual(
-                badgeHeight / normalHeight,
-                textHeight / normalTextHeight,
-                accuracy: 0.08,
-                "\(category)"
-            )
-        }
-    }
-    #endif
 
     func testMetadataRowRendersCompactBadgesInBothThemes() throws {
         for scheme in [ColorScheme.light, .dark] {

@@ -829,11 +829,7 @@ private struct CastMemberDetail: View {
             Button(action: onBack) {
                 Image(systemName: "chevron.backward")
             }
-            #if os(iOS)
-            .playerTouchPanelAction()
-            #else
             .buttonStyle(PlozzPanelHeaderButtonStyle())
-            #endif
             .focusEffectDisabled()
             .focused($focus, equals: .castBack)
             .opacity(contentVisible ? 1 : 0)
@@ -930,11 +926,7 @@ private struct CastMemberDetail: View {
                             }
                             .font(.system(size: 13, weight: .medium))
                         }
-                        #if os(iOS)
-                        .playerTouchPanelAction()
-                        #else
                         .buttonStyle(PlozzPanelHeaderButtonStyle())
-                        #endif
                         .focusEffectDisabled()
                         .focused($focus, equals: .castMore)
                     }
@@ -1203,11 +1195,7 @@ private struct CastMemberDetail: View {
                         }
                         .font(metrics.captionFont)
                     }
-                    #if os(iOS)
-                    .playerTouchPanelAction()
-                    #else
                     .buttonStyle(PlozzPanelHeaderButtonStyle())
-                    #endif
                     .focusEffectDisabled()
                     .focused($focus, equals: .castMore)
                     // Right returns to Back, explicitly.
@@ -1372,9 +1360,7 @@ private struct CastCreditsRow: View {
         // ordinary clip is simply correct — leaving it off let posters draw
         // outside the card entirely, under the Back button and past the rounded
         // corner.
-        #if os(tvOS)
         .scrollClipDisabled()
-        #endif
         .frame(maxWidth: .infinity, alignment: .leading)
         .horizontalEdgeFadeMask(
             fadeWidth: Self.fade,
@@ -1385,12 +1371,7 @@ private struct CastCreditsRow: View {
 
     /// How far a focused poster grows past the row, per edge.
     private var liftOverhang: CGFloat {
-        #if os(tvOS)
         return (posterHeight * (Self.focusScale - 1) / 2).rounded(.up) + 2
-        #else
-        // No focus, no lift, nothing to make room for.
-        return 0
-        #endif
     }
 
 

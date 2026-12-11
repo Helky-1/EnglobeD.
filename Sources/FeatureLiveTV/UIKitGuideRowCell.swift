@@ -62,10 +62,6 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
         contentView.layoutMargins = .zero
 
         sectionLabel.numberOfLines = 1
-        #if os(iOS)
-        sectionLabel.adjustsFontSizeToFitWidth = true
-        sectionLabel.minimumScaleFactor = 0.8
-        #endif
         sectionLabel.isHidden = true
         contentView.addSubview(sectionLabel)
 
@@ -84,15 +80,8 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
         timelineScrollView.showsVerticalScrollIndicator = false
         timelineScrollView.contentInsetAdjustmentBehavior = .never
         timelineScrollView.delegate = self
-        #if os(tvOS)
         timelineScrollView.bounces = false
         timelineScrollView.clipsToBounds = true
-        #else
-        timelineScrollView.scrollsToTop = false
-        timelineScrollView.bounces = true
-        timelineScrollView.alwaysBounceHorizontal = false
-        timelineScrollView.isDirectionalLockEnabled = true
-        #endif
         timelineMaskContainer.addSubview(timelineScrollView)
     }
 
@@ -166,14 +155,6 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
                     tile.updateFocusGate(snapshot: snapshot, environment: environment)
                 }
             }
-            #if os(iOS)
-            if previousSnapshot.selectedTarget != snapshot.selectedTarget {
-                fullRowGapButton.updateTouchSelection(snapshot.selectedTarget == fullRowGapButton.target)
-                for tile in tilesBySlotID.values {
-                    tile.updateTouchSelection(snapshot.selectedTarget == tile.target)
-                }
-            }
-            #endif
             return
         }
 
@@ -249,11 +230,7 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
     }
 
     var containsFocusedTimelineTile: Bool {
-        #if os(tvOS)
         tilesBySlotID.values.contains { $0.isFocused }
-        #else
-        false
-        #endif
     }
 
     func updateFocusPolicyInPlace(_ policy: LiveTVGuideRowFocusPolicy, gatesFocus: Bool, returnTarget: LiveTVGuideFocusTarget?) {
@@ -288,12 +265,6 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
     }
 
     func updateTouchSelectionInPlace(_ selectedTarget: LiveTVGuideFocusTarget?) {
-        #if os(iOS)
-        fullRowGapButton.updateTouchSelection(selectedTarget == fullRowGapButton.target)
-        for tile in tilesBySlotID.values {
-            tile.updateTouchSelection(selectedTarget == tile.target)
-        }
-        #endif
     }
 
     /// Expands/updates the mounted slot window on the actively scrolling row without
@@ -365,7 +336,6 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
         return nil
     }
 
-    #if os(tvOS)
     /// True when `tile` represents a programme/slot strictly after the current-time slot.
     func isFutureTile(_ tile: UIKitGuideTileButton) -> Bool {
         guard tile !== fullRowGapButton, let snapshot else { return false }
@@ -468,7 +438,6 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
         }
         return nextTile
     }
-    #endif
 
     private func mountTile(
         for slot: LiveTVGuideSlot,
@@ -537,13 +506,11 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
         orderedSlots = allSlots
         let windowStart = snapshot.start.addingTimeInterval(Double(timelinePage - 1) * metrics.viewportSeconds)
         var windowEnd = snapshot.start.addingTimeInterval(Double(timelinePage + 4) * metrics.viewportSeconds)
-        #if os(tvOS)
         if atLeadingEdge, !snapshot.gatesFocus, !snapshot.focusPolicy.usesNativeNavigation {
             // Vertical browsing stays at Now: keep visible slots + one offscreen candidate for the first Right move.
             let visibleEnd = snapshot.start.addingTimeInterval(metrics.viewportSeconds)
             windowEnd = allSlots.first(where: { $0.start >= visibleEnd })?.end ?? visibleEnd
         }
-        #endif
 
         var neededSlots: [LiveTVGuideSlot] = []
         var neededIDs = Set<String>()
@@ -566,9 +533,7 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
         // Preserve identity for overlapping slots and never recycle a currently focused tile.
         var removedIDs: [String] = []
         for (slotID, tile) in tilesBySlotID where !neededIDs.contains(slotID) {
-            #if os(tvOS)
             if tile.isFocused, allSlots.contains(where: { $0.id == slotID }) { continue }
-            #endif
             tile.isHidden = true
             unusedTilePool.append(tile)
             removedIDs.append(slotID)
@@ -719,14 +684,12 @@ final class UIKitGuideRowCell: UICollectionViewCell, UIScrollViewDelegate {
 
     // MARK: - UIScrollViewDelegate (horizontal timeline scrolling)
 
-    #if os(tvOS)
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
         guard let leadingContinuation, let metrics, let snapshot, let environment,
               context.nextFocusedView === leadingContinuation || context.previouslyFocusedView === leadingContinuation else { return }
         updateHorizontalFade(offset: currentTimelineOffset, metrics: metrics, span: snapshot.span, isRTL: environment.isRTL)
     }
-    #endif
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         isUserDraggingTimeline = true

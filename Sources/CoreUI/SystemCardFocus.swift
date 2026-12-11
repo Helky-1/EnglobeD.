@@ -42,11 +42,7 @@ public struct PlozzCardFocus: DynamicProperty {
 
     public var wrappedValue: Bool {
         get {
-            #if os(tvOS)
             usesNativeFocus ? observation.isFocused : focused
-            #else
-            focused
-            #endif
         }
         nonmutating set {
             if newValue {
@@ -59,11 +55,7 @@ public struct PlozzCardFocus: DynamicProperty {
     }
 
     private var usesNativeFocus: Bool {
-        #if os(tvOS)
         style.usesSystemEffect
-        #else
-        false
-        #endif
     }
 
     struct Request: Equatable {
@@ -151,7 +143,6 @@ private struct CardFocusButtonStyle<Style: ButtonStyle>: ViewModifier {
     @Environment(\.plozzNativeInformationFocus) private var informationFocus
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         if style.usesSystemEffect {
             if informationFocus {
                 content.modifier(NativeInformationCardStyle(cornerRadius: cornerRadius))
@@ -161,13 +152,9 @@ private struct CardFocusButtonStyle<Style: ButtonStyle>: ViewModifier {
         } else {
             content.buttonStyle(fallback).focusEffectDisabled()
         }
-        #else
-        content.buttonStyle(fallback)
-        #endif
     }
 }
 
-#if os(tvOS)
 struct NativeInformationFocusScrollGuard: UIViewRepresentable {
     @Environment(\.plozzCardFocusStyle) private var style
 
@@ -279,17 +266,12 @@ struct NativeInformationCardStyle: ViewModifier {
             .zIndex(isFocused ? 1 : 0)
     }
 }
-#endif
 
 private struct NativeMediaButtonStyle: ViewModifier {
     @Environment(\.plozzCardStyle) private var cardStyle
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         content.buttonStyle(NativeTVCardButtonStyle())
-        #else
-        content
-        #endif
     }
 }
 
@@ -298,15 +280,11 @@ private struct CardArtworkClip<S: Shape>: ViewModifier {
     @Environment(\.plozzNativeArtworkSurface) private var nativeArtworkSurface
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         if nativeArtworkSurface {
             content
         } else {
             content.clipShape(shape)
         }
-        #else
-        content.clipShape(shape)
-        #endif
     }
 }
 
@@ -335,7 +313,6 @@ private struct RestingCardShadow: ViewModifier {
     }
 }
 
-#if os(tvOS)
 import TVUIKit
 import UIKit
 
@@ -423,4 +400,3 @@ enum NativeFocusProjection {
         }
     }
 }
-#endif

@@ -424,12 +424,10 @@ struct HomeTab: View {
                     }
                     let handsOffTrailer = heroTrailerController.isClaimed(by: .detail, itemID: trailerItemID)
                         && heroTrailerController.isPlaying
-                    #if os(tvOS)
                     DetailTransitionNavigation.prepare(
                         for: item,
                         preservingVideo: handsOffTrailer
                     )
-                    #endif
                     if handsOffTrailer {
                         Task { @MainActor in
                             await heroTrailerController.captureHandoffFrame()
@@ -869,9 +867,7 @@ struct HomeTab: View {
                         navigate(item, libraryOrigin: item.sourceAccountID)
                         return
                     }
-                    #if os(tvOS)
                     DetailTransitionNavigation.suppressNextEntranceForPlayback()
-                    #endif
                     navigate(item)
                     // Next runloop turn, so the push is committed before the
                     // player is presented over it. Presenting into a navigation

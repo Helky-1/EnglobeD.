@@ -134,11 +134,6 @@ public struct PlayerView: View {
             DiscVideoPicker(model: viewModel, close: { viewModel.showsDiscVideos = false })
         }
         #endif
-        #if os(iOS)
-        .modifier(MobilePlaybackDisplaySleepModifier(
-            playbackActive: viewModel.wantsForegroundDisplayAwake
-        ))
-        #endif
         .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
             // Playback finished; close the player so it never freezes on the final
             // frame. Use the HDR-aware path so finishing a Dolby Vision/HDR title
@@ -162,20 +157,9 @@ public struct PlayerView: View {
             }
         }
         .modifier(DisplaySettleObserver { hdrTransition.displayDidSettle() })
-        #if os(iOS)
-        .background {
-            let model = viewModel
-            PlayerSceneLifecycleReader { phase in
-                Self.handleScenePhase(phase, viewModel: model)
-            }
-                .frame(width: 0, height: 0)
-                .accessibilityHidden(true)
-        }
-        #else
         .onChange(of: scenePhase) { _, phase in
             Self.handleScenePhase(phase, viewModel: viewModel)
         }
-        #endif
         .onDisappear {
             hdrTransition.cancelTransition()
             discStatus.dismiss()
@@ -272,27 +256,6 @@ public struct PlayerView: View {
         .onChange(of: viewModel.phase) { _, phase in
             if case .failed = phase, !viewModel.controls.diagnosticsEnabled { diagnosticsSampler.stop() }
         }
-        #if os(iOS)
-        .plozzSheet(isPresented: Binding(
-            get: { viewModel.controls.diagnosticsEnabled },
-            set: { viewModel.controls.diagnosticsEnabled = $0 }
-        )) {
-            NavigationStack {
-                PlaybackDiagnosticsOverlay(
-                    diagnostics: diagnosticsSampler.latest, presentation: .mobile,
-                    streamingError: viewModel.streamingQualityError
-                )
-                    .navigationTitle("Playback Diagnostics")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { viewModel.controls.diagnosticsEnabled = false }
-                        }
-                    }
-            }
-            .presentationDetents([.large])
-        }
-        #endif
     }
 
     /// The visual layer stack (base + HDR veil + spinner + diagnostics), split
@@ -337,7 +300,6 @@ public struct PlayerView: View {
     /// identical gating (only while `.ready` and diagnostics enabled).
     @ViewBuilder
     private var diagnosticsOverlay: some View {
-        #if !os(iOS)
         // Keep diagnostics off during load/failure while Plozzigen is initializing;
         // this avoids extra SwiftUI preference/layout churn on the crash path.
         if viewModel.controls.diagnosticsEnabled, viewModel.phase == .ready {
@@ -350,7 +312,6 @@ public struct PlayerView: View {
                 .ignoresSafeArea()
                 .transition(.opacity)
         }
-        #endif
     }
 
     /// The phase-driven main content, split out of `body` so the type-checker
@@ -503,11 +464,7 @@ public struct PlayerView: View {
     }
 
     private var fitsVideoInsideSafeArea: Bool {
-        #if os(iOS)
-        true
-        #else
         false
-        #endif
     }
 
     private func dismissPlayer() {
@@ -539,7 +496,6 @@ public struct PlayerView: View {
         DisplayTransitionDiagnostics.emit(
             "player exit veil=\(viewModel.exitVeilKind.map { "\($0)" } ?? "none") \(DisplayTransitionDiagnostics.displayState)"
         )
-        #if os(tvOS)
         let exitKind = viewModel.exitVeilKind
         guard hdrTransition.exitDestination != .dismissal else { return }
         hdrTransition.beginOnDemandExit(kind: exitKind)
@@ -565,9 +521,6 @@ public struct PlayerView: View {
                 dismissPlayer()
             }
         }
-        #else
-        dismissPlayer()
-        #endif
     }
 
     /// Starts the diagnostics sampler against the active engine. `viewModel.player`
@@ -644,7 +597,6 @@ struct DisplaySettleObserver: ViewModifier {
     let onSettle: () -> Void
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         content.onReceive(
             NotificationCenter.default.publisher(for: .AVDisplayManagerModeSwitchEnd)
         ) { _ in
@@ -653,9 +605,6 @@ struct DisplaySettleObserver: ViewModifier {
         .onReceive(NotificationCenter.default.publisher(for: .AVDisplayManagerModeSwitchStart)) { _ in
             onSwitchStart?()
         }
-        #else
-        content
-        #endif
     }
 }
 

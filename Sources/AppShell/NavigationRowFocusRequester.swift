@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import UIKit
 import FeatureHome
@@ -152,4 +151,3 @@ struct NavigationRowFocusRequester: UIViewRepresentable {
     }
 }
 
-#endif

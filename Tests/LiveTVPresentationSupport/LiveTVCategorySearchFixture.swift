@@ -5,9 +5,6 @@ import FeatureLiveTVCore
 import FeatureProfiles
 import SwiftUI
 import AVFoundation
-#if os(iOS)
-@testable import AppShelliOS
-#endif
 import FeaturePlayback
 import Observation
 import UIKit
@@ -43,9 +40,6 @@ struct LiveTVCategorySearchFixture: View {
                 sourceApprovalContext: { [profiles] in LiveTVSourceApprovalContext(profiles: profiles) },
                 onShowSettings: { showsProfile = true }
             ) { playback in
-                #if os(iOS)
-                CategoryPreviewPlayer(playback: playback)
-                #else
                 if ProcessInfo.processInfo.arguments.contains("--category-live-preview") {
                     CategoryPreviewPlayer(playback: playback)
                 } else {
@@ -54,7 +48,6 @@ struct LiveTVCategorySearchFixture: View {
                         .accessibilityLabel(Text(playback.channel.name))
                         .accessibilityValue(Text(verbatim: playback.input.isArchive ? "Replay" : (playback.isExpanded ? "Fullscreen" : "Preview")))
                 }
-                #endif
             }
         }
         .environment(profiles)
@@ -72,18 +65,6 @@ struct LiveTVCategorySearchFixture: View {
         .environment(\.colorScheme, palette.isLight ? .light : .dark)
         .preferredColorScheme(palette.isLight ? .light : .dark)
         .background { AppBackground(palette: palette) }
-        #if os(iOS)
-        .liveChannelSystemOverlays()
-        .plozziOSLivePlayerOrientation(
-            isPresented: isExpanded,
-            orientation: ProcessInfo.processInfo.arguments.contains("--category-preview-landscape") ? .landscape
-                : (ProcessInfo.processInfo.arguments.contains("--category-preview-portrait") ? .portrait : .auto)
-        )
-        .environment(\.plozzMetrics, .touch(density: .standard))
-        .sheet(isPresented: $showsProfile) {
-            Text("Profile settings").accessibilityIdentifier("category-search-profile-settings")
-        }
-        #endif
     }
 }
 

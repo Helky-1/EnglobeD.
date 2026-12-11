@@ -6,9 +6,6 @@ import XCTest
 #if canImport(UIKit)
 import UIKit
 #endif
-#if os(iOS)
-import AVKit
-#endif
 @testable import FeaturePlayback
 
 @MainActor
@@ -925,27 +922,6 @@ final class LibraryLiveChannelEngineTests: XCTestCase {
         await fixture.adapter.drainTransport()
     }
 
-    #if os(iOS)
-    func testPictureInPictureForwardsActualDecoderCapabilitiesAndLayer() {
-        let decoder = UniversalLiveDecoder()
-        let adapter = LibraryLiveChannelEngine(engine: decoder)
-        XCTAssertNil(adapter.pictureInPicturePlayerLayer())
-        decoder.presentationLayer = AVPlayerLayer()
-        XCTAssertTrue(adapter.pictureInPicturePlayerLayer() === decoder.presentationLayer)
-        adapter.setPictureInPictureActive(true)
-        XCTAssertTrue(adapter.continuesPlaybackInBackground)
-        decoder.externalPlaybackRouteName = "Fixture receiver"
-        XCTAssertEqual(adapter.externalPlaybackRouteName, "Fixture receiver")
-        var changes = 0
-        adapter.onPresentationLayerChanged = { changes += 1 }
-        decoder.onPresentationLayerChanged?()
-        XCTAssertEqual(changes, 1)
-        adapter.setNativeSubtitlesActive(true)
-        XCTAssertTrue(decoder.nativeSubtitlesActive)
-        adapter.setPictureInPictureActive(false)
-        XCTAssertFalse(adapter.continuesPlaybackInBackground)
-    }
-    #endif
 }
 
 @MainActor
@@ -1194,20 +1170,6 @@ private final class UniversalLiveDecoder: LiveChannelEngine {
     #if canImport(UIKit)
     func makeVideoOutputView() -> UIView { UIView() }
     #endif
-    #if os(iOS)
-    var presentationLayer: AVPlayerLayer?
-    var continuesPlaybackInBackground = false
-    var externalPlaybackRouteName: String?
-    var onPresentationLayerChanged: (() -> Void)?
-    var nativeSubtitlesActive = false
-    #endif
 }
 
-#if os(iOS)
-extension UniversalLiveDecoder: PictureInPicturePresentingEngine {
-    func pictureInPicturePlayerLayer() -> AVPlayerLayer? { presentationLayer }
-    func setPictureInPictureActive(_ active: Bool) { continuesPlaybackInBackground = active }
-    func setNativeSubtitlesActive(_ active: Bool) { nativeSubtitlesActive = active }
-}
-#endif
 #endif

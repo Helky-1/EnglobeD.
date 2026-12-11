@@ -23,18 +23,13 @@ enum PublicMetaDBLiveNavigation {
 
     static func openSettings(in app: XCUIApplication) throws {
         if app.buttons["publicmetadb.pair"].exists { return }
-        #if os(tvOS)
         try openSettingsCategory("integrations", in: app)
         try select(app.buttons["settings-page-publicmetadb"], moving: .down)
-        #else
-        throw Failure.unavailableControl("Open PublicMetaDB settings before this iOS run.")
-        #endif
         guard app.buttons["publicmetadb.pair"].waitForExistence(timeout: 5) else {
             throw Failure.unavailableControl("PublicMetaDB settings")
         }
     }
 
-    #if os(tvOS)
     static func changeActivation(in app: XCUIApplication, from enabled: Bool) throws {
         let control = activation(in: app)
         try focus(app.buttons["settings-workspace-back"], moving: .up)
@@ -105,5 +100,4 @@ enum PublicMetaDBLiveNavigation {
         return target.hasFocus || target.descendants(matching: .any)
             .matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists
     }
-    #endif
 }

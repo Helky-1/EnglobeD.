@@ -1,4 +1,3 @@
-#if os(tvOS)
 @testable import CoreUI
 import Observation
 import SwiftUI
@@ -236,4 +235,3 @@ private struct DetailVideoFixture: UIViewRepresentable {
         }
     }
 }
-#endif

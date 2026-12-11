@@ -3,12 +3,7 @@ import CoreUI
 import FeatureHomeCore
 import SwiftUI
 import UIKit
-#if os(tvOS)
 import FeatureHome
-#else
-import FeatureAuth
-@testable import AppShelliOS
-#endif
 
 /// Uses production detail views and lifecycle delivery; only server data and
 /// the five-minute waiting period are replaced for bounded interaction tests.
@@ -26,12 +21,7 @@ struct ContentRefreshReturnFixture: View {
     @State private var background = HeroBackgroundSettingsModel(store: InMemoryHeroBackgroundSettingsStore(
         HeroBackgroundSettings(homeTrailerEnabled: false, detailMode: .off)
     ))
-    #if os(tvOS)
     @State private var detail: ItemDetailViewModel
-    #else
-    @State private var app: PlozziOSAppModel
-    @State private var sidebar = PlozziOSSidebarGeometryModel()
-    #endif
 
     init() {
         let held = ProcessInfo.processInfo.arguments.contains("--hold-recently-added")
@@ -49,41 +39,11 @@ struct ContentRefreshReturnFixture: View {
             seriesDetail: .init(foregroundAfter: 1, surfaceReturnAfter: 1, action: .reloadSeriesContext),
             episodeDetail: leaf, movieDetail: leaf
         )))
-        #if os(tvOS)
         _detail = State(initialValue: ItemDetailViewModel(
             provider: provider, itemID: provider.seed.id, initialItem: provider.seed,
             sourceAccountID: "refresh-fixture", onlineTrailerResolver: { _ in [] }
         ))
         pendingFeedHome = held == nil ? nil : PendingFeedHome(provider: provider)
-        #else
-        SyncSetupFeatureFlag().isEnabled = false
-        let store = AccountStore(secureStore: InMemorySecureStore())
-        let model = PlozziOSAppModel(accountStore: store, profileStore: ProfileStore(defaults: .standard))
-        let profile = model.profiles.add(name: "Refresh fixture", isAwaitingSetup: false)
-        model.profiles.select(profile.id)
-        model.refreshActiveProfileSettings()
-        model.accountsProviders.registry.register(provider.kind) { _ in provider }
-        do {
-            try store.add(Account(id: "refresh-fixture", from: provider.session), token: "fixture")
-        } catch {
-            preconditionFailure("Unable to configure refresh fixture: \(error)")
-        }
-        model.profiles.setActiveAccountIDs(["refresh-fixture"], for: profile.id)
-        model.accountsProviders.tokenResolver = { _ in "fixture" }
-        model.accountsProviders.reloadAccounts()
-        if held != nil {
-            model.profiles.markFirstRunProfileSetupComplete()
-            model.selectProfile(profile.id)
-            precondition(model.allowsHomeContentLoading, "Pending-feed fixture needs an authorized Home")
-        }
-        model.settings.heroBackground.settings.detailMode = .off
-        model.metadataProviderSettingsModel.settings = MetadataProviderSettings(
-            orderMode: .custom, preferOnlineArtwork: false,
-            disabledOrder: MetadataSourceAttribution.all.map(\.id)
-        )
-        _app = State(initialValue: model)
-        pendingFeedHome = held == nil ? nil : PendingFeedHome(provider: provider, app: model)
-        #endif
     }
 
     var body: some View {
@@ -95,13 +55,6 @@ struct ContentRefreshReturnFixture: View {
                     detailContent
                 }
             }
-                #if os(iOS)
-                .toolbar {
-                    ToolbarItem(placement: .automatic) {
-                        coverButton
-                    }
-                }
-                #endif
                 .navigationDestination(isPresented: $covered) {
                     VStack {
                         if let playedItem, staleEpisodeReads || explicitFourthEpisode {
@@ -125,10 +78,6 @@ struct ContentRefreshReturnFixture: View {
                     .onAppear { if !staleEpisodeReads { provider.advanceServerState() } }
                 }
         }
-        #if os(iOS)
-        .environment(app)
-        .environment(sidebar)
-        #endif
         .environment(coordinator)
         .environment(trailer)
         .environment(background)
@@ -144,14 +93,10 @@ struct ContentRefreshReturnFixture: View {
 
     @ViewBuilder
     private var detailContent: some View {
-        #if os(tvOS)
         ItemDetailView(viewModel: detail, onPlay: { item in
             playedItem = item
             covered = true
         }, onSelectChild: { _ in }, initialEpisode: explicitFourthEpisode ? provider.episode(4, advanced: false) : nil)
-        #else
-        PlozziOSItemDetailView(appModel: app, provider: provider, item: provider.seed)
-        #endif
     }
 
     private var coverButton: some View {
@@ -164,27 +109,14 @@ struct ContentRefreshReturnFixture: View {
 private struct PendingFeedHome: View {
     @State private var model: HomeViewModel
     private let visibility: HomeLibraryVisibilityModel
-    #if os(tvOS)
     private let hero = HeroSettingsModel(store: InMemoryHeroSettingsStore())
     @State private var selected: MediaItem?
-    #else
-    let app: PlozziOSAppModel
-    #endif
 
-    #if os(tvOS)
     init(provider: RefreshReturnProvider) {
         visibility = HomeLibraryVisibilityModel(store: HomeLibraryVisibilityStore(namespace: UUID().uuidString))
         _model = State(initialValue: Self.prepare(provider, visibility: visibility))
         hero.settings.isEnabled = false
     }
-    #else
-    init(provider: RefreshReturnProvider, app: PlozziOSAppModel) {
-        self.app = app
-        visibility = app.settings.homeVisibility
-        app.settings.hero.settings.isEnabled = false
-        _model = State(initialValue: Self.prepare(provider, visibility: visibility))
-    }
-    #endif
 
     private static func prepare(_ provider: RefreshReturnProvider, visibility: HomeLibraryVisibilityModel) -> HomeViewModel {
         let single = CollectionSection(id: "saved", name: "Saved picks", sources: [.init(home: .watchlist)])
@@ -203,15 +135,11 @@ private struct PendingFeedHome: View {
     }
 
     var body: some View {
-        #if os(tvOS)
         HomeView(viewModel: model, visibility: visibility, heroSettings: hero,
                  heroBackground: .init(store: InMemoryHeroBackgroundSettingsStore()), heroTrailerController: .init(),
                  heroIsFrontmost: true, heroRuntime: .init(), onSelectItem: { selected = $0.item },
                  onPlayItem: { _ in }, onSelectLibrary: { _ in }, onBrowse: { _ in })
             .navigationDestination(item: $selected) { item in Text(verbatim: "Selected \(item.title)") }
-        #else
-        PlozziOSHomeView(appModel: app, viewModel: model, onAddServer: {}, onShowSettings: {})
-        #endif
     }
 }
 

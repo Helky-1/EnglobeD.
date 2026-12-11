@@ -60,27 +60,12 @@ public struct ProfileLockOfferView: View {
                     onCancel: { isChoosingPIN = false }
                 )
             } else {
-                #if os(tvOS)
                 if onBack != nil || onClose != nil {
                     offer.onExitCommand(perform: onBack)
                         .modifier(ProfileSetupControls(back: onBack, close: onClose))
                 } else {
                     offer
                 }
-                #else
-                offer.toolbar {
-                    if let onBack {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Back", systemImage: "chevron.backward", action: onBack)
-                        }
-                    }
-                    if let onClose {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Close", systemImage: "xmark", action: onClose)
-                        }
-                    }
-                }
-                #endif
             }
         }
         .environment(\.colorScheme, palette.isLight ? .light : .dark)
@@ -133,11 +118,7 @@ public struct ProfileLockOfferView: View {
     }
 
     private var avatarSize: CGFloat {
-        #if os(tvOS)
         190
-        #else
-        128
-        #endif
     }
 }
 #endif

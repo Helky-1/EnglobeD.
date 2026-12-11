@@ -1,21 +1,10 @@
 import CoreModels
 import SwiftUI
-#if os(iOS)
-import UIKit
-#endif
 
 public extension MediaDownloadDestination {
     @MainActor
     static var current: Self {
-        #if os(iOS)
-        switch UIDevice.current.userInterfaceIdiom {
-        case .phone: .iPhone
-        case .pad: .iPad
-        default: .device
-        }
-        #else
         .device
-        #endif
     }
 }
 
@@ -229,11 +218,6 @@ public struct SeriesDownloadActionLabel<Accessory: View>: View {
         }
         .frame(minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
-        #if os(iOS)
-        .alignmentGuide(.listRowSeparatorLeading) {
-            $0[.leading] + (dynamicTypeSize.isAccessibilitySize ? 0 : iconSize + 12)
-        }
-        #endif
     }
 }
 

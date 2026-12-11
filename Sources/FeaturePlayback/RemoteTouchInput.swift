@@ -72,7 +72,6 @@ final class PlayerSurfacePanGestureRecognizer: UIPanGestureRecognizer {
 }
 #endif
 
-#if os(tvOS)
 import GameController
 
 /// Reads the old remote's absolute position without taking input away from UIKit.
@@ -143,4 +142,3 @@ final class RemoteTouchInput {
         }
     }
 }
-#endif

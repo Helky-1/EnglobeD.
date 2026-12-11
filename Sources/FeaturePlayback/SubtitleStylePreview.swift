@@ -90,21 +90,6 @@ struct SubtitleStylePreview: View {
             HStack {
                 Text("Preview").font(.headline)
                 Spacer()
-                #if os(iOS)
-                Menu("Preview options", systemImage: "slider.horizontal.3") {
-                    Toggle("Preview file formatting", isOn: $options.showsFileFormatting)
-                    Toggle("HDR preview", isOn: $options.showsHDRBrightness)
-                }
-                .labelStyle(.iconOnly)
-                Button {
-                    options.animatesBackground.toggle()
-                } label: {
-                    Label(options.animatesBackground ? "Pause background" : "Animate background",
-                          systemImage: options.animatesBackground ? "pause.fill" : "play.fill")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                #endif
             }
             SubtitleStylePreviewCanvas(
                 style: style, secondaryVisible: secondaryVisible,
@@ -145,9 +130,7 @@ private struct SubtitlePreviewCaption: View {
                     Text("Preparing HDR preview…")
                 case .ready:
                     Text("HDR10 test scene · Subtitle brightness: \(style.hdrLuminanceScale, format: .percent.precision(.fractionLength(0)))")
-                    #if os(tvOS)
                     Text("For HDR output, enable Match Dynamic Range or use an HDR video format in Apple TV settings.")
-                    #endif
                 case .failed(let failure):
                     Text(failure.message).foregroundStyle(.red)
                     Text("Turn HDR preview off and on to retry.")

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 import CoreModels
 import FeatureHomeCore
@@ -232,4 +231,3 @@ private actor BatchRecorder {
         (maximumActive, maximumSize, itemCount)
     }
 }
-#endif

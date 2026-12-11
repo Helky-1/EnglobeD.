@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import CoreModels
 import CoreUI
@@ -499,4 +498,3 @@ struct NavigationRailPresentation: Equatable {
         return chromeHidden || usesPageButton ? 0 : NavigationRailMetrics.contentInset
     }
 }
-#endif

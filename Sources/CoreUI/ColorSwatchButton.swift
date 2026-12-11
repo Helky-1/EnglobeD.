@@ -25,11 +25,7 @@ public struct ColorSwatchButton: View {
     }
 
     private var diameter: CGFloat {
-        #if os(tvOS)
         42
-        #else
-        44
-        #endif
     }
 
     public var body: some View {
@@ -55,37 +51,24 @@ public struct ColorSwatchButton: View {
                 }
                 .contentShape(Circle())
         }
-        #if os(tvOS)
         .plozzCardFocusButtonStyle(
             CircularSelectionButtonStyle(diameter: diameter), cornerRadius: diameter / 2,
             contentSuppliesProjection: true
         )
         .plozzCircularFocusStyle()
-        #else
-        .buttonStyle(.plain)
-        #endif
         .accessibilityLabel(Text(title))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     private var borderColor: Color {
-        #if os(tvOS)
         palette.cardBorder
-        #else
-        isSelected ? palette.accent : palette.cardBorder
-        #endif
     }
 
     private var borderWidth: CGFloat {
-        #if os(tvOS)
         1
-        #else
-        isSelected ? 3 : 1
-        #endif
     }
 }
 
-#if os(tvOS)
 public struct CircularSelectionButtonStyle: ButtonStyle {
     private let diameter: CGFloat
 
@@ -113,5 +96,4 @@ public struct CircularSelectionButtonStyle: ButtonStyle {
         }
     }
 }
-#endif
 #endif

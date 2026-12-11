@@ -16,11 +16,7 @@ public enum PlozzRailTitle {
     /// tvOS metrics resolve viewing-distance sizing and system text size;
     /// iOS uses its native Dynamic Type title.
     public static func font(sectionHeaderFontSize: CGFloat) -> Font {
-        #if os(tvOS)
         return .system(size: sectionHeaderFontSize, weight: .bold)
-        #else
-        return .title2.bold()
-        #endif
     }
 }
 
@@ -99,10 +95,8 @@ public struct MediaRowHeader: View {
 
     private var heading: some View {
         let header = title.font(PlozzRailTitle.font(sectionHeaderFontSize: metrics.sectionHeaderFontSize))
-            #if os(tvOS)
             .minimumScaleFactor(1)
             .fixedSize(horizontal: false, vertical: true)
-            #endif
             .accessibilityAddTraits(.isHeader)
         return Group {
             if redactionReasons.contains(.placeholder) {
@@ -133,7 +127,6 @@ public final class StagedPosterShelf {
     private var physicalDirection: Int?
     public init() {}
 
-    #if os(tvOS)
     public func record(
         _ heading: UIFocusHeading, from previous: (any UIFocusItem)?, to next: (any UIFocusItem)?, in shelf: UIView
     ) {
@@ -142,7 +135,6 @@ public final class StagedPosterShelf {
               shelf.contains(previous), shelf.contains(next) else { return }
         physicalDirection = heading == .right ? 1 : -1
     }
-    #endif
 
     func takeDirection(in layout: LayoutDirection) -> Int? {
         defer { physicalDirection = nil }
@@ -267,12 +259,10 @@ public struct MediaRowView: View {
     }
     /// Keeps branch-specific masking completely out of native navigation styles.
     @Environment(\.plozzPinnedSidebarActive) private var pinnedSidebarActive
-    #if os(tvOS)
     @Environment(\.mediaRowHeaderTrailingInset) private var pageTrailingSafeInset
     @State private var rowViewportWidth: CGFloat = 0
     @Environment(\.mediaRowSizingViewportWidth) private var sizingViewportWidth
     @State private var trailingSafeInset: CGFloat = 0
-    #endif
 
     /// Extra scroll margin beyond the fade, so a FOCUSED card — which grows
     /// outward past its layout frame — still parks entirely clear of the feather.
@@ -280,17 +270,6 @@ public struct MediaRowView: View {
     /// the moment it takes focus, which is the symptom this exists to prevent.
     private var focusLiftAllowance: CGFloat { 28 }
     private let onSelect: (MediaItem) -> Void
-    #if os(iOS)
-    private var onSelectArtwork: ((MediaItem, MediaArtworkZoomSource) -> Void)?
-
-    public func artworkNavigation(
-        _ action: ((MediaItem, MediaArtworkZoomSource) -> Void)?
-    ) -> Self {
-        var copy = self
-        copy.onSelectArtwork = action
-        return copy
-    }
-    #endif
     private let onPlay: ((MediaItem) -> Void)?
     /// When `true`, selecting a card starts playback immediately, so its cards
     /// show the resume chip (play glyph + progress bar + time). Threaded to
@@ -703,7 +682,6 @@ public struct MediaRowView: View {
                                     onLiveChannelFocused?(focused)
                                 }
                             }
-                            #if os(tvOS)
                             if let onBrowse, loadingPlaceholderCount == 0 {
                                 MediaRowBrowseCard(
                                     width: cardSlotWidth,
@@ -717,14 +695,12 @@ public struct MediaRowView: View {
                                     }, action: onBrowse
                                 )
                             }
-                            #endif
                     }
                     .loadingMoreOnScroll(
                         onLoadMore,
                         trailingPlaceholderWidth: CGFloat(loadingPlaceholderCount)
                             * (cardSlotWidth + layoutMetrics.cardSpacing)
                     )
-                    #if os(tvOS)
                     .ignoresSafeArea(.container, edges: .trailing)
                     // This width already excludes the navigation safe area.
                     // Observe size only; scrolling must not invalidate the row.
@@ -733,10 +709,7 @@ public struct MediaRowView: View {
                     } action: { _, width in
                         rowViewportWidth = width
                     }
-                    #endif
-                    #if os(tvOS)
                     .modifier(HomeRowPreviewScrollViewport())
-                    #endif
                     .padding(.top, layoutMetrics.railTopClearanceOffset)
                     .padding(.bottom, layoutMetrics.railBottomClearanceOffset)
                     .coordinateSpace(name: episodeEntrySpace)
@@ -755,15 +728,12 @@ public struct MediaRowView: View {
                             episodeEntryPlaceholder
                         }
                     }
-                    #if os(tvOS)
                     .onGeometryChange(for: CGFloat.self) { geometry in
                         geometry.safeAreaInsets.trailing
                     } action: { _, inset in
                         trailingSafeInset = inset
                     }
-                    #endif
                     .background {
-                        #if os(tvOS)
                         if episodeEntry != nil {
                             NativeFocusRegionObserver(isEnabled: !isCovered && episodeEntry?.isEnabled != false) {
                                 if showsEntryPlaceholder {
@@ -774,7 +744,6 @@ public struct MediaRowView: View {
                                 }
                             }
                         }
-                        #endif
                     }
                     .onPreferenceChange(MediaRowEntryLayoutKey.self) { layout in
                         acceptEntryLayout(layout, using: proxy)
@@ -940,7 +909,6 @@ public struct MediaRowView: View {
                 }
             }
             .background {
-                #if os(tvOS)
                 if let onItemExposed {
                     MediaRowExposureDriver(
                         tracker: activity.exposure,
@@ -948,7 +916,6 @@ public struct MediaRowView: View {
                         onExposure: onItemExposed
                     )
                 }
-                #endif
             }
         }
     }
@@ -969,27 +936,12 @@ public struct MediaRowView: View {
     /// inside the link's label and could swallow the link's own tap.
     @ViewBuilder
     private func tappableCard(for item: MediaItem) -> some View {
-        #if os(tvOS)
         if let onPlay {
             card(for: item)
                 .onPlayPauseCommand { onPlay(item) }
         } else {
             card(for: item)
         }
-        #elseif os(iOS)
-        MediaArtworkZoomButton(id: item.stablePresentationID) { source in
-            if let onSelectArtwork {
-                onSelectArtwork(item, source)
-            } else {
-                onSelect(item)
-            }
-        } label: { card(for: item) }
-            .buttonStyle(.plain)
-        #else
-        Button { onSelect(item) } label: { card(for: item) }
-            // Plain, so the card keeps its own colours and chrome.
-            .buttonStyle(.plain)
-        #endif
     }
 
     @ViewBuilder
@@ -1051,11 +1003,9 @@ public struct MediaRowView: View {
             .frame(width: hasWidePersonalVideoSlots && item.isPersonalVideo ? landscapeSlotWidth : cardSlotWidth)
             .id(item.stablePresentationID)
             .background {
-                #if os(tvOS)
                 if onItemExposed != nil {
                     MediaRowExposureAnchor(tracker: activity.exposure, item: item)
                 }
-                #endif
                 if episodeEntry != nil, !activity.focusEngaged, item.stablePresentationID == gateTarget {
                     GeometryReader { geometry in
                         Color.clear.preference(
@@ -1088,24 +1038,13 @@ public struct MediaRowView: View {
     /// row's title.
     private var cardsLeadingInset: CGFloat {
         guard presentation != .episodeColumn else { return leadingInset }
-        #if os(iOS)
-        if presentation == .poster {
-            return PlozziOSMediaRailLayout.artworkAlignedInset(leadingInset, metrics: layoutMetrics, cardStyle: cardStyle)
-        }
-        #endif
         return layoutMetrics.cardRowLeadingPadding(leadingInset, cardStyle: cardStyle)
     }
 
     private var cardsTrailingInset: CGFloat {
-        #if os(tvOS)
         // Full-bleed artwork still needs a scrollable tail for the last card's
         // native focus lift. A parent may already have consumed the safe area.
         PlozzTheme.Metrics.screenPadding + max(trailingSafeInset, pageTrailingSafeInset)
-        #elseif os(iOS)
-        presentation == .poster ? cardsLeadingInset : PlozzTheme.Metrics.screenPadding
-        #else
-        PlozzTheme.Metrics.screenPadding
-        #endif
     }
 
     /// The layout width reserved for one card in the rail — its full glass-surface
@@ -1114,17 +1053,11 @@ public struct MediaRowView: View {
     private var cardSlotWidth: CGFloat {
         switch presentation {
         case .poster:
-            #if os(tvOS)
             return metrics.portraitRowSlotWidth(
                 viewportWidth: sizingViewportWidth ?? rowViewportWidth,
                 leadingInset: leadingInset,
                 cardStyle: cardStyle, showsCaption: showsRailCaption
             )
-            #elseif os(iOS)
-            return layoutMetrics.cardSlotWidth(for: .poster, cardStyle: cardStyle)
-            #else
-            return metrics.posterWidth
-            #endif
         case .landscape:
             return landscapeSlotWidth
         case .episodeColumn:
@@ -1134,24 +1067,16 @@ public struct MediaRowView: View {
 
     private var episodeColumnArtworkSize: CGSize {
         let original = EpisodeColumnCard.artworkSize
-        #if os(tvOS)
         let available = (sizingViewportWidth ?? rowViewportWidth) - leadingInset
         guard presentation == .episodeColumn, available > 0 else { return original }
         let gap = layoutMetrics.cardSpacing + EpisodeColumnCard.trailingSpacing
         let count = MediaRailLayout.wholeCards(available: available, preferredSlot: original.width, spacing: gap)
         let width = MediaRailLayout.slotWidth(available: available, count: count, spacing: gap)
         return CGSize(width: width, height: width * original.height / original.width)
-        #else
-        return original
-        #endif
     }
 
     private var landscapeSlotWidth: CGFloat {
-        #if os(tvOS)
         layoutMetrics.cardSlotWidth(for: .landscape, cardStyle: cardStyle, showsSeriesArtwork: showsSeriesArtwork)
-        #else
-        metrics.cardSlotWidth(for: .landscape, cardStyle: .framed, showsSeriesArtwork: showsSeriesArtwork)
-        #endif
     }
 
     private var loadingPlaceholder: some View {
@@ -1203,14 +1128,12 @@ public struct MediaRowView: View {
     }
 
     private var layoutMetrics: PlozzMetrics {
-        #if os(tvOS)
         if presentation == .landscape {
             return metrics.fittingLandscapeRow(
                 viewportWidth: sizingViewportWidth ?? rowViewportWidth, leadingInset: leadingInset,
                 cardStyle: cardStyle, showsSeriesArtwork: showsSeriesArtwork, showsCaption: showsRailCaption
             )
         }
-        #endif
         return presentation == .episodeColumn ? .standard : metrics
     }
 
@@ -1247,7 +1170,6 @@ public struct MediaRowView: View {
                     nativeFocus: $entryPlaceholderFocused,
                     onSelect: selectEpisodeEntryPlaceholder
                 )
-                #if os(tvOS)
                 .focusableCard(
                     isFocused: $entryPlaceholderFocused,
                     cornerRadius: layoutMetrics.landscapeCardCornerRadius,
@@ -1255,12 +1177,6 @@ public struct MediaRowView: View {
                     nativeFocusInContent: true,
                     action: selectEpisodeEntryPlaceholder
                 )
-                #else
-                .focusable(episodeEntry?.isEnabled != false)
-                .plozzCardFocusEffect()
-                .focused($entryPlaceholderFocused.focusState)
-                .onTapGesture(perform: selectEpisodeEntryPlaceholder)
-                #endif
                 .accessibilityIdentifier("episode-entry-placeholder")
                 .environment(\.plozzCardStyle, .borderless)
                 if episodeEntry?.phase == .loading || episodeEntry?.phase == .ready {
@@ -1616,11 +1532,9 @@ public struct MediaRowView: View {
               !activity.prefetchedHeroIDs.contains(item.stablePresentationID) else {
             return
         }
-        #if os(tvOS)
         // Movie/show cards warm the policy-selected backdrop themselves. Do not
         // compete with that request by also warming a different library image.
         if item.kind == .movie || item.kind == .series { return }
-        #endif
         let references = presentationArtworkPolicy.forArea(.details)
             .references(for: item, placement: .detailBackdrop)
         guard let reference = references.first else { return }
@@ -1726,9 +1640,7 @@ private struct MediaRowCardFocus: ViewModifier {
 @MainActor
 @Observable
 private final class MediaRowActivity {
-    #if os(tvOS)
     @ObservationIgnored let exposure = MediaRowExposureTracker()
-    #endif
     // Only gated episode rows render these values. Ordinary Home rows report
     // focus without rebuilding every card and its context menu.
     var focusEngaged = false
@@ -1862,15 +1774,11 @@ private extension View {
     /// geometric X-projection (no per-section last-focus memory).
     @ViewBuilder
     func focusSectionIf(_ enabled: Bool) -> some View {
-        #if os(tvOS)
         if enabled {
             focusSection()
         } else {
             self
         }
-        #else
-        self
-        #endif
     }
 }
 

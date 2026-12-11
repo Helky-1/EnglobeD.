@@ -1,4 +1,3 @@
-#if os(tvOS)
 @testable import AppShell
 import CoreUI
 import FeatureShareOnboarding
@@ -201,4 +200,3 @@ private struct LargeFolderProbe: WebDAVOnboardingProbing {
         })
     }
 }
-#endif

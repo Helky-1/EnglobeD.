@@ -62,9 +62,7 @@ public struct PlexLinkView: View {
         .padding(.bottom, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .defaultFocus($focused, .cancel)
-        #if os(tvOS)
         .onExitCommand { requestCancel() }
-        #endif
         .onAppear { viewModel.startIfNeeded() }
         .onDisappear { viewModel.cancel() }
         .confirmationDialog(

@@ -46,9 +46,7 @@ private struct MyLibrariesContentView: View {
     /// snapshot value here (a copied `Set`) went stale for the same reason — hence
     /// a local revision counter driving live re-reads instead.
     @State private var revision = 0
-    #if os(tvOS)
     @Environment(\.settingsInWorkspace) private var inWorkspace
-    #endif
 
     private func searchGroup(for target: String) -> ServerAccountGroup? {
         let candidates = allGroups.filter {
@@ -130,7 +128,6 @@ private struct MyLibrariesContentView: View {
     // MARK: - Empty state
 
     @ViewBuilder private var emptyInventoryState: some View {
-        #if os(tvOS)
         if inWorkspace {
             FocusableSettingsPanel {
                 Text("No sources yet").font(.headline)
@@ -138,9 +135,6 @@ private struct MyLibrariesContentView: View {
         } else {
             emptyInventoryPanel
         }
-        #else
-        emptyInventoryPanel
-        #endif
     }
 
     private var emptyInventoryPanel: some View {
@@ -206,13 +200,11 @@ private struct MyLibrariesContentView: View {
                         Text("Libraries")
                             .font(.caption.weight(.semibold))
                             .plozzForeground(.secondary)
-                        #if os(tvOS)
                         if scope.presentation == .settings, group.providerKind == .mediaShare {
                             SettingsLibraryUpdateStatus(shareIDs: Set(
                                 group.accounts.filter { scope.isAccountIncludedInActiveProfile($0.id) }.map(\.id)
                             ))
                         }
-                        #endif
                         librarySection(for: group)
                     }
 
@@ -557,7 +549,6 @@ private struct MyLibrariesContentView: View {
     }
 }
 
-#if os(tvOS)
 /// Observe scan ticks here, not in the surrounding library list.
 struct SettingsLibraryUpdateStatus: View {
     let shareIDs: Set<String>
@@ -583,5 +574,4 @@ struct SettingsLibraryUpdateStatus: View {
         }
     }
 }
-#endif
 #endif

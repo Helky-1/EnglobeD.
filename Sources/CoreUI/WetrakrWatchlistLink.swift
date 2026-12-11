@@ -15,7 +15,6 @@ public struct WetrakrWatchlistLink: View {
     }
 
     private var link: some View {
-        #if os(tvOS)
         Button("View on WeTrakr") { showsCode = true }
             .sheet(isPresented: $showsCode) {
                 VStack(spacing: 24) {
@@ -29,9 +28,6 @@ public struct WetrakrWatchlistLink: View {
                 }
                 .padding(40)
             }
-        #else
-        Link("View on WeTrakr", destination: url)
-        #endif
     }
 }
 #endif

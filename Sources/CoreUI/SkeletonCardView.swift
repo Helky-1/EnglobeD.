@@ -102,15 +102,11 @@ public struct SkeletonCardView: View {
 
     @ViewBuilder
     private var cardBody: some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect && cardStyle == .borderless {
             nativeCard
         } else {
             styledBody
         }
-        #else
-        styledBody
-        #endif
     }
 
     private var surfaceFocused: Bool { isFocused && focusStyle.drawsFocusOutline }
@@ -202,7 +198,6 @@ public struct SkeletonCardView: View {
         )
     }
 
-    #if os(tvOS)
     // MARK: Native (system focus, "Posters" style)
 
     /// Mirrors `PosterCardView.nativePosterCard`. The placeholder art is
@@ -264,7 +259,6 @@ public struct SkeletonCardView: View {
             .frame(width: (nativeArtworkWidth * fraction).rounded(), height: pill)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
     }
-    #endif
 
     // MARK: Borderless ("Posters" style)
 

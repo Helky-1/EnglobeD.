@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreNetworking
 import CoreUI
 import SwiftUI
@@ -139,4 +138,3 @@ private struct NameEditingObserver: UIViewRepresentable {
         }
     }
 }
-#endif

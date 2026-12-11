@@ -1,9 +1,7 @@
 #if DEBUG
 import CoreModels
 import XCTest
-#if os(tvOS)
 import UIKit
-#endif
 
 @testable import FeaturePlayback
 
@@ -124,7 +122,6 @@ final class LiveChannelTimelineLayoutTests: XCTestCase {
 
 #if DEBUG
 final class LiveChannelTimelineScrubTests: XCTestCase {
-    #if os(tvOS)
     @MainActor
     func testRemotePanCannotBeginWhenTheTimelineIsInactive() {
         let view = LiveChannelTimelineScrubPan.ObserverView()
@@ -135,7 +132,6 @@ final class LiveChannelTimelineScrubTests: XCTestCase {
         view.isEnabled = false
         XCTAssertFalse(view.gestureRecognizerShouldBegin(pan))
     }
-    #endif
     func testHorizontalSwipePreviewsAndCommitsOnLift() throws {
         var scrub = LiveChannelTimelineScrub()
         scrub.begin(behindLive: 0)

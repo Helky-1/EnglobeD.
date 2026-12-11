@@ -4,15 +4,12 @@ import CoreUI
 import SwiftUI
 
 public struct PrivacyPolicyLink: View {
-    #if os(tvOS)
     @State private var showsPolicy = false
-    #endif
 
     public init() {}
 
     public var body: some View {
         Group {
-            #if os(tvOS)
             Button {
                 showsPolicy = true
             } label: {
@@ -21,11 +18,6 @@ public struct PrivacyPolicyLink: View {
             .plozzSheet(isPresented: $showsPolicy) {
                 PrivacyPolicyQRCodeView()
             }
-            #else
-            Link(destination: AppLinks.privacyPolicy) {
-                policyLabel
-            }
-            #endif
         }
         .accessibilityIdentifier("privacy-policy-link")
     }
@@ -35,7 +27,6 @@ public struct PrivacyPolicyLink: View {
     }
 }
 
-#if os(tvOS)
 struct PrivacyPolicyQRCodeView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -64,5 +55,4 @@ struct PrivacyPolicyQRCodeView: View {
         }
     }
 }
-#endif
 #endif

@@ -92,11 +92,7 @@ struct EpisodeRowEntryPlaceholder: View {
     @Environment(\.plozzHeroBaseTextScale) private var appTextScale
     private let metrics = PlozzMetrics.standard
     private var textScale: CGFloat {
-        #if os(tvOS)
         PlozzTypography.scale(local: detailSettings?.settings.textSize.scale ?? 1, app: appTextScale)
-        #else
-        1
-        #endif
     }
 
     var body: some View {
@@ -153,7 +149,6 @@ struct EpisodeRowEntryPlaceholder: View {
 
     @ViewBuilder
     private var artwork: some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect, let nativeFocus {
             NativeTVPoster(
                 image: nil, treatment: .original,
@@ -166,9 +161,6 @@ struct EpisodeRowEntryPlaceholder: View {
         } else {
             customArtwork
         }
-        #else
-        customArtwork
-        #endif
     }
 
     private var customArtwork: some View {

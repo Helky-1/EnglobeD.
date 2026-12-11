@@ -56,15 +56,12 @@ public struct SiloSignInView: View {
         } else {
             layout
                 .defaultFocus($focused, preferredFocus)
-            #if os(tvOS)
                 .onExitCommand(perform: cancel)
-            #endif
         }
     }
 
     @ViewBuilder
     private var layout: some View {
-        #if os(tvOS)
         VStack(spacing: 24) {
             header
             content
@@ -75,45 +72,12 @@ public struct SiloSignInView: View {
         .padding(.top, 60)
         .padding(.bottom, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        #elseif os(iOS)
-        ScrollView {
-            VStack(spacing: 28) {
-                header
-                content
-                if showsCancelButton { cancelButton }
-            }
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .settingsPageSurface(horizontalInset: 20)
-        .settingsSignInFields()
-        #else
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: 28) {
-                    header
-                    content
-                    cancelButton
-                }
-                .frame(maxWidth: 1040)
-                .padding(.horizontal, 28)
-                .padding(.vertical, 32)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
-            }
-            .scrollClipDisabled()
-        }
-        #endif
     }
 
     private var header: some View {
         VStack(spacing: 14) {
             if !isChoosingProfile {
-                #if os(tvOS)
                 ProviderBrandMark(provider: .silo, size: 80)
-                #else
-                ProviderBrandMark(provider: .silo, size: 72)
-                #endif
             }
             OnboardingHeader(
                 Text(title),
@@ -124,18 +88,9 @@ public struct SiloSignInView: View {
 
     private var cancelButton: some View {
         Button(role: .cancel, action: cancel) {
-            #if os(tvOS)
             Text("Cancel").frame(minWidth: 200)
-            #else
-            Text("Cancel").frame(maxWidth: .infinity).plozzPageActionLabel()
-            #endif
         }
-        #if os(tvOS)
         .buttonStyle(.bordered)
-        #else
-        .plozzPageActionButton(role: .secondary)
-        .controlSize(.large)
-        #endif
         .focused($focused, equals: .cancel)
     }
 
@@ -199,13 +154,8 @@ public struct SiloSignInView: View {
                     Text("Get a new code")
                         .plozzPageActionLabel()
                 }
-                    #if os(tvOS)
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(palette.onAccent)
-                    #else
-                    .plozzPageActionButton()
-                    .controlSize(.large)
-                    #endif
                     .focused($focused, equals: .retry)
             }
         case let .error(message):
@@ -217,13 +167,8 @@ public struct SiloSignInView: View {
                     Text("Try Again")
                         .plozzPageActionLabel()
                 }
-                    #if os(tvOS)
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(palette.onAccent)
-                    #else
-                    .plozzPageActionButton()
-                    .controlSize(.large)
-                    #endif
                     .focused($focused, equals: .retry)
             }
         }
@@ -246,9 +191,6 @@ struct SiloProfilePINView: View {
             ServerUserAvatar(provider: .silo, name: name, size: PINLayout.badgeSize)
         }
         .tint(palette.accent)
-        #if os(iOS)
-        .toolbar(.hidden, for: .navigationBar)
-        #endif
     }
 }
 
@@ -266,7 +208,6 @@ private struct SiloPairingCard: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            #if os(tvOS)
             HStack(alignment: .top, spacing: 64) {
                 SiloPairingQRCode(url: approvalURL, size: 400)
                     .frame(maxWidth: .infinity)
@@ -288,48 +229,6 @@ private struct SiloPairingCard: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            #else
-            VStack(spacing: 16) {
-                Button {
-                    browserFailed = false
-                    openURL(approvalURL) { accepted in
-                        browserFailed = !accepted
-                        if !accepted { showsAnotherDevice = true }
-                    }
-                } label: {
-                    Label("Open Silo to approve", systemImage: "arrow.up.forward.app")
-                        .plozzPageActionLabel()
-                }
-                .plozzPageActionButton()
-                .controlSize(.large)
-                if browserFailed {
-                    Text("The browser couldn't open. Use the address below or scan the code with another device.")
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                }
-                SiloMatchPhrase(match: code)
-                Button {
-                    showsAnotherDevice.toggle()
-                } label: {
-                    Label("Use another device", systemImage: "qrcode")
-                        .plozzPageActionLabel()
-                }
-                .plozzPageActionButton(role: .secondary)
-                .controlSize(.large)
-                .accessibilityValue(showsAnotherDevice ? Text("Expanded") : Text("Collapsed"))
-                if showsAnotherDevice {
-                    VStack(spacing: 24) {
-                        SiloPairingQRCode(url: approvalURL, size: 220)
-                        SiloPairingInstructions(
-                            code: code, verificationURL: verificationURL,
-                            expiresAt: expiresAt, lifetime: lifetime
-                        ) { EmptyView() }
-                    }
-                    .padding(.vertical, 12)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            #endif
         }
         .onChange(of: approvalURL) { _, _ in browserFailed = false }
     }
@@ -363,15 +262,8 @@ private struct SiloPairingInstructions<Footer: View>: View {
                     .font(.title3.bold())
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: Self.displayAddress(verificationURL))
-                    #if os(tvOS)
                     .font(.system(size: 40, weight: .semibold))
-                    #else
-                    .font(.headline)
-                    #endif
                     .fixedSize(horizontal: false, vertical: true)
-                    #if os(iOS)
-                    .textSelection(.enabled)
-                    #endif
             }
             HStack(spacing: 24) {
                 ConnectionCodeView(code, size: codeSize)
@@ -384,11 +276,7 @@ private struct SiloPairingInstructions<Footer: View>: View {
     }
 
     private var codeSize: CGFloat? {
-        #if os(tvOS)
         64
-        #else
-        nil
-        #endif
     }
 
     private static func displayAddress(_ url: URL) -> String {
@@ -402,11 +290,7 @@ private struct SiloMatchPhrase: View {
     let match: String
     var body: some View {
         Label {
-            #if os(iOS)
-            Text("Check Silo shows \(Text(verbatim: match).bold())")
-            #else
             Text("Before approving, check that Silo shows \(Text(verbatim: match).bold()).")
-            #endif
         } icon: {
             Image(systemName: "checkmark.shield")
         }
@@ -421,11 +305,7 @@ private struct SiloProfileChoices: View {
     let select: (SiloProfile) -> Void
     var body: some View {
         PlozzScrollCard {
-            #if os(tvOS)
             ScrollView { rows.padding(.horizontal, 40).padding(.vertical, 28) }
-            #else
-            rows.padding(12)
-            #endif
         }
         .frame(maxWidth: 900)
     }

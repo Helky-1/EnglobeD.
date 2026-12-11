@@ -1242,20 +1242,6 @@ final class DownloadQueueTests: XCTestCase {
         XCTAssertEqual(final?.status, .failed)
     }
 
-    #if !os(tvOS)
-    func testDownloadUsesReclaimableCapacityWhenRawFreeSpaceIsTooSmall() async throws {
-        let capacity = DownloadStorageCapacity { _, key in
-            key == .volumeAvailableCapacityForImportantUsageKey
-                ? 96_080_000_000
-                : 1_000_000_000
-        }
-        try await assertStoragePreflight(
-            totalBytes: 10_000_000_000,
-            capacity: capacity,
-            expectedStatus: .completed
-        )
-    }
-    #endif
 
     func testInsufficientCapacityRejectsDownloadBeforeStartingTransfer() async throws {
         try await assertStoragePreflight(

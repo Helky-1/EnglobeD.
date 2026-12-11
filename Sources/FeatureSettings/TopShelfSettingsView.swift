@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import SwiftUI
@@ -59,4 +58,3 @@ struct TopShelfSettingsView: View {
         .scrollClipDisabled()
     }
 }
-#endif

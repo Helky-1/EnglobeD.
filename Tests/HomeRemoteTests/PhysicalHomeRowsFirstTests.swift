@@ -181,7 +181,7 @@ final class PhysicalHomeRowsFirstTests: XCTestCase {
     }
 
     func testPinnedLibraryNavigationRoundtripsWarm() throws {
-        #if !os(tvOS) || targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
         throw XCTSkip("Physical tvOS only.")
         #else
         let environment = ProcessInfo.processInfo.environment
@@ -361,7 +361,7 @@ final class PhysicalHomeRowsFirstTests: XCTestCase {
         heroAllowed: Bool = false, verticalRoundtrip: Bool = false, observeOnly: Bool = false,
         verticalBurst: Bool = false, mixedRows: Bool = false, multirowArrival: Bool = false
     ) throws {
-        #if !os(tvOS) || targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
         throw XCTSkip("Physical tvOS only.")
         #else
         let environment = ProcessInfo.processInfo.environment

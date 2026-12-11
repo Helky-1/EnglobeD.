@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 import UIKit
 import Observation
@@ -527,4 +526,3 @@ final class FocusHeroModelTests: XCTestCase {
         )
     }
 }
-#endif

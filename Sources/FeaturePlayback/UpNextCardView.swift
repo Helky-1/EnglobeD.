@@ -145,7 +145,6 @@ struct UpNextCardView: View {
         .onPreferenceChange(UpNextMediaHeightKey.self) { height in
             if height > 0 { mediaHeight = height }
         }
-        #if os(tvOS)
         button
             .onExitCommand { onDismiss(.surface) }
             .onPlayPauseCommand { onPlayPause() }
@@ -156,9 +155,6 @@ struct UpNextCardView: View {
                 if model.skipSegments.isPresentingButton,
                    direction == (layoutDirection == .leftToRight ? .left : .right) { onDismiss(.otherOverlay) }
             }
-        #else
-        button
-        #endif
     }
 
     @ViewBuilder
@@ -297,11 +293,7 @@ struct PlayerOverVideoSurface: View {
             // as a flat scrim. Drawn as a background underlay rather than wrapped
             // around the content: wrapping `.glassEffect` hangs tvOS 27's focus
             // engine (see PlozzGlassCardModifier).
-            #if os(iOS)
-            PlayerNativeGlassSurface(shape, glass: mediaGlass ? .clear : .regular)
-            #else
             PlayerNativeGlassSurface(shape)
-            #endif
         } else {
             scrim
         }

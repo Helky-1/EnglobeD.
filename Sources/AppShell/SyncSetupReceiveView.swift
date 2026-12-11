@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import CoreModels
 import CoreUI
@@ -139,4 +138,3 @@ struct SyncSetupReceiveView: View {
         }
     }
 }
-#endif

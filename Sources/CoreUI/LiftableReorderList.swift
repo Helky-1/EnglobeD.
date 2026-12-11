@@ -114,15 +114,12 @@ public struct LiftableReorderList<Element: Hashable>: View {
         self.onRename = onRename
         let target = initialElement.flatMap { sections.combined.contains($0) ? $0 : nil }
         self.initialElement = target
-        #if os(tvOS)
         _liftedElement = State(initialValue: target)
         _liftedSections = State(initialValue: target == nil ? nil : sections)
         _pinnedFocusTarget = State(initialValue: target)
         _focusRestoreTarget = State(initialValue: target)
-        #endif
     }
 
-    #if os(tvOS)
     public var body: some View {
         SettingsAdjustmentFocusScope(
             content: rows,
@@ -239,288 +236,7 @@ public struct LiftableReorderList<Element: Hashable>: View {
         focusRestoreTarget = element
         focusRestoreRevision &+= 1
     }
-    #else
-    @ScaledMetric(relativeTo: .body) private var mobileRowHeight: CGFloat = 54
-
-    private func height(for item: OrderedVisibilityList.ListItem<Element>) -> CGFloat {
-        if case let .element(element) = item, row(element).subtitle != nil {
-            return mobileRowHeight * 1.5
-        }
-        return mobileRowHeight
-    }
-
-    public var body: some View {
-        let items = allowsHiding
-            ? OrderedVisibilityList.listItems(for: sections)
-            : sections.enabled.map(OrderedVisibilityList.ListItem.element)
-        Group {
-            #if os(iOS)
-            if allowsHiding {
-                VisibilityTable(owner: self, items: items)
-                    .frame(height: items.reduce(0) { $0 + height(for: $1) })
-            } else {
-                nativeList(items)
-            }
-            #else
             nativeList(items)
-            #endif
-        }
-        .task {
-            guard let initialElement else { return }
-            await Task.yield()
-            guard !Task.isCancelled else { return }
-            accessibilityFocusedElement = initialElement
-        }
-    }
-
-    #if os(iOS)
-    // SwiftUI's List.onMove also excludes immovable rows as drop targets.
-    // UITableView lets us constrain the source independently of the destination.
-    private struct VisibilityTable: UIViewRepresentable {
-        typealias Item = OrderedVisibilityList.ListItem<Element>
-        let owner: LiftableReorderList
-        let items: [Item]
-
-        func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-        func makeUIView(context: Context) -> UITableView {
-            let table = UITableView(frame: .zero, style: .plain)
-            table.backgroundColor = .clear
-            table.separatorStyle = .none
-            table.isScrollEnabled = false
-            table.showsVerticalScrollIndicator = false
-            table.showsHorizontalScrollIndicator = false
-            table.contentInsetAdjustmentBehavior = .never
-            table.dataSource = context.coordinator
-            table.delegate = context.coordinator
-            table.register(MenuCell.self, forCellReuseIdentifier: "row")
-            table.setEditing(true, animated: false)
-            return table
-        }
-
-        func updateUIView(_ table: UITableView, context: Context) {
-            let coordinator = context.coordinator
-            let sameItems = coordinator.parent.items == items
-            coordinator.parent = self
-            coordinator.environment = context.environment
-            if sameItems {
-                if let visible = table.indexPathsForVisibleRows { table.reconfigureRows(at: visible) }
-            } else {
-                table.reloadData()
-            }
-        }
-
-        final class MenuCell: UITableViewCell, UIContextMenuInteractionDelegate {
-            private lazy var rowInteraction = UIContextMenuInteraction(delegate: self)
-            var menu: (() -> UIMenu?)? {
-                didSet {
-                    if let view = rowInteraction.view, view !== contentView || menu == nil {
-                        view.removeInteraction(rowInteraction)
-                    }
-                    if menu != nil, rowInteraction.view == nil { contentView.addInteraction(rowInteraction) }
-                }
-            }
-
-            func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
-                                        configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
-                guard let menu = menu?() else { return nil }
-                return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in menu }
-            }
-        }
-
-        @MainActor final class Coordinator: NSObject, UITableViewDataSource, UITableViewDelegate {
-            var parent: VisibilityTable
-            var environment = EnvironmentValues()
-
-            init(_ parent: VisibilityTable) { self.parent = parent }
-
-            func tableView(_ table: UITableView, numberOfRowsInSection section: Int) -> Int { parent.items.count }
-
-            func tableView(_ table: UITableView, heightForRowAt path: IndexPath) -> CGFloat {
-                parent.owner.height(for: parent.items[path.row])
-            }
-
-            func tableView(_ table: UITableView, cellForRowAt path: IndexPath) -> UITableViewCell {
-                guard let cell = table.dequeueReusableCell(withIdentifier: "row", for: path) as? MenuCell else {
-                    preconditionFailure("Expected a reorder list menu cell")
-                }
-                let item = parent.items[path.row]
-                let owner = parent.owner
-                let environment = environment
-                cell.backgroundColor = .clear
-                cell.selectionStyle = .none
-                cell.showsReorderControl = item.element != nil
-                cell.contentConfiguration = UIHostingConfiguration {
-                    owner.listRow(item, usesNativeMenu: true)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity,
-                               alignment: item == .divider ? .bottomLeading : .leading)
-                        .padding(.vertical, item == .disabledPlaceholder ? 6 : 0)
-                        .overlay(alignment: .bottom) { if item.element != nil { Divider() } }
-                        .environment(\.self, environment)
-                }.margins(.all, 0)
-                // Hosting replaces contentView. Bind the menu to the hosted label, not the cell's drag grip.
-                cell.menu = item.element.map { element in
-                    { [weak self] in self?.menu(for: element) }
-                }
-                return cell
-            }
-
-            private func menu(for element: Element) -> UIMenu? {
-                guard parent.items.contains(.element(element)) else { return nil }
-                return UIMenu(children: parent.owner.menuActions(for: element).map { action in
-                    var title = action.title
-                    title.locale = environment.locale
-                    var attributes: UIMenuElement.Attributes = action.disabled ? [.disabled] : []
-                    if action.destructive { attributes.insert(.destructive) }
-                    let key = action.title.key
-                    return UIAction(title: String(localized: title), image: UIImage(systemName: action.symbol), // l10n:content - UIKit requires a String; resolve in the current locale when the menu opens.
-                                    attributes: attributes) { [weak self] _ in
-                        guard let self, parent.items.contains(.element(element)) else { return }
-                        parent.owner.menuActions(for: element).first { $0.title.key == key && !$0.disabled }?.run()
-                    }
-                })
-            }
-
-            func tableView(_ table: UITableView, editingStyleForRowAt path: IndexPath) -> UITableViewCell.EditingStyle { .none }
-            func tableView(_ table: UITableView, shouldIndentWhileEditingRowAt path: IndexPath) -> Bool { false }
-            func tableView(_ table: UITableView, canMoveRowAt path: IndexPath) -> Bool {
-                parent.items[path.row].element != nil
-            }
-            func tableView(_ table: UITableView, targetIndexPathForMoveFromRowAt source: IndexPath,
-                           toProposedIndexPath proposed: IndexPath) -> IndexPath {
-                if let element = parent.items[source.row].element, parent.owner.requiredEnabled.contains(element),
-                   let divider = parent.items.firstIndex(of: .divider), proposed.row >= divider {
-                    return IndexPath(row: divider - 1, section: 0)
-                }
-                return proposed
-            }
-            func tableView(_ table: UITableView, moveRowAt source: IndexPath, to destination: IndexPath) {
-                let offset = destination.row + (source.row < destination.row ? 1 : 0)
-                parent.owner.move(IndexSet(integer: source.row), to: offset, in: parent.items)
-            }
-        }
-    }
-    #endif
-
-    private func nativeList(_ items: [OrderedVisibilityList.ListItem<Element>]) -> some View {
-        List {
-            ForEach(items, id: \.self) { item in
-                listRow(item)
-                    .frame(height: max(0, height(for: item) - 16))
-                    .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .moveDisabled(item.element == nil || (!allowsHiding && sections.enabled.count < 2))
-                    .listRowSeparator(item.element == nil ? .hidden : .automatic)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-            }
-            .onMove { offsets, destination in move(offsets, to: destination, in: items) }
-        }
-        .listStyle(.plain)
-        // The enclosing Settings list spaces *cards*, not the rows inside this card.
-        .listRowSpacing(0)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.vertical, 0, for: .scrollContent)
-        .contentMargins(.horizontal, 0, for: .scrollContent)
-        .scrollDisabled(true)
-        .environment(\.editMode, .constant(.active))
-        .environment(\.defaultMinListRowHeight, 0)
-        .frame(height: items.reduce(0) { $0 + height(for: $1) })
-    }
-
-    private func move(_ offsets: IndexSet, to destination: Int, in items: [OrderedVisibilityList.ListItem<Element>]) {
-        let next = OrderedVisibilityList.moving(
-            fromOffsets: offsets, toOffset: destination, in: sections, keepingEnabled: requiredEnabled
-        )
-        guard next != sections else { return }
-        for offset in offsets {
-            if let element = items[offset].element { onMove?(element) }
-        }
-        onChange(next)
-    }
-
-    @ViewBuilder
-    private func listRow(_ item: OrderedVisibilityList.ListItem<Element>, usesNativeMenu: Bool = false) -> some View {
-        switch item {
-        case let .element(element):
-            let content = row(element)
-            let isEnabled = sections.enabled.contains(element)
-            let destinationStyle: HierarchicalShapeStyle = isEnabled ? .primary : .secondary
-            let label = HStack {
-                ReorderRank(
-                    rank: sections.enabled.firstIndex(of: element).map { $0 + 1 },
-                    maximumRank: sections.enabled.count,
-                    minimumWidth: 0
-                )
-                .font(.caption)
-                .plozzForeground(.secondary)
-                if let providerKind = content.providerKind, !content.providerMarkInSubtitle {
-                    ProviderBrandMark(
-                        provider: providerKind,
-                        size: 24,
-                        showsBackground: false,
-                        mediaShareTransport: content.mediaShareTransport
-                    )
-                    .frame(width: 30)
-                    .accessibilityHidden(true)
-                } else if let symbolName = content.symbolName {
-                    Image(systemName: symbolName)
-                        .font(.callout)
-                        .foregroundStyle(destinationStyle)
-                        .frame(width: 30)
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    content.title
-                        .foregroundStyle(destinationStyle)
-                    if let subtitle = content.subtitle {
-                        HStack(spacing: 6) {
-                            if content.providerMarkInSubtitle, let providerKind = content.providerKind {
-                                ReorderSubtitleProviderMark(
-                                    provider: providerKind, transport: content.mediaShareTransport
-                                )
-                            }
-                            subtitle.font(.caption).plozzForeground(.secondary)
-                        }
-                    }
-                }
-                .lineLimit(1)
-                if let detail = content.detail {
-                    Spacer(minLength: 8)
-                    detail
-                        .font(.caption)
-                        .plozzForeground(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .id(element)
-            .accessibilityFocused($accessibilityFocusedElement, equals: element)
-            if usesNativeMenu {
-                label
-            } else {
-                label.contextMenu { rowMenu(element) }
-            }
-        case .divider:
-            Text(disabledSectionTitle)
-                .font(.caption.weight(.semibold))
-                .plozzForeground(.secondary)
-                .textCase(.uppercase)
-                .accessibilityAddTraits(.isHeader)
-        case .disabledPlaceholder:
-            Text(disabledPlaceholder)
-                .font(.caption)
-                .plozzForeground(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [1, 4]))
-                        .accessibilityHidden(true)
-                }
-        }
-    }
-    #endif
 
     private func rowMenu(_ element: Element) -> some View {
         ForEach(menuActions(for: element), id: \.title.key) { action in
@@ -542,10 +258,8 @@ public struct LiftableReorderList<Element: Hashable>: View {
         var actions: [MenuAction] = []
         if let onRename {
             actions.append(MenuAction(title: "Rename", symbol: "pencil") {
-                #if os(tvOS)
                 liftedElement = nil
                 liftedSections = nil
-                #endif
                 onRename(element)
             })
         }
@@ -568,7 +282,6 @@ public struct LiftableReorderList<Element: Hashable>: View {
         add(.moveToBottom, "Move to bottom", "arrow.down.to.line")
         if let onRemove {
             actions.append(MenuAction(title: removeTitle, symbol: "minus.circle", destructive: true) {
-                #if os(tvOS)
                 liftedElement = nil
                 let index = sections.enabled.firstIndex(of: element) ?? 0
                 let remaining = sections.enabled.filter { $0 != element }
@@ -577,9 +290,6 @@ public struct LiftableReorderList<Element: Hashable>: View {
                 transaction.disablesAnimations = true
                 withTransaction(transaction) { onRemove(element) }
                 if let pinnedFocusTarget { restoreFocusAfterLayout(to: pinnedFocusTarget) }
-                #else
-                onRemove(element)
-                #endif
             })
         }
         return actions
@@ -594,7 +304,6 @@ public struct LiftableReorderList<Element: Hashable>: View {
         if action == .moveUp || action == .moveDown || action == .moveToTop || action == .moveToBottom {
             onMove?(element)
         }
-        #if os(tvOS)
         liftedElement = nil
         if action == .hide, edit.focusTarget != element {
             // Keep the dismissed menu's old row out of the focus order until
@@ -605,12 +314,6 @@ public struct LiftableReorderList<Element: Hashable>: View {
         transaction.disablesAnimations = action == .hide
         withTransaction(transaction) { onChange(edit.sections) }
         restoreFocusAfterLayout(to: edit.focusTarget)
-        #else
-        onChange(edit.sections)
-        if action == .moveUp || action == .moveDown || action == .moveToTop || action == .moveToBottom {
-            TouchFeedback.shared.emit(.selection)
-        }
-        #endif
     }
 }
 

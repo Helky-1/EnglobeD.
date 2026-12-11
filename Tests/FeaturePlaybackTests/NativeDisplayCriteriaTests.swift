@@ -1,4 +1,3 @@
-#if os(tvOS)
 import AVFoundation
 import CoreMedia
 import XCTest
@@ -316,4 +315,3 @@ final class NativeDisplayCriteriaTests: XCTestCase {
             video: .init(codec: "h264", videoRangeType: "SDR"))))
     }
 }
-#endif

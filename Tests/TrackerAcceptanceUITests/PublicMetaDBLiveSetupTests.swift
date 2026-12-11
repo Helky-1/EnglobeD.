@@ -1,6 +1,5 @@
 import XCTest
 
-#if os(tvOS)
 @MainActor
 final class PublicMetaDBLiveSetupTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz")
@@ -59,4 +58,3 @@ final class PublicMetaDBLiveSetupTests: XCTestCase {
         XCUIRemote.shared.press(.select)
     }
 }
-#endif

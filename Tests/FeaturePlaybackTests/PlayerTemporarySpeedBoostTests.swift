@@ -183,24 +183,6 @@ final class PlayerTemporarySpeedBoostTests: XCTestCase {
         await model.stop()
     }
 
-    #if os(iOS)
-    func testContinuingBackgroundAudioLosesOnlyTemporaryBoost() async {
-        var settings = PlaybackSettings.default
-        settings.backgroundAudio = true
-        let (model, engine, preferences) = makeModel(speed: 1.5, settings: settings)
-        await model.load()
-        XCTAssertEqual(model.beginTemporarySpeedBoost(), 2)
-        engine.commands = []
-        model.didEnterBackground()
-        XCTAssertEqual(engine.commands, [.rate(1.5)])
-        XCTAssertFalse(engine.isPaused)
-        XCTAssertFalse(model.controls.intendsPause)
-        XCTAssertNil(model.temporarySpeedBoostRate)
-        XCTAssertNil(model.beginTemporarySpeedBoost())
-        XCTAssertTrue(preferences.writes.isEmpty)
-        await model.stop()
-    }
-    #endif
 
     func testEngineHandoffCancelsBeforeSwapAndLateReleaseCannotChangeReplacement() async {
         let replacement = SpeedBoostEngine()

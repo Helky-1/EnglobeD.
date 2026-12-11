@@ -2,22 +2,13 @@ import CoreModels
 import CoreUI
 import FeatureHomeCore
 import SwiftUI
-#if os(iOS)
-import FeatureAuth
-@testable import AppShelliOS
-#endif
 
 struct DiscoverBrowseFixture: View {
     @State private var model: DiscoverBrowseModel
     @State private var selection: MediaItem?
     @State private var finishFirstPage: AsyncStream<Void>.Continuation?
     private let sparse: Bool
-    #if os(iOS)
-    private let appModel: PlozziOSAppModel
-    private let embeddedInSearch = true
-    #else
     private let embeddedInSearch = ProcessInfo.processInfo.arguments.contains("--embedded-discover")
-    #endif
 
     init() {
         let defaults = UserDefaults(suiteName: "DiscoverBrowseFixture.\(UUID().uuidString)")!
@@ -57,38 +48,18 @@ struct DiscoverBrowseFixture: View {
                 )
             }, nextPage: page < (sparse ? 4 : 3) ? page + 1 : nil)
         })
-        #if os(iOS)
-        SyncSetupFeatureFlag().isEnabled = false
-        appModel = PlozziOSAppModel(
-            accountStore: AccountStore(secureStore: InMemorySecureStore()),
-            profileStore: ProfileStore(defaults: defaults)
-        )
-        #endif
     }
 
     var body: some View {
         NavigationStack {
             DiscoverBrowseView(model: model, embeddedInSearch: embeddedInSearch) { feed, items, loading, loadMore in
-                #if os(iOS)
-                PlozziOSHomeMediaRail(
-                    title: Text(feed.title), items: items, style: .poster, appModel: appModel,
-                    loadingPlaceholderCount: loading ? 6 : 0,
-                    onLoadMore: loadMore
-                )
-                #else
                 MediaRowView(
                     title: Text(feed.title), items: items,
                     loadingPlaceholderCount: loading ? 6 : 0,
                     onSelect: { selection = $0 }
                 )
                 .loadingMore(loadMore)
-                #endif
             }
-            #if os(iOS)
-            .toolbar(.hidden, for: .navigationBar)
-            // Leave part of the first rail visible, but not its footer.
-            .frame(height: sparse ? 240 : nil)
-            #endif
             .background { AppBackground(palette: .dark) }
             .navigationDestination(item: $selection) { item in
                 Text(verbatim: item.title)
@@ -101,10 +72,6 @@ struct DiscoverBrowseFixture: View {
                     .accessibilityIdentifier("finish-first-page")
             }
         }
-        #if os(iOS)
-        .environment(appModel)
-        .environment(\.plozzMetrics, .touch(density: .standard))
-        #endif
         .preferredColorScheme(.dark)
     }
 }

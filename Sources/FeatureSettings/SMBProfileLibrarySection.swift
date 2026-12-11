@@ -71,9 +71,7 @@ public struct SMBProfileLibrarySection: View {
                     }
                 }
             }
-            #if os(tvOS)
             SettingsLibraryUpdateStatus(shareIDs: Set(group.accounts.filter { included($0.id) }.map(\.id)))
-            #endif
         }
         .settingsSearchGroup(first ? ["profile-source-inclusion", "profile-library-inclusion"] : [])
     }

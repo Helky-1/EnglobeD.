@@ -180,9 +180,6 @@ private struct LibraryChannelRuleFields: View {
                 .settingsFormRowLayout()
             TextField("Schedule seed", text: $seed)
                 .settingsFormRowLayout()
-                #if os(iOS)
-                .keyboardType(.numberPad)
-                #endif
         } footer: {
             Text("Separate entries with semicolons. An included show schedules its real episodes in order. Empty title, genre and rating fields allow all accessible matches.")
         }
@@ -385,11 +382,7 @@ private struct LibraryChannelManagementContent: View {
             }
             if let issue = issue ?? service.issue { Text(issue.message) }
         }
-        #if os(tvOS)
         .toggleStyle(SettingsSwitchToggleStyle(flushLeading: false))
-        #elseif os(iOS)
-        .toggleStyle(SettingsSwitchToggleStyle())
-        #endif
         .task {
             guard canManage(), automaticChannels == nil else { return }
             do { if !service.isLoaded { try await service.load() } }
@@ -414,7 +407,6 @@ private struct LibraryChannelAutomaticLineupView: View {
     var body: some View {
         if !channels.isEmpty {
             SettingsSectionGroup("Generated channels") {
-                #if os(tvOS)
                 let inset: CGFloat = 8
                 let rowHeight = SettingsRowMetrics.minHeight(.primary)
                     + 2 * SettingsRowMetrics.verticalPadding(.primary)
@@ -429,9 +421,6 @@ private struct LibraryChannelAutomaticLineupView: View {
                 }
                 .focusSection()
                 .accessibilityIdentifier("live-tv-generated-lineup")
-                #else
-                channelRows
-                #endif
             }
         }
     }
@@ -445,21 +434,15 @@ private struct LibraryChannelAutomaticLineupView: View {
 
 private struct LibraryChannelGeneratedRow: View {
     let channel: LibraryChannelDefinition
-    #if os(tvOS)
     @FocusState private var focused: Bool
-    #endif
 
     var body: some View {
         Group {
-            #if os(tvOS)
             SettingsFocusRow(isFocused: focused, size: .contained) {
                 label.settingsFormRowLayout()
             }
             .focusable()
             .focused($focused)
-            #else
-            label
-            #endif
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("live-tv-generated-channel-\(channel.id.uuidString)")

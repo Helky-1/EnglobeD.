@@ -32,11 +32,7 @@ public struct ServerIdentityChip: View {
     }
 
     private var logoSize: CGFloat {
-        #if os(iOS)
-        28
-        #else
         44
-        #endif
     }
 }
 #endif

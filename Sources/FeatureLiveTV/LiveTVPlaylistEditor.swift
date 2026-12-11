@@ -93,9 +93,6 @@ struct LiveTVPlaylistEditor: View {
                     .settingsRowSecondary()
             }
         }
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
         .task(id: checkRequest) {
             guard let request = checkRequest else { return }
             await model.check()

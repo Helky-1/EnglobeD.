@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import UIKit
 import CoreModels
@@ -2387,4 +2386,3 @@ private struct FocusHeroMotionSurface<Content: View>: UIViewControllerRepresenta
     }
 }
 
-#endif

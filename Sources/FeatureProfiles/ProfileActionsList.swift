@@ -336,7 +336,6 @@ public struct ProfileActionsList: View {
 
     @ViewBuilder
     private var deleteButton: some View {
-        #if os(tvOS)
         if groupsActions {
             Button(role: .destructive) { confirmDelete = true } label: {
                 SettingsRowLabel(icon: "trash", title: "Delete Profile")
@@ -345,9 +344,6 @@ public struct ProfileActionsList: View {
         } else {
             nativeDeleteButton
         }
-        #else
-        nativeDeleteButton
-        #endif
     }
 
     private var nativeDeleteButton: some View {
@@ -391,38 +387,7 @@ public struct ProfileActionsList: View {
         value: LocalizedStringResource? = nil,
         action: @escaping () -> Void
     ) -> some View {
-        #if os(iOS)
-        if groupsActions {
-            Button(action: action) {
-                SettingsDisclosureLabel {
-                    Label {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(title)
-                                .fixedSize(horizontal: false, vertical: true)
-                            if let subtitle {
-                                Text(subtitle)
-                                    .font(.footnote)
-                                    .settingsRowSecondary()
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    } icon: {
-                        Image(systemName: icon)
-                            .frame(width: SettingsRowMetrics.iconColumnWidth)
-                            .settingsRowIcon()
-                    }
-                    .labelStyle(.titleAndIcon)
-                } value: {
-                    if let value { Text(value) }
-                }
-            }
-            .accessibilityElement(children: .contain)
-        } else {
-            focusedActionRow(icon: icon, title: title, subtitle: subtitle, value: value, action: action)
-        }
-        #else
         focusedActionRow(icon: icon, title: title, subtitle: subtitle, value: value, action: action)
-        #endif
     }
 
     private func focusedActionRow(
@@ -464,14 +429,10 @@ private struct ProfileActionSection<Content: View>: View {
 
     var body: some View {
         if grouped {
-            #if os(tvOS)
             VStack(spacing: 14) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(SettingsFormMetrics.pageInset)
                 .settingsGroupSurface(cornerRadius: PlozzTheme.Metrics.mediumCardCornerRadius)
-            #else
-            SettingsSectionGroup { content }
-            #endif
         } else {
             VStack(spacing: 14) { content }
         }

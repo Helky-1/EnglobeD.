@@ -567,7 +567,6 @@ final class NativeSubtitlePresentationTests: XCTestCase {
         try await waitUntil { cues.isEmpty }
     }
 
-    #if os(tvOS)
     func testDirectMP4SidecarsKeepSelectionStyleOffsetAndEmbeddedCaptionsWithoutWrappingVideo() async throws {
         let server = try SubtitleFixtureServer(directory: fixtureDirectory())
         let port = try await server.start()
@@ -652,7 +651,6 @@ final class NativeSubtitlePresentationTests: XCTestCase {
             XCTAssertTrue(item.appliesPerFrameHDRDisplayMetadata)
         }
     }
-    #endif
 
     func testServerBurnInSuppressesNativeAndSidecarCopiesAcrossSeek() async throws {
         let server = try SubtitleFixtureServer(directory: fixtureDirectory())

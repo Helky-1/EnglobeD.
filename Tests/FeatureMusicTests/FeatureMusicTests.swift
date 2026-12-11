@@ -63,11 +63,7 @@ final class MusicNowPlayingOwnershipTests: XCTestCase {
         XCTAssertEqual(controller.index, 2)
         XCTAssertEqual(controller.currentTrack?.id, "requested")
         XCTAssertEqual(completions.map(\.0), ["outgoing"])
-        #if os(iOS)
-        XCTAssertEqual(completions.first?.1 ?? -1, selectionPosition, accuracy: 0.1)
-        #else
         XCTAssertEqual(completions.first?.1 ?? -1, 10, accuracy: 0.1)
-        #endif
         controller.stop()
         await gate.release()
         await fulfillment(of: [resolved], timeout: 3)

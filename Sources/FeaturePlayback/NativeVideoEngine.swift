@@ -7,9 +7,7 @@ import CoreNetworking
 #if canImport(UIKit)
 import UIKit
 #endif
-#if os(tvOS)
 import AVKit
-#endif
 
 /// `AVPlayer`-backed implementation of `VideoEngine`.
 ///
@@ -105,11 +103,6 @@ public final class NativeVideoEngine: VideoEngine {
 
     @ObservationIgnored private var player: AVPlayer?
     @ObservationIgnored private var backgroundAudioEnabled = false
-    #if os(iOS)
-    @ObservationIgnored private var pictureInPictureActive = false
-    @ObservationIgnored private var wantsNativeSubtitles = false
-    @ObservationIgnored public var onPresentationLayerChanged: (() -> Void)?
-    #endif
     @ObservationIgnored private var request: PlaybackRequest?
     @ObservationIgnored private let authenticatedHTTPResolver:
         (any AuthenticatedHTTPResourceResolving)?
@@ -167,9 +160,7 @@ public final class NativeVideoEngine: VideoEngine {
     /// surface instead of forcing the SwiftUI layer to rebuild it.
     @ObservationIgnored private var videoOutputView: PlayerLayerView?
     #endif
-    #if os(tvOS)
     @ObservationIgnored private let displayCriteria = NativeDisplayCriteriaController()
-    #endif
 
     public init(
         style: SubtitleStyle = .default,
@@ -207,10 +198,6 @@ public final class NativeVideoEngine: VideoEngine {
     public var needsBackgroundReload: Bool { false }
 
     public func setBackgroundAudioEnabled(_ enabled: Bool) {
-        #if os(iOS)
-        backgroundAudioEnabled = enabled
-        updateBackgroundPlaybackPolicy()
-        #endif
     }
 
     public var videoAspectRatio: Double? {
@@ -241,22 +228,12 @@ public final class NativeVideoEngine: VideoEngine {
                 stop()
             }
         }
-        #if os(iOS)
-        defer {
-            if generation == loadGeneration, player == nil {
-                videoOutputView?.player = nil
-                onPresentationLayerChanged?()
-            }
-        }
-        #endif
         status = .loading
         loadFailure = nil
         // Tear down any previous player (e.g. a failed direct-play attempt being
         // retried under a transcode) without reporting a stop.
         teardownPlayer()
-        #if os(tvOS)
         displayCriteria.invalidatePendingLoad()
-        #endif
 
         self.request = request
         do {
@@ -387,9 +364,6 @@ public final class NativeVideoEngine: VideoEngine {
                 && (subtitleLoader != nil || request.isManifestStream || EngineSelection.isDownloadedHLSPackage(streamURL))
             nativeGain.bind(player: player, item: item, isHLS: hls, reader: gainReader) { [weak self] in self?.refreshBoost() }
         }
-        #if os(iOS)
-        updateBackgroundPlaybackPolicy()
-        #endif
         nativeSubtitleOutput = NativeSubtitleCueOutput(player: player, item: item, style: style) { [weak self, weak player] cues in
             guard let self, let player, self.loadGeneration == generation, self.player === player else { return }
             self.onSubtitleCues?(cues)
@@ -399,10 +373,6 @@ public final class NativeVideoEngine: VideoEngine {
         }
         #if canImport(UIKit)
         videoOutputView?.player = player
-        #endif
-        #if os(iOS)
-        nativeSubtitleOutput?.setSystemPresentation(wantsNativeSubtitles)
-        onPresentationLayerChanged?()
         #endif
         guard generation == loadGeneration, !Task.isCancelled else { return }
 
@@ -525,14 +495,11 @@ public final class NativeVideoEngine: VideoEngine {
     /// metadata actually present in the stream.
     private func configureDynamicRange(for request: PlaybackRequest, item: AVPlayerItem) {
         item.appliesPerFrameHDRDisplayMetadata = true
-        #if os(tvOS)
         displayCriteria.configure(
             asset: item.asset,
             fallback: nativeBootstrapDisplayCriteria(metadata: request.sourceMetadata))
-        #endif
     }
 
-    #if os(tvOS)
     /// The bound surface identifies the display. A detached or not-yet-loaded
     /// native surface must not clear another engine's display request.
     private func applyDisplayCriteria() {
@@ -553,7 +520,6 @@ public final class NativeVideoEngine: VideoEngine {
     private static func windowHasDisplayManager(_ window: UIWindow) -> Bool {
         window.responds(to: Selector(("avDisplayManager")))
     }
-    #endif
 
     // MARK: - Asset construction
 
@@ -716,36 +682,9 @@ public final class NativeVideoEngine: VideoEngine {
     private func resolveInjectableSubtitles(
         for request: PlaybackRequest
     ) async -> [InjectableSubtitle] {
-        #if os(tvOS)
         // Track menus already use the provider tracks. Resolve sidecars only
         // when the owned overlay selects them, never by repackaging the video.
         return []
-        #else
-        guard !request.isManifestStream else { return [] }
-        var result: [InjectableSubtitle] = []
-        for track in request.subtitleTracks where track.kind == .subtitle {
-            guard let source = track.deliverySource else { continue }
-            let url: URL?
-            switch source {
-            case .localFile(let localURL):
-                url = localURL
-            case .authenticatedHTTP(let locator):
-                url = try? await authenticatedHTTPResolver?.resolve(locator)
-            }
-            guard let url else { continue }
-            result.append(
-                InjectableSubtitle(
-                    index: track.id,
-                    name: track.displayTitle,
-                    languageTag: track.language,
-                    isDefault: track.isDefault,
-                    isForced: track.isForced,
-                    sourceURL: url
-                )
-            )
-        }
-        return result
-        #endif
     }
 
     public func play() {
@@ -801,12 +740,6 @@ public final class NativeVideoEngine: VideoEngine {
 
     public func sampleActivePicture() async -> VideoActivePictureState {
         guard let activePictureAnalyzer else { return .unsupported }
-        #if os(iOS)
-        guard !pictureInPictureActive else {
-            stopActivePictureAnalysis()
-            return .unavailable
-        }
-        #endif
         guard activePictureSeeks == 0, let player, hasPresentedVideoFrame else { return .unavailable }
         let generation = activePictureGeneration
         let result = await activePictureAnalyzer.sample(
@@ -850,17 +783,10 @@ public final class NativeVideoEngine: VideoEngine {
         routeChangeObserver = nil
         #endif
         teardownPlayer()
-        #if os(tvOS)
         clearDisplayCriteria()
-        #endif
         #if canImport(UIKit)
         videoOutputView?.player = nil
         videoOutputView = nil
-        #endif
-        #if os(iOS)
-        pictureInPictureActive = false
-        wantsNativeSubtitles = false
-        onPresentationLayerChanged?()
         #endif
         status = .idle
     }
@@ -1601,58 +1527,17 @@ public final class NativeVideoEngine: VideoEngine {
         view.backgroundColor = .black
         view.playerLayer.videoGravity = .resizeAspect
         view.player = player
-        #if os(tvOS)
         // Re-apply the pending display switch once the surface has a window
         // (the criteria may have been computed in load() before attachment).
         view.onWindowChange = { [weak self] _ in
             self?.applyDisplayCriteria()
         }
-        #endif
         videoOutputView = view
-        #if os(iOS)
-        Task { @MainActor [weak self, weak view] in
-            guard let self, let view, self.videoOutputView === view else { return }
-            self.onPresentationLayerChanged?()
-        }
-        #endif
         return view
     }
     #endif
 }
 
-#if os(iOS)
-extension NativeVideoEngine: PictureInPicturePresentingEngine {
-    public func pictureInPicturePlayerLayer() -> AVPlayerLayer? {
-        guard player != nil else { return nil }
-        return videoOutputView?.playerLayer
-    }
-
-    public func setPictureInPictureActive(_ active: Bool) {
-        if active { stopActivePictureAnalysis() }
-        pictureInPictureActive = active
-        updateBackgroundPlaybackPolicy()
-    }
-
-    private func updateBackgroundPlaybackPolicy() {
-        player?.audiovisualBackgroundPlaybackPolicy =
-            backgroundAudioEnabled || pictureInPictureActive ? .continuesIfPossible : .automatic
-    }
-
-    public var continuesPlaybackInBackground: Bool {
-        pictureInPictureActive || player?.isExternalPlaybackActive == true
-    }
-
-    public var externalPlaybackRouteName: String? {
-        guard player?.isExternalPlaybackActive == true else { return nil }
-        return AVAudioSession.sharedInstance().currentRoute.outputs.first?.portName
-    }
-
-    public func setNativeSubtitlesActive(_ active: Bool) {
-        wantsNativeSubtitles = active
-        nativeSubtitleOutput?.setSystemPresentation(active)
-    }
-}
-#endif
 
 /// Startup resume is bounded by the owner's startup watchdog, not a timer that
 /// seeks an unready HLS item. All continuation and seek ownership stays on main.
@@ -1874,7 +1759,6 @@ final class PlayerLayerView: UIView {
         get { playerLayer.player }
         set { playerLayer.player = newValue }
     }
-    #if os(tvOS)
     /// Invoked when the view moves to (or away from) a window, so the engine can
     /// drive that window's `AVDisplayManager` for the Dolby Vision / HDR switch.
     var onWindowChange: ((UIWindow?) -> Void)?
@@ -1882,7 +1766,6 @@ final class PlayerLayerView: UIView {
         super.didMoveToWindow()
         onWindowChange?(window)
     }
-    #endif
 }
 #endif
 #endif

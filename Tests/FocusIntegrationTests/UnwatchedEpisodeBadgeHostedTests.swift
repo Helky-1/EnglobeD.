@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 @testable import CoreUI
 import SwiftUI
@@ -482,4 +481,3 @@ final class UnwatchedEpisodeBadgeHostedTests: XCTestCase {
         }
     }
 }
-#endif

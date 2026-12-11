@@ -4,9 +4,6 @@ import CoreModels
 import CoreNetworking
 import CoreUI
 import CrashReporting
-#if os(iOS)
-import UIKit
-#endif
 
 struct DiagnosticSubmissionStatus: View {
     let result: DiagnosticSubmission
@@ -26,15 +23,6 @@ struct DiagnosticSubmissionStatus: View {
                             .font(.system(.title2, design: .monospaced).weight(.semibold))
                             .speechSpellsOutCharacters()
                             .accessibilityIdentifier("diagnostics-reference")
-                        #if os(iOS)
-                        Button {
-                            UIPasteboard.general.string = reference.code
-                            copied = true
-                        } label: {
-                            Label(copied ? "Copied" : "Copy code", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        }
-                        .plozzInlineActionButton(iconOnly: true)
-                        #endif
                     }
                 }
                 if case .unconfirmed = result {
@@ -42,80 +30,13 @@ struct DiagnosticSubmissionStatus: View {
                 } else if case .reportWithoutMessage = result {
                     InlineErrorMessage(Text("Diagnostics arrived, but your message wasn’t confirmed. Try again."))
                 }
-                #if os(iOS)
-                Link(destination: reference.issueDraftURL) {
-                    Label {
-                        Text("Create bug report on GitHub")
-                    } icon: {
-                        Image("GitHubMark")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: markSize, height: markSize)
-                    }
-                }
-                .plozzInlineActionButton()
-                .accessibilityHint("Opens a public bug report draft with only the report code.")
-                #else
                 Text("Include this code in your bug report.").settingsHelperText()
-                #endif
             }
             .padding(.vertical, 8)
         }
     }
 }
 
-#if os(iOS)
-public struct MobileDiagnosticsSubmissionSection: View {
-    @Binding private var sharingEnabled: Bool
-    @State private var message = ""
-    @State private var status: DiagnosticSubmission?
-    @State private var isSending = false
-    @FocusState private var editing: Bool
-    private let isConfigured: Bool
-    private let submit: @MainActor (String) async -> DiagnosticSubmission
-
-    public init(sharingEnabled: Binding<Bool>, isConfigured: Bool, submit: @escaping @MainActor (String) async -> DiagnosticSubmission) {
-        _sharingEnabled = sharingEnabled
-        self.isConfigured = isConfigured
-        self.submit = submit
-    }
-
-    public var body: some View {
-        let note = CrashDiagnostics.normalizedNote(message)
-        SettingsSectionGroup("Send Diagnostics", accessory: { DiagnosticsInfoButton() }) {
-            TextField(text: $message, axis: .vertical) { Text(SettingsCopy.diagnosticsMessage) }
-                .lineLimit(2...4)
-                .padding(.vertical, MobileSettingsMetrics.descriptionBottomInset - MobileSettingsMetrics.controlVerticalInset)
-                .focused($editing)
-                .accessibilityIdentifier("diagnostics-message")
-                .disabled(!isConfigured || isSending)
-                .onChange(of: message) { if !message.isEmpty { status = nil } }
-            DiagnosticsSendButton(
-                sharingEnabled: $sharingEnabled, isConfigured: isConfigured,
-                hasMessage: note != nil, isSending: isSending, isSubmitted: status?.isSent == true
-            ) {
-                guard !isSending, let note else { return }
-                editing = false
-                isSending = true
-                status = nil
-                Task {
-                    let sent = await submit(note)
-                    if sharingEnabled && sent.isSent { message = "" }
-                    status = sharingEnabled ? sent : nil
-                    isSending = false
-                }
-            }
-            if let status { DiagnosticSubmissionStatus(result: status) }
-        } footer: {
-            if !isConfigured { Text(SettingsCopy.diagnosticSharingUnavailable) }
-            else if !sharingEnabled { Text(SettingsCopy.diagnosticSharingRequired) }
-            else if note == nil && !message.isEmpty { Text(SettingsCopy.diagnosticsDescriptionRequired) }
-        }
-        .onChange(of: sharingEnabled) { status = nil }
-    }
-}
-#endif
 
 public struct IssueDiagnosticSubmissionForm: DiagnosticSubmissionFormProviding {
     private let sharingEnabled: Binding<Bool>
@@ -148,27 +69,16 @@ struct SendDiagnosticsCard: View {
     @State private var status: DiagnosticSubmission?
     @State private var isSending = false
     @State private var message: String = ""   // l10n:content — user-typed message text
-    #if os(iOS)
-    @FocusState private var editing: Bool
-    #endif
 
     var body: some View {
         let note = CrashDiagnostics.normalizedNote(message)
         SettingsPanel(title: "Send Diagnostics") {
             VStack(alignment: .leading, spacing: 18) {
-                #if os(iOS)
-                TextField(text: $message, axis: .vertical) { Text(SettingsCopy.diagnosticsMessage) }
-                    .lineLimit(2...4)
-                    .focused($editing)
-                    .accessibilityIdentifier("diagnostics-message")
-                    .disabled(!isConfigured || isSending)
-                #else
                 TextField(text: $message) {
                     Text(SettingsCopy.diagnosticsMessage)
                 }
                 .accessibilityIdentifier("diagnostics-message")
                 .disabled(!isConfigured || isSending)
-                #endif
 
                 HStack(spacing: 16) {
                     DiagnosticsSendButton(
@@ -177,9 +87,6 @@ struct SendDiagnosticsCard: View {
                         isSending: isSending, isSubmitted: status?.isSent == true
                     ) {
                         guard !isSending, sharingEnabled, let note else { return }
-                        #if os(iOS)
-                        editing = false
-                        #endif
                         isSending = true
                         status = nil
                         let selection = episodeDiagnostics?.lastSelection

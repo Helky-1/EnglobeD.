@@ -40,7 +40,6 @@ public extension View {
     }
 }
 
-#if os(tvOS)
 @MainActor
 @Observable
 public final class SettingsPageNavigation<Route: Hashable> {
@@ -456,17 +455,12 @@ public struct SettingsPageActionLink<Label: View>: View {
         return context.isCurrent && context.returnGeneration > 0 && context.returnSourceID == sourceID
     }
 }
-#endif
 
 /// Native navigation outside the TV Settings workspace.
 public struct SettingsPageLink<Destination: View, Label: View>: View {
     let destination: () -> Destination
     let label: () -> Label
-    #if os(tvOS)
     @Environment(\.settingsPageContext) private var context
-    #else
-    @State private var isPresented = false
-    #endif
 
     public init(@ViewBuilder destination: @escaping () -> Destination, @ViewBuilder label: @escaping () -> Label) {
         self.destination = destination
@@ -474,7 +468,6 @@ public struct SettingsPageLink<Destination: View, Label: View>: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         if let context {
             SettingsPageActionLink { source in
                 context.push(AnyView(destination()), UUID(), source)
@@ -482,27 +475,18 @@ public struct SettingsPageLink<Destination: View, Label: View>: View {
         } else {
             NavigationLink(destination: destination, label: label)
         }
-        #else
-        // A NavigationLink can claim all sibling controls in a composite List cell.
-        Button { isPresented = true } label: { label() }
-            .navigationDestination(isPresented: $isPresented, destination: destination)
-        #endif
     }
 }
 
 @propertyWrapper
 public struct SettingsPageDismiss: DynamicProperty {
     @Environment(\.dismiss) private var nativeDismiss
-    #if os(tvOS)
     @Environment(\.settingsPageContext) private var context
-    #endif
 
     public init() {}
 
     public var wrappedValue: () -> Void {
-        #if os(tvOS)
         if let context { return context.pop }
-        #endif
         return { nativeDismiss() }
     }
 }
@@ -518,13 +502,10 @@ public extension View {
 private struct SettingsPageDestination<Destination: View>: ViewModifier {
     @Binding var isPresented: Bool
     let destination: () -> Destination
-    #if os(tvOS)
     @Environment(\.settingsPageContext) private var context
     @State private var pageID = UUID()
-    #endif
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         if let context {
             content
                 .onChange(of: isPresented) { _, presented in
@@ -540,9 +521,6 @@ private struct SettingsPageDestination<Destination: View>: ViewModifier {
         } else {
             content.navigationDestination(isPresented: $isPresented, destination: destination)
         }
-        #else
-        content.navigationDestination(isPresented: $isPresented, destination: destination)
-        #endif
     }
 }
 #endif

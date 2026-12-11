@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import CoreModels
 import CoreUI
@@ -757,4 +756,3 @@ struct NavigationRailItemStyle: ButtonStyle {
             )
     }
 }
-#endif

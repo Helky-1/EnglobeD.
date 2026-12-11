@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 import UIKit
 import SwiftUI
@@ -335,4 +334,3 @@ private final class NavigationItemsContainer: NSObject, UIFocusItemContainer {
         items.filter { $0.frame.intersects(rect) }
     }
 }
-#endif

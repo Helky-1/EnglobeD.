@@ -43,11 +43,9 @@ struct RelatedRowView: View {
                     },
                     onSelect: onSelect
                 )
-                #if os(tvOS)
                 // Bridge the empty gutter of a short rail during vertical navigation.
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .focusSection()
-                #endif
             } else if !hasResolved {
                 placeholder
             }

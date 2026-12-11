@@ -159,9 +159,6 @@ private struct TrackerTwoWaySyncRows: View {
                     Text("Use Sync now to check for later changes.").font(.footnote).plozzForeground(.secondary)
                 }
             }
-            #if os(iOS)
-            .fixedSize(horizontal: false, vertical: true)
-            #endif
         }
     }
 
@@ -188,11 +185,6 @@ private struct TrackerTwoWaySyncRows: View {
                     Text("Sync is off. Plozz couldn’t verify your full \(trackerName) history. Try again later.")
                 } else { TrackerHistoryImportFailure(error: error) }
             }
-            #if os(iOS)
-            .lineLimit(nil)
-            .padding(.vertical, MobileSettingsMetrics.descriptionBottomInset - MobileSettingsMetrics.controlVerticalInset)
-            .fixedSize(horizontal: false, vertical: true)
-            #endif
         } else if sync.isEnabled {
             syncResult
         }
@@ -415,12 +407,10 @@ private struct TrackerSyncLibraryChooser: View {
     var body: some View {
         NavigationStack {
             GroupedSettingsPage(title: "Libraries to sync") {
-                #if os(tvOS)
                 SettingsSectionGroup {
                     startButton.settingsActionRow()
                     Button("Cancel", role: .cancel) { dismiss() }.settingsActionRow()
                 }
-                #endif
                 SettingsSectionGroup {
                     if shares.count > 1 {
                         Button {
@@ -453,15 +443,8 @@ private struct TrackerSyncLibraryChooser: View {
                     }
                 }
             }
-            #if os(iOS)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { startButton }
-            }
-            #elseif os(tvOS)
             .environment(\.settingsInWorkspace, false)
             .onExitCommand { dismiss() }
-            #endif
         }
         .tint(palette.primaryText)
     }
@@ -476,11 +459,7 @@ private struct TrackerSyncLibraryChooser: View {
 private struct TrackerLibraryLabel: View {
     let name: String
     let transport: MediaShareTransportKind?
-    #if os(tvOS)
     private let markSize: CGFloat = 40
-    #else
-    @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = 28
-    #endif
 
     var body: some View {
         HStack(spacing: 8) {

@@ -123,7 +123,6 @@ final class FLACMusicPlaybackHostedTests: XCTestCase {
         XCTAssertGreaterThan(bytes, standard.count + highResolution.count)
     }
 
-    #if os(tvOS)
     func testRemotePlayDoesNotRestartPlayingMusicOrReviveACancelledResume() async throws {
         let publisher = SilentPublisher()
         let entered = expectation(description: "Paused item entered route preparation")
@@ -168,7 +167,6 @@ final class FLACMusicPlaybackHostedTests: XCTestCase {
         XCTAssertFalse(controller.isPlaying)
         XCTAssertEqual(publisher.player?.rate, 0)
     }
-    #endif
 
     private func fixture(_ name: String) throws -> URL {
         try XCTUnwrap(Bundle(for: Self.self).url(

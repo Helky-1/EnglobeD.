@@ -1,6 +1,5 @@
 import XCTest
 
-#if os(tvOS)
 @MainActor
 enum PublicMetaDBLiveKeyboard {
     enum Failure: Error {
@@ -103,4 +102,3 @@ enum PublicMetaDBLiveKeyboard {
         }
     }
 }
-#endif

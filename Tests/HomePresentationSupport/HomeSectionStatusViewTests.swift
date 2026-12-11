@@ -9,13 +9,8 @@ import XCTest
 @MainActor
 final class HomeSectionStatusViewTests: XCTestCase {
     func testEmptySectionReservesSpaceWithoutRecoveryControls() async throws {
-        #if os(tvOS)
         let widths: [CGFloat] = [800, 1600]
         let minimumHeight = 336
-        #else
-        let widths: [CGFloat] = [280, 360, 760]
-        let minimumHeight = 180
-        #endif
         for width in widths {
             let image = try await render(.empty, width: width)
             let text = try recognize(image)
@@ -61,26 +56,9 @@ final class HomeSectionStatusViewTests: XCTestCase {
         }
     }
 
-    #if os(iOS)
-    func testEmptySectionGrowsForAccessibilityTextWithoutClipping() async throws {
-        let normal = try await render(.empty, width: 280, onCustomizeHome: {}, onDismissEmpty: {})
-        let large = try await render(
-            .empty, width: 280, textSize: .accessibility3, onCustomizeHome: {}, onDismissEmpty: {}
-        )
-        XCTAssertGreaterThan(large.height, normal.height)
-        let text = try recognize(large)
-        for word in ["No", "titles", "to", "show", "Media", "server", "Customize", "Home", "Dismiss"] {
-            XCTAssertTrue(text.contains(word), text)
-        }
-    }
-    #endif
 
     func testEmptySectionOffersOptionalHomeCustomization() async throws {
-        #if os(tvOS)
         let width: CGFloat = 1000
-        #else
-        let width: CGFloat = 360
-        #endif
         let image = try await render(.empty, width: width, onCustomizeHome: {}, onDismissEmpty: {})
         let text = try recognize(image)
         XCTAssertTrue(text.contains("Customize Home"), text)
@@ -93,9 +71,6 @@ final class HomeSectionStatusViewTests: XCTestCase {
         let customize = try bounds(of: "Customize Home", in: image)
         XCTAssertEqual(dismiss.midY, customize.midY, accuracy: 0.02, "Keep the actions side by side.")
         XCTAssertLessThan(dismiss.maxX, customize.minX)
-        #if os(iOS)
-        XCTAssertEqual(image.height, 360, "Use a compact 180-point row at standard text size.")
-        #endif
         if let directory = ProcessInfo.processInfo.environment["PLOZZ_HOME_STATUS_SNAPSHOTS"] {
             let url = URL(fileURLWithPath: directory).appendingPathComponent("empty-customize-\(Int(width)).png")
             try XCTUnwrap(UIImage(cgImage: image).pngData()).write(to: url)
@@ -103,11 +78,7 @@ final class HomeSectionStatusViewTests: XCTestCase {
     }
 
     func testEmptySectionRetainsOptionalBrowseAction() async throws {
-        #if os(tvOS)
         let width: CGFloat = 1000
-        #else
-        let width: CGFloat = 360
-        #endif
         let text = try recognize(await render(.empty, width: width, onSeeAll: {}))
         XCTAssertTrue(text.contains("See all"), text)
         XCTAssertFalse(text.contains("Details"), text)
@@ -115,11 +86,7 @@ final class HomeSectionStatusViewTests: XCTestCase {
     }
 
     func testCustomizationActionUsesNeutralThemeInkInsteadOfInheritedBlue() async throws {
-        #if os(tvOS)
         let width: CGFloat = 1000
-        #else
-        let width: CGFloat = 360
-        #endif
         for (name, palette) in [("dark", ThemePalette.dark), ("light", ThemePalette.light)] {
             let image = try await render(
                 .empty, width: width, onCustomizeHome: {}, palette: palette, inheritedTint: .blue

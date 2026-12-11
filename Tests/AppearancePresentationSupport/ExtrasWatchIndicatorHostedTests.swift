@@ -3,11 +3,7 @@ import CoreModels
 import SwiftUI
 import UIKit
 import XCTest
-#if os(tvOS)
 @testable import FeatureHome
-#else
-@testable import AppShelliOS
-#endif
 
 @MainActor
 final class ExtrasWatchIndicatorHostedTests: XCTestCase {
@@ -141,7 +137,6 @@ final class ExtrasWatchIndicatorHostedTests: XCTestCase {
 
     private func artworkSnapshot(_ window: UIWindow) -> UIImage {
         window.layoutIfNeeded()
-        #if os(tvOS)
         func poster(in view: UIView) -> NativePosterButton? {
             (view as? NativePosterButton) ?? view.subviews.lazy.compactMap { poster(in: $0) }.first
         }
@@ -157,7 +152,6 @@ final class ExtrasWatchIndicatorHostedTests: XCTestCase {
                 }
             }
         }
-        #endif
         return snapshot(window)
     }
 
@@ -239,13 +233,9 @@ private struct ExtraStatusFixture: View {
                 .frame(width: 400)
             } else {
                 let extra = MediaExtra(item: item, kind: .behindTheScenes)
-                #if os(tvOS)
                 ExtrasRowView(
                     state: .loaded([extra]), leadingInset: 0, onSelect: { _ in }, onRetry: {}
                 )
-                #else
-                PlozziOSExtrasSection(state: .loaded([extra]), inset: 0, onSelect: { _ in }, onRetry: {})
-                #endif
             }
         }
         .environment(\.plozzArtworkArea, continueWatching ? .continueWatching : nil)
@@ -261,10 +251,6 @@ private struct ExtraStatusFixture: View {
     }
 
     private var metrics: PlozzMetrics {
-        #if os(tvOS)
         .standard
-        #else
-        .touch(density: .standard)
-        #endif
     }
 }

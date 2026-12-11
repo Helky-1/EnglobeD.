@@ -12,11 +12,7 @@ public enum ReleaseNotesPlatform: String, Codable, CaseIterable, Sendable {
     case iOS
 
     public static var current: Self {
-        #if os(iOS)
-        .iOS
-        #else
         .tvOS
-        #endif
     }
 }
 

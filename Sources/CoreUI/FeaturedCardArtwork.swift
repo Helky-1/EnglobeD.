@@ -23,19 +23,7 @@ public enum FeaturedCardLayout {
     public static func releaseRail(
         viewportWidth: CGFloat, leadingInset: CGFloat, metrics: PlozzMetrics, cardStyle: CardStyle, isPhone: Bool
     ) -> (size: CGSize, spacing: CGFloat) {
-        #if os(iOS)
-        if !metrics.usesDesktopSizing {
-            let rail = PlozziOSMediaRailLayout.continueWatchingRail(
-                in: viewportWidth, inset: leadingInset, metrics: metrics, cardStyle: cardStyle, isPhone: isPhone
-            )
-            return (rail.metrics.artworkSize(for: .landscape, showsSeriesArtwork: true), rail.artworkGap)
-        }
-        #endif
-        #if os(tvOS)
         let television = true
-        #else
-        let television = false
-        #endif
         return rail(
             viewportWidth: viewportWidth, television: television,
             textWidthScale: max(metrics.scale, metrics.cardTitleFontSize / (television ? 30 : 15)),
@@ -87,7 +75,6 @@ public struct FeaturedCardArtwork<Video: View>: View {
     @Environment(\.plozzNativeFocusSurface) private var nativeFocusSurface
     @Environment(\.plozzShowsContentRatings) private var showsContentRatings
     @Environment(\.plozzMetrics) private var metrics
-    #if os(tvOS)
     @Environment(\.locale) private var locale
     private struct NativeControl {
         let focus: PlozzCardFocus.Binding
@@ -100,7 +87,6 @@ public struct FeaturedCardArtwork<Video: View>: View {
         copy.nativeControl = NativeControl(focus: focus, action: action)
         return copy
     }
-    #endif
 
     public init(
         item: MediaItem, size: CGSize, spoilerSettings: SpoilerSettings = .default,
@@ -133,15 +119,11 @@ public struct FeaturedCardArtwork<Video: View>: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         if let nativeControl {
             nativeButton(control: nativeControl)
         } else {
             standaloneArtwork
         }
-        #else
-        standaloneArtwork
-        #endif
     }
 
     private var standaloneArtwork: some View {
@@ -193,7 +175,6 @@ public struct FeaturedCardArtwork<Video: View>: View {
         MediaArtworkPlaceholder(tint: .white, glyphSize: size.width * 0.12)
     }
 
-    #if os(tvOS)
     private func nativeButton(control: NativeControl) -> some View {
         artwork.resolvedBitmap { image, identity in
             NativeTVPoster(
@@ -219,7 +200,6 @@ public struct FeaturedCardArtwork<Video: View>: View {
             .frame(width: size.width, height: size.height)
         }
     }
-    #endif
 
     private func layers<Artwork: View>(
         scrimOutset: CGFloat = 0, @ViewBuilder artwork: () -> Artwork
@@ -436,15 +416,11 @@ struct FeaturedCardCaptionText: View {
     }
 
     private var font: Font {
-        #if os(tvOS)
         let traits = UITraitCollection(preferredContentSizeCategory: dynamicTypeSize.plozzContentSizeCategory)
         let pointSize = UIFont.preferredFont(
             forTextStyle: role == .title ? .title2 : .subheadline, compatibleWith: traits
         ).pointSize
         return .system(size: pointSize, weight: role == .title ? .bold : .medium)
-        #else
-        return role == .title ? .title2.bold() : .subheadline.weight(.medium)
-        #endif
     }
 
     var body: some View {
@@ -452,10 +428,8 @@ struct FeaturedCardCaptionText: View {
             .font(font)
             .foregroundStyle(.white.opacity(role == .title ? 1 : 0.9))
             .lineLimit(role == .title ? 3 : 2)
-            #if os(tvOS)
             .minimumScaleFactor(1)
             .fixedSize(horizontal: false, vertical: true)
-            #endif
     }
 }
 

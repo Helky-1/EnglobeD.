@@ -108,11 +108,7 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
         let previous = scene.windows.first(where: \.isKeyWindow)
         let menu = PlaybackSourceMenuState()
         let window = UIWindow(windowScene: scene)
-        #if os(tvOS)
         window.frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
-        #else
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        #endif
         window.rootViewController = UIHostingController(rootView:
             Color.black.ignoresSafeArea()
                 .playbackSourceMenu(
@@ -192,11 +188,7 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
             .first { $0.activationState == .foregroundActive })
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
-        #if os(tvOS)
         window.frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
-        #else
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        #endif
         defer {
             window.isHidden = true
             window.rootViewController = nil
@@ -252,11 +244,7 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
                     .init(id: "uhd", fileName: "Discovered.Second.mkv", height: 2160)]
         }
         let window = UIWindow(windowScene: scene)
-        #if os(tvOS)
         window.frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
-        #else
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        #endif
         window.rootViewController = UIHostingController(rootView:
             Color.black.ignoresSafeArea()
                 .playbackSourceMenu(
@@ -291,75 +279,22 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
     }
 
     func testIntroductionHandsOffToNativeVersionChoicesWithoutStartingPlayback() async throws {
-        #if os(tvOS)
         let layouts: [(CGFloat, DynamicTypeSize)] = [(1920, .large)]
-        #else
-        let layouts: [(CGFloat, DynamicTypeSize)] = [(320, .large), (768, .large), (390, .accessibility2)]
-        #endif
         for (width, typeSize) in layouts {
             try await exercise(width: width, typeSize: typeSize)
         }
     }
 
     func testAutomaticIntroductionStartsPlaybackWithoutShowingVersionChoices() async throws {
-        #if os(tvOS)
         try await exercise(width: 1920, typeSize: .large, introductionMode: .automatic)
-        #else
-        try await exercise(width: 390, typeSize: .large, introductionMode: .automatic)
-        #endif
     }
 
-    #if os(tvOS)
     func testLongVersionListStaysBoundedWithReducedTransparencyAndLargerText() async throws {
         try await exercise(width: 1920, typeSize: .accessibility1, versionCount: 12, reduceTransparency: true)
     }
-    #else
-    func testLongVersionCardsStayReadableInLightAppearance() async throws {
-        try await exercise(width: 390, typeSize: .large, versionCount: 8, colorScheme: .light)
-    }
-
-    func testLeadingCloseCancelsWithoutSelectingOrStartingPlayback() async throws {
-        try await exercise(width: 390, typeSize: .large, closeInsteadOfSelect: true)
-    }
-
-    func testFilenameBreaksAvoidWastedLinesWithoutCappingContent() {
-        let filename = "Spider-Man.Brand.New.Day.2026.IMAX.MULTI.VF2.2160p.CORE.WEB-DL.DV.HDR10+.DDP.Atmos.5.1.HEVC-HYPERION.mkv"
-        func height(_ text: String, width: CGFloat) -> CGFloat {
-            let host = UIHostingController(rootView:
-                Text(verbatim: text).font(.caption2)
-                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
-                    .environment(\.dynamicTypeSize, .large)
-                    .environment(\.locale, Locale(identifier: "en_US"))
-            )
-            return host.sizeThatFits(in: CGSize(width: width, height: 1_000)).height
-        }
-        let wrapped = MediaSourceDisplayName.wrappingFileName(filename)
-        for (width, lines): (CGFloat, Int) in [(330, 3), (390, 2)] {
-            let reference = Array(repeating: "Full line", count: lines).joined(separator: "\n")
-            XCTAssertEqual(height(wrapped, width: width), height(reference, width: width), accuracy: 1)
-            XCTAssertLessThanOrEqual(height(wrapped, width: width), height(filename, width: width))
-        }
-        let measurements = stride(from: CGFloat(280), through: 440, by: 10).map { width in
-            (width: width, original: height(filename, width: width), wrapped: height(wrapped, width: width))
-        }
-        let evidence = measurements.map { "\($0.width)pt: original=\($0.original), wrapped=\($0.wrapped)" }
-            .joined(separator: "\n")
-        let attachment = XCTAttachment(string: evidence)
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        for measurement in measurements {
-            XCTAssertLessThanOrEqual(measurement.wrapped, measurement.original, evidence)
-        }
-        XCTAssertTrue(measurements.contains { $0.wrapped < $0.original }, evidence)
-    }
-    #endif
 
     func testInternationalReleaseNamesWrapWithoutTruncation() async throws {
-        #if os(tvOS)
         let layouts: [(CGFloat, DynamicTypeSize)] = [(720, .large), (1_100, .accessibility1)]
-        #else
-        let layouts: [(CGFloat, DynamicTypeSize)] = [(320, .accessibility2), (768, .large)]
-        #endif
         let names: [(String, String, LayoutDirection)] = [
             ("Example.Brand.New.Day.Special.Edition.", "en_US", .leftToRight),
             ("Le.Fabuleux.Destin.d’Amélie.Édition.spéciale.", "fr_FR", .leftToRight),
@@ -426,11 +361,7 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
     }
 
     func testServerOrderIntroductionStartsTheFirstServerVersionWithoutShowingChoices() async throws {
-        #if os(tvOS)
         try await exercise(width: 1920, typeSize: .large, introductionMode: .serverOrder)
-        #else
-        try await exercise(width: 390, typeSize: .large, introductionMode: .serverOrder)
-        #endif
     }
 
     private func exercise(
@@ -504,14 +435,9 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
         if introductionMode == .serverOrder {
             try assertIntroductionContrast(in: window)
         }
-        #if os(tvOS)
         XCTAssertTrue(introduction.contains("Cancel"))
         XCTAssertNotNil(UIFocusSystem(for: window)?.focusedItem, "An introduction action must own native focus.")
         try assertCompactCard(in: window, maximumHeight: typeSize.isAccessibilitySize ? 860 : 800)
-        #else
-        XCTAssertFalse(introduction.contains("Cancel"), "The leading X replaces the bottom Cancel button.")
-        _ = try assertCloseToolbar(in: window)
-        #endif
         let id = try XCTUnwrap(model.prompt?.id)
         if introductionMode != .askEveryTime {
             model.chooseMode(introductionMode, promptID: id)
@@ -529,11 +455,9 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertNil(probe.selected, "Choosing the mode alone must not select a file.")
         XCTAssertFalse(try XCTUnwrap(model.prompt).needsIntroduction)
-        #if os(tvOS)
         if typeSize == .large, versionCount == 2 {
             try await assertVersionTypography(in: window)
         }
-        #endif
         let choices = try await visibleText(in: window, name: "version-choice-\(Int(width))-\(typeSize)")
         for fact in ["Choose a version", "4K", "42 GB", "English", "TrueHD"] {
             XCTAssertTrue(choices.localizedCaseInsensitiveContains(fact), "Missing \(fact): \(choices)")
@@ -547,7 +471,6 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
             choices.contains("+1") || choices.localizedCaseInsensitiveContains("French"),
             "The second language must remain visible, abbreviated on one line or expanded after wrapping: \(choices)"
         )
-        #if os(tvOS)
         XCTAssertNotNil(UIFocusSystem(for: window)?.focusedItem, "The version picker must receive native focus.")
         try assertCompactCard(in: window, maximumHeight: versionCount > 2 ? 860 : 600)
         if versionCount > 2 {
@@ -556,19 +479,6 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
             let lastFile = try XCTUnwrap(model.prompt?.versions.last?.fileName)
             XCTAssertTrue(choices.contains(lastFile), "The final version must remain reachable.")
         }
-        #else
-        XCTAssertFalse(choices.contains("Cancel"), "The picker must not retain a second bottom dismissal action.")
-        let close = try assertCloseToolbar(in: window)
-        if closeInsteadOfSelect {
-            let action = try XCTUnwrap(close.action)
-            XCTAssertTrue(UIApplication.shared.sendAction(action, to: close.target, from: close, for: nil))
-            try await waitUntil { !model.isPreparing }
-            XCTAssertNil(model.prompt)
-            XCTAssertNil(probe.selected)
-            XCTAssertFalse(probe.disappeared)
-            return
-        }
-        #endif
         model.chooseVersion("4k", promptID: id)
         try await waitUntil { probe.selected != nil }
         XCTAssertEqual(probe.selected?.selectedVersionID, "4k")
@@ -630,31 +540,7 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
         }
     }
 
-    #if os(iOS)
-    private func assertCloseToolbar(in window: UIWindow) throws -> UIBarButtonItem {
-        func navigationBar(in view: UIView) -> UINavigationBar? {
-            (view as? UINavigationBar) ?? view.subviews.lazy.compactMap { navigationBar(in: $0) }.first
-        }
-        func titleLabel(in view: UIView) -> UILabel? {
-            if let label = view as? UILabel, label.text == "Choose a version" { return label }
-            return view.subviews.lazy.compactMap { titleLabel(in: $0) }.first
-        }
-        let bar = try XCTUnwrap(navigationBar(in: window))
-        let item = try XCTUnwrap(bar.topItem)
-        XCTAssertEqual(item.title, "Choose a version")
-        XCTAssertLessThanOrEqual(bar.bounds.height, 64, "The title must use the inline navigation bar.")
-        let label = try XCTUnwrap(titleLabel(in: bar))
-        XCTAssertEqual(label.convert(label.bounds, to: bar).midX, bar.bounds.midX, accuracy: 2)
-        let buttons = (item.leftBarButtonItems ?? []) + item.leadingItemGroups.flatMap(\.barButtonItems)
-        XCTAssertEqual(buttons.count, 1, "The X must be the single leading toolbar action.")
-        XCTAssertTrue((item.rightBarButtonItems ?? []).isEmpty && item.trailingItemGroups.isEmpty)
-        let close = try XCTUnwrap(buttons.first)
-        XCTAssertNotNil(close.image, "The close action must show an icon rather than a text button.")
-        return close
-    }
-    #endif
 
-    #if os(tvOS)
     private func assertVersionTypography(in window: UIWindow) async throws {
         var previousImage: Data?
         var settledImage: UIImage?
@@ -778,7 +664,6 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
         XCTAssertEqual(CGFloat(left + right) / (2 * scale), window.bounds.midX, accuracy: 4)
         XCTAssertEqual(CGFloat(top + bottom) / (2 * scale), window.bounds.midY, accuracy: 4)
     }
-    #endif
 
     private func visibleText(in window: UIWindow, name: String, screenshotsOnly: Bool = false) async throws -> String {
         var result = ""
@@ -831,17 +716,6 @@ final class PlaybackVersionChoiceHostedTests: XCTestCase {
                         CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height)
                     )
                     var regions = [rect]
-                    #if os(iOS)
-                    // The isolated resolution pill may be omitted entirely. Include its actual badge row.
-                    if observation.topCandidates(1).first?.string.contains("HEVC") == true {
-                        for x in stride(from: CGFloat(0), to: CGFloat(cgImage.width), by: 160 * image.scale) {
-                            regions.append(CGRect(
-                                x: x, y: rect.minY, width: min(192 * image.scale, CGFloat(cgImage.width) - x),
-                                height: rect.height
-                            ))
-                        }
-                    }
-                    #endif
                     for region in regions {
                         let crop = try XCTUnwrap(recognitionImage.cropping(to: region))
                         let enlarged = CIImage(cgImage: crop).applyingFilter(

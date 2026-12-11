@@ -110,13 +110,6 @@ private struct LiveTVBrowsingSettingsSections: View {
             .settingsSearchAnchor("channel-visibility")
         }
         LiveTVChannelNameSettings(settings: $settings)
-        #if os(iOS)
-        SettingsSectionGroup("Playback") {
-            Toggle("Stop without Wi-Fi or Ethernet", isOn: $settings.wifiOnly).settingsSearchAnchor("live-network")
-        } footer: {
-            Text("Stops Live TV after detecting a change away from Wi-Fi or Ethernet. Brief cellular data use may occur during the change. Cellular playback is allowed when this setting is off.")
-        }
-        #endif
     }
 }
 
@@ -153,7 +146,6 @@ private struct LiveTVGuidePreferences: View {
     @Binding var settings: LiveTVViewSettings
 
     var body: some View {
-        #if os(tvOS)
         SettingsDetailGroup(title: "Live previews", illustrated: true) {
             LiveTVPreviewStylePicker(selection: settings.hasChosenAutoPreview ? settings.previewStyle : nil) {
                 settings.choosePreviewStyle($0)
@@ -169,15 +161,10 @@ private struct LiveTVGuidePreferences: View {
         } footer: {
             Text("Keep the watched channel playing instead of previewing other channels.")
         }
-        #endif
         SettingsSectionGroup {
             Toggle("Preview after watching", isOn: $settings.previewAfterWatching)
-                #if os(tvOS)
                 .disabled(!settings.allowsAutomaticPreview)
                 .settingsSearchAnchor(settings.allowsAutomaticPreview ? "live-preview-after" : "live-preview-after-disabled")
-                #else
-                .settingsSearchAnchor("live-preview-after")
-                #endif
             Toggle("Recently watched", isOn: $settings.showsRecentChannels).settingsSearchAnchor("live-recent")
         } footer: {
             Text("Preview after watching keeps the channel playing when you return to the guide. Recently watched shows your last watched channels at the top of the guide.")
@@ -246,13 +233,10 @@ struct GroupedSettingsPage<Content: View>: View {
         self.backIdentifier = backIdentifier
         self.content = content
     }
-    #if os(tvOS)
     @SettingsPageDismiss private var dismiss
     @Environment(\.settingsInWorkspace) private var inWorkspace
-    #endif
 
     var body: some View {
-        #if os(tvOS)
         ScrollView {
             VStack(alignment: .leading, spacing: SettingsFormMetrics.sectionSpacing) {
                 SettingsPageHeader(title)
@@ -269,10 +253,6 @@ struct GroupedSettingsPage<Content: View>: View {
         }
         .scrollClipDisabled()
         .background { SettingsPageBackground() }
-        #else
-        SettingsPageScroll(content: content)
-            .navigationTitle(title)
-        #endif
     }
 }
 

@@ -39,8 +39,5 @@ struct PlexHomeOnboardingFixture: View {
         .background { AppBackground(palette: .dark) }
         .environment(\.themePalette, .dark)
         .environment(\.colorScheme, .dark)
-        #if os(iOS)
-        .environment(\.plozzMetrics, .touch(density: .standard))
-        #endif
     }
 }

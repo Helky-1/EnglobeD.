@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 @testable import CoreUI
 import SwiftUI
@@ -370,4 +369,3 @@ private final class GridController: UIViewController, UICollectionViewDataSource
         return cell
     }
 }
-#endif

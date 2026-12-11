@@ -29,7 +29,6 @@ public struct CardAppearanceControls: View {
 
     @ViewBuilder
     private var controls: some View {
-        #if os(tvOS)
         VStack(alignment: .leading, spacing: SettingsMetrics.sectionSpacing) {
             SettingsDetailGroup(title: "Labels", illustrated: true) {
                 CardLabelControls(settings: $cards.captions, style: cards.style, visibility: visibility)
@@ -71,59 +70,6 @@ public struct CardAppearanceControls: View {
                 }
             }
         }
-        #else
-        List {
-            SettingsSectionGroup("Labels") {
-                CardLabelControls(settings: $cards.captions, style: cards.style, visibility: visibility)
-                    .settingsSearchAnchor("card-labels")
-                    .settingsIllustratedRow()
-            }
-            .settingsSearchGroup(["card-labels"])
-            SettingsSectionGroup("Watch indicators") {
-                CompactWatchIndicatorPicker(selection: $watchIndicator.indicator, swatchHeight: 112)
-                    .settingsSearchAnchor(
-                        "watch-indicators", fallbackFor: watchIndicator.indicator == .hidden ? ["watch-indicator-color"] : []
-                    )
-                    .settingsIllustratedRow()
-                if watchIndicator.indicator != .hidden {
-                    WatchIndicatorColorPicker(selection: $watchIndicator.color)
-                        .settingsSearchAnchor("watch-indicator-color")
-                        .settingsIllustratedRow()
-                }
-                episodeCountToggle
-                if watchIndicator.showsUnwatchedEpisodeCount { episodeCountStyleMenu }
-                progressBarsToggle
-            }
-            .settingsSearchGroup([
-                "watch-indicators", "watch-indicator-color", "episode-count", "episode-count-style", "progress-bars"
-            ])
-            SettingsSectionGroup("Style") {
-                CompactCardStylePicker(selection: $cards.style, swatchHeight: 112)
-                    .settingsSearchAnchor("card-style")
-                    .settingsIllustratedRow()
-            }
-            .settingsSearchGroup(["card-style"])
-            if let density {
-                @Bindable var density = density
-                SettingsSectionGroup("Display Size") {
-                    Picker("Display Size", selection: $density.density) {
-                        ForEach(UIDensity.allCases) { density in
-                            Label(density.displayName, systemImage: density.symbolName)
-                                .tag(density)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .accessibilityIdentifier("appearance-display-size")
-                    .settingsSearchAnchor("display-size")
-                } footer: {
-                    Text("Scales card size, columns and spacing across the app.")
-                }
-                .settingsSearchGroup(["display-size"])
-            }
-        }
-        .settingsPageSurface()
-        .navigationTitle("Cards")
-        #endif
     }
 
     private var episodeCountToggle: some View {
@@ -152,18 +98,11 @@ public struct CardAppearanceControls: View {
                     .accessibilityIdentifier("episode-count-style-\(style.rawValue)")
             }
         } label: { Text(title) }
-        #if os(tvOS)
         return SettingsMenuRow(title: title, value: Text(watchIndicator.episodeCountStyle.displayName)) {
             picker.pickerStyle(.inline)
         }
         .accessibilityIdentifier("episode-count-style")
         .settingsSearchAnchor("episode-count-style")
-        #else
-        return picker
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("episode-count-style")
-            .settingsSearchAnchor("episode-count-style")
-        #endif
     }
 }
 
@@ -183,11 +122,7 @@ struct CardLabelControls: View {
     }
 
     private var spacing: CGFloat {
-        #if os(tvOS)
         SettingsFormMetrics.illustratedGroupSpacing
-        #else
-        20
-        #endif
     }
 }
 
@@ -199,56 +134,12 @@ private struct CardCaptionPicker: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        #if os(iOS)
-        AdaptiveCardSettingsPicker {
-            HStack(alignment: .top, spacing: 16) { choices }
-        } compact: {
-            compactPicker
-        }
-        #else
         let layout = dynamicTypeSize.isAccessibilitySize || horizontalSizeClass == .compact
             ? AnyLayout(VStackLayout(spacing: 16))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
         layout { choices }
-        #endif
     }
 
-    #if os(iOS)
-    private var compactPicker: some View {
-        VStack(spacing: 12) {
-            CardStyleSwatch(
-                style: style,
-                showsCaptions: previewVisibility.contains(true),
-                showsMixedCaptions: previewVisibility.contains(true) && previewVisibility.contains(false)
-            )
-            .frame(height: 96)
-            .accessibilityHidden(true)
-            SettingsControlMenu {
-                Picker(selection: Binding<CardCaptionPreference?>(
-                    get: { settings.selectedPreset },
-                    set: { if let preset = $0 { settings.applyPreset(preset) } }
-                )) {
-                    if settings.selectedPreset == nil {
-                        Text("Custom").tag(Optional<CardCaptionPreference>.none)
-                    }
-                    ForEach(CardCaptionPreference.allCases) { preference in
-                        Text(preference.displayName).tag(Optional(preference))
-                            .accessibilityIdentifier(preference == .recommended ? "card-labels-recommended"
-                                                     : preference == .show ? "card-labels-on" : "card-labels-off")
-                    }
-                } label: {
-                    EmptyView()
-                }
-                .pickerStyle(.inline)
-            } label: {
-                SettingsMenuLabel("Labels", value: settings.selectedPreset?.displayName ?? "Custom")
-            }
-            .accessibilityLabel("Labels")
-            .accessibilityValue(Text(settings.selectedPreset?.displayName ?? "Custom"))
-            .accessibilityIdentifier("card-label-picker")
-        }
-    }
-    #endif
 
     private var choices: some View {
         ForEach(CardCaptionPreference.allCases) { preference in
@@ -276,11 +167,7 @@ private struct CardCaptionPicker: View {
     }
 
     private var swatchHeight: CGFloat {
-        #if os(tvOS)
         150
-        #else
-        112
-        #endif
     }
 
     private var previewVisibility: [Bool] {
@@ -290,30 +177,6 @@ private struct CardCaptionPicker: View {
     }
 }
 
-#if os(iOS)
-struct AdaptiveCardSettingsPicker<Choices: View, Compact: View>: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .headline) private var minimumChoiceWidth = 200
-    private let choices: Choices
-    private let compact: Compact
-
-    init(@ViewBuilder choices: () -> Choices, @ViewBuilder compact: () -> Compact) {
-        self.choices = choices()
-        self.compact = compact()
-    }
-
-    var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            compact
-        } else {
-            ViewThatFits(in: .horizontal) {
-                choices.frame(minWidth: minimumChoiceWidth * 3 + 32)
-                compact
-            }
-        }
-    }
-}
-#endif
 
 public enum CardCaptionSettingsScope: CaseIterable, Sendable {
     case all, home, libraries, detail
@@ -344,7 +207,6 @@ public struct CardCaptionSettingsLink: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         SettingsPageLink {
             destination
         } label: {
@@ -352,14 +214,6 @@ public struct CardCaptionSettingsLink: View {
         }
         .buttonStyle(SettingsFormButtonStyle())
         .accessibilityIdentifier(identifier)
-        #else
-        Button { isPresented = true } label: {
-            SettingsDisclosureLabel { Text("Customize labels") }
-        }
-        .settingsActionRow()
-        .navigationDestination(isPresented: $isPresented) { destination }
-        .accessibilityIdentifier(identifier)
-        #endif
     }
 
     private var destination: some View {
@@ -405,24 +259,6 @@ struct CardCaptionViewChoices: View {
     var title: LocalizedStringResource?
 
     var body: some View {
-        #if os(iOS)
-        ViewCustomizationMenu(
-            id: "card-label-view-\(view.rawValue)",
-            title: title ?? view.displayName,
-            value: settings.customizationValue(in: view),
-            detail: settings.customizationDetail(in: view),
-            selection: Binding(
-                get: { settings.customization(in: view) },
-                set: { settings.setOverride($0, for: view) }
-            )
-        ) {
-            ForEach(view.customizationChoices) { choice in
-                Text(view.isRowOverride && choice == .automatic
-                    ? LocalizedStringResource("Use default") : choice.displayName).tag(choice)
-            }
-        }
-        .settingsSearchAnchor("card-label-view-\(view.rawValue)")
-        #else
         ViewCustomizationRow(
             id: "card-label-view-\(view.rawValue)",
             title: title ?? view.displayName,
@@ -430,7 +266,6 @@ struct CardCaptionViewChoices: View {
             detail: settings.customizationDetail(in: view)
         ) { settings.toggleCustomization(in: view) }
         .settingsSearchAnchor("card-label-view-\(view.rawValue)")
-        #endif
     }
 }
 

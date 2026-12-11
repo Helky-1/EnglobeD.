@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import UIKit
 import FeatureHome
@@ -97,4 +96,3 @@ struct SearchBoundaryNavigationObserver: UIViewRepresentable {
         return false
     }
 }
-#endif

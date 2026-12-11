@@ -66,39 +66,23 @@ public struct NavigationLibrariesDetailView: View {
     }
 
     private var sectionSpacing: CGFloat {
-        #if os(iOS)
-        PlozzTheme.Spacing.medium
-        #else
         SettingsMetrics.sectionSpacing
-        #endif
     }
 
     @ViewBuilder
     private func content(for all: [AggregatedLibrary]) -> some View {
         let visible = all.filter { scope.homeVisibility.isEnabled($0.key) }
-        #if os(iOS)
-        let keys = NavigationDestinationDefaults.iOS(
-            visibleLibraries: includesIndividualLibraries ? visible : [],
-            hasMusic: AppReleaseChannel.current.isBeta
-        )
-        let automaticallyHiddenDestinations = NavigationDestinationDefaults.iOSAutomaticallyHiddenKeys(available: keys)
-        #else
         let keys = NavigationRailPlan.customizableKeys(
             visibleLibraries: includesIndividualLibraries ? visible : [], style: navigation.style
         )
         let automaticallyHiddenDestinations: Set<String> = []
-        #endif
         let available = navigation.availableNavigationKeys(keys).filter { !excludedKeys.contains($0) }
         let titles = Self.rowsByKey(visible: visible)
         let sections = navigation.librarySections(
             available: available, automaticallyHiddenKeys: automaticallyHiddenDestinations
         )
-        #if os(iOS)
-        let requiredEnabled = sections.enabled.count == 1 ? Set(sections.enabled) : navigation.requiredNavigationKeys
-        #else
         let requiredEnabled = navigation.style == .tabBar && sections.enabled.count == 1
             ? Set(sections.enabled) : navigation.requiredNavigationKeys
-        #endif
 
         VStack(alignment: .leading, spacing: sectionSpacing) {
             LiftableReorderList(
@@ -141,18 +125,9 @@ public struct NavigationLibrariesDetailView: View {
                 } icon: {
                     Image(systemName: "arrow.uturn.backward")
                 }
-                #if !os(iOS)
                 .frame(maxWidth: .infinity)
-                #endif
             }
-            #if os(iOS)
-            .plozzInlineActionButton()
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .contain)
-            .padding(.bottom, MobileSettingsMetrics.rowInset - MobileSettingsMetrics.controlVerticalInset)
-            #else
             .buttonStyle(SettingsFormButtonStyle())
-            #endif
             .disabled(isReordering)
         }
     }
@@ -200,14 +175,6 @@ public struct NavigationLibrariesDetailView: View {
         defaultValue: "Hidden items appear here. Move them back up or choose Show to restore them.",
         comment: "Empty-state drop target under the Hidden divider."
     )
-    #if os(iOS)
-    private var footnote: LocalizedStringResource { Self.mobileFootnote }
-    private static let mobileFootnote = LocalizedStringResource(
-        "navigationArrangement.footnote.iOS",
-        defaultValue: "Drag to reorder. Hold to rename, hide, or show.",
-        comment: "Instructions for arranging iPhone and iPad navigation tabs."
-    )
-    #else
     private var footnote: LocalizedStringResource {
         navigation.style == .tabBar ? Self.topBarFootnote : Self.sidebarFootnote
     }
@@ -221,7 +188,6 @@ public struct NavigationLibrariesDetailView: View {
         defaultValue: "Press and hold an item to rename, hide, show, or move it. Unused pages hide automatically unless you show them. Settings always stays visible.",
         comment: "Instructions and the always-visible Settings safety rule for navigation customization."
     )
-    #endif
     private static let resetTitle = LocalizedStringResource(
         "navigationArrangement.reset",
         defaultValue: "Reset Navigation",
@@ -258,43 +224,14 @@ struct NavigationNameEditor: View {
     var body: some View {
         HomeEditorPage(title: defaultTitle, showsHeader: true) {
             SettingsSectionGroup {
-                #if os(tvOS)
                 HomeEditorAutosavingNameInput(
                     "Name", name: name, prompt: defaultTitle, identifier: "navigation-name-input"
                 ) { value in
                     navigation.renameDestination(key, to: value, homeVisibility: visibility)
                 }
-                #else
-                SettingsInputRow("Name") {
-                    TextField("Name", text: $name, prompt: defaultTitle)
-                        .focused($isNameFocused)
-                        .submitLabel(.done)
-                        #if os(iOS)
-                        .onSubmit { isNameFocused = false }
-                        #else
                         .onSubmit(save)
-                        #endif
-                        .accessibilityIdentifier("navigation-name-input")
-                }
-                #endif
             }
-            #if !os(iOS) && !os(tvOS)
-            Button(action: save) {
-                Text("Save changes").plozzPageActionLabel()
-            }
-            .plozzPageActionButton()
-            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines)
-                == (navigation.libraryLayout.customName(for: key, homeVisibility: visibility.visibility) ?? ""))
-            .accessibilityIdentifier("navigation-name-save")
-            #endif
         }
-        #if os(iOS)
-        .modifier(HomeEditorSaveAction(
-            isEnabled: name.trimmingCharacters(in: .whitespacesAndNewlines)
-                != (navigation.libraryLayout.customName(for: key, homeVisibility: visibility.visibility) ?? ""),
-            identifier: "navigation-name-save", action: save
-        ))
-        #endif
     }
 
     private func save() {

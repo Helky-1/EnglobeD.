@@ -114,9 +114,6 @@ struct PlaybackDiagnosticsOverlay: View {
             }
         }
         .foregroundStyle(palette.primaryText)
-        #if os(iOS) || os(macOS)
-        .textSelection(.enabled)
-        #endif
     }
 
     // MARK: - Header

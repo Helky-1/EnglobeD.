@@ -45,9 +45,7 @@ struct SeriesDetailView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.plozzArtworkPolicy) private var artworkPolicy
-    #if os(tvOS)
     @Environment(\.detailEntranceSession) private var detailEntrance
-    #endif
 
     /// Which season's episodes the rail is currently showing. Driven by season
     /// tab focus; seeded to the "next up" season on first appearance.
@@ -383,9 +381,7 @@ struct SeriesDetailView: View {
     /// user's — while a child page is on top, or while the rail is reclaiming
     /// focus just after one pops.
     private var ignoresSystemFocusMoves: Bool {
-        #if os(tvOS)
         if DetailTransitionNavigation.isRestoringSourcePage { return true }
-        #endif
         return hasChildOnTop || isReclaimingFocus
     }
 
@@ -551,9 +547,7 @@ struct SeriesDetailView: View {
                         }
                     )
                     .detailEntranceStage(.episodes)
-                    #if os(tvOS)
                     .background(SeriesBrowserRevealScrollGuard(isActive: browserRevealInFlight))
-                    #endif
 
                     if showsLowerDetailContent {
                     DetailExtrasView(
@@ -590,13 +584,11 @@ struct SeriesDetailView: View {
                         },
                         spoilerSettings: spoilerSettings
                     )
-                        #if os(tvOS)
                         .background {
                             NativeFocusRegionObserver(isEnabled: !hasChildOnTop && !isReclaimingFocus) {
                                 enterLowerDetails()
                             }
                         }
-                        #endif
                         // A real layout gap, not a transform: it has to be
                         // truthful for the focus engine at both ends. Resting it
                         // parks the extras below the fold (a show with no cast
@@ -860,13 +852,11 @@ struct SeriesDetailView: View {
             }
         }
         .background {
-            #if os(tvOS)
             NativeFocusRegionObserver(isEnabled: !hasChildOnTop && !isReclaimingFocus) {
                 guard !ignoresSystemFocusMoves else { return }
                 SeriesFocusTrace.record("nativeSeasonEntry")
                 enterSeasonBrowser(onFocusEntered: onFocusEntered)
             }
-            #endif
         }
     }
 
@@ -1221,12 +1211,8 @@ struct SeriesDetailView: View {
     }
 
     private var holdsHeroFocusDuringEntrance: Bool {
-        #if os(tvOS)
         detailEntrance?.blocksNavigation == true
             && detailEntrance?.isClosing != true
-        #else
-        false
-        #endif
     }
 
     private var showsLowerDetailContent: Bool {

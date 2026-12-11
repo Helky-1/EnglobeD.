@@ -209,11 +209,7 @@ public final class NavigationStyleSettingsModel {
     }
 
     public var requiredNavigationKeys: Set<String> {
-        #if os(iOS)
-        []
-        #else
         style == .tabBar ? [] : [NavigationLibraryLayout.settingsKey]
-        #endif
     }
 
     /// The editable enabled/hidden split for the Settings reorder control.

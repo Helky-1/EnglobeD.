@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import UIKit
 import FeatureHome
@@ -311,4 +310,3 @@ struct NavigationRailEdgeCatcher: UIViewRepresentable {
         return UIFocusSystem(for: window)?.focusedItem
     }
 }
-#endif

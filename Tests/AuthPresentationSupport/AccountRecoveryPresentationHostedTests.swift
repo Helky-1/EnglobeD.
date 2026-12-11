@@ -26,7 +26,6 @@ final class AccountRecoveryPresentationHostedTests: XCTestCase {
         )
     }
 
-    #if os(tvOS)
     func testManagedSignInPhaseOwnsItsOpaqueSurfaceInsteadOfShowingTheExpiredPageBehindIt() async throws {
         let model = AccountReauthenticationModel(
             account: .init(
@@ -50,14 +49,9 @@ final class AccountRecoveryPresentationHostedTests: XCTestCase {
             expected: ["Link your account"], notExpected: ["EXPIRED", "UNDERLAY"]
         )
     }
-    #endif
 
     func testPlexRecoveryKeepsExplanationAndAllActionsVisibleWithNativePrimaryFocus() async throws {
-        #if os(iOS)
-        let widths: [CGFloat] = [320, 390, 430, 844]
-        #else
         let widths: [CGFloat] = [1920]
-        #endif
         for width in widths {
             for (name, error) in [("expired", AppError.unauthorized), ("offline", .serverUnreachable)] {
                 try await verify(
@@ -129,9 +123,6 @@ final class AccountRecoveryPresentationHostedTests: XCTestCase {
             .first { $0.activationState == .foregroundActive })
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
-        #if os(iOS)
-        window.frame = CGRect(x: 0, y: 0, width: mobileWidth, height: mobileWidth > 500 ? 390 : 844)
-        #endif
         let host = UIHostingController(rootView:
             ZStack {
                 AppBackground(palette: palette).ignoresSafeArea()
@@ -151,7 +142,6 @@ final class AccountRecoveryPresentationHostedTests: XCTestCase {
             previous?.makeKeyAndVisible()
         }
         window.layoutIfNeeded()
-        #if os(tvOS)
         let focus = try XCTUnwrap(UIFocusSystem.focusSystem(for: window))
         let focusDeadline = ContinuousClock.now + .seconds(5)
         while focus.focusedItem == nil, ContinuousClock.now < focusDeadline {
@@ -159,7 +149,6 @@ final class AccountRecoveryPresentationHostedTests: XCTestCase {
             focus.updateFocusIfNeeded()
             try await Task.sleep(for: .milliseconds(20))
         }
-        #endif
         try await Task.sleep(for: .milliseconds(250))
         window.layoutIfNeeded()
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
@@ -181,47 +170,6 @@ final class AccountRecoveryPresentationHostedTests: XCTestCase {
         for value in notExpected {
             XCTAssertFalse(text.contains(value), "\(name) must hide the covered page's \(value): \(text)")
         }
-        #if os(iOS)
-        if checksPlexActionLayout {
-            let buttons = try ["Sign In Again", "Try Again", "Cancel"].map { title in
-                try XCTUnwrap(observations.first { $0.topCandidates(1).first?.string == title }).boundingBox
-            }
-            if mobileWidth < 500 {
-                for button in buttons {
-                    XCTAssertEqual(button.midX * mobileWidth, mobileWidth / 2, accuracy: 3)
-                }
-                let primary = buttons[0]
-                let cgImage = try XCTUnwrap(image.cgImage)
-                let scale = CGFloat(cgImage.width) / mobileWidth
-                let row = try XCTUnwrap(cgImage.cropping(to: CGRect(
-                    x: 0, y: (1 - primary.midY) * CGFloat(cgImage.height),
-                    width: CGFloat(cgImage.width), height: 1
-                )))
-                var pixels = [UInt8](repeating: 0, count: row.width * 4)
-                try pixels.withUnsafeMutableBytes { buffer in
-                    let context = try XCTUnwrap(CGContext(
-                        data: buffer.baseAddress, width: row.width, height: 1,
-                        bitsPerComponent: 8, bytesPerRow: row.width * 4,
-                        space: CGColorSpaceCreateDeviceRGB(),
-                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                    ))
-                    context.draw(row, in: CGRect(x: 0, y: 0, width: row.width, height: 1))
-                }
-                let fill = (0..<row.width).filter { x in
-                    (0..<3).allSatisfy { pixels[x * 4 + $0] > 180 }
-                }
-                let leading = CGFloat(try XCTUnwrap(fill.first)) / scale
-                let trailing = CGFloat(try XCTUnwrap(fill.last) + 1) / scale
-                XCTAssertEqual(leading, 44, accuracy: 2, "Native fill must start at the card's content inset.")
-                XCTAssertEqual(trailing, mobileWidth - 44, accuracy: 2, "Native fill must span the content width.")
-            } else {
-                for button in buttons.dropFirst() {
-                    XCTAssertEqual(button.midY, buttons[0].midY, accuracy: 0.01,
-                                   "Wide layouts must retain the horizontal action row.")
-                }
-            }
-        }
-        #endif
         let safeBounds = window.bounds.inset(by: window.safeAreaInsets)
         for observation in observations {
             let rect = observation.boundingBox
@@ -231,7 +179,6 @@ final class AccountRecoveryPresentationHostedTests: XCTestCase {
             )
             XCTAssertTrue(safeBounds.contains(frame), "\(name) text must remain inside the safe area: \(frame)")
         }
-        #if os(tvOS)
         if let focusedTitle {
             let item = try XCTUnwrap(focus.focusedItem)
             var environment: (any UIFocusEnvironment)? = item
@@ -252,6 +199,5 @@ final class AccountRecoveryPresentationHostedTests: XCTestCase {
                 ))
             }, "Native focus must land on \(focusedTitle), not just a SwiftUI focus binding: \(text)")
         }
-        #endif
     }
 }

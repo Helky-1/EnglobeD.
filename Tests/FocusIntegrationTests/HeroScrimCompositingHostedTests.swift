@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreUI
 import Observation
 import SwiftUI
@@ -205,4 +204,3 @@ private struct ScrimFixtureView: View {
         )
     }
 }
-#endif

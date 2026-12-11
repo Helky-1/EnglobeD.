@@ -9,103 +9,6 @@ import XCTest
 
 @MainActor
 final class SubtitleControlAvoidanceHostedTests: XCTestCase {
-    #if os(iOS)
-    func testTransparentDeviceStylePaintsEveryLineOfEnlargedSRTCue() async throws {
-        let scene = try await activeScene()
-        let previous = scene.windows.first(where: \.isKeyWindow)
-        let window = UIWindow(windowScene: scene)
-        defer {
-            window.isHidden = true
-            window.rootViewController = nil
-            previous?.makeKeyAndVisible()
-        }
-        let lines = ["First caption", "Middle caption", "Final caption"]
-        let cues = SubtitleCueParser.parseCues("1\n00:00:00,000 --> 00:01:00,000\n" + lines.joined(separator: "\n"))
-        let cue = try XCTUnwrap(cues.first)
-        for scale in [1.0, 1.5] {
-            var appearance = SystemCaptionAppearance.current()
-            appearance.relativeSize = scale
-            appearance.background = .clear
-            appearance.windowColor = .clear
-            appearance.textColor = .init(red: 1, green: 1, blue: 1, alpha: 1)
-            let style = appearance.applied(to: .profileDefault)
-            let host = UIHostingController(rootView: SubtitleOverlayView(primary: [cue], style: style)
-                .background(.black).ignoresSafeArea())
-            window.rootViewController = host
-            window.makeKeyAndVisible()
-            try await waitUntil { !self.frames(in: host.view, relativeTo: window).isEmpty }
-            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-                XCTAssertTrue(window.drawHierarchy(in: window.bounds, afterScreenUpdates: true))
-            }
-            let attachment = XCTAttachment(image: image)
-            attachment.name = "Three-line device caption at \(scale)x"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            let request = VNRecognizeTextRequest()
-            request.recognitionLanguages = ["en-US"]
-            try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-            let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-            for line in lines { XCTAssertTrue(text.contains(line), "At scale \(scale) only saw: \(text)") }
-        }
-    }
-
-    func testMobileAvoidanceSwitchEditsTextAndBitmapStyles() async throws {
-        let scene = try await activeScene()
-        let previous = scene.windows.first(where: \.isKeyWindow)
-        let controls = PlayerControlsModel()
-        var saved = SubtitleStyle.profileDefault
-        controls.subtitleStyle = saved
-        let context = SubtitleStyleEditingContext(
-            controls: controls, style: Binding(get: { saved }, set: { saved = $0 }),
-            secondaryPreview: .constant(false)
-        )
-        let host = UIHostingController(rootView: NavigationStack {
-            MobileSubtitleStyleEditor(viewModel: context)
-        }.environment(\.locale, Locale(identifier: "en_US")))
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 1280, height: 900)
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        defer {
-            window.isHidden = true
-            window.rootViewController = nil
-            previous?.makeKeyAndVisible()
-        }
-        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
-        func listedSwitches(_ view: UIView) -> [UISwitch] {
-            if let list = view as? UICollectionView {
-                return list.visibleCells.flatMap { descendants($0).compactMap { $0 as? UISwitch } }
-            }
-            return view.subviews.flatMap(listedSwitches)
-        }
-        func toggle() -> UISwitch? {
-            listedSwitches(host.view).max {
-                $0.convert($0.bounds, to: window).minY < $1.convert($1.bounds, to: window).minY
-            }
-        }
-        for format: String? in [nil, "PGS"] {
-            controls.secondarySubtitleImagePrimaryFormat = format
-            context.applySubtitleStyle(.profileDefault)
-            try await waitUntil {
-                window.layoutIfNeeded()
-                return listedSwitches(host.view).count == (format == nil ? 2 : 1) && toggle()?.isOn == true
-            }
-            let control = try XCTUnwrap(toggle())
-            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-            }
-            let attachment = XCTAttachment(image: image)
-            attachment.name = "Subtitle avoidance switch \(format ?? "text")"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            control.setOn(false, animated: false)
-            control.sendActions(for: .valueChanged)
-            try await waitUntil { !saved.avoidsPlayerControls }
-            XCTAssertFalse(controls.subtitleStyle.avoidsPlayerControls)
-            XCTAssertTrue(saved.followsSystemStyle)
-        }
-    }
-    #endif
 
     func testControlAvoidanceEditorDoesNotDisableDeviceCaptionMatching() {
         let controls = PlayerControlsModel()
@@ -244,7 +147,6 @@ final class SubtitleControlAvoidanceHostedTests: XCTestCase {
         try await waitUntil { weakClock == nil }
     }
 
-    #if os(tvOS)
     func testHDRDialogueRetainsFixedTransparentSurfaceAcrossLinesAndGaps() async throws {
         let scene = try await activeScene()
         let previous = scene.windows.first(where: \.isKeyWindow)
@@ -331,7 +233,6 @@ final class SubtitleControlAvoidanceHostedTests: XCTestCase {
                 && (textSurface(host.view)?.bounds.width ?? window.bounds.width) < window.bounds.width
         }
     }
-    #endif
 
     func testHeldDialogueTracksPictureBottomWithoutFollowingChangingSideBars() async throws {
         let scene = try await activeScene()
@@ -457,7 +358,6 @@ final class SubtitleControlAvoidanceHostedTests: XCTestCase {
         return view.subviews.flatMap { subtitleLines(in: $0) }
     }
 
-    #if os(tvOS)
     func testShortTitleTransportKeepsCenteredCaptionsAboveTheWholeControlBand() async throws {
         let scene = try await activeScene()
         let previous = scene.windows.first(where: \.isKeyWindow)
@@ -703,7 +603,6 @@ final class SubtitleControlAvoidanceHostedTests: XCTestCase {
         model.controlsVisible = true
         try await waitUntil { model.subtitleLayout.frame != nil }
     }
-    #endif
 
     private func frames(in view: UIView, relativeTo window: UIWindow) -> [CGRect] {
         if let line = view as? SubtitleLineView { return [line.convert(line.bounds, to: window)] }

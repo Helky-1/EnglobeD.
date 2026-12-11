@@ -126,9 +126,7 @@ private struct LiveTVCategoryManagementRow: View {
             .accessibilityLabel("Favorite \(summary.rule.name)")
             .accessibilityIdentifier("live-tv-category-favorite-\(summary.id)")
         }
-        #if os(tvOS)
         .toggleStyle(SettingsSwitchToggleStyle(flushLeading: false))
-        #endif
     }
 }
 
@@ -136,19 +134,6 @@ private struct LiveTVCategoryVisibilityControl: View {
     @Binding var selection: LiveTVCategoryRule.Visibility
 
     var body: some View {
-        #if os(iOS)
-        Menu {
-            Picker("Visibility", selection: $selection) {
-                ForEach(LiveTVCategoryRule.Visibility.allCases, id: \.self) { value in
-                    Text(value.title).tag(value)
-                }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            SettingsMenuLabel("Visibility", value: selection.title)
-        }
-        .buttonStyle(.plain)
-        #else
         NavigationLink {
             PrototypeSelectionList(
                 title: "Visibility", selection: $selection,
@@ -162,7 +147,6 @@ private struct LiveTVCategoryVisibilityControl: View {
             }
         }
         .buttonStyle(SettingsFormButtonStyle())
-        #endif
     }
 }
 
@@ -218,9 +202,7 @@ private struct LiveTVRegionManagementView: View {
         }
         .buttonStyle(SettingsFocusButtonStyle(size: .contained))
         .disabled(!canMutate())
-        #if os(tvOS)
         .toggleStyle(SettingsSwitchToggleStyle(flushLeading: false))
-        #endif
     }
 }
 
@@ -265,9 +247,7 @@ private struct LiveTVRegionChoices: View {
             }
         }
         .disabled(!canMutate())
-        #if os(tvOS)
         .toggleStyle(SettingsSwitchToggleStyle(flushLeading: false))
-        #endif
     }
 
     private func name(_ value: String) -> String {
@@ -294,9 +274,6 @@ struct LiveTVHiddenChannelManagementView: View {
                         _ = model.resetOrganizationVisibility()
                     }
                     .plozzActionButton(role: .secondary)
-                    #if os(iOS)
-                    .controlSize(.large)
-                    #endif
                     .accessibilityIdentifier("live-tv-reset-visibility")
                     .focused($focusedControl, equals: .reset)
                 }
@@ -305,9 +282,7 @@ struct LiveTVHiddenChannelManagementView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            #if os(tvOS)
             .focusSection()
-            #endif
             if model.hiddenChannelEntries.isEmpty {
                 ContentUnavailableView("No hidden channels", systemImage: "eye")
             }
@@ -373,9 +348,7 @@ private struct LiveTVHiddenChannelRow: View {
                 }
             }
         }
-        #if os(tvOS)
         .focusSection()
-        #endif
     }
 }
 
@@ -401,9 +374,6 @@ private struct LiveTVShowChannelButton: View {
     var body: some View {
         Button("Show channel", action: show)
             .plozzActionButton(role: .secondary)
-            #if os(iOS)
-            .controlSize(.large)
-            #endif
             .accessibilityLabel("Show \(channel.name)")
             .accessibilityIdentifier("live-tv-show-\(channel.id)")
             .focused(focus, equals: .channel(channel.id))
@@ -432,9 +402,6 @@ struct LiveTVOrganizationFailure: View {
                 HStack {
                     Button("Retry") { model.retryPreferences() }
                         .plozzActionButton(role: .secondary)
-                        #if os(iOS)
-                        .controlSize(.large)
-                        #endif
                 }
                 .accessibilityElement(children: .contain)
             }

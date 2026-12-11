@@ -25,12 +25,7 @@ final class UIKitGuideViewController: UIViewController,
         view.showsHorizontalScrollIndicator = false
         view.allowsSelection = false
         view.contentInsetAdjustmentBehavior = .never
-        #if os(tvOS)
         view.remembersLastFocusedIndexPath = false
-        #else
-        view.scrollsToTop = true
-        view.alwaysBounceVertical = true
-        #endif
         view.dataSource = self
         view.delegate = self
         view.register(UIKitGuideRowCell.self, forCellWithReuseIdentifier: UIKitGuideRowCell.reuseIdentifier)
@@ -61,7 +56,6 @@ final class UIKitGuideViewController: UIViewController,
     private var settleTask: Task<Void, Never>?
     private var scrollReportScheduled = false
 
-    #if os(tvOS)
     private var requestedFocusTarget: LiveTVGuideFocusTarget?
     private var requestedDirectFocusView: UIView?
     private var returnTarget: LiveTVGuideFocusTarget?
@@ -72,11 +66,7 @@ final class UIKitGuideViewController: UIViewController,
     private var lastFocusChangeTimestamp: CFTimeInterval = 0
     private var pendingWideTileStep: (tile: UIKitGuideTileButton, cell: UIKitGuideRowCell, delta: Int)?
     var requestNativeFocus: (@MainActor (UIView) -> Bool)?
-    #endif
 
-    #if os(iOS)
-    private var currentTouchSelectedTarget: LiveTVGuideFocusTarget?
-    #endif
 
     private var metrics: UIKitGuideMetrics? {
         guard let environment else { return nil }
@@ -98,7 +88,6 @@ final class UIKitGuideViewController: UIViewController,
 
         collectionContainer.addSubview(collectionView)
 
-        #if os(tvOS)
         collectionView.addGestureRecognizer(GuideHorizontalPressRecognizer(
             onHorizontal: { [weak self] in
                 self?.actions?.horizontalNavigation()
@@ -118,7 +107,6 @@ final class UIKitGuideViewController: UIViewController,
         menuPress.allowedPressTypes = [NSNumber(value: UIPress.PressType.menu.rawValue)]
         menuPress.delegate = self
         collectionView.addGestureRecognizer(menuPress)
-        #endif
     }
 
     override func viewDidLayoutSubviews() {
@@ -132,9 +120,7 @@ final class UIKitGuideViewController: UIViewController,
         let currentMetrics = UIKitGuideMetrics(width: b.width, environment: environment)
 
         var rulerH = environment.scaledRulerHeight
-        #if os(tvOS)
         if timeRulerView.showsGroupHeading { rulerH += currentMetrics.sectionHeaderHeight }
-        #endif
         let rulerGap = PrototypeLayout.rulerGap
         timeRulerView.frame = CGRect(x: 0, y: 0, width: b.width, height: rulerH)
         let collectionY = rulerH + rulerGap
@@ -143,11 +129,7 @@ final class UIKitGuideViewController: UIViewController,
         )
         collectionView.frame = collectionContainer.bounds
 
-        #if os(tvOS)
         let topInset = PrototypeLayout.smallGap
-        #else
-        let topInset = PrototypeLayout.sectionLabelGap
-        #endif
         guideLayout.update(
             rowCount: rowIDs.count,
             rowHeight: currentMetrics.totalRowHeight,
@@ -211,13 +193,11 @@ final class UIKitGuideViewController: UIViewController,
         self.showsNowMarker = showsNowMarker
         self.isLoadingRuler = isLoadingRuler
 
-        #if os(tvOS)
         self.isOffsetFromNow = isOffsetFromNow
         self.returnTarget = returnTarget
         self.leadingExitEnabled = actions.leadingExit != nil
         timeRulerView.canRevealCategories = leadingExitEnabled && !isOffsetFromNow && timelineAtLeadingEdge
         if !leadingExitEnabled { isRequestingLeadingExit = false }
-        #endif
 
         let semantic: UISemanticContentAttribute = environment.isRTL ? .forceRightToLeft : .forceLeftToRight
         if view.semanticContentAttribute != semantic {
@@ -241,23 +221,17 @@ final class UIKitGuideViewController: UIViewController,
             sectionStarts = rowIDs.indices.filter {
                 $0 > 0 && rowIDs[$0].section != rowIDs[$0 - 1].section
             }
-            #if os(tvOS)
             let grouped = !sectionStarts.isEmpty
             if timeRulerView.showsGroupHeading != grouped {
                 timeRulerView.showsGroupHeading = grouped
                 view.setNeedsLayout()
             }
-            #endif
             indexByRowID = Dictionary(uniqueKeysWithValues: rowIDs.enumerated().map { ($0.element, $0.offset) })
         }
 
         let currentMetrics = metrics
         if let currentMetrics {
-            #if os(tvOS)
             let topInset = PrototypeLayout.smallGap
-            #else
-            let topInset = PrototypeLayout.sectionLabelGap
-            #endif
             guideLayout.update(
                 rowCount: rowIDs.count,
                 rowHeight: currentMetrics.totalRowHeight,
@@ -346,7 +320,6 @@ final class UIKitGuideViewController: UIViewController,
     }
 
     func requestFocus(_ target: LiveTVGuideFocusTarget) {
-        #if os(tvOS)
         guard environment?.isEnabled == true else { return }
         requestedFocusTarget = target
         if let index = indexByRowID[target.rowID] {
@@ -373,17 +346,10 @@ final class UIKitGuideViewController: UIViewController,
                 }
             }
         }
-        #else
-        currentTouchSelectedTarget = target
-        for case let cell as UIKitGuideRowCell in collectionView.visibleCells {
-            cell.updateTouchSelectionInPlace(target)
-        }
-        #endif
     }
 
     // MARK: - tvOS Focus & Leading-Edge Exit
 
-    #if os(tvOS)
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
         guard environment?.isEnabled == true else { return [] }
         if let direct = requestedDirectFocusView, direct.canBecomeFocused {
@@ -571,7 +537,6 @@ final class UIKitGuideViewController: UIViewController,
               previous == context.nextFocusedIndexPath else { return }
         actions?.horizontalNavigation()
     }
-    #endif
 
     // MARK: - UICollectionViewDataSource & Delegate
 
@@ -692,9 +657,7 @@ final class UIKitGuideViewController: UIViewController,
 
     private func updateTimelineBuckets(metrics: UIKitGuideMetrics) {
         timelineAtLeadingEdge = timelineOffset <= 0.5
-        #if os(tvOS)
         timeRulerView.canRevealCategories = leadingExitEnabled && !isOffsetFromNow && timelineAtLeadingEdge
-        #endif
         let pageW = metrics.timelineWidth
         timelinePage = pageW > 0 ? Int(max(0, timelineOffset) / pageW) : 0
         let seconds = pageW > 0 ? Double(max(0, timelineOffset) / pageW) * metrics.viewportSeconds : 0
@@ -740,7 +703,6 @@ final class UIKitGuideViewController: UIViewController,
     }
 }
 
-#if os(tvOS)
 extension UIKitGuideViewController: HorizontalNavigationInputOwning, UIGestureRecognizerDelegate {
     var ownsHorizontalNavigationInput: Bool { leadingExitEnabled }
 
@@ -755,7 +717,6 @@ extension UIKitGuideViewController: HorizontalNavigationInputOwning, UIGestureRe
         return isFocusedOnFuture || actions?.onBackAtCurrentTime != nil
     }
 }
-#endif
 
 /// SwiftUI bridge hosting the unified pure-UIKit EPG (`UIKitGuideViewController`) on both tvOS and iOS.
 struct PrototypeUIKitGuide: UIViewControllerRepresentable {
@@ -787,12 +748,10 @@ struct PrototypeUIKitGuide: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: UIKitGuideViewController, context: Context) {
         handle.controller = controller
-        #if os(tvOS)
         controller.requestNativeFocus = context.environment.plozzNativeControlFocusRequest
         // A newly watched channel can insert a Recent section while the guide slides away.
         // Apply the newest rows when it returns, not underneath its dismissal animation.
         if context.environment.liveTVPreviewHandoff == .dismissingGuide { return }
-        #endif
         let env = UIKitGuideEnvironment(
             context.environment,
             scaledRowHeight: scaledRowHeight,

@@ -3,7 +3,6 @@ import CoreModels
 import CoreUI
 import SwiftUI
 
-#if os(tvOS)
 struct SettingsLibrariesRow: View {
     let accounts: [Account]
     let isAccountIncluded: (String) -> Bool
@@ -26,7 +25,6 @@ struct SettingsLibrariesRow: View {
         )
     }
 }
-#endif
 
 /// The added sources this profile watches, independent of library discovery.
 public struct SettingsLibrarySourcesSummary: View {
@@ -45,7 +43,6 @@ public struct SettingsLibrarySourcesSummary: View {
         if groups.isEmpty {
             Text("No sources yet")
         } else {
-            #if os(tvOS)
             HStack(alignment: .center, spacing: 10) {
                 let visible = Array(groups.prefix(3))
                 let overflow = groups.count - visible.count
@@ -69,22 +66,6 @@ public struct SettingsLibrarySourcesSummary: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            #else
-            ViewThatFits(in: .horizontal) {
-                if groups.count >= 3 {
-                    MobileLibrarySourcesStrip(groups: groups, visibleCount: 3)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-                if groups.count >= 2 {
-                    MobileLibrarySourcesStrip(groups: groups, visibleCount: 2)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-                MobileLibrarySourcesStrip(groups: groups, visibleCount: 1)
-                    .fixedSize(horizontal: true, vertical: false)
-                MobileLibrarySourcesStrip(groups: groups, visibleCount: 1, compactOverflow: true)
-            }
-            .accessibilityElement(children: .combine)
-            #endif
         }
     }
 
@@ -98,39 +79,4 @@ public struct SettingsLibrarySourcesSummary: View {
     }
 }
 
-#if !os(tvOS)
-private struct MobileLibrarySourcesStrip: View {
-    let groups: [ServerAccountGroup]
-    let visibleCount: Int
-    var compactOverflow = false
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(Array(groups.prefix(visibleCount).enumerated()), id: \.element.serverKey) { index, group in
-                if index > 0 { Text(verbatim: "·") }
-                HStack(spacing: 6) {
-                    ProviderIcon(
-                        provider: group.providerKind, size: 16,
-                        mediaShareTransport: group.transportKind
-                    )
-                    .accessibilityHidden(true)
-                    Text(verbatim: group.serverName)
-                }
-            }
-            if groups.count > visibleCount {
-                Group {
-                    if compactOverflow {
-                        Text("+\(groups.count - visibleCount)")
-                            .accessibilityLabel(Text("+\(groups.count - visibleCount) more"))
-                    } else {
-                        Text("· +\(groups.count - visibleCount) more")
-                    }
-                }
-                .fixedSize()
-            }
-        }
-        .lineLimit(1)
-    }
-}
-#endif
 #endif

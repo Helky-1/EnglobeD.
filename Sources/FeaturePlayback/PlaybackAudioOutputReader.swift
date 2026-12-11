@@ -6,15 +6,10 @@ import Foundation
 @MainActor
 enum PlaybackAudioOutputReader {
     static func read() -> PlaybackDiagnostics.AudioOutput? {
-        #if os(iOS) || os(tvOS)
         let session = AVAudioSession.sharedInstance()
         return facts(renderingMode: session.renderingMode, ports: session.currentRoute.outputs.map(\.portType))
-        #else
-        return nil
-        #endif
     }
 
-    #if os(iOS) || os(tvOS)
     static func facts(
         renderingMode: AVAudioSession.RenderingMode, ports: [AVAudioSession.Port]
     ) -> PlaybackDiagnostics.AudioOutput? {
@@ -61,6 +56,5 @@ enum PlaybackAudioOutputReader {
         default: nil
         }
     }
-    #endif
 }
 #endif

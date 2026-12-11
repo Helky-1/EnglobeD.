@@ -163,13 +163,9 @@ public struct PinnedSidebarLeadingFade<Content: View>: View {
                     .padding(.trailing, -verticalOverhang)
                 }
         } else {
-            #if os(tvOS)
             // No feather outside the pinned sidebar, but the same card pitches
             // must preserve the continuation cue after native focus scrolls.
             content.modifier(RowSlotParking(pitch: cardPitch))
-            #else
-            content
-            #endif
         }
     }
 }

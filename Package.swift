@@ -38,7 +38,6 @@ let package = Package(
     // when `.stringsdata` files are being written. See docs/localization.md.
     defaultLocalization: "en",
     platforms: [
-        .iOS(.v18),
         .tvOS(.v18)
     ],
     products: [
@@ -92,7 +91,6 @@ let package = Package(
         .library(name: "MediaTransportNFS", targets: ["MediaTransportNFS"]),
         .library(name: "AppRuntime", targets: ["AppRuntime"]),
         .library(name: "AppShell", targets: ["AppShell"]),
-        .library(name: "AppShelliOS", targets: ["AppShelliOS"])
     ],
     dependencies: [
         // AetherEngine — production media player engine for Apple platforms.
@@ -357,7 +355,7 @@ let package = Package(
             name: "CoreUI",
             dependencies: [
                 "CoreModels", "MetadataKit",
-                .target(name: "NavigationUpdateLink", condition: .when(platforms: [.iOS]))
+                "NavigationUpdateLink"
             ],
             resources: [.process("Resources")]
         ),
@@ -858,7 +856,7 @@ let package = Package(
                 "FeaturePlayback",
                 .product(name: "AetherEngine", package: "AetherEngine"),
                 "Libass",
-                .target(name: "DiscNavigation", condition: .when(platforms: [.iOS, .tvOS])),
+                .target(name: "DiscNavigation", condition: .when(platforms: [.tvOS])),
             ],
             swiftSettings: assEngineSettings
         ),
@@ -967,53 +965,7 @@ let package = Package(
                 "CrashReporting",
             ]
         ),
-        .target(
-            name: "AppShelliOS",
-            dependencies: [
-                "FeatureMusic",
-                "FeatureShareOnboarding",
-                "AppRuntime",
-                "CoreModels",
-                "CoreNetworking",
-                "CoreUI",
-                "CrashReporting",
-                "EnginePlozzigen",
-                "FeatureAuthCore",
-                "FeatureDiscoveryCore",
-                "FeatureHomeCore",
-                "HeroUI",
-                "FeatureLiveTV",
-                "FeaturePlayback",
-                "FeatureProfiles",
-                "FeatureSearchCore",
-                "FeatureSettings",
-                "FeatureWatchlistCore",
-                "MetadataKit",
-                "MediaDownloads",
-                "MediaTransportCore",
-                "MediaTransportFTP",
-                "MediaTransportHTTP",
-                "MediaTransportNFS",
-                "MediaTransportSFTP",
-                "MediaTransportWebDAV",
-                "ProviderJellyfin",
-                "ProviderSilo",
-                "FeatureAuth",
-                "ProviderPlex",
-                "ProviderShare",
-                "RatingsService",
-                "SeerService",
-                "TraktService",
-                "SimklService",
-                "WetrakrService",
-                "PublicMetaDBService",
-                "AniListService",
-                "MALService",
-                "FeatureSyncSetup",
-                "FeatureSyncCloud",
-            ]
-        ),
-
+        
         // MARK: Test support (not a test target — shared doubles only)
         //
         // Test doubles that several suites need. SwiftPM cannot list one file in
@@ -1284,7 +1236,7 @@ let package = Package(
         .testTarget(
             name: "EnginePlozzigenTests",
             dependencies: [
-                .target(name: "DiscNavigation", condition: .when(platforms: [.iOS, .tvOS])),
+                .target(name: "DiscNavigation", condition: .when(platforms: [.tvOS])),
                 "CoreModels",
                 "EnginePlozzigen",
                 "MediaTransportCore",

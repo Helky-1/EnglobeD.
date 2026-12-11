@@ -55,26 +55,18 @@ final class ProjectMetadataKeyParityTests: XCTestCase {
         throw XCTSkip("project.yml not reachable from \(#filePath)")
     }
 
-    func testTheAppleTVAndIOSTargetsShipTheSameSubstitutedInfoKeys() throws {
+    func testTheAppleTVTargetShipsSubstitutedInfoKeys() throws {
         let yaml = try projectYAML()
         let tvOS = try substitutedInfoKeys(in: yaml, target: "Plozz")
-        let iOS = try substitutedInfoKeys(in: yaml, target: "PlozziOS")
         XCTAssertFalse(tvOS.isEmpty, "parsed no keys — the parser has drifted from project.yml")
-
-        let missingOnIOS = tvOS.subtracting(iOS).sorted()
-        let missingOnTVOS = iOS.subtracting(tvOS).sorted()
-        XCTAssertEqual(missingOnIOS, [], "Info.plist keys present on tvOS but missing on iOS")
-        XCTAssertEqual(missingOnTVOS, [], "Info.plist keys present on iOS but missing on tvOS")
     }
 
-    /// The two providers that can answer for a movie must be wired on both
-    /// platforms; without them a film has no poster source at all.
-    func testBothTargetsCarryTheMovieCapableProviderKeys() throws {
+    /// The two providers that can answer for a movie must be wired on the
+    /// Apple TV target; without them a film has no poster source at all.
+    func testAppleTVTargetCarriesTheMovieCapableProviderKeys() throws {
         let yaml = try projectYAML()
-        for target in ["Plozz", "PlozziOS"] {
-            let keys = try substitutedInfoKeys(in: yaml, target: target)
-            XCTAssertTrue(keys.contains("TVDBAPIKey"), "\(target) is missing TVDBAPIKey")
-            XCTAssertTrue(keys.contains("TMDBBearerToken"), "\(target) is missing TMDBBearerToken")
-        }
+        let keys = try substitutedInfoKeys(in: yaml, target: "Plozz")
+        XCTAssertTrue(keys.contains("TVDBAPIKey"), "Plozz is missing TVDBAPIKey")
+        XCTAssertTrue(keys.contains("TMDBBearerToken"), "Plozz is missing TMDBBearerToken")
     }
 }

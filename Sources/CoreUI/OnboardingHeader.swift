@@ -65,7 +65,6 @@ public struct OnboardingHeader: View {
     }
 }
 
-#if os(tvOS)
 public struct ProfileSetupControls: ViewModifier {
     private let back: (() -> Void)?
     private let close: (() -> Void)?
@@ -100,5 +99,4 @@ public struct ProfileSetupControls: ViewModifier {
         }
     }
 }
-#endif
 #endif

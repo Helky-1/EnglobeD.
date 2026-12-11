@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import SwiftUI
 import TVUIKit
@@ -549,4 +548,3 @@ extension MediaItem {
         return .content(title)
     }
 }
-#endif

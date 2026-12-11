@@ -194,25 +194,6 @@ public struct PlozzMarqueeText: View {
 
     @ViewBuilder
     public var body: some View {
-        #if os(iOS)
-        Group {
-            if let compactText {
-                ViewThatFits(in: .horizontal) {
-                    text.fixedSize(horizontal: true, vertical: false)
-                    compactText.short.fixedSize(horizontal: true, vertical: false)
-                    compactText.minimum
-                }
-            } else {
-                text
-            }
-        }
-            .font(font)
-            .foregroundStyle(color)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .padding(.horizontal, inset)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        #else
         // The layout copy: ordinary, truncating, never drawn. It exists so the
         // card measures a caption that fits, exactly as it did before this line
         // could scroll. Using the real text — rather than a spacer of guessed
@@ -248,7 +229,6 @@ public struct PlozzMarqueeText: View {
                 isEnabled: needsFade
             ))
             .clipped()
-        #endif
     }
 
     /// The line you actually see: laid out at its full width, offset to its

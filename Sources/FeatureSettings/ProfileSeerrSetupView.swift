@@ -83,22 +83,15 @@ public struct ProfileSeerrSetupView: View {
                         .plozzPageActionButton(role: .secondary)
                     }
                 }
-                #if os(tvOS)
                 .frame(maxWidth: 840)
                 .padding(.horizontal, 48)
-                #else
-                .frame(maxWidth: 720)
-                .padding(.horizontal, 24)
-                #endif
                 .padding(.vertical, 32)
                 .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
             .scrollClipDisabled()
         }
         .background { AppBackground(palette: palette) }
-        #if os(tvOS)
         .onExitCommand(perform: backAction)
-        #endif
         .sheet(item: $reviewing) { connection in
             SeerConnectionDetail(seer: seer, connectionID: connection.id)
         }

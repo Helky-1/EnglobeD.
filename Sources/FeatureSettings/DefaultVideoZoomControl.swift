@@ -34,31 +34,19 @@ public struct DefaultVideoZoomControl: View {
 
     public var body: some View {
         SettingsDescribedControl {
-            #if os(tvOS)
             SettingsControlRows { controls }
-            #else
-            VStack(alignment: .leading) { controls }
-            #endif
         } description: {
             help
         }
     }
 
     @ViewBuilder private var controls: some View {
-        #if os(tvOS)
         SettingsMenuRow(title: "Default player zoom", value: Text(mode.wrappedValue.title)) {
             modePicker
         }
         .accessibilityIdentifier("default-video-zoom")
         .settingsSearchAnchor("default-video-zoom")
-        #else
-        modePicker
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("default-video-zoom")
-            .settingsSearchAnchor("default-video-zoom")
-        #endif
         if mode.wrappedValue == .custom {
-            #if os(tvOS)
             SettingsStepper(
                 options: Array(VideoZoomPreference.customPercentRange), selection: percent,
                 compact: true, label: "Zoom",
@@ -67,21 +55,6 @@ public struct DefaultVideoZoomControl: View {
             .environment(\.settingsAdjustmentRepeatSpeed, .fast)
             .accessibilityIdentifier("custom-video-zoom")
             .settingsSearchAnchor("custom-video-zoom")
-            #else
-            HStack {
-                Text("Zoom")
-                Slider(value: Binding(
-                    get: { Double(percent.wrappedValue) },
-                    set: { percent.wrappedValue = Int($0.rounded()) }
-                ), in: 50...200, step: 1) {
-                    Text("Zoom")
-                }
-                .accessibilityIdentifier("custom-video-zoom")
-                .settingsSearchAnchor("custom-video-zoom")
-                Text(Double(percent.wrappedValue) / 100, format: .percent.precision(.fractionLength(0)))
-                    .monospacedDigit()
-            }
-            #endif
         }
     }
 

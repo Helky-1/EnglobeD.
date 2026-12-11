@@ -1,9 +1,7 @@
 import CoreModels
 import CoreNetworking
 import SwiftUI
-#if os(tvOS)
 import UIKit
-#endif
 
 private struct FamilyGuidanceProviderKey: EnvironmentKey {
     static let defaultValue: (any FamilyGuidanceLoading)? = nil
@@ -21,11 +19,6 @@ struct FamilyGuidanceTile: View {
     let summary: FamilyGuidanceSummary
     @State private var isPresented = false
     @Environment(\.familyGuidanceProvider) private var provider
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @ScaledMetric(relativeTo: .title2) private var scaledAgeSize: CGFloat = 30
-    @ScaledMetric(relativeTo: .body) private var expandedMinimumWidth: CGFloat = 280
-    #endif
 
     var body: some View {
         Button { isPresented = true } label: {
@@ -42,15 +35,9 @@ struct FamilyGuidanceTile: View {
                         focusedScale: PlozzTheme.Metrics.readOnlyFocusedCardScale)
         .accessibilityIdentifier("family-guidance-tile")
         .accessibilityHint("Open family guidance")
-        #if os(tvOS)
         .plozzSheet(isPresented: $isPresented, style: .floatingCard) {
             FamilyGuidanceSheet(item: item, summary: summary, authorizationID: provider?.contextID)
         }
-        #else
-        .plozzSheet(isPresented: $isPresented) {
-            FamilyGuidanceSheet(item: item, summary: summary, authorizationID: provider?.contextID)
-        }
-        #endif
     }
 
     private var horizontalContent: some View {
@@ -85,19 +72,11 @@ struct FamilyGuidanceTile: View {
     }
 
     private var expandedContentWidth: CGFloat {
-        #if os(tvOS)
         320
-        #else
-        expandedMinimumWidth
-        #endif
     }
 
     private var compactIconSize: CGFloat {
-        #if os(tvOS)
         32
-        #else
-        horizontalSizeClass == .compact ? 24 : 28
-        #endif
     }
 
     @ViewBuilder
@@ -119,25 +98,13 @@ struct FamilyGuidanceTile: View {
     }
 
     private var ageSize: CGFloat {
-        #if os(tvOS)
         38
-        #else
-        scaledAgeSize
-        #endif
     }
     private var sourceFont: Font {
-        #if os(tvOS)
         .system(size: 18, weight: .semibold)
-        #else
-        .caption.weight(.semibold)
-        #endif
     }
     private var summaryFont: Font {
-        #if os(tvOS)
         .system(size: 22)
-        #else
-        .subheadline
-        #endif
     }
 }
 
@@ -154,7 +121,6 @@ struct FamilyGuidanceSheet: View {
     var body: some View {
         Group {
             if provider?.contextID == authorizationID {
-                #if os(tvOS)
                 ZStack {
                     PlozzDialogBackdrop()
                     TVFamilyGuidanceDialog(
@@ -165,30 +131,6 @@ struct FamilyGuidanceSheet: View {
                 }
                 .environment(\.colorScheme, palette.isLight ? .light : .dark)
                 .onExitCommand { dismiss() }
-                #else
-                NavigationStack {
-                    FamilyGuidanceMobileOverview(
-                        title: item.title, summary: displayedSummary, state: state, retry: { attempt += 1 }
-                    )
-                    .navigationTitle("Family guidance")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .navigationDestination(for: FamilyGuidancePage.self) { page in
-                        ScrollView {
-                            FamilyGuidanceDetailContent(
-                                page: page, summary: displayedSummary, state: state, retry: { attempt += 1 }
-                            )
-                            .padding(24)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .background { SettingsPageBackground() }
-                    }
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { dismiss() }
-                        }
-                    }
-                }
-                #endif
             }
         }
         .foregroundStyle(palette.primaryText)
@@ -255,7 +197,6 @@ private extension LoadState where Value == FamilyGuidanceAvailability {
     }
 }
 
-#if os(tvOS)
 struct TVFamilyGuidanceDialog: View {
     let title: String // l10n:content — media title supplied by the provider
     let summary: FamilyGuidanceSummary
@@ -345,35 +286,6 @@ struct TVFamilyGuidanceDialog: View {
         FamilyGuidancePage.pages(summary: summary, guidance: state.guidance)
     }
 }
-#else
-private struct FamilyGuidanceMobileOverview: View {
-    let title: String // l10n:content — media title supplied by the provider
-    let summary: FamilyGuidanceSummary
-    let state: LoadState<FamilyGuidanceAvailability>
-    let retry: () -> Void
-    @Environment(\.themePalette) private var palette
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                FamilyGuidanceHeader(title: title, summary: summary)
-                ForEach(FamilyGuidancePage.pages(summary: summary, guidance: state.guidance), id: \.self) { page in
-                    NavigationLink(value: page) {
-                        FamilyGuidanceMenuLabel(page: page, guidance: state.guidance)
-                            .padding(18)
-                    }
-                    .plozzCardButton(cornerRadius: 16)
-                }
-                if state.guidance == nil {
-                    FamilyGuidanceStatus(state: state, retry: retry)
-                }
-            }
-            .padding(24)
-        }
-        .background { SettingsPageBackground() }
-    }
-}
-#endif
 
 private extension FamilyGuidancePage {
     var identifier: String {
@@ -409,12 +321,8 @@ struct FamilyGuidanceHeader: View {
     let title: String // l10n:content — media title supplied by the provider
     let summary: FamilyGuidanceSummary
     @Environment(\.themePalette) private var palette
-    #if os(iOS)
-    @ScaledMetric(relativeTo: .largeTitle) private var scaledAgeSize: CGFloat = 60
-    #endif
 
     var body: some View {
-        #if os(tvOS)
         Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 4) {
             GridRow(alignment: .center) {
                 FamilyGuidanceAge(age: summary.recommendedAge, size: ageSize)
@@ -427,20 +335,6 @@ struct FamilyGuidanceHeader: View {
             }
         }
         .accessibilityIdentifier("family-guidance-header")
-        #else
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 4) {
-                FamilyGuidanceAge(age: summary.recommendedAge, size: ageSize)
-                ageCaption
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                FamilyGuidanceHeaderIdentity(title: title)
-                synopsis
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityIdentifier("family-guidance-header")
-        #endif
     }
 
     private var ageCaption: some View {
@@ -459,18 +353,10 @@ struct FamilyGuidanceHeader: View {
     }
 
     private var ageSize: CGFloat {
-        #if os(tvOS)
         92
-        #else
-        scaledAgeSize
-        #endif
     }
     private var summaryFont: Font {
-        #if os(tvOS)
         .system(size: 24)
-        #else
-        .body
-        #endif
     }
 }
 
@@ -488,19 +374,11 @@ private struct FamilyGuidanceHeaderIdentity: View {
     }
 
     private var titleFont: Font {
-        #if os(tvOS)
         .system(size: 30, weight: .semibold)
-        #else
-        .headline
-        #endif
     }
 
     private var brandFont: Font {
-        #if os(tvOS)
         .system(size: 18, weight: .semibold)
-        #else
-        .subheadline.weight(.semibold)
-        #endif
     }
 }
 
@@ -529,9 +407,7 @@ private struct FamilyGuidanceMenuLabel: View {
         HStack(spacing: 14) {
             FamilyGuidancePageLabel(page: page, guidance: guidance, isMenu: true)
                 .font(labelFont)
-                #if os(tvOS)
                 .lineLimit(2)
-                #endif
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let topic = page.topic(in: guidance) {
                 FamilyGuidanceIntensity(value: topic.rating)
@@ -540,11 +416,7 @@ private struct FamilyGuidanceMenuLabel: View {
     }
 
     private var labelFont: Font {
-        #if os(tvOS)
         .system(size: 22, weight: .medium)
-        #else
-        .body.weight(.medium)
-        #endif
     }
 }
 
@@ -553,18 +425,12 @@ private struct FamilyGuidanceDetailContent: View {
     let summary: FamilyGuidanceSummary
     let state: LoadState<FamilyGuidanceAvailability>
     let retry: () -> Void
-    #if os(tvOS)
     let onReaderFocus: @MainActor (Bool) -> Void
-    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             FamilyGuidancePageLabel(page: page, guidance: state.guidance)
-                #if os(tvOS)
                 .font(.system(size: 28, weight: .semibold))
-                #else
-                .font(.title2.bold())
-                #endif
             if page == .reviews {
                 FamilyGuidanceReviewScores(summary: summary, guidance: state.guidance)
                 if let overview = state.guidance?.qualityOverview { text(overview) }
@@ -598,13 +464,9 @@ private struct FamilyGuidanceDetailContent: View {
 
     @ViewBuilder
     private func text(_ value: String) -> some View {
-        #if os(tvOS)
         TVFamilyGuidanceReader(text: value, onFocus: onReaderFocus)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityIdentifier("family-guidance-reader")
-        #else
-        Text(value).fixedSize(horizontal: false, vertical: true)
-        #endif
     }
 }
 
@@ -701,7 +563,6 @@ private struct FamilyGuidanceStars: View {
     }
 }
 
-#if os(tvOS)
 struct TVFamilyGuidanceReader: UIViewRepresentable {
     let text: String
     let onFocus: @MainActor (Bool) -> Void
@@ -794,7 +655,6 @@ struct TVFamilyGuidanceReader: UIViewRepresentable {
         }
     }
 }
-#endif
 
 private struct FamilyGuidanceBrand: View {
     let compact: Bool

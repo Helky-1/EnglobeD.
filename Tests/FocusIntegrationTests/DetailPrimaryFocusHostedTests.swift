@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 @testable import CoreUI
 import FeatureHomeCore
@@ -788,4 +787,3 @@ private struct PrimaryFocusProvider: EpisodeListingEvidenceProviding {
     func reportPlayback(_ progress: PlaybackProgress, event: PlaybackEvent) async throws {}
     func imageURL(itemID: String, kind: ImageKind, maxWidth: Int?) -> URL? { nil }
 }
-#endif

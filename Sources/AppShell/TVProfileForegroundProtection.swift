@@ -1,4 +1,3 @@
-#if os(tvOS)
 import Observation
 import SwiftUI
 import UIKit
@@ -234,4 +233,3 @@ struct TVProfileForegroundShield<Content: View>: UIViewRepresentable {
         coordinator.invalidate()
     }
 }
-#endif

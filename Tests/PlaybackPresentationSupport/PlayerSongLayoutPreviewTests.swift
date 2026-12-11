@@ -3,9 +3,6 @@ import CoreImage
 import CoreModels
 @testable import CoreUI
 @testable import FeaturePlayback
-#if os(iOS)
-@testable import AppShelliOS
-#endif
 import SwiftUI
 import UIKit
 import Vision
@@ -82,14 +79,12 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
                 XCTAssertGreaterThan(previous.minY, next.maxY,
                                      "Keep services in popularity order with a separate full-width row for each.")
             }
-            #if os(tvOS)
             let heading = try XCTUnwrap(observations.first {
                 $0.topCandidates(1).first?.string == "Open song"
             }?.boundingBox)
             XCTAssertLessThanOrEqual(heading.height * window.bounds.height,
                                     UIFont.systemFont(ofSize: 38, weight: .semibold).lineHeight,
                                     "Use the compact detail-dialog heading rather than a page-sized title.")
-            #endif
         }
     }
 
@@ -102,11 +97,7 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
         XCTAssertEqual(SongServiceLink.links(for: song).map(\.service),
                        [.spotify, .youtubeMusic, .amazonMusic, .deezer, .tidal])
         for size in [DynamicTypeSize.large, .accessibility2] {
-            #if os(tvOS)
             let width: CGFloat = 740
-            #else
-            let width: CGFloat = 320
-            #endif
             let window = UIWindow(windowScene: scene)
             window.overrideUserInterfaceStyle = .dark
             let host = UIHostingController(rootView:
@@ -223,7 +214,6 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
             let linked = try XCTUnwrap(probe.frames["linked"])
             XCTAssertEqual(reference.size, linked.size)
 
-            #if os(tvOS)
             func focusTarget(in bounds: CGRect) async throws -> any UIFocusItem {
                 let point = CGPoint(x: bounds.midX, y: bounds.midY)
                 func target() -> (any UIFocusItem)? { nativeFocusItems(in: window).first {
@@ -249,7 +239,6 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
             }
             let parked = try await focusTarget(in: XCTUnwrap(probe.frames["park"]))
             try await focus(parked)
-            #endif
             try await Task.sleep(for: .milliseconds(600))
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
@@ -297,7 +286,6 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
                                    "Linked card must retain the panel surface and corners at \(point); appearance=\(appearance).")
                 }
             }
-            #if os(tvOS)
             try await focus(focusTarget(in: linked))
             try await Task.sleep(for: .milliseconds(300))
             let focusedImage = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
@@ -316,7 +304,6 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
             }.max() ?? 0
             XCTAssertGreaterThan(focusDifference, 24, "Native focus must be visible, not just assigned.")
             try await focus(parked)
-            #endif
         }
     }
 
@@ -593,24 +580,6 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
         XCTAssertEqual(PlayerCardMetrics.tv.titleSize, 34)
         XCTAssertEqual(PlayerCardMetrics.tv.bodySize, 25)
         XCTAssertEqual(PlayerCardMetrics.tv.captionSize, 22)
-        #if os(iOS)
-        let wide = PlayerCardMetrics.resolved(forWidth: 1376, height: 1032)
-        XCTAssertEqual(wide.titleSize, 24)
-        XCTAssertEqual(wide.bodySize, 17)
-        XCTAssertEqual(wide.captionSize, 14)
-        XCTAssertEqual(wide.contentHeight, 208)
-        XCTAssertEqual(wide.contentPadding, 16)
-
-        let phone = PlayerCardMetrics.resolved(forWidth: 402, height: 874)
-        XCTAssertEqual(phone.titleSize, 17)
-        XCTAssertEqual(phone.bodySize, 13)
-        XCTAssertEqual(phone.captionSize, 11)
-
-        let middle = PlayerCardMetrics.resolved(forWidth: 900, height: 600)
-        XCTAssertEqual(middle.titleSize, 20)
-        XCTAssertEqual(middle.bodySize, 14)
-        XCTAssertEqual(middle.captionSize, 12)
-        #endif
     }
 
     func testCaptureSeparateCardOverNativePlayback() async throws {
@@ -645,13 +614,6 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
         }
         let model = player.controls
         var size = scene.coordinateSpace.bounds.size
-        #if os(iOS)
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            // Like the adaptive-panel fixtures, host a wide native viewport
-            // without changing the simulator user's iPad windowing preferences.
-            size = CGSize(width: max(size.width, size.height), height: min(size.width, size.height))
-        }
-        #endif
         window.frame = CGRect(origin: .zero, size: size)
         window.overrideUserInterfaceStyle = .dark
         let song = SongMatch(
@@ -698,12 +660,10 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
             model.songRecognition.isAvailable = true
             try await Task.sleep(for: .seconds(2))
             window.layoutIfNeeded()
-            #if os(tvOS)
             // This fixture mounts PlayerControls without the container that releases entry focus gating.
             model.controlBar.settled = true
             try await Task.sleep(for: .milliseconds(100))
             window.layoutIfNeeded()
-            #endif
             do {
                 let artwork = try XCTUnwrap(probe.bounds[.song])
                 XCTAssertEqual(artwork.width, artwork.height, accuracy: 1)
@@ -733,7 +693,6 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
             let infoBounds = probe.bounds[.info]
-            #if os(tvOS)
             let artwork = try XCTUnwrap(probe.bounds[.song])
             let point = CGPoint(x: artwork.midX, y: artwork.midY)
             let items = nativeFocusItems(in: window)
@@ -758,20 +717,16 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
             focusedAttachment.lifetime = .keepAlways
             add(focusedAttachment)
             host.target = nil
-            #endif
             model.songRecognition.state = .idle
             try await Task.sleep(for: .milliseconds(400))
             window.layoutIfNeeded()
             XCTAssertEqual(probe.bounds[.info], infoBounds, "Song expiry must not move Info artwork or actions.")
-            #if os(tvOS)
             let focused = try XCTUnwrap(UIFocusSystem.focusSystem(for: window)?.focusedItem)
             XCTAssertFalse(focused === card, "An expired song must release native focus.")
-            #endif
         }
         await player.stop()
     }
 
-    #if os(tvOS)
     private func nativeFocusItems(in window: UIWindow) -> [any UIFocusItem] {
         var containers: [any UIFocusItemContainer] = [window]
         var seen = Set<ObjectIdentifier>()
@@ -786,7 +741,6 @@ final class PlayerSongLayoutPreviewTests: XCTestCase {
         }
         return Array(items.values)
     }
-    #endif
 }
 
 private struct SongServiceSheetPreview: View {
@@ -906,18 +860,10 @@ private struct SongPreviewPlayer: View {
     var body: some View {
         ZStack {
             VideoSurfaceContainer(engine: engine).ignoresSafeArea()
-            #if os(tvOS)
             PlayerControls(
                 model: player.controls, player: player, palette: .dark,
                 actions: .init(), onExitToSurface: {}
             )
-            #else
-            PlozziOSPlayerControlsOverlay(
-                viewModel: player, keyboardActions: PlozziOSPlayerKeyboardActions(),
-                hasVersions: false, versionsPresented: false,
-                onShowVersions: {}, onClose: {}
-            )
-            #endif
         }
         .background(.black)
         .playerPlatformAppearance()

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import UIKit
 import CoreNetworking
@@ -273,4 +272,3 @@ public struct NativeFocusRegionObserver: UIViewRepresentable {
         }
     }
 }
-#endif

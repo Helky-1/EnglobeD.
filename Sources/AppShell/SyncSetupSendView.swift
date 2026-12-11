@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import FeatureProfiles
@@ -196,4 +195,3 @@ struct SyncSetupSendView: View {
         }
     }
 }
-#endif

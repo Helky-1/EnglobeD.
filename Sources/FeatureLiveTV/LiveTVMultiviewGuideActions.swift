@@ -36,10 +36,8 @@ struct LiveTVMultiviewGuideSelectionHeader: View {
                 .buttonStyle(PrototypeButtonStyle(surface: .control))
                 .accessibilityIdentifier("live-multiview-cancel-selection")
         }
-        #if os(tvOS)
         .focusSection()
         .onExitCommand(perform: cancel)
-        #endif
     }
 }
 
@@ -48,15 +46,11 @@ struct LiveTVMultiviewGuideExit: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        #if os(tvOS)
         if let cancel {
             content.onExitCommand(perform: cancel)
         } else {
             content
         }
-        #else
-        content
-        #endif
     }
 }
 
@@ -71,7 +65,6 @@ struct LiveTVMultiviewFavoritesView: View {
     @ScaledMetric(relativeTo: .caption) private var detailSize: CGFloat = 22
 
     var body: some View {
-        #if os(tvOS)
         VStack(spacing: 24) {
             HStack(spacing: 20) {
                 Text("Favorite Multiviews")
@@ -102,17 +95,11 @@ struct LiveTVMultiviewFavoritesView: View {
         .padding(32)
         .frame(maxWidth: 640, maxHeight: 600, alignment: .top)
         .onExitCommand { dismiss() }
-        #else
-        LiveTVSettingsPage(title: "Favorite Multiviews") {
-            favoritesContent
-        }
-        #endif
     }
 
     @ViewBuilder
     private var favoritesContent: some View {
         if model.favoriteMultiviews.isEmpty {
-            #if os(tvOS)
             VStack(spacing: 16) {
                 Image(systemName: "star")
                     .font(.system(size: 40, weight: .light))
@@ -129,11 +116,6 @@ struct LiveTVMultiviewFavoritesView: View {
             .frame(maxWidth: 420)
             .padding(.vertical, 32)
             .accessibilityIdentifier("live-multiview-favorites-empty")
-            #else
-            ContentUnavailableView(
-                "No favorite Multiviews", systemImage: "star",
-                description: Text("Favorite a Multiview to open its channels and layout here."))
-            #endif
         } else {
             SettingsSectionGroup {
                 ForEach(model.favoriteMultiviews) { favorite in
@@ -146,17 +128,11 @@ struct LiveTVMultiviewFavoritesView: View {
                                 Text("\(favorite.channelIDs.count) channels")
                                 Text(favorite.layout.title(count: favorite.channelIDs.count, isPortrait: isPortrait))
                             }
-                            #if os(tvOS)
                             .font(.system(size: detailSize))
-                            #else
-                            .font(.caption)
-                            #endif
                             .settingsRowSecondary()
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        #if os(tvOS)
                         .padding(12)
-                        #endif
                     }
                     .buttonStyle(SettingsFocusButtonStyle(size: .contained))
                     .accessibilityIdentifier("live-multiview-saved-\(favorite.id)")

@@ -10,7 +10,6 @@ import XCTest
 
 @MainActor
 final class VideoZoomPresentationTests: XCTestCase {
-    #if os(tvOS)
     func testCornerPreviewFitsRenderedVideoWithoutLosingFullscreenZoom() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive })
@@ -346,7 +345,6 @@ final class VideoZoomPresentationTests: XCTestCase {
             XCTAssertEqual(glow.sampleCount, pausedCount)
         }
     }
-    #endif
 
     func testPerformancePictureEnabled() async throws {
         try await measurePicture(players: 1, enabled: true)
@@ -1221,17 +1219,6 @@ final class VideoZoomPresentationTests: XCTestCase {
         }
     }
 
-    #if os(iOS)
-    func testNativeSafeAreaFittingKeepsPlaybackAndOrdinarySubtitleLayoutStable() async throws {
-        try await verify(engine: NativeVideoEngine(), fixture: "four-three.mp4", expectedAspect: 4 / 3, fitsInsideSafeArea: true)
-    }
-
-    func testPlozzigenSafeAreaFittingKeepsPlaybackAndOrdinarySubtitleLayoutStable() async throws {
-        let engine = try PlozzigenVideoEngine()
-        engine.configureLiveOutput(.init(isAudible: false, sharesAudioSession: true, suppressesDisplayMatching: true))
-        try await verify(engine: engine, fixture: "anamorphic.mp4", expectedAspect: 16 / 9, fitsInsideSafeArea: true)
-    }
-    #endif
 
     private func verify(
         engine: any VideoEngine, fixture: String = "embedded.mp4", expectedAspect: Double? = nil,

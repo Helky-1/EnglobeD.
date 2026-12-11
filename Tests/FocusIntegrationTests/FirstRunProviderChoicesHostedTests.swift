@@ -1,4 +1,3 @@
-#if os(tvOS)
 @testable import AppShell
 import CoreUI
 import FeatureAuth
@@ -121,4 +120,3 @@ final class FirstRunProviderChoicesHostedTests: XCTestCase {
         }
     }
 }
-#endif

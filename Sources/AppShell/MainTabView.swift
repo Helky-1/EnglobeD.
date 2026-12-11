@@ -1900,13 +1900,11 @@ struct MainTabView: View {
             libraryNavigationEntryOverride = .settings
             onConsumeSettingsEntry()
         }
-        #if os(tvOS)
         .onContinueUserActivity(LiveTVGuideButton.activityType) { _ in openLiveTVGuide() }
         .onChange(of: homeRuntime.mediaLinkPresentationReady && scenePhase == .active && isLiveTVProfileAuthorized()
                   ? searchInbox?.pending?.id : nil, initial: true) { _, id in
             if let id { openDictatedSearch(id) }
         }
-        #endif
         .background {
             // Switching tabs is `MainTabView`'s job, so the capture rig's tab
             // requests are consumed here rather than in either shell. A leaf
@@ -2073,14 +2071,12 @@ struct MainTabView: View {
         })
         .environment(\.profileSourceDestination, sourceDestination)
         .environment(\.profileSourcePlaylists, { AnyView(profileLiveSection(.profilePlaylists)) })
-        #if os(tvOS)
         .background(
             TVProfilePlaybackPresence(
                 isActive: playRequest != nil || showNowPlaying || audioController.isPlaying
             )
             .frame(width: 0, height: 0)
         )
-        #endif
         .themeMusicScope(
             controller: themeMusicController,
             model: themeMusicModel,

@@ -27,9 +27,7 @@ struct PrototypeBrowseSidebar: View {
     @State private var hasFocusedControl = false
     @ScaledMetric(relativeTo: .subheadline) private var fontSize = PrototypeLayout.guideFontSize
     @Environment(\.layoutDirection) private var layoutDirection
-    #if os(tvOS)
     @Environment(\.plozzNativeControlFocusRequest) private var requestNativeFocus
-    #endif
 
     enum Control: Hashable {
         case source
@@ -65,27 +63,22 @@ struct PrototypeBrowseSidebar: View {
     }
 
     private var readyCategoryFocusRequest: Int? {
-        #if os(tvOS)
         // Try during the reveal; if UIKit rejected the moving target, try the
         // settled layout. A confirmed focus request is never replayed.
         if requestNativeFocus != nil, restoresCategoryFocus {
             return isRevealing ? -categoryFocusRequest : categoryFocusRequest
         }
-        #endif
         return restoresCategoryFocus && !isRevealing ? categoryFocusRequest : nil
     }
 
     @ViewBuilder private func nativeFocusRequest(for control: Control) -> some View {
-        #if os(tvOS)
         NativeControlFocusRequest(request: isRestoringFocus && control == entryTarget ? readyCategoryFocusRequest : nil)
             // A moving virtual item may not yet be capturable as the rail's return target.
             .navigationEntryFocus(control == entryTarget ? .content : nil)
-        #endif
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PrototypeLayout.gap) {
-            #if os(tvOS)
             PrototypeBrowseSourceMenu(
                 configuration: configuration, serverChoices: serverChoices, selectedSourceID: model.configuredSourceID,
                 includesLibraryChannels: model.includesLibraryChannels,
@@ -115,9 +108,6 @@ struct PrototypeBrowseSidebar: View {
 
                 sidebarActions
             }
-            #else
-            sidebarActions
-            #endif
 
             ScrollViewReader { proxy in
                 ScrollView {
@@ -139,23 +129,15 @@ struct PrototypeBrowseSidebar: View {
                                         .accessibilityHidden(true)
                                 }
                                 .lineLimit(2)
-                                #if os(tvOS)
                                 .frame(
                                     maxWidth: .infinity, minHeight: PrototypeLayout.controlHeight, alignment: .leading
                                 )
                                 .padding(.horizontal, PrototypeLayout.gap)
-                                #else
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                #endif
                                 .contentShape(Rectangle())
                             }
-                            #if os(tvOS)
                             .buttonStyle(PrototypeButtonStyle(padded: false, surface: .category))
                             .focusEffectDisabled()
                             .onMoveCommand { move(from: .category(category), direction: $0) }
-                            #else
-                            .buttonStyle(.bordered)
-                            #endif
                             .focused($focused, equals: .category(category))
                             .background { nativeFocusRequest(for: .category(category)) }
                             .prototypeFocusGate(isFocusDisabled(.category(category)))
@@ -169,9 +151,7 @@ struct PrototypeBrowseSidebar: View {
                     .padding(.vertical, PrototypeLayout.smallGap)
                 }
                 .scrollIndicators(.hidden)
-                #if os(tvOS)
                 .focusSection()
-                #endif
                 .verticalEdgeFadeMask(
                     fadeHeight: PrototypeLayout.verticalFade,
                     topStrength: categoryFade.leading,
@@ -192,36 +172,26 @@ struct PrototypeBrowseSidebar: View {
                     if case .category = target, !hasFocusedControl || target != lastFocusedControl {
                         proxy.scrollTo(target)
                     }
-                    #if os(tvOS)
                     if requestNativeFocus == nil || !isRevealing { focused = target }
-                    #else
-                    focused = target
-                    #endif
                 }
             }
         }
-        #if os(tvOS)
         .font(.system(size: fontSize, weight: .regular))
-        #endif
         .lineLimit(1)
-        #if os(tvOS)
         .focusSection()
         .defaultFocus(
             $focused, restoresCategoryFocus ? entryTarget : .search,
             priority: .automatic
         )
-        #endif
         .onChange(of: focused) { previous, target in
             guard let target else { return }
             guard !isRestoringFocus || target == entryTarget else { return }
-            #if os(tvOS)
             if previous == nil, hasFocusedControl, active, restoresCategoryFocus, target != entryTarget {
                 // Native sidebar navigation can land on Source by geometry.
                 // Redirect only after focus has actually returned to this pane.
                 focused = entryTarget
                 return
             }
-            #endif
             hasFocusedControl = true
             if target == entryTarget {
                 completedCategoryFocusRequest = categoryFocusRequest
@@ -240,21 +210,13 @@ struct PrototypeBrowseSidebar: View {
         if let multiviews {
             Button(action: multiviews) {
                 Label("Multiviews", systemImage: "rectangle.split.2x2")
-                    #if os(tvOS)
                     .labelStyle(.iconOnly)
                     .font(.system(size: 30))
                     .frame(width: 38, height: 38)
-                    #else
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    #endif
             }
-            #if os(tvOS)
             .modifier(PrototypeSidebarNativeControl(iconOnly: true))
             .onMoveCommand { move(from: .multiviews, direction: $0) }
             .help("Multiviews")
-            #else
-            .buttonStyle(.bordered)
-            #endif
             .focused($focused, equals: .multiviews)
             .background { nativeFocusRequest(for: .multiviews) }
             .prototypeFocusGate(isFocusDisabled(.multiviews))
@@ -263,21 +225,13 @@ struct PrototypeBrowseSidebar: View {
         if let manageChannels {
             Button(action: manageChannels) {
                 Label("Manage channels", systemImage: "slider.horizontal.3")
-                    #if os(tvOS)
                     .labelStyle(.iconOnly)
                     .font(.system(size: 30))
                     .frame(width: 38, height: 38)
-                    #else
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    #endif
             }
-            #if os(tvOS)
             .modifier(PrototypeSidebarNativeControl(iconOnly: true))
             .onMoveCommand { move(from: .manageChannels, direction: $0) }
             .help("Manage channels")
-            #else
-            .buttonStyle(.bordered)
-            #endif
             .focused($focused, equals: .manageChannels)
             .background { nativeFocusRequest(for: .manageChannels) }
             .prototypeFocusGate(isFocusDisabled(.manageChannels))
@@ -285,7 +239,6 @@ struct PrototypeBrowseSidebar: View {
         }
     }
 
-    #if os(tvOS)
     private func move(from control: Control, direction: MoveCommandDirection) {
         if control == .manageChannels, direction == .down {
             focused = .category(nil)
@@ -296,21 +249,15 @@ struct PrototypeBrowseSidebar: View {
         if control == .multiviews, manageChannels != nil { return }
         enterGuide()
     }
-    #endif
 }
 
 extension View {
     /// Navigation can exclude a control without telling its native style that its action is unavailable.
     @ViewBuilder func prototypeFocusGate(_ blocked: Bool) -> some View {
-        #if os(tvOS)
         allowsHitTesting(!blocked).accessibilityHidden(blocked)
-        #else
-        disabled(blocked)
-        #endif
     }
 }
 
-#if os(tvOS)
 private struct PrototypeSidebarNativeControl: ViewModifier {
     var iconOnly = false
     @Environment(\.themePalette) private var palette
@@ -337,4 +284,3 @@ private struct PrototypeSidebarNativeControl: ViewModifier {
         }
     }
 }
-#endif

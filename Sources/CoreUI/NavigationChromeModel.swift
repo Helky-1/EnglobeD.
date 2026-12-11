@@ -72,7 +72,6 @@ public extension View {
     }
 }
 
-#if os(tvOS)
 import UIKit
 
 public struct NavigationChromeTransitionAnchor: UIViewRepresentable {
@@ -124,5 +123,4 @@ public struct NavigationChromeTransitionAnchor: UIViewRepresentable {
         }
     }
 }
-#endif
 #endif

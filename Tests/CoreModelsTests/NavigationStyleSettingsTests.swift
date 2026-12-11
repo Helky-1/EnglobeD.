@@ -101,11 +101,7 @@ final class NavigationStyleSettingsStoreTests: XCTestCase {
         model.applyLibrarySections(.init(enabled: [home], disabled: [settings]), available: available)
         XCTAssertEqual(model.librarySections(available: available).disabled, [settings])
         model.style = .sidebar
-        #if os(iOS)
-        XCTAssertEqual(model.librarySections(available: available).enabled, [home])
-        #else
         XCTAssertEqual(model.librarySections(available: available).enabled, available)
-        #endif
         XCTAssertTrue(model.libraryLayout.hiddenKeys.contains(settings), "Vertical safety must preserve horizontal intent.")
         model.style = .tabBar
         XCTAssertEqual(model.librarySections(available: available).enabled, [home])

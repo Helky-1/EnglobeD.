@@ -1,19 +1,11 @@
 import XCTest
 import CoreGraphics
 import ImageIO
-#if os(iOS)
-import UIKit
-#endif
 
 @MainActor
 final class DiscReviewScreenshotTests: XCTestCase {
     private func launch(_ scenario: String) -> XCUIApplication {
-        #if os(tvOS)
         let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.FocusHost")
-        #else
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.PresentationHost")
-        #endif
         app.launchArguments = ["--disc-review-fixture", scenario]
         app.launch()
         addTeardownBlock { @MainActor in app.terminate() }
@@ -32,43 +24,21 @@ final class DiscReviewScreenshotTests: XCTestCase {
 
     func testCaptureDiscNavigationAndActions() {
         let app = launch("menu")
-        #if os(tvOS)
         XCTAssertTrue(app.buttons["disc-menu-select"].waitForExistence(timeout: 10))
         capture(app, "Navigation")
         XCUIRemote.shared.press(.menu)
-        #else
-        XCTAssertTrue(app.buttons["disc-menu-control-circle"].waitForExistence(timeout: 10))
-        capture(app, "Navigation")
-        app.buttons["disc-menu-control-opticaldisc"].tap()
-        #endif
         XCTAssertTrue(app.buttons["Try another region"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "watched")).firstMatch.exists)
-        #if os(iOS)
-        XCTAssertTrue(app.collectionViews.buttons["Close player"].isHittable,
-                      "All native menu actions must fit on screen")
-        #endif
         capture(app, "Menu actions")
         activate(app.buttons["Disc videos"], in: app)
         let playlist = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Playlist 00800")).firstMatch
         XCTAssertTrue(playlist.waitForExistence(timeout: 10), "Actions must dismiss before the picker opens")
         activate(app.buttons["Close"].firstMatch, in: app)
-        #if os(tvOS)
         XCTAssertTrue(app.buttons["disc-menu-select"].waitForExistence(timeout: 5))
         focus(app.buttons["disc-menu-select"], in: app)
         XCUIRemote.shared.press(.menu)
-        #else
-        app.buttons["disc-menu-control-opticaldisc"].tap()
-        #endif
         XCTAssertTrue(app.buttons["Try another region"].waitForExistence(timeout: 5))
-        #if os(tvOS)
         activate(app.buttons["Close"].firstMatch, in: app)
-        #else
-        activate(app.collectionViews.buttons["Close player"], in: app)
-        let hidden = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"), object: app.buttons["Try another region"]
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
-        #endif
     }
 
     func testCaptureMenuFailure() {
@@ -90,14 +60,12 @@ final class DiscReviewScreenshotTests: XCTestCase {
         XCTAssertTrue(first.label.contains("2:00:00 \u{00B7} 18 chapters"),
                       "Duration and chapter count should form one compact metadata line")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "watched")).firstMatch.exists)
-        #if os(tvOS)
         let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasFocus == true"), object: first)
         XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 5), .completed)
         for id in ["00800", "00801", "00012"] {
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Playlist \(id)"))
                 .firstMatch.isHittable)
         }
-        #endif
         capture(app, "Disc videos")
         activate(app.buttons["Close"].firstMatch, in: app)
         let hidden = XCTNSPredicateExpectation(
@@ -116,7 +84,6 @@ final class DiscReviewScreenshotTests: XCTestCase {
 
     func testCaptureTransportAction() {
         let app = launch("transport")
-        #if os(tvOS)
         XCUIRemote.shared.press(.playPause)
         let more = app.buttons["player-control-ellipsis"]
         XCTAssertTrue(more.waitForExistence(timeout: 10))
@@ -124,12 +91,6 @@ final class DiscReviewScreenshotTests: XCTestCase {
         focus(more, in: app)
         XCUIRemote.shared.press(.select)
         let button = app.buttons["Disc videos"]
-        #else
-        let options = app.buttons[app.frame.width > app.frame.height ? "player-settings" : "player-playback-options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 10))
-        options.tap()
-        let button = app.buttons["Disc videos"]
-        #endif
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         capture(app, "Player disc action")
     }
@@ -139,12 +100,8 @@ final class DiscReviewScreenshotTests: XCTestCase {
         let play = app.buttons["detail-hero-play"]
         XCTAssertTrue(play.waitForExistence(timeout: 10))
         capture(app, "Detail hero")
-        #if os(tvOS)
         focus(play, in: app)
         XCUIRemote.shared.press(.select, forDuration: 1.2)
-        #else
-        play.press(forDuration: 1.2)
-        #endif
         let expected = scenario == "detail-unavailable" ? "This disc's menu format is not supported."
             : scenario == "detail-menu-default" ? "Play video" : "Open disc menu"
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", expected))
@@ -156,55 +113,10 @@ final class DiscReviewScreenshotTests: XCTestCase {
     func testCaptureDetailVideoAlternative() { detail("detail-menu-default", "Play menu - play video") }
     func testCaptureUnsupportedMenuExplanation() { detail("detail-unavailable", "Play menu - unsupported Java") }
 
-    #if os(iOS)
-    func testResumePromptStaysBesidePlayButton() {
-        verifyResumePrompt(scenario: "detail-resume", playIdentifier: "detail-hero-play")
-    }
-
-    func testHomeResumePromptStaysBesidePlayButton() {
-        verifyResumePrompt(scenario: "detail-home-resume", playIdentifier: "home-hero-play")
-    }
-
-    private func verifyResumePrompt(scenario: String, playIdentifier: String) {
-        let app = launch(scenario)
-        let orientations: [UIDeviceOrientation] = UIDevice.current.userInterfaceIdiom == .pad
-            ? [.portrait, .landscapeLeft] : [.portrait]
-        for orientation in orientations {
-            XCUIDevice.shared.orientation = orientation
-            let rotated = XCTNSPredicateExpectation(
-                predicate: NSPredicate { _, _ in
-                    (app.frame.width > app.frame.height) == orientation.isLandscape
-                },
-                object: app
-            )
-            XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 5), .completed)
-            let play = app.buttons[playIdentifier]
-            XCTAssertTrue(play.waitForExistence(timeout: 10))
-            if !play.isHittable { app.swipeUp() }
-            let playFrame = play.frame
-            play.tap()
-            let resume = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Resume")).firstMatch
-            XCTAssertTrue(resume.waitForExistence(timeout: 5))
-            let restart = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Start Over")).firstMatch
-            XCTAssertTrue(restart.exists)
-            XCTAssertLessThan(abs(resume.frame.midY - playFrame.midY), 320,
-                              "Resume choices must remain near the Play button.")
-            capture(app, "Resume prompt \(orientation == .portrait ? "portrait" : "landscape")")
-            restart.tap()
-            XCTAssertTrue(resume.waitForNonExistence(timeout: 5))
-        }
-    }
-    #endif
 
     func testCapturePlaybackSetting() {
-        #if os(tvOS)
         let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.FocusHost")
         app.launchArguments = ["--read-ahead-settings-fixture", "--playback-settings-workspace"]
-        #else
-        XCUIDevice.shared.orientation = UIDevice.current.userInterfaceIdiom == .phone ? .portrait : .landscapeLeft
-        let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.PresentationHost")
-        app.launchArguments = ["--playback-settings-fixture", "--share-only-playback"]
-        #endif
         app.launch()
         defer { app.terminate() }
         let picker = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Disc playback")).firstMatch
@@ -212,39 +124,17 @@ final class DiscReviewScreenshotTests: XCTestCase {
             format: "label == %@",
             "HDMV menus only. BD-J plays video.\nVideos played from disc menus don't update watch progress."
         )).firstMatch
-        #if os(iOS)
-        let contentTop = app.navigationBars.firstMatch.frame.maxY + 24
-        let visibleFrame = CGRect(x: app.frame.minX, y: contentTop,
-                                  width: app.frame.width, height: app.frame.maxY - contentTop - 24)
-        for _ in 0..<20 {
-            if picker.exists && picker.isHittable && notice.exists && notice.isHittable
-                && visibleFrame.contains(picker.frame.union(notice.frame)) { break }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(
-                    withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)
-                ), withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        XCTAssertTrue(visibleFrame.contains(picker.frame.union(notice.frame)),
-                      "The setting and complete note must be visible below the navigation bar")
-        #endif
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        #if os(tvOS)
         focus(picker, in: app)
         XCTAssertEqual(picker.value as? String, "Play video")
         XCTAssertFalse(app.segmentedControls.containing(.button, identifier: "Play video").firstMatch.exists)
-        #endif
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
         capture(app, "Playback setting")
-        #if os(tvOS)
         XCUIRemote.shared.press(.select)
-        #else
-        picker.tap()
-        #endif
         let openMenu = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "Open disc menu")).firstMatch
         XCTAssertTrue(openMenu.waitForExistence(timeout: 5))
         capture(app, "Playback setting choices")
-        #if os(tvOS)
         focus(openMenu, in: app)
         XCUIRemote.shared.press(.select)
         let changed = XCTNSPredicateExpectation(
@@ -257,20 +147,14 @@ final class DiscReviewScreenshotTests: XCTestCase {
             .matching(NSPredicate(format: "label == %@", "Play video")).firstMatch, in: app)
         XCUIRemote.shared.press(.select)
         XCTAssertEqual(picker.value as? String, "Play video")
-        #endif
     }
 
     private func activate(_ button: XCUIElement, in app: XCUIApplication) {
         XCTAssertTrue(button.waitForExistence(timeout: 5))
-        #if os(tvOS)
         focus(button, in: app)
         XCUIRemote.shared.press(.select)
-        #else
-        button.tap()
-        #endif
     }
 
-    #if os(tvOS)
     private func focus(_ target: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<30 {
             if target.hasFocus || target.descendants(matching: .any)
@@ -287,15 +171,10 @@ final class DiscReviewScreenshotTests: XCTestCase {
         }
         XCTFail("Could not focus \(target.label)")
     }
-    #endif
 }
 
 @MainActor final class AtlasUI: XCTestCase {
-    #if os(tvOS)
     let app = XCUIApplication(bundleIdentifier:"com.thatcube.Plozz.FocusHost")
-    #else
-    let app = XCUIApplication(bundleIdentifier:"com.thatcube.Plozz.PresentationHost")
-    #endif
     func start(_ mode:String, _ args:[String] = []) {
         continueAfterFailure = false
         app.launchArguments = ["--disc-review-fixture","detail-atlas","-AtlasPage",mode,"-AppleLanguages","(en)","-AppleLocale","en_US"]+args
@@ -309,14 +188,9 @@ final class DiscReviewScreenshotTests: XCTestCase {
     }
     func go(_ e:XCUIElement) {
         XCTAssertTrue(e.waitForExistence(timeout:4),app.debugDescription)
-        #if os(iOS)
-        if !e.isHittable { app.swipeUp() }; if e.elementType == .switch && e.switches.firstMatch.exists { e.switches.firstMatch.tap() } else { e.tap() }
-        #else
         focus(e)
         XCUIRemote.shared.press(.select)
-        #endif
     }
-    #if os(tvOS)
     private func focus(_ e: XCUIElement) {
         for _ in 0..<24 {
             if e.hasFocus { break }
@@ -331,7 +205,6 @@ final class DiscReviewScreenshotTests: XCTestCase {
         }
         XCTAssertTrue(e.hasFocus, app.debugDescription)
     }
-    #endif
     func testComparison() {
         start("comparison")
         let first=el("tracker-history.select.jellyfin:movie"), apply=el("tracker-history.apply")
@@ -378,12 +251,7 @@ extension AtlasUI {
     private func openConnectedAccount(serversOnly: Bool = false, singleShare: Bool = false, tenShares: Bool = false) {
         start("trackers", ["--history-ongoing-sync"] + (serversOnly ? ["--history-servers-only"] : [])
               + (singleShare ? ["--history-single-share"] : []) + (tenShares ? ["--history-ten-shares"] : []))
-        #if os(tvOS)
         go(el("settings-page-publicmetadb"))
-        #else
-        go(app.buttons["PublicMetaDB"])
-        XCTAssertTrue(app.navigationBars["PublicMetaDB"].waitForExistence(timeout: 5))
-        #endif
         let status = app.staticTexts["publicmetadb.status"]
         XCTAssertTrue(status.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(status.label, "Connected")
@@ -394,16 +262,9 @@ extension AtlasUI {
 
     private func returnToAccount(from title: String, tvBackID: String, row: XCUIElement) {
         XCTAssertFalse(app.buttons["Done"].exists)
-        #if os(tvOS)
         XCTAssertTrue(app.buttons[tvBackID].exists)
         XCUIRemote.shared.press(.menu)
         XCTAssertTrue(row.wait(for: \.hasFocus, toEqual: true, timeout: 5), app.debugDescription)
-        #else
-        let page = app.navigationBars[title]
-        XCTAssertTrue(page.waitForExistence(timeout: 5))
-        go(page.buttons["BackButton"])
-        XCTAssertTrue(app.navigationBars["PublicMetaDB"].waitForExistence(timeout: 5))
-        #endif
         XCTAssertTrue(row.isHittable && el("publicmetadb.status").exists, app.debugDescription)
     }
 
@@ -499,9 +360,7 @@ extension AtlasUI {
         go(cedar)
         assertSummary(9)
         shot("ten-libraries-expanded")
-        #if os(tvOS)
         XCUIRemote.shared.press(.up)
-        #endif
         go(libraries)
         XCTAssertTrue(cedar.waitForNonExistence(timeout: 5))
         assertSummary(9)
@@ -509,17 +368,12 @@ extension AtlasUI {
     func testDisconnect() { scenario("connected",[("","account-connected","@publicmetadb.enabled"),("Disconnect","account-disconnect-confirm","Disconnect PublicMetaDB?")]) }
 
     func testPublicMetaDBDisconnectRendersRedAndKeepsConfirmation() throws {
-        #if os(iOS)
-        XCUIDevice.shared.orientation = .portrait
-        #endif
         defer { app.terminate() }
         openConnectedAccount()
         let disconnect = app.buttons["Disconnect"]
         try assertDisconnectRendersRed(disconnect, name: "publicmetadb-disconnect-idle")
-        #if os(tvOS)
         focus(disconnect)
         try assertDisconnectRendersRed(disconnect, name: "publicmetadb-disconnect-focused")
-        #endif
         go(disconnect)
         let confirmation = app.sheets.firstMatch
         let alert = app.alerts.firstMatch
@@ -528,12 +382,7 @@ extension AtlasUI {
             format: "label CONTAINS %@", "Your history stays intact."
         )).firstMatch.exists)
         shot("publicmetadb-disconnect-confirmation")
-        #if os(iOS)
-        let cancel = app.buttons["Cancel"].firstMatch
-        go(cancel.exists ? cancel : app.otherElements["PopoverDismissRegion"])
-        #else
         go(app.buttons["Cancel"].firstMatch)
-        #endif
         XCTAssertTrue(confirmation.waitForNonExistence(timeout: 4))
         XCTAssertFalse(alert.exists)
         XCTAssertEqual(app.staticTexts["publicmetadb.status"].label, "Connected")
@@ -541,7 +390,6 @@ extension AtlasUI {
         shot("publicmetadb-disconnect-cancelled")
     }
 
-    #if os(tvOS)
     func testSharedTrackerDisconnectRendersRedWithoutDisconnecting() throws {
         defer { app.terminate() }
         start("trackers", ["--history-ongoing-sync"])
@@ -552,7 +400,6 @@ extension AtlasUI {
         try assertDisconnectRendersRed(disconnect, name: "trakt-disconnect-focused")
         XCTAssertTrue(el("trakt.enabled").exists)
     }
-    #endif
 
     private func assertDisconnectRendersRed(_ button: XCUIElement, name: String) throws {
         XCTAssertTrue(button.waitForExistence(timeout: 5))
@@ -599,14 +446,10 @@ extension AtlasUI {
 
     func testReplace() { scenario("connected",[("Replace API key","account-replace-confirm","Replace this profile")]) }
     func testPairing() {
-        #if os(tvOS)
         continueAfterFailure = false
         app.launchArguments = ["--publicmetadb-pairing-fixture", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         go(app.buttons["fixture.open-publicmetadb"])
-        #else
-        start("disconnected")
-        #endif
         defer { app.terminate() }
         let entry = app.buttons["publicmetadb.pair"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
@@ -620,7 +463,6 @@ extension AtlasUI {
         let code = app.staticTexts["publicmetadb.pair.code"]
         let website = app.staticTexts["plozz.app/pmdb"]
         let qr = app.images["QR code"]
-        #if os(tvOS)
         XCTAssertTrue(code.waitForExistence(timeout: 5))
         XCTAssertTrue(website.exists)
         XCTAssertTrue(qr.exists)
@@ -634,18 +476,6 @@ extension AtlasUI {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertFalse(manual.exists || website.exists || code.exists || qr.exists || app.keyboards.firstMatch.exists)
         shot("manual-key-entry")
-        #else
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertFalse(manual.exists)
-        let section = app.cells.containing(.secureTextField, identifier: "publicmetadb.key").firstMatch
-        XCTAssertEqual(section.buttons.allElementsBoundByIndex.map(\.identifier),
-                       ["publicmetadb.connect", "publicmetadb.pair.cancel"])
-        XCTAssertEqual(section.links.count, 0)
-        XCTAssertFalse(code.exists)
-        XCTAssertFalse(website.exists)
-        XCTAssertFalse(qr.exists)
-        shot("key-entry")
-        #endif
         let connect = app.buttons["publicmetadb.connect"]
         XCTAssertTrue(connect.exists)
         XCTAssertFalse(connect.isEnabled)
@@ -686,14 +516,9 @@ extension AtlasUI {
     func testAniListExport() { export("anilist") }
     func testMALExport() { export("mal") }
     func testOnboarding() {
-        #if os(iOS)
-        app.launchArguments=["--onboarding-page=welcome","-AppleLanguages","(en)","-AppleLocale","en_US"]; app.launch()
-        #else
         start("onboarding")
-        #endif
         frame("onboarding-provider-chooser","Free forever and open source."); app.terminate()
     }
-    #if os(tvOS)
     func testLiveEmbyConnectCodeAndRemoteBack() throws {
         guard ProcessInfo.processInfo.environment["PLOZZ_LIVE_EMBY_CONNECT"] == "1" else {
             throw XCTSkip("Opt in to contacting Emby Connect.")
@@ -749,16 +574,10 @@ extension AtlasUI {
     func testTrackerMAL() { checkTrackingAccount("mal") }
     func testTrackerLast() { checkTrackingAccount("lastfm", supportsSync: false) }
     func testTrackerPub() {provider("publicmetadb","@publicmetadb.enabled")}
-    #endif
     func field(_ label:String,_ value:String) {
         let e=label.hasPrefix("@") ? el(String(label.dropFirst())) : app.textFields[label].firstMatch
         XCTAssertTrue(e.waitForExistence(timeout:4),app.debugDescription)
-        #if os(iOS)
-        if !e.isHittable { app.swipeUp() }; e.tap(); e.typeText(value)
-        if app.keyboards.firstMatch.exists && app.buttons["Return"].exists { app.buttons["Return"].tap() }
-        #else
         go(e); let k=app.keyboards.firstMatch; XCTAssertTrue(k.waitForExistence(timeout:3)); k.typeText(value); XCUIRemote.shared.press(.menu)
-        #endif
     }
     func testCreateListReview() {
         start("create-list"); field("@publicmetadb.list.name","Lantern festival"); next("@publicmetadb.list.create","list-create-confirm","Create list"); app.terminate()

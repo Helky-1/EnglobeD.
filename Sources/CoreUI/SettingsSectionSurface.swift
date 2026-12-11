@@ -5,158 +5,35 @@ extension ContainerValues {
     @Entry var settingsContentOwnsInsets = false
 }
 
-#if os(iOS)
-private struct SettingsSignInTextFieldStyle: TextFieldStyle {
-    func _body(configuration: TextField<Self._Label>) -> some View {
-        configuration
-            .textFieldStyle(.plain)
-            .frame(minHeight: 44)
-            .padding(.vertical, MobileSettingsMetrics.rowVerticalInset - MobileSettingsMetrics.controlVerticalInset)
-    }
-}
-
-public enum MobileSettingsMetrics {
-    public static let pageInset: CGFloat = 16
-    public static let sectionSpacing: CGFloat = 28
-    public static let groupCornerRadius: CGFloat = 26
-    public static let rowInset: CGFloat = 16
-    public static let rowVerticalInset: CGFloat = 10
-    public static let descriptionBottomInset: CGFloat = 12
-    public static let controlVerticalInset: CGFloat = 4
-    public static let rowMinHeight: CGFloat = 52
-    public static let previewGridInset: CGFloat = 8
-    public static let previewCardInset: CGFloat = 8
-    public static let previewCardCornerRadius = groupCornerRadius - previewGridInset
-    public static let previewContentCornerRadius = previewCardCornerRadius - previewCardInset
-}
-
-struct SettingsRowTitleAnchorKey: PreferenceKey {
-    static var defaultValue: [Anchor<CGRect>] { [] }
-    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
-        value += nextValue()
-    }
-}
-
-private struct SettingsRowSeparator: View {
-    @Environment(\.themePalette) private var palette
-    @Environment(\.layoutDirection) private var layoutDirection
-    @Environment(\.displayScale) private var displayScale
-    let titles: [Anchor<CGRect>]
-
-    var body: some View {
-        GeometryReader { geometry in
-            let inset = titles.map { anchor in
-                let rect = geometry[anchor]
-                return layoutDirection == .leftToRight ? rect.minX : geometry.size.width - rect.maxX
-            }.min() ?? MobileSettingsMetrics.rowInset
-            Rectangle()
-                .fill(palette.separator)
-                .frame(height: 1 / displayScale)
-                .padding(.leading, max(MobileSettingsMetrics.rowInset, inset))
-                .frame(maxHeight: .infinity, alignment: .bottom)
-                // Keep the hairline inside the row at fractional layout boundaries.
-                .offset(y: (floor(geometry.frame(in: .global).maxY * displayScale) / displayScale)
-                    - geometry.frame(in: .global).maxY)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct SettingsActionRowStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .plozzForeground(.primary)
-            .environment(\.settingsRowIsDestructive, configuration.role == .destructive)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MobileSettingsMetrics.rowInset)
-            .padding(.vertical, MobileSettingsMetrics.rowVerticalInset)
-            .frame(minHeight: MobileSettingsMetrics.rowMinHeight)
-            .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.7 : 1)
-    }
-}
-#endif
 
 public extension View {
     /// Simple credential forms keep native placeholders and persistent accessible names.
     @ViewBuilder func settingsSignInFields() -> some View {
-        #if os(iOS)
-        textFieldStyle(SettingsSignInTextFieldStyle())
-        #else
         self
-        #endif
     }
 
     /// A single action owns its padded hit area; the containing group adds no second inset.
     @ViewBuilder func settingsActionRow() -> some View {
-        #if os(iOS)
-        buttonStyle(SettingsActionRowStyle())
-            .containerValue(\.settingsContentOwnsInsets, true)
-        #else
         self
-        #endif
     }
 
     @ViewBuilder func settingsPreviewRow() -> some View {
-        #if os(iOS)
-        settingsRowInsets(horizontal: MobileSettingsMetrics.previewGridInset, vertical: MobileSettingsMetrics.previewGridInset)
-        #else
         self
-        #endif
     }
 
     /// Illustrations and stacked controls need the full text gutter above them,
     /// rather than the compact vertical inset of a single-line native control.
     @ViewBuilder func settingsIllustratedRow() -> some View {
-        #if os(iOS)
-        settingsRowInsets(horizontal: MobileSettingsMetrics.rowInset, vertical: MobileSettingsMetrics.rowInset)
-        #else
         self
-        #endif
     }
 
-    #if os(iOS)
-    /// Replaces the group's default insets for a row that lays out its own content.
-    func settingsRowInsets(horizontal: CGFloat, vertical: CGFloat) -> some View {
-        padding(.horizontal, horizontal)
-            .padding(.vertical, vertical)
-            .containerValue(\.settingsContentOwnsInsets, true)
-    }
-    #endif
 
     /// Use inside a control's label when it shares a row with other controls.
     @ViewBuilder func settingsControlTarget() -> some View {
-        #if os(iOS)
-        frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        #else
         self
-        #endif
     }
 }
 
-#if os(iOS)
-/// Keeps the minimum target inside the native menu trigger, including its empty space.
-public struct SettingsControlMenu<Content: View, Label: View>: View {
-    private let content: Content
-    private let label: Label
-
-    public init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
-        self.content = content()
-        self.label = label()
-    }
-
-    public var body: some View {
-        Menu { content } label: {
-            label
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .settingsControlTarget()
-        }
-        .buttonStyle(.plain)
-    }
-}
-#endif
 
 public struct SettingsMenuValue: View {
     private let value: Text
@@ -197,9 +74,6 @@ public struct SettingsInputRow<Input: View>: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     input
                         .multilineTextAlignment(.trailing)
-                        #if os(iOS)
-                        .textFieldStyle(.plain)
-                        #endif
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .accessibilityLabel(Text(title))
                     if let status { status.font(SettingsRowMetrics.descriptionFont) }
@@ -279,14 +153,6 @@ public struct SettingsSectionGroup<Content: View, Footer: View>: View {
     @Environment(\.themePalette) private var palette
     private var isFirstCard = true
     private var isLastCard = true
-    #if os(iOS)
-    public func connectedCard(first: Bool, last: Bool) -> Self {
-        var group = self
-        group.isFirstCard = first
-        group.isLastCard = last
-        return group
-    }
-    #endif
 
     private let title: Text?
     private let content: Content
@@ -341,22 +207,10 @@ public struct SettingsSectionGroup<Content: View, Footer: View>: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         let cornerRadius = SettingsFormMetrics.groupCornerRadius
         let horizontalInset = SettingsFormMetrics.groupInset
         let verticalInset = SettingsFormMetrics.groupInset
         let captionSpacing: CGFloat = 4
-        #elseif os(iOS)
-        let cornerRadius = MobileSettingsMetrics.groupCornerRadius
-        let horizontalInset = MobileSettingsMetrics.rowInset
-        let verticalInset = MobileSettingsMetrics.controlVerticalInset
-        let captionSpacing: CGFloat = 8
-        #else
-        let cornerRadius: CGFloat = 18
-        let horizontalInset: CGFloat = 16
-        let verticalInset: CGFloat = 12
-        let captionSpacing: CGFloat = 4
-        #endif
         VStack(alignment: .leading, spacing: captionSpacing) {
             if title != nil || accessory != nil {
                 HStack(alignment: .firstTextBaseline) {
@@ -372,69 +226,31 @@ public struct SettingsSectionGroup<Content: View, Footer: View>: View {
                             .font(.footnote.weight(.semibold))
                     }
                 }
-                #if os(iOS)
-                .padding(.horizontal, horizontalInset)
-                #else
                 .padding(.top, 8)
-                #endif
             }
 
             let cardRadii = SettingsFormMetrics.rowCornerRadii(first: isFirstCard, last: isLastCard, outer: cornerRadius)
             VStack(spacing: 0) {
                 Group(subviews: content) { subviews in
                     ForEach(subviews) { subview in
-                        #if os(iOS)
-                        let first = subview.id == subviews.first?.id
-                        let last = subview.id == subviews.last?.id
-                        let radii = RectangleCornerRadii(
-                            topLeading: first ? cardRadii.topLeading : 0, bottomLeading: last ? cardRadii.bottomLeading : 0,
-                            bottomTrailing: last ? cardRadii.bottomTrailing : 0, topTrailing: first ? cardRadii.topTrailing : 0
-                        )
-                        #endif
                         subview
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, subview.containerValues.settingsContentOwnsInsets ? 0 : horizontalInset)
                             .padding(.vertical, subview.containerValues.settingsContentOwnsInsets ? 0 : verticalInset)
-                            #if os(iOS)
-                            .frame(minHeight: MobileSettingsMetrics.rowMinHeight)
-                            #endif
                             .contentShape(Rectangle())
-                            #if os(iOS)
-                            .modifier(SettingsSearchRowHighlight(cornerRadii: radii))
-                            .overlayPreferenceValue(SettingsRowTitleAnchorKey.self) { titles in
-                                if !last {
-                                    SettingsRowSeparator(titles: titles)
-                                }
-                            }
-                            .transformPreference(SettingsRowTitleAnchorKey.self) { $0.removeAll() }
-                            #endif
-                        #if !os(iOS)
                         if subview.id != subviews.last?.id {
                             Rectangle()
                                 .fill(palette.separator)
                                 .frame(height: 1)
                                 .padding(.horizontal, horizontalInset)
                         }
-                        #endif
                     }
                 }
             }
-            #if os(iOS)
-            // Subviews resolve their environment before the per-row modifiers are applied.
-            .environment(\.settingsSearchRowOwnsHighlight, true)
-            #endif
             .labelStyle(SettingsIconLabelStyle())
-            #if os(tvOS)
             .buttonStyle(SettingsFormButtonStyle())
             .toggleStyle(SettingsSwitchToggleStyle(flushLeading: false))
             .environment(\.settingsFormRowsFlushLeading, false)
-            #else
-            .buttonStyle(SettingsSectionButtonStyle())
-            .toggleStyle(SettingsSwitchToggleStyle())
-            // A group is one List cell. Automatic pickers can claim the whole
-            // cell's primary action, stealing taps from sibling controls.
-            .pickerStyle(.menu)
-            #endif
             .settingsGroupSurface(cornerRadii: cardRadii)
 
             footer
@@ -442,14 +258,9 @@ public struct SettingsSectionGroup<Content: View, Footer: View>: View {
                 .plozzForeground(.secondary)
                 .padding(.horizontal, 16)
         }
-        #if !os(iOS)
         .padding(.top, 8)
-        #endif
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
-        #if !os(tvOS)
-        .listRowSeparator(.hidden)
-        #endif
     }
 }
 

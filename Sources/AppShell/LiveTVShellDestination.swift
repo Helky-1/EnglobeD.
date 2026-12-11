@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import CoreSecureStore
@@ -400,4 +399,3 @@ private extension LiveTVLibraryRuntime {
         )
     }
 }
-#endif

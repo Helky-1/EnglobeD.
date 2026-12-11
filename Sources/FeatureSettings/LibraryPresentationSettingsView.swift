@@ -54,7 +54,6 @@ public struct LibraryPresentationSettingsView: View {
                 )
             }
             .accessibilityIdentifier("library-navigation-settings")
-            #if os(tvOS)
             SettingsFormGroup(title: Text("Page appearance"), hasGroupedContent: true) {
                 SettingsConnectedControlGroups {
                     VStack(alignment: .leading, spacing: SettingsFormMetrics.relatedControlSpacing) {
@@ -67,11 +66,6 @@ public struct LibraryPresentationSettingsView: View {
                     CardCaptionSettingsLink(cards: cards, scope: .libraries, visibility: visibility)
                 }
             }
-            #else
-            SettingsSectionGroup("Page appearance") {
-                CardCaptionSettingsLink(cards: cards, scope: .libraries, visibility: visibility)
-            }
-            #endif
             Text("Libraries")
                 .font(.headline)
                 .padding(.top)

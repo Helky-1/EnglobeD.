@@ -36,24 +36,16 @@ enum DetailEntranceMotion {
 
 @MainActor
 public func withCinematicDetailNavigation(for item: MediaItem, _ navigate: () -> Void) {
-    #if os(tvOS)
     DetailTransitionNavigation.prepare(for: item)
     DetailTransitionNavigation.preloadBackdrop(for: item)
     DetailTransitionNavigation.performNavigation(navigate)
-    #else
-    navigate()
-    #endif
 }
 
 public extension View {
     @ViewBuilder
     func detailNavigationZoom(isEnabled: Bool) -> some View {
-        #if os(tvOS)
         environment(\.detailZoomEnabled, isEnabled)
             .background { DetailZoomPreferenceAnchor(isEnabled: isEnabled) }
-        #else
-        self
-        #endif
     }
 
     @MainActor
@@ -84,23 +76,15 @@ public extension View {
     func cinematicDetailPage(
         isEnabled: Bool, waitsForBackdrop: Bool = false, revealsEpisodesLast: Bool = false
     ) -> some View {
-        #if os(tvOS)
         modifier(TVDetailPageTransition(
             isEnabled: isEnabled, waitsForBackdrop: waitsForBackdrop,
             revealsEpisodesLast: revealsEpisodesLast
         ))
-        #else
-        self
-        #endif
     }
 
     @ViewBuilder
     func detailEntranceStage(_ stage: DetailEntranceStage) -> some View {
-        #if os(tvOS)
         modifier(TVDetailStageReveal(stage: stage))
-        #else
-        self
-        #endif
     }
 
 }
@@ -116,7 +100,6 @@ extension EnvironmentValues {
     }
 }
 
-#if os(tvOS)
 import CoreNetworking
 import Observation
 import UIKit
@@ -1840,4 +1823,3 @@ final class DetailTransitionInputGuard: UIGestureRecognizer {
         finishInputIfIdle()
     }
 }
-#endif

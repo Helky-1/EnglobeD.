@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 @testable import TopShelfKit
 import TVServices
@@ -277,4 +276,3 @@ final class TopShelfContentBuilderTests: XCTestCase {
         ])
     }
 }
-#endif

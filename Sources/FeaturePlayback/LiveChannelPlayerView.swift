@@ -12,50 +12,6 @@ struct LiveChannelSessionReporting {
     let failed: @MainActor (LiveChannelFailureReport) -> Void
 }
 
-#if os(iOS)
-public struct LiveChannelRotationTarget: Equatable {
-    public let id: UUID
-    public let canExpand: Bool
-    public let expand: @MainActor () -> Void
-    public let returnToGuide: @MainActor () -> Void
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.id == rhs.id && lhs.canExpand == rhs.canExpand
-    }
-}
-
-public struct LiveChannelRotationTargetKey: PreferenceKey {
-    public static var defaultValue: LiveChannelRotationTarget? { nil }
-    public static func reduce(value: inout LiveChannelRotationTarget?, nextValue: () -> LiveChannelRotationTarget?) {
-        value = nextValue() ?? value
-    }
-}
-
-private struct LiveChannelSystemOverlaysHiddenKey: PreferenceKey {
-    static var defaultValue: Bool { false }
-    static func reduce(value: inout Bool, nextValue: () -> Bool) {
-        value = nextValue() || value
-    }
-}
-
-private struct LiveChannelSystemOverlays: ViewModifier {
-    @State private var hidden = false
-
-    func body(content: Content) -> some View {
-        content
-            .onPreferenceChange(LiveChannelSystemOverlaysHiddenKey.self) { hidden = $0 }
-            .statusBarHidden(hidden)
-            .persistentSystemOverlays(hidden ? .hidden : .automatic)
-    }
-}
-
-public extension View {
-    /// Apply outside navigation containers so their hosting controller owns the request.
-    func liveChannelSystemOverlays() -> some View {
-        modifier(LiveChannelSystemOverlays())
-    }
-}
-#endif
 
 /// Playback host for live channels.
 ///
@@ -118,9 +74,7 @@ public struct LiveChannelPlayerView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.liveTVIsCornerPreview) private var isCornerPreview
-    #if os(tvOS)
     @Environment(\.retainedFullscreenWorkspace) private var workspace
-    #endif
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var autoHideVoiceOver
@@ -134,10 +88,8 @@ public struct LiveChannelPlayerView: View {
     @State private var returnsToGuideAfterFullscreen = false
     @State private var opensMultiviewAfterFullscreen = false
     @State private var videoHandoff: VideoPresentationHandoff?
-    #if os(tvOS)
     @State private var audioGlow = VideoAudioGlowState()
     @Environment(\.liveTVPreviewHandoff) private var previewHandoff
-    #endif
     @Environment(\.videoCardFocus) private var videoCardFocus
     @State private var engineInitializationFailed = false
     @State private var controlsVisible = true
@@ -174,35 +126,15 @@ public struct LiveChannelPlayerView: View {
     }
 
     private var allowsDisplayMatching: Bool {
-        #if os(tvOS)
         isExpanded || isMultiview
-        #else
-        true
-        #endif
     }
 
     private var hasInlineControls: Bool {
-        #if os(iOS)
-        !isExpanded && !isMultiview && onExpandPreview != nil
-        #else
         false
-        #endif
     }
 
     private var hasInteractiveControls: Bool { isExpanded || hasInlineControls }
 
-    #if os(iOS)
-    private var rotationTarget: LiveChannelRotationTarget? {
-        guard isActive, isAuthorized, scenePhase == .active, !isMultiview,
-              let model, sourceMatchesCurrentModel, model.hasPresentedFrame, !model.phase.isInterrupted,
-              model.interruption == nil, model.networkBlock == nil, !model.continuesExternally,
-              let reportingID, let onExpandPreview, let onReturnToGuide else { return nil }
-        return LiveChannelRotationTarget(
-            id: reportingID, canExpand: hasInlineControls && isPreviewVisible,
-            expand: onExpandPreview, returnToGuide: onReturnToGuide
-        )
-    }
-    #endif
 
     public init(
         channelID: String,
@@ -395,12 +327,10 @@ public struct LiveChannelPlayerView: View {
                 let showsReflection = hasInlineControls && !reduceTransparency && isActive
                     && scenePhase == .active && !model.continuesExternally
                 let zoom = isCornerPreview ? PlayerVideoZoom(mode: .fit) : model.videoZoom.settings
-                #if os(tvOS)
                 let showsAudioGlow = videoCardFocus?.audible == true && sourceMatches && model.hasStartedPlayback
                     && isActive && isAuthorized && scenePhase == .active && !reduceTransparency
                     && (videoCardFocus?.cornerRadius ?? 0) > 0 && !model.continuesExternally
                     && model.interruption == nil && model.networkBlock == nil
-                #endif
                 ZStack {
                     VideoSurfaceContainer(
                         engine: model.engine, zoom: zoom,
@@ -415,13 +345,11 @@ public struct LiveChannelPlayerView: View {
                         reflectionIsActive: sourceMatches && model.hasPresentedFrame
                             && model.interruption == nil && model.networkBlock == nil
                     )
-                    #if os(tvOS)
                     .preference(key: LiveTVPreviewVideoKey.self, value:
                         showsActivityInHeader && isActive && isAuthorized && sourceMatches
                             && model.sessionReportingID == reportingID && model.hasPresentedFrame
                             && model.interruption == nil && model.networkBlock == nil && networkBlock == nil
                             && !model.continuesExternally ? reportingID : nil)
-                    #endif
 
                     if isMultiview, showsRadio { radioSurface }
 
@@ -438,17 +366,14 @@ public struct LiveChannelPlayerView: View {
                     }
                 }
                 .videoCardFocusSurface { focused in
-                    #if os(tvOS)
                     VideoAudioGlow(state: audioGlow, isActive: showsAudioGlow,
                                    cornerRadius: videoCardFocus?.cornerRadius ?? 0, isFocused: focused)
-                    #endif
                 }
                 .modifier(SpatialBoostAlert(
                     prompt: isExpanded && isActive && isAuthorized && !isMultiview && sourceMatches
                         && model.networkBlock == nil && !model.continuesExternally ? model.audioEffects.spatialBoostPrompt : nil,
                     resolve: model.resolveSpatialBoost
                 ))
-                #if os(tvOS)
                 .onChange(of: showsAudioGlow, initial: true) { _, enabled in
                     audioGlow.update(engine: model.engine, enabled: enabled)
                 }
@@ -457,24 +382,8 @@ public struct LiveChannelPlayerView: View {
                 }
                 .onDisappear { audioGlow.stop() }
                 .transition(isMultiview && !reduceMotion ? .opacity : .identity)
-                #else
-                .transition(isMultiview && !reduceMotion
-                    ? .scale(scale: 0.94).combined(with: .opacity) : .identity)
-                #endif
                 .ignoresSafeArea(.all, edges: hasInlineControls || isMultiview || isCornerPreview ? [] : .all)
 
-                #if os(iOS)
-                if hasInlineControls {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            if controlsVisible { dismissControls() }
-                            else { revealControls() }
-                        }
-                } else if isExpanded {
-                    mobileGestureSurface(model: model)
-                }
-                #endif
 
                 if !isMultiview, showsRadio {
                     radioSurface
@@ -488,7 +397,6 @@ public struct LiveChannelPlayerView: View {
                         .allowsHitTesting(false)
                 }
 
-                #if os(tvOS)
                 if isExpanded, diagnosticsEnabled, sourceMatches, model.hasStartedPlayback {
                     PlaybackDiagnosticsOverlay(
                         diagnostics: diagnosticsSampler.latest,
@@ -500,18 +408,15 @@ public struct LiveChannelPlayerView: View {
                         .ignoresSafeArea()
                         .transition(.opacity)
                 }
-                #endif
 
                 if let networkBlock = model.networkBlock {
                     LiveChannelNetworkStatus(block: networkBlock)
                 } else if hasInteractiveControls {
-                    #if os(tvOS)
                     if !controlsVisible {
                         LiveChannelRevealSurface(onReveal: revealControls)
                             .focused($focusedControl, equals: .surface)
                             .transition(.identity)
                     }
-                    #endif
 
                     if controlsVisible || touchGestures.skip != nil,
                        hasInlineControls || !sourceMatches || model.interruption == nil {
@@ -563,22 +468,9 @@ public struct LiveChannelPlayerView: View {
                             onStopPlayback()
                         }
                     ))
-                    #if os(iOS)
-                    .reportSubtitleControlsFrame(
-                        in: model.subtitles.controlsLayout, region: .topControls,
-                        isVisible: controlsVisible && isExpanded && !touchScrubbing
-                    )
-                    // Beside the overlay's close button, as VOD's top bar.
-                    .padding(.top, LiveChannelOverlay.touchTopBarInset)
-                    .padding(.leading, LiveChannelOverlay.touchPresentationLeadingInset)
-                    .playerCameraSafeRow(minimumHitHeight: 44)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .modifier(PlayerTouchChromePadding(isEnabled: isExpanded, clearsCameraByRow: true))
-                    #else
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.top, 112)
                     .padding(.horizontal, 16)
-                    #endif
                 }
             } else if engineInitializationFailed {
                 if isExpanded {
@@ -625,13 +517,6 @@ public struct LiveChannelPlayerView: View {
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: controlsVisible)
         .animation(isMultiview && !reduceMotion ? MultiviewMotion.animation : nil, value: model == nil)
-        #if os(iOS)
-        .preference(
-            key: LiveChannelSystemOverlaysHiddenKey.self,
-            value: isActive && isAuthorized && isExpanded && !isMultiview && !controlsVisible
-        )
-        #endif
-        #if os(tvOS)
         .onReceive(NotificationCenter.default.publisher(for: LiveTVGuideButton.pressed)) { _ in
             guard isExpanded, isActive, guideOverlay != nil else { return }
             openGuide()
@@ -649,7 +534,6 @@ public struct LiveChannelPlayerView: View {
             guard isExpanded else { return }
             togglePlayPause()
         }
-        #endif
         .task(id: autoHideRevision) {
             let startedAt = ProcessInfo.processInfo.systemUptime
             while !Task.isCancelled {
@@ -727,13 +611,6 @@ public struct LiveChannelPlayerView: View {
 
     public var body: some View {
         presentationObservedRoot
-            #if os(iOS)
-            .preference(key: LiveChannelRotationTargetKey.self, value: rotationTarget)
-            .playerTouchLevelSession(
-                isActive: isActive && isAuthorized && isExpanded && !isMultiview
-                    && model?.continuesExternally != true
-            )
-            #endif
             .onChange(of: isExpanded) { _, expanded in
                 expansionChanged(expanded)
             }
@@ -769,9 +646,6 @@ public struct LiveChannelPlayerView: View {
         .plozzFullScreenCover(isPresented: $fullscreenPresented, onDismiss: fullscreenDidDismiss) {
             playerSurface
                 .ignoresSafeArea()
-                #if os(iOS)
-                .liveChannelSystemOverlays()
-                #endif
         }
         .onChange(of: wantsNativeFullscreen, initial: true) { _, presented in
             if presented { updateSource() }
@@ -830,20 +704,6 @@ public struct LiveChannelPlayerView: View {
             updateDiagnosticsSampling(diagnosticsEnabled)
             onVideoAspectRatioChange(model?.videoAspectRatio)
         }
-        #if os(iOS)
-        .plozzSheet(isPresented: $diagnosticsEnabled) {
-            NavigationStack {
-                PlaybackDiagnosticsOverlay(diagnostics: diagnosticsSampler.latest, presentation: .mobile)
-                    .navigationTitle("Playback Diagnostics")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { diagnosticsEnabled = false }
-                        }
-                    }
-            }
-        }
-        #endif
     }
 
     private func playbackPhaseChanged(_ phase: LiveChannelPlaybackPhase?) {
@@ -886,9 +746,7 @@ public struct LiveChannelPlayerView: View {
     }
 
     struct LiveChannelActivityObserver: ViewModifier {
-        #if os(tvOS)
         @Environment(\.retainedFullscreenWorkspace) private var workspace
-        #endif
         let isActive: Bool
         let isAuthorized: Bool
         let scenePhase: ScenePhase
@@ -915,9 +773,7 @@ public struct LiveChannelPlayerView: View {
                     if !authorized { stopPlayback() }
                 }
                 .onDisappear {
-                    #if os(tvOS)
                     if isActive, isAuthorized, workspace?.isTransferring == true { return }
-                    #endif
                     // Fullscreen obscures its inline owner without retiring it.
                     guard !isActive || !fullscreenOwnsSurface() else { return }
                     currentModel()?.setVisible(false)
@@ -927,12 +783,8 @@ public struct LiveChannelPlayerView: View {
     }
 
     private var wantsNativeFullscreen: Bool {
-        #if os(tvOS)
         usesNativeFullscreen && isExpanded && isActive && isAuthorized && previewHandoff != .dismissingGuide
             && workspace?.isPresented != true && workspace?.isHostingFullscreen != true
-        #else
-        false
-        #endif
     }
 
     private func updateFullscreenPresentation(_ presented: Bool) {
@@ -940,11 +792,9 @@ public struct LiveChannelPlayerView: View {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             if presented {
-                #if os(tvOS)
                 if previewHandoff == .readyForCover, let model, model.hasPresentedFrame {
                     videoHandoff = VideoPresentationHandoff(engine: model.engine, completion: guideSurfaceDidAttach)
                 }
-                #endif
                 fullscreenOwnsSurface = true
             }
             fullscreenPresented = presented
@@ -1157,11 +1007,7 @@ public struct LiveChannelPlayerView: View {
     }
 
     private var liveDisplayFadesEnabled: Bool {
-        #if os(tvOS)
         true
-        #else
-        false
-        #endif
     }
 
     private func updateDisplayTransition() {
@@ -1241,11 +1087,7 @@ public struct LiveChannelPlayerView: View {
     /// transport is up and no card or menu covers it; the centred panel would
     /// sit on top of it.
     private var overlayShowsActivity: Bool {
-        #if os(iOS)
-        controlsVisible && !tracksArePresented
-        #else
         false
-        #endif
     }
 
     /// A tap on the bare video, as VOD's touch player: whatever the phase.
@@ -1271,7 +1113,6 @@ public struct LiveChannelPlayerView: View {
     }
 
     private func focusAfterPresentation(_ control: LiveChannelControl) {
-        #if os(tvOS)
         guard isExpanded else { return }
         focusRevision &+= 1
         let revision = focusRevision
@@ -1280,11 +1121,9 @@ public struct LiveChannelPlayerView: View {
             guard isExpanded, revision == focusRevision else { return }
             focusedControl = control
         }
-        #endif
     }
 
     private func focusPlaybackControlIfNeeded() {
-        #if os(tvOS)
         let availability = playbackFocusAvailability
         guard availability.isPresented,
               !availability.contains(focusedControl) else {
@@ -1303,7 +1142,6 @@ public struct LiveChannelPlayerView: View {
             }
             focusedControl = latestAvailability.preferredControl
         }
-        #endif
     }
 
     private func focusInterruptionAction() {
@@ -1416,51 +1254,6 @@ public struct LiveChannelPlayerView: View {
         else { model.seek(behindLive: seconds, coalescing: false) }
     }
 
-    #if os(iOS)
-    private func mobileGestureSurface(model: LiveChannelPlayerModel) -> some View {
-        ZStack {
-            PlayerTouchGestureSurface(
-                state: touchGestures,
-                shortcutsEnabled: isActive && isAuthorized && sourceMatchesCurrentModel
-                    && model.networkBlock == nil && model.hasPresentedFrame && !model.continuesExternally
-                    && !tracksArePresented && !guidePresented && !diagnosticsEnabled && !touchScrubbing
-                    && scenePhase == .active,
-                levelsEnabled: touchLevelsEnabled() && isExpanded && !isMultiview
-                    && isActive && isAuthorized && sourceMatchesCurrentModel
-                    && model.networkBlock == nil && model.hasPresentedFrame && !model.continuesExternally
-                    && !tracksArePresented && !guidePresented && !diagnosticsEnabled && !touchScrubbing,
-                isActive: isActive && isAuthorized && isExpanded && !isMultiview
-                    && !model.continuesExternally && scenePhase == .active,
-                canSeek: model.transportSeekRange != nil,
-                canBoost: false,
-                canZoom: model.engine.capabilities.contains(.videoZoom),
-                onTap: {
-                    touchGestures.clearSkip()
-                    if controlsVisible { touchBackgroundTapRevision &+= 1 }
-                    else { revealControls() }
-                },
-                onSkip: { direction in
-                    guard let range = model.transportSeekRange else { return }
-                    let intervals = touchSkipIntervals()
-                    let interval = direction == .forward ? intervals.forward.seconds : -intervals.backward.seconds
-                    guard let target = touchGestures.seek(
-                        by: interval, from: model.seekPosition, within: range
-                    ) else { return }
-                    dismissControls()
-                    model.seek(to: target)
-                    TouchFeedback.shared.emit(.selection)
-                },
-                onBoostChanged: { _ in },
-                onZoom: { model.videoZoom.setPinchZoom(fillsScreen: $0) },
-                onGestureStarted: dismissControls
-            )
-            .ignoresSafeArea()
-            if !touchScrubbing {
-                PlayerTouchGestureFeedbackView(state: touchGestures)
-            }
-        }
-    }
-    #endif
 
     private func retry() {
         guard let model, model.canRetry else { return }
@@ -1506,7 +1299,6 @@ public struct LiveChannelPlayerView: View {
 
     private func dismissImmediately() {
         if fullscreenOwnsSurface {
-            #if os(tvOS)
             if previewHandoff == .readyForCover, let model, model.hasPresentedFrame {
                 if videoHandoff == nil,
                    let handoff = VideoPresentationHandoff(engine: model.engine,
@@ -1515,7 +1307,6 @@ public struct LiveChannelPlayerView: View {
                     return
                 }
             }
-            #endif
             updateFullscreenPresentation(false)
         } else {
             returnFromPlayer()
@@ -1672,7 +1463,6 @@ enum LiveChannelPlaybackFocusPolicy {
     }
 }
 
-#if os(tvOS)
 private struct LiveChannelRevealSurface: UIViewRepresentable {
     let onReveal: () -> Void
 
@@ -1711,7 +1501,6 @@ private struct LiveChannelRevealSurface: UIViewRepresentable {
         }
     }
 }
-#endif
 
 private struct LiveChannelActivityView: View {
     let phase: LiveChannelPlaybackPhase
@@ -2487,12 +2276,7 @@ final class LiveChannelPlayerModel {
     }
 
     private func refreshExternalContinuation() {
-        #if os(iOS)
-        let actual = (engine as? any PictureInPicturePresentingEngine)?
-            .continuesPlaybackInBackground == true
-        #else
         let actual = false
-        #endif
         let next = !stopped && permitsExternalPresentation && networkBlock == nil
             && (presentationRequestedContinuation || actual)
         guard next != continuesExternally else { return }
@@ -2743,10 +2527,8 @@ final class LiveChannelPlayerModel {
             idleSleepGuard.allowSleep()
             return
         }
-        #if os(tvOS)
         // Control Center/Siri must not pause, cancel a seek, or retire a live stream.
         if scenePhase == .inactive { return }
-        #endif
         switch scenePhase {
         case .active:
             guard isSuspended, !stopped else { return }

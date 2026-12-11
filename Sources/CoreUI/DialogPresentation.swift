@@ -1,7 +1,6 @@
 #if canImport(SwiftUI)
 import SwiftUI
 
-#if os(tvOS)
 public struct PlozzDialogHeading: View {
     private let title: Text
     @Environment(\.themePalette) private var palette
@@ -18,7 +17,6 @@ public struct PlozzDialogHeading: View {
             .accessibilityAddTraits(.isHeader)
     }
 }
-#endif
 
 private struct DialogBackgroundOwnedKey: EnvironmentKey {
     static let defaultValue = false
@@ -58,14 +56,8 @@ private struct PlozzDialogContent<Content: View>: View {
     let content: Content
     let style: PlozzSheetStyle
     @Environment(\.dismiss) private var dismiss
-    #if os(iOS)
-    @State private var cardSurface = NativeGradientCardSurface()
-    @Environment(\.themePalette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #endif
 
     var body: some View {
-        #if os(tvOS)
         ZStack {
             if style == .standard {
                 PlozzDialogBackdrop()
@@ -81,35 +73,6 @@ private struct PlozzDialogContent<Content: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .presentationBackground(.clear)
         .onExitCommand { dismiss() }
-        #else
-        content
-            #if os(iOS)
-            .plozzOpaqueNavigationChrome()
-            .environment(\.settingsGradientCardSurface, style == .standard ? cardSurface : nil)
-            #endif
-            .scrollContentBackground(.hidden)
-            .environment(\.plozzDialogBackgroundOwned, style == .standard)
-            .presentationBackground {
-                if style == .standard {
-                    PlozzDialogBackground()
-                        #if os(iOS)
-                        .background {
-                            NativeGradientViewport(
-                                surface: cardSurface,
-                                style: .init(
-                                    colors: AmbientGradientBackground.meshColors(tint: nil, palette: palette),
-                                    palette: palette, informationSurfaceOpacity: 0
-                                ),
-                                reduceMotion: reduceMotion
-                            )
-                            .ignoresSafeArea()
-                        }
-                        #endif
-                } else {
-                    Color.clear
-                }
-            }
-        #endif
     }
 }
 
@@ -130,16 +93,10 @@ public extension View {
         style: PlozzSheetStyle = .standard,
         @ViewBuilder content: @escaping () -> SheetContent
     ) -> some View {
-        #if os(tvOS)
         fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) {
             PlozzDialogContent(content: content(), style: style)
                 .environment(\.settingsPageContext, nil)
         }
-        #else
-        sheet(isPresented: isPresented, onDismiss: onDismiss) {
-            PlozzDialogContent(content: content(), style: style)
-        }
-        #endif
     }
 
     func plozzSheet<Item: Identifiable, SheetContent: View>(
@@ -147,19 +104,12 @@ public extension View {
         style: PlozzSheetStyle = .standard,
         @ViewBuilder content: @escaping (Item) -> SheetContent
     ) -> some View {
-        #if os(tvOS)
         fullScreenCover(item: item, onDismiss: onDismiss) { item in
             PlozzDialogContent(content: content(item), style: style)
                 .environment(\.settingsPageContext, nil)
         }
-        #else
-        sheet(item: item, onDismiss: onDismiss) { item in
-            PlozzDialogContent(content: content(item), style: style)
-        }
-        #endif
     }
 
-    #if os(iOS) || os(tvOS)
     /// Full-screen flows own their own page background, even when opened from a sheet.
     func plozzFullScreenCover<CoverContent: View>(
         isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
@@ -167,12 +117,7 @@ public extension View {
     ) -> some View {
         fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) {
             content().environment(\.plozzDialogBackgroundOwned, false)
-                #if os(iOS)
-                .plozzOpaqueNavigationChrome()
-                #endif
-                #if os(tvOS)
                 .environment(\.settingsPageContext, nil)
-                #endif
         }
     }
 
@@ -182,14 +127,8 @@ public extension View {
     ) -> some View {
         fullScreenCover(item: item, onDismiss: onDismiss) { item in
             content(item).environment(\.plozzDialogBackgroundOwned, false)
-                #if os(iOS)
-                .plozzOpaqueNavigationChrome()
-                #endif
-                #if os(tvOS)
                 .environment(\.settingsPageContext, nil)
-                #endif
         }
     }
-    #endif
 }
 #endif

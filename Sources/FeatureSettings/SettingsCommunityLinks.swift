@@ -13,7 +13,6 @@ public struct SettingsCommunityLinks: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         if compact {
             HStack(spacing: SettingsFormMetrics.illustratedGroupSpacing) {
                 codes
@@ -22,9 +21,6 @@ public struct SettingsCommunityLinks: View {
         } else {
             adaptiveCards
         }
-        #else
-        adaptiveCards
-        #endif
     }
 
     private var adaptiveCards: some View {
@@ -72,7 +68,6 @@ struct SettingsCommunityCard: View {
         SettingsPanel(contentPadding: compact
                       ? EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
                       : .settingsPanelDefault) {
-            #if os(tvOS)
             if compact {
                 HStack(spacing: SettingsFormMetrics.illustratedGroupSpacing) {
                     identity(brand: brand, caption: caption)
@@ -82,9 +77,6 @@ struct SettingsCommunityCard: View {
             } else {
                 adaptiveContent
             }
-            #else
-            adaptiveContent
-            #endif
         }
         .frame(idealWidth: compact ? 400 : 560, maxWidth: .infinity)
         .accessibilityElement(children: .ignore)

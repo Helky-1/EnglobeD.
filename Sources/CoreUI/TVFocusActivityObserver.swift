@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import UIKit
 
@@ -288,4 +287,3 @@ public struct TVFocusActivityObserver: UIViewRepresentable {
         }
     }
 }
-#endif

@@ -28,19 +28,6 @@ public struct EmbyConnectView: View {
 
     @ViewBuilder
     private var page: some View {
-        #if os(iOS)
-        ServerOnboardingPage(provider: .emby, title: title) {
-            phaseContent
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if showsCancelButton {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", systemImage: "xmark", role: .cancel, action: cancel)
-                }
-            }
-        }
-        #else
         VStack(spacing: 24) {
             if case .waiting = model.phase {
                 phaseContent.frame(maxHeight: .infinity)
@@ -57,12 +44,9 @@ public struct EmbyConnectView: View {
         .padding(.bottom, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .tint(palette.accent)
-        #if os(tvOS)
         .defaultFocus($focus, preferredFocus)
         .onChange(of: preferredFocus) { _, target in focus = target }
         .onExitCommand(perform: cancel)
-        #endif
-        #endif
     }
 
     private var title: Text {
@@ -90,18 +74,9 @@ public struct EmbyConnectView: View {
         case .loading:
             ProgressView("Connecting…")
         case let .waiting(code):
-            #if os(iOS)
-            MobileAccountLinkInstructions(
-                buttonTitle: "Open Emby Connect", authorizationURL: EmbyConnectService.approvalURL,
-                manualAddress: "emby.media/pin", codePrompt: "Enter this code at",
-                browserFailure: "Could not open the browser. Enter the code at emby.media/pin on another device.",
-                code: ServerConnectionCode(code: code)
-            )
-            #else
             TVAccountLinkInstructions(authorizationURL: EmbyConnectService.approvalURL,
                                       address: "emby.media/pin", codePrompt: "Enter this code at",
                                       tint: palette.primaryText, code: code) { EmptyView() }
-            #endif
         case let .servers(servers):
             if servers.isEmpty {
                 Text("No servers are linked to this Emby Connect account.")
@@ -132,10 +107,6 @@ public struct EmbyConnectView: View {
     private var retry: some View {
         Button("Try Again") { model.retry() }
             .focused($focus, equals: .retry)
-        #if os(iOS)
-            .plozzPageActionButton()
-            .controlSize(.large)
-        #endif
     }
 
     private var preferredFocus: Focus {

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 @testable import CoreUI
 @testable import FeatureHome
@@ -3214,4 +3213,3 @@ final class LibraryArtworkServer: @unchecked Sendable {
         }
     }
 }
-#endif

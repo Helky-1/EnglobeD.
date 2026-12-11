@@ -16,49 +16,13 @@ struct CompactWatchIndicatorPicker: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        #if os(iOS)
-        AdaptiveCardSettingsPicker {
-            HStack(alignment: .top, spacing: 16) { choices }
-        } compact: {
-            compactPicker
-        }
-        #else
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 16))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
         layout { choices }
             .frame(maxWidth: .infinity, alignment: .leading)
-        #endif
     }
 
-    #if os(iOS)
-    private var compactPicker: some View {
-        VStack(spacing: 12) {
-            WatchStatusIndicatorSwatch(indicator: selection)
-                .frame(height: 96)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Watch indicator preview")
-                .accessibilityValue(Text(selection.displayName))
-                .accessibilityIdentifier("watch-indicator-preview")
-            SettingsControlMenu {
-                Picker(selection: $selection) {
-                    ForEach(WatchStatusIndicator.allCases) { indicator in
-                        Text(indicator.displayName).tag(indicator)
-                            .accessibilityIdentifier("watch-indicator-option-\(indicator.rawValue)")
-                    }
-                } label: {
-                    EmptyView()
-                }
-                .pickerStyle(.inline)
-            } label: {
-                SettingsMenuLabel("Watch indicators", value: selection.displayName)
-            }
-            .accessibilityLabel("Watch indicators")
-            .accessibilityValue(Text(selection.displayName))
-            .accessibilityIdentifier("watch-indicator-picker")
-        }
-    }
-    #endif
 
     private var choices: some View {
         ForEach(WatchStatusIndicator.allCases) { indicator in

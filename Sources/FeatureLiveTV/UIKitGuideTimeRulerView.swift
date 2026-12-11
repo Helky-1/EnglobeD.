@@ -9,7 +9,6 @@ import UIKit
 @MainActor
 final class UIKitGuideTimeRulerView: UIView {
     private let sectionLabel = UILabel()
-    #if os(tvOS)
     private let groupHeading = UIKitGuideSectionLabel()
     var showsGroupHeading = false {
         didSet {
@@ -18,7 +17,6 @@ final class UIKitGuideTimeRulerView: UIView {
             setNeedsLayout()
         }
     }
-    #endif
     var canRevealCategories = false {
         didSet { if oldValue != canRevealCategories { updateSectionText() } }
     }
@@ -76,10 +74,8 @@ final class UIKitGuideTimeRulerView: UIView {
         sectionLabel.minimumScaleFactor = 0.8
         sectionLabel.accessibilityTraits = .header
         addSubview(sectionLabel)
-        #if os(tvOS)
         groupHeading.isHidden = true
         addSubview(groupHeading)
-        #endif
 
         timelineMaskContainer.backgroundColor = .clear
         timelineMaskContainer.clipsToBounds = true
@@ -162,14 +158,12 @@ final class UIKitGuideTimeRulerView: UIView {
         guard let environment else { return }
         let sectionTitle = UIKitGuideLocalization.resolve(section.title, locale: environment.locale)
         var showsCategoryHint = canRevealCategories && section == .channels
-        #if os(tvOS)
         groupHeading.isHidden = !showsGroupHeading
         if showsGroupHeading {
             groupHeading.configure(section, environment: environment)
             showsCategoryHint = canRevealCategories
         }
         sectionLabel.isHidden = showsGroupHeading && !showsCategoryHint
-        #endif
         if showsCategoryHint {
             let title = UIKitGuideLocalization.resolve("Categories", locale: environment.locale)
             sectionLabel.text = environment.isRTL ? "\(title) ›" : "‹ \(title)"
@@ -216,12 +210,8 @@ final class UIKitGuideTimeRulerView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let metrics, let environment, bounds.width > 0 else { return }
-        #if os(tvOS)
         let top = showsGroupHeading ? metrics.sectionHeaderHeight : 0
         groupHeading.place(in: CGRect(x: 0, y: 0, width: bounds.width, height: top))
-        #else
-        let top: CGFloat = 0
-        #endif
         let height = bounds.height - top
         let isRTL = environment.isRTL
         let stationW = metrics.stationWidth
@@ -282,11 +272,7 @@ final class UIKitGuideTimeRulerView: UIView {
         let textChanged = visibleRange != neededRange
         visibleRange = neededRange
 
-        #if os(iOS)
-        let leadingInset = PrototypeLayout.rowInset
-        #else
         let leadingInset: CGFloat = 0
-        #endif
 
         for (slotIndex, tick) in neededRange.enumerated() {
             let label = tickPool[slotIndex]

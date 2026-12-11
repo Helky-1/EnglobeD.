@@ -1,4 +1,3 @@
-#if os(tvOS) || os(iOS)
 import FeatureHomeCore
 import Observation
 import SwiftUI
@@ -140,4 +139,3 @@ final class ContentRefreshSurfaceHostedTests: XCTestCase {
         }
     }
 }
-#endif

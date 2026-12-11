@@ -28,13 +28,10 @@ struct IntegrationsDetailView: View {
     let serverCount: Int
     @State private var confirmingTraktReconnect = false
     @State private var confirmingWetrakrReconnect = false
-    #if os(tvOS)
     @Environment(\.settingsInWorkspace) private var inWorkspace
     @Environment(SettingsSearchRequest.self) private var searchRequest: SettingsSearchRequest?
-    #endif
 
     @ViewBuilder private var trackerPage: some View {
-        #if os(tvOS)
         if let searchRequest, let account = SettingsSearchCatalog.entry(id: searchRequest.targetID)?.page.trackerAccount {
             if let row = rows.first(where: { $0.id == account.rowID }) {
                 SettingsFormRowPage(row: row, showsBack: false)
@@ -44,9 +41,6 @@ struct IntegrationsDetailView: View {
         } else {
             SettingsSplitLayout(title: "Trackers", rows: rows)
         }
-        #else
-        SettingsSplitLayout(title: "Trackers", rows: rows)
-        #endif
     }
 
     var body: some View {
@@ -241,7 +235,6 @@ struct IntegrationsDetailView: View {
             }
         ]
 
-        #if os(tvOS)
         if inWorkspace {
             let phases = [traktRowPhase, simklRowPhase, wetrakrRowPhase, anilistRowPhase, malRowPhase, lastfmRowPhase]
             trackers = zip(trackers, phases).map { row, phase in
@@ -250,7 +243,6 @@ struct IntegrationsDetailView: View {
                 return page
             }
         }
-        #endif
         if let publicMetaDB {
             var row = SettingsSplitRow(
                 id: "publicmetadb",
@@ -258,11 +250,9 @@ struct IntegrationsDetailView: View {
             ) {
                 PublicMetaDBSettingsContent(service: publicMetaDB, makeHistoryImport: makePublicMetaDBHistoryImport)
             }
-            #if os(tvOS)
             if inWorkspace {
                 row = row.page(summary: PublicMetaDBConnectionStatus(phase: publicMetaDB.phase).text).groupedContent()
             }
-            #endif
             trackers.append(row)
         }
         return trackers.filter { $0.id != "wetrakr" || wetrakr.isConfigured } + watchStatus

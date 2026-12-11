@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import SwiftUI
@@ -220,4 +219,3 @@ final class NightShiftOverlayHostedTests: XCTestCase {
         XCTAssertTrue(predicate(), "The overlay did not reach the expected lifecycle state")
     }
 }
-#endif

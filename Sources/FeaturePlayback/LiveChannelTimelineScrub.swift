@@ -77,7 +77,6 @@ struct LiveChannelTimelineScrub {
     }
 }
 
-#if os(tvOS)
 import SwiftUI
 import UIKit
 
@@ -160,4 +159,3 @@ struct LiveChannelTimelineScrubPan: UIViewRepresentable {
         override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { isEnabled }
     }
 }
-#endif

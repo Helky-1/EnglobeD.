@@ -1,7 +1,4 @@
 import XCTest
-#if os(iOS)
-import Vision
-#endif
 
 @MainActor
 final class TrackerHistoryImportInteractionTests: XCTestCase {
@@ -10,11 +7,7 @@ final class TrackerHistoryImportInteractionTests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
-        #if os(tvOS)
         app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.FocusHost")
-        #else
-        app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.PresentationHost")
-        #endif
     }
 
     override func tearDown() async throws {
@@ -169,141 +162,17 @@ final class TrackerHistoryImportInteractionTests: XCTestCase {
         confirmAllLibraries()
         let message = app.staticTexts["Sync is off. Plozz couldn’t verify your full Trakt history. Try again later."]
         XCTAssertTrue(message.waitForExistence(timeout: 5))
-        #if os(iOS)
-        let row = message.screenshot()
-        let screenshot = XCTAttachment(screenshot: row)
-        screenshot.name = "trakt-enrollment-error"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        let text = VNRecognizeTextRequest()
-        try VNImageRequestHandler(cgImage: XCTUnwrap(row.image.cgImage)).perform([text])
-        let lines = try XCTUnwrap(text.results)
-        let visible = lines.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-        XCTAssertEqual(visible.replacingOccurrences(of: "'", with: "’"), message.label,
-                       "Check rendered words, not the untruncated accessibility label")
-        let ink = lines.reduce(CGRect.null) { $0.union($1.boundingBox) }
-        XCTAssertGreaterThanOrEqual(ink.minY * message.frame.height, 10, "Last line crowds the bottom edge")
-        XCTAssertGreaterThanOrEqual((1 - ink.maxY) * message.frame.height, 10, "First line crowds the divider")
-        #endif
         XCTAssertEqual(master.value as? String, "0")
         XCTAssertFalse(app.buttons["Sync history"].exists)
         waitForReport(";sync=false;")
         assertReport(jellyfin: 0, plex: 0, cedar: 0, mariner: 0)
     }
 
-    #if os(iOS)
-    func testOneTapChecksAllEntriesAndExplainsSkipsWithoutRepeatingUpdates() {
-        app.launchArguments = ["--tracker-history-import-fixture", "--history-ongoing-sync", "--history-direct-sync",
-                               "--history-result-batch", "--history-initially-empty"]
-        app.launch()
-        activate(app.buttons["fixture.history.open"])
-        activate(element("tracker-history.sync-enabled"))
-        activate(element("tracker-history.choose.cedar"))
-        activate(element("tracker-history.start-sync"))
-        XCTAssertTrue(element("tracker-history.sync-now").waitForExistence(timeout: 10))
-        activate(element("fixture.history.new-play"))
-        activate(element("tracker-history.sync-now"))
-        let summary = element("tracker-history.last-sync")
-        XCTAssertTrue(summary.wait(for: \.label, toEqual: "Last sync: 1 update applied", timeout: 10))
-        let skipped = app.staticTexts["Skipped — no exact library match: 25"]
-        XCTAssertFalse(skipped.exists)
-        activate(summary)
-        XCTAssertTrue(skipped.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Updates applied: 1"].exists)
-        activate(summary)
-        activate(element("tracker-history.sync-now"))
-        XCTAssertTrue(summary.wait(for: \.label, toEqual: "Last sync: no updates applied", timeout: 10))
-        XCTAssertFalse(skipped.exists)
-        assertReport(jellyfin: 0, plex: 0, cedar: 1, mariner: 0)
-    }
-
-    func testActiveSyncShowsPageProgressInsteadOfSyncNow() {
-        app.launchArguments = ["--tracker-history-import-fixture", "--history-ongoing-sync", "--history-direct-sync", "--history-hold-active-read"]
-        app.launch()
-        activate(app.buttons["fixture.history.open"])
-        activate(element("tracker-history.sync-enabled"))
-        activate(element("tracker-history.choose.cedar"))
-        activate(element("tracker-history.start-sync"))
-        let progress = element("tracker-history.progress")
-        XCTAssertTrue(progress.waitForExistence(timeout: 10))
-        let updated = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Checking library 1 of 1", "Read 1 of 3 history pages"),
-            object: progress
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 5), .completed)
-        XCTAssertFalse(app.buttons["tracker-history.sync-now"].exists)
-        XCTAssertGreaterThan(progress.frame.height, 52)
-        activate(element("fixture.history.finish-read"))
-        XCTAssertTrue(app.buttons["tracker-history.sync-now"].waitForExistence(timeout: 5))
-        XCTAssertFalse(progress.exists)
-    }
-    #endif
 
     func testOngoingShareDefaultsAndEditsLeaveUnselectedSourcesUnchanged() {
         verifyOngoingShareSync()
     }
 
-    #if os(iOS)
-    func testReviewedConsentNamesOnlySelectedHistoryOwners() {
-        launch(["--history-ongoing-sync"])
-        select("jellyfin")
-        openConfirmation()
-        XCTAssertTrue(app.staticTexts["Change server history?"].exists)
-        let warning = app.staticTexts.matching(NSPredicate(
-            format: "label CONTAINS %@", "Other apps and profiles using these server users see the changes."
-        ))
-        XCTAssertTrue(warning.firstMatch.exists)
-        cancelConfirmation()
-        assertReport(jellyfin: 0, plex: 0, cedar: 0, mariner: 0)
-
-        activate(element("tracker-history.select.jellyfin:movie"))
-        select("cedar")
-        openConfirmation()
-        XCTAssertTrue(app.staticTexts["Change share history in Plozz?"].exists)
-        XCTAssertFalse(warning.firstMatch.exists)
-        activate(app.buttons["Apply selected changes"].firstMatch)
-        XCTAssertTrue(app.staticTexts["Confirmed in Plozz"].waitForExistence(timeout: 5))
-        assertReport(jellyfin: 0, plex: 0, cedar: 1, mariner: 0)
-    }
-
-    func testLargeComparisonFiltersWithoutSelectingOrWritingHiddenRows() {
-        launch(["--history-many-records"])
-        let summary = element("tracker-history.summary")
-        XCTAssertTrue(summary.label.contains("240 unavailable"))
-        select("plex")
-        chooseExportValue("Unavailable (240)", picker: "tracker-history.filter")
-        XCTAssertFalse(element("tracker-history.select.plex:movie").exists)
-        XCTAssertFalse(element("tracker-history.select.jellyfin:movie").exists)
-        chooseExportValue("Selected (1)", picker: "tracker-history.filter")
-        XCTAssertTrue(element("tracker-history.select.plex:movie").exists)
-        XCTAssertFalse(element("tracker-history.select.jellyfin:movie").exists)
-        confirm()
-        XCTAssertTrue(app.staticTexts["Confirmed on server"].waitForExistence(timeout: 5))
-        assertReport(jellyfin: 0, plex: 1)
-    }
-
-    func testExportSelectionDoesNotActivateNeighboringActions() {
-        launchExport("Jellyfin")
-        let before = app.staticTexts["fixture.history.report"].label
-        let selection = element("tracker-export.select.movie")
-        activate(selection)
-        XCTAssertEqual(app.staticTexts["fixture.history.report"].label, before)
-        XCTAssertTrue(app.buttons["tracker-export.apply"].isEnabled)
-        XCTAssertFalse(app.buttons["Export selected titles"].exists)
-        activate(selection)
-        XCTAssertEqual(app.staticTexts["fixture.history.report"].label, before)
-        XCTAssertFalse(app.buttons["tracker-export.apply"].exists)
-        XCTAssertFalse(app.buttons["Export selected titles"].exists)
-    }
-
-    func testSelectionRowDoesNotActivateNeighboringActions() {
-        launch()
-        element("tracker-history.select.jellyfin:movie").tap()
-        XCTAssertTrue(app.staticTexts["fixture.history.report"].label.hasSuffix(";reads=1"))
-        XCTAssertFalse(app.buttons["Apply selected changes"].exists)
-        assertReport(jellyfin: 0, plex: 0)
-    }
-    #endif
 
     func testTrackerChangesBeforeApprovalRejectAllWrites() {
         launch(["--history-change-on-recheck"])
@@ -433,9 +302,6 @@ final class TrackerHistoryImportInteractionTests: XCTestCase {
         func assertOff() {
             waitForReport(";sync=false;")
             XCTAssertTrue(master.exists && master.isEnabled)
-            #if os(iOS)
-            XCTAssertEqual(master.value as? String, "0")
-            #endif
             for option in [watched, resume, syncNow, cedar, mariner, element("tracker-history.libraries")] {
                 XCTAssertFalse(option.exists)
             }
@@ -449,11 +315,6 @@ final class TrackerHistoryImportInteractionTests: XCTestCase {
         activate(element("tracker-history.libraries"))
         for option in [cedar, mariner, syncNow] { XCTAssertTrue(option.exists && option.isEnabled) }
         XCTAssertFalse(watched.exists || resume.exists)
-        #if os(iOS)
-        for option in [master, cedar, mariner] {
-            XCTAssertEqual(option.value as? String, "1", option.identifier)
-        }
-        #endif
         XCTAssertTrue(cedar.label.contains("Cedar Loft"))
         XCTAssertTrue(mariner.label.contains("Mariner Archive"))
         for server in ["jellyfin", "plex"] {
@@ -472,9 +333,6 @@ final class TrackerHistoryImportInteractionTests: XCTestCase {
         }
         activate(mariner)
         waitForReport(";sync=true;destinations=cedar;categories=\(defaults);")
-        #if os(iOS)
-        XCTAssertEqual(mariner.value as? String, "0")
-        #endif
         assertReport(jellyfin: 0, plex: 0, cedar: 0, mariner: 0)
         activate(app.buttons["fixture.history.new-play"])
         activate(syncNow)
@@ -528,19 +386,6 @@ final class TrackerHistoryImportInteractionTests: XCTestCase {
     }
 
     private func cancelConfirmation() {
-        #if os(iOS)
-        if app.popovers.firstMatch.exists {
-            // Native iPad confirmation popovers omit Cancel and dismiss on an outside tap.
-            let outside = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.95))
-            XCTAssertFalse(app.popovers.firstMatch.frame.contains(outside.screenPoint))
-            outside.tap()
-            let dismissed = XCTNSPredicateExpectation(
-                predicate: NSPredicate { _, _ in !self.app.popovers.firstMatch.exists }, object: nil
-            )
-            XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
-            return
-        }
-        #endif
         activate(app.buttons["Cancel"].firstMatch)
     }
 
@@ -567,7 +412,6 @@ final class TrackerHistoryImportInteractionTests: XCTestCase {
     }
 
     private func activate(_ target: XCUIElement) {
-        #if os(tvOS)
         XCTAssertTrue(target.waitForExistence(timeout: 5), app.debugDescription)
         if app.sheets.firstMatch.exists {
             for _ in 0..<2 where !target.hasFocus { XCUIRemote.shared.press(.left) }
@@ -579,26 +423,5 @@ final class TrackerHistoryImportInteractionTests: XCTestCase {
         }
         XCTAssertTrue(target.hasFocus, "Unreachable \(target.identifier): \(app.debugDescription)")
         XCUIRemote.shared.press(.select)
-        #else
-        if !target.waitForExistence(timeout: 5) || !target.isHittable {
-            let scroll = app.scrollViews.containing(.any, identifier: target.identifier).firstMatch
-            let list = scroll.exists ? scroll : app.collectionViews.firstMatch
-            for _ in 0..<8 {
-                if target.exists && target.isHittable { break }
-                guard list.exists else { break }
-                if target.exists && !target.frame.isEmpty && target.frame.midY < list.frame.midY {
-                    list.swipeDown()
-                } else {
-                    list.swipeUp()
-                }
-            }
-        }
-        XCTAssertTrue(target.exists && target.isHittable, app.debugDescription)
-        if target.elementType == .switch, target.switches.firstMatch.exists {
-            target.switches.firstMatch.tap()
-        } else {
-            target.tap()
-        }
-        #endif
     }
 }

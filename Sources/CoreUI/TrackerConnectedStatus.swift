@@ -16,15 +16,9 @@ public struct TrackerConnectedStatus: View {
                 Text("Connected")
             }
         } icon: {
-            #if os(tvOS)
             Image(systemName: "checkmark.seal.fill")
-            #else
-            Image(systemName: "checkmark.circle.fill")
-            #endif
         }
-        #if os(tvOS)
         .font(.headline)
-        #endif
         .foregroundStyle(.green)
     }
 }

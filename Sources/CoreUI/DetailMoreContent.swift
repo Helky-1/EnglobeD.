@@ -11,15 +11,10 @@ import SwiftUI
 
 extension PlozzSheetStyle {
     static var detailReader: Self {
-        #if os(tvOS)
         .floatingCard
-        #else
-        .standard
-        #endif
     }
 }
 
-#if os(tvOS)
 private struct DetailReaderHeightKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
@@ -59,7 +54,6 @@ struct DetailReaderCard<Content: View>: View {
         }
     }
 }
-#endif
 
 public struct DetailMoreLabel: View {
     public init() {}
@@ -71,11 +65,7 @@ public struct DetailMoreLabel: View {
     }
 
     private var labelFont: Font {
-        #if os(tvOS)
         .system(size: 20, weight: .semibold)
-        #else
-        .footnote.weight(.semibold)
-        #endif
     }
 }
 
@@ -136,34 +126,12 @@ public struct DetailMoreSheet<Content: View>: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         DetailReaderCard {
             PlozzDialogHeading(title)
                 .accessibilityIdentifier("detail-more-title")
             content
                 .font(.system(size: 29))
         }
-        #else
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    content
-                }
-                .padding(24)
-                .frame(maxWidth: 640, alignment: .leading)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollContentBackground(.hidden)
-            .background { SettingsPageBackground() }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-        #endif
     }
 }
 

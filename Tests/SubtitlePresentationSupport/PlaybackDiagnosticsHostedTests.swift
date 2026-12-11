@@ -35,7 +35,6 @@ final class PlaybackDiagnosticsHostedTests: XCTestCase {
         )
     }
 
-    #if os(tvOS)
     func testDiagnosticsRimIsSubtleAndPreservesTheBackground() throws {
         let renderer = ImageRenderer(content:
             Color.clear.frame(width: 320, height: 180)
@@ -261,7 +260,6 @@ final class PlaybackDiagnosticsHostedTests: XCTestCase {
         while !condition(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
         XCTAssertTrue(condition(), "Diagnostics and control geometry did not settle")
     }
-    #endif
 }
 
 @MainActor

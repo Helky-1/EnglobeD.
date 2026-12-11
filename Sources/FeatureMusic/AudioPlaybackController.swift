@@ -375,14 +375,8 @@ public final class AudioPlaybackController {
     /// single deliberate skip still feels responsive.
     private static let skipDebounce: Duration = .milliseconds(350)
     private var requiresBufferedRouteTransition: Bool {
-        #if os(tvOS)
         // Home-theater forwarding is invisible to the app's HDMI route.
         true
-        #elseif os(iOS)
-        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .airPlay }
-        #else
-        false
-        #endif
     }
     /// How long the player must stay stranded on a dead item before the watchdog
     /// reloads it. Long enough that a brief transition/buffering blip is never

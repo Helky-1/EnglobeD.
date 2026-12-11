@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreUI
 import FeatureSyncSetup
 import SwiftUI
@@ -145,4 +144,3 @@ private struct SyncSetupManualCodeEntry: View {
         }
     }
 }
-#endif

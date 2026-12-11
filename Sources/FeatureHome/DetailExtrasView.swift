@@ -49,11 +49,7 @@ struct DetailExtrasView: View {
     /// Extra gap below the cast row on tvOS so a 3-line name wrapping out
     /// of its circle doesn't overlap the About header below.
     private var castBottomSpacing: CGFloat {
-        #if os(tvOS)
         48
-        #else
-        28
-        #endif
     }
 
     /// Whether the series hero has receded, so the rows beneath it are on screen.
@@ -145,11 +141,9 @@ struct DetailExtrasView: View {
                         // Detail pages use a fixed composition; profile display
                         // density belongs to browse cards, not this cast rail.
                         .environment(\.plozzMetrics, .standard)
-                        #if os(tvOS)
                         // Reach even a single cast member from the far end of Episodes.
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .focusSection()
-                        #endif
                         .modifier(SeriesCastRevealModifier(
                             model: seriesRecedeModel,
                             revealsWithoutBrowser: revealsSeriesCastWithoutBrowser,

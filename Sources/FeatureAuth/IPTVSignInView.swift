@@ -56,32 +56,18 @@ public struct IPTVSignInView: View {
                     .accessibilityIdentifier("iptv-cancel")
                 }
             }
-            #if os(iOS)
-            .controlSize(.large)
-            .frame(maxWidth: 640)
-            .padding(20)
-            #else
             .frame(maxWidth: 840)
             .padding(32)
-            #endif
             .frame(maxWidth: .infinity)
         }
         .environment(\.colorScheme, palette.isLight ? .light : .dark)
         .background { SettingsPageBackground() }
         .settingsSignInFields()
-        #if os(iOS)
-        .tint(palette.primaryText)
-        #endif
         #if canImport(UIKit)
         .keepsDisplayAwake(while: model.isConnecting)
         #endif
         .navigationTitle("IPTV")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        #else
         .onExitCommand { model.cancel(); onCancel() }
-        #endif
         .onDisappear { model.cancel() }
     }
 }
@@ -106,15 +92,11 @@ private struct IPTVConnectionFields: View {
                 if model.mode == .xtream {
                     IPTVAddressField(title: "Server address", value: $model.address)
                 } else {
-                    #if os(iOS)
-                    IPTVPlaylistInput(model: model)
-                    #else
                     if model.mode == .file {
                         Text("Import this playlist file on an iPhone or iPad.")
                     } else {
                         IPTVAddressField(title: "Playlist URL", value: $model.address)
                     }
-                    #endif
                 }
                 TextField("Name (optional)", text: $model.name)
                 if model.mode == .xtream {
@@ -192,59 +174,6 @@ private struct IPTVPlaylistAuthenticationFields: View {
     }
 }
 
-#if os(iOS)
-private struct IPTVPlaylistInput: View {
-    @Bindable var model: IPTVAuthViewModel
-    @State private var showsFilePicker = false
-    @State private var fileSelectionFailed = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                if let file = model.playlistFileURL {
-                    Label { Text(verbatim: file.lastPathComponent) } icon: { Image(systemName: "doc") }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else if model.mode == .playlist {
-                    IPTVAddressField(title: "Playlist URL", value: $model.address)
-                } else {
-                    Text("Playlist file").frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Button { showsFilePicker = true } label: {
-                    Label("Choose playlist file", systemImage: "folder")
-                        .labelStyle(.iconOnly)
-                        .settingsControlTarget()
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("iptv-choose-file")
-            }
-            if model.mode == .file {
-                Button("Use URL instead") {
-                    model.playlistFileURL = nil
-                    model.mode = .playlist
-                }
-                Text("Imported files stay on this device. Import a replacement to update the catalogue.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .fileImporter(
-            isPresented: $showsFilePicker,
-            allowedContentTypes: [.data], allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else { return }
-                model.playlistFileURL = url
-                model.mode = .file
-            case .failure(let error):
-                fileSelectionFailed = (error as? CocoaError)?.code != .userCancelled
-            }
-        }
-        .alert("The playlist file couldn't be opened", isPresented: $fileSelectionFailed) {
-            Button("OK", role: .cancel) {}
-        }
-    }
-}
-#endif
 
 private struct IPTVLoginFields: View {
     @Binding var username: String
@@ -268,9 +197,6 @@ private struct IPTVAddressField: View {
             .textContentType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            #if os(iOS)
-            .keyboardType(.URL)
-            #endif
     }
 }
 

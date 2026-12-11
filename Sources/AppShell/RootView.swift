@@ -166,9 +166,7 @@ public struct RootView: View {
     /// lags ~1s behind tvOS's `displayDidSettle`). Injected into the environment so
     /// `PlayerView` can `engage()` it on exit; rendered as the topmost overlay here.
     @State private var displayVeil = DisplayVeilModel()
-    #if os(tvOS)
     @State private var foregroundProtection = TVProfileForegroundState()
-    #endif
 
     /// Owns the opt-in crash reporter. Created once from the DSN baked into this
     /// build (empty ⇒ a true no-op). Started/stopped in response to the app-wide
@@ -1091,7 +1089,6 @@ public struct RootView: View {
         .environment(appState.liveTVAlternateAddresses)
         .environment(glassPerformance)
         .environment(displayVeil)
-        #if os(tvOS)
         .environment(\.tvProfileForegroundState, foregroundProtection)
         .environment(\.navigationStartupFocusAllowed, allowsStartupContentFocus)
         .background(
@@ -1100,7 +1097,6 @@ public struct RootView: View {
             }
             .frame(width: 0, height: 0)
         )
-        #endif
         // Push the theme's effective scheme DOWN into the tree instead of forcing
         // it on the window via `preferredColorScheme`. A downward environment value
         // themes SwiftUI content (materials, text, symbols) without propagating up
@@ -1214,7 +1210,6 @@ public struct RootView: View {
         .background(
             ScenePhaseEffects(
                 onPhaseChange: { phase in
-                    #if os(tvOS)
                     let externalDeparture = ExternalPlaybackRuntime.shared.consumeForegroundDeparture(
                         forProfile: appState.profilesModel.activeProfileID
                     )
@@ -1227,7 +1222,6 @@ public struct RootView: View {
                         appState.lockBrowsingForForegroundIfNeeded()
                     }
                     if phase == .background { appState.topShelfPublication.prepareForHomeScreen() }
-                    #endif
                 },
                 onBackgroundWorkAllowed: { allowed in
                     appState.setWatchRetryActive(allowed)
@@ -1279,7 +1273,6 @@ public struct RootView: View {
         .modifier(ReducedMotion())
     }
 
-    #if os(tvOS)
     private func foregroundProfileGate(onUnlock: @escaping () -> Void) -> some View {
         ForegroundProfileGateView(appState: appState, onUnlock: onUnlock)
         .environment(\.themePalette, resolvedPalette)
@@ -1291,7 +1284,6 @@ public struct RootView: View {
             ))
         .environment(appState.profilesModel)
     }
-    #endif
 
     /// Keeps status reads inside the leaf view that renders them. Reading the
     /// observable phase at the app root would invalidate the entire app per tick.
@@ -2117,15 +2109,11 @@ private struct RootDisplaySettleObserver: ViewModifier {
     let onSettle: () -> Void
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         content.onReceive(
             NotificationCenter.default.publisher(for: .AVDisplayManagerModeSwitchEnd)
         ) { _ in
             onSettle()
         }
-        #else
-        content
-        #endif
     }
 }
 

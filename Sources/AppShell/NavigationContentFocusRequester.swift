@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreUI
 import CoreNetworking
 import FeatureHome
@@ -493,4 +492,3 @@ struct NavigationContentFocusRequester: UIViewRepresentable {
         }
     }
 }
-#endif

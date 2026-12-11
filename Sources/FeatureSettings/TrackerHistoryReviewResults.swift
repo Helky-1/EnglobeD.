@@ -8,15 +8,11 @@ extension View {
     /// to the native switch rather than wrapping it in a disabled focus host.
     @ViewBuilder
     func trackerHistoryRowFocus(readOnly: Bool) -> some View {
-        #if os(tvOS)
         if readOnly {
             self.focusable()
         } else {
             self.focusSection()
         }
-        #else
-        self
-        #endif
     }
 }
 
@@ -38,11 +34,7 @@ enum TrackerHistoryResultFilter: CaseIterable {
 struct TrackerHistorySettingsStack<Content: View>: View {
     @ViewBuilder let content: () -> Content
     var body: some View {
-        #if os(iOS)
-        VStack(alignment: .leading, spacing: MobileSettingsMetrics.sectionSpacing, content: content)
-        #else
         VStack(alignment: .leading, spacing: SettingsFormMetrics.sectionSpacing, content: content)
-        #endif
     }
 }
 

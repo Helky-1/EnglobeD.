@@ -52,11 +52,7 @@ public struct SettingsRowLabel<Secondary: View, Trailing: View>: View {
     private let contentInsets: EdgeInsets?
 
     private var titleFont: Font {
-        #if os(tvOS)
         SettingsRowMetrics.titleFont
-        #else
-        .callout.weight(.medium)
-        #endif
     }
 
     /// Row label that is app COPY — the common case, so literals work unchanged.
@@ -110,13 +106,7 @@ public struct SettingsRowLabel<Secondary: View, Trailing: View>: View {
             if let contentInsets {
                 rowContent.padding(contentInsets)
             } else {
-                #if os(tvOS)
                 rowContent.settingsFormRowLayout()
-                #else
-                rowContent
-                    .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-                    .padding(.vertical, 12)
-                #endif
             }
         }
         .contentShape(Rectangle())
@@ -159,20 +149,12 @@ public struct SettingsRowLabel<Secondary: View, Trailing: View>: View {
 /// A template mark inside the same icon column as the neighboring SF Symbols.
 public struct SettingsBrandIcon: View {
     private let name: String
-    #if os(iOS)
-    @ScaledMetric private var iconSize: CGFloat
-    #else
     private let iconSize: CGFloat
-    #endif
 
     public init(name: String) {
         self.name = name
         let isSeerr = name == ProfileSettingsCategory.seerr.assetIcon
-        #if os(iOS)
-        _iconSize = ScaledMetric(wrappedValue: isSeerr ? 16 : 22, relativeTo: .body)
-        #else
         iconSize = isSeerr ? 20 : 22
-        #endif
     }
 
     public var body: some View {

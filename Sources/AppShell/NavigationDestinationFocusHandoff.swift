@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import Observation
 import SwiftUI
@@ -140,4 +139,3 @@ struct NavigationDestinationPresentationAnchor: UIViewControllerRepresentable {
         }
     }
 }
-#endif
