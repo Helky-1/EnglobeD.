@@ -15,8 +15,12 @@
                 PublicMetaDBPlaybackFailure(failure: issue)
             }
             if service.trackerEnabled, let makeHistoryImport {
-                TrackerHistorySyncLink(makeSession: makeHistoryImport)
-                    .id(service.historyActivationID)
+                NavigationLink {
+                    TrackerHistoryImportView(makeSession: makeHistoryImport)
+                } label: {
+                    Text("Compare watch history")
+                }
+                .id(service.historyActivationID)
             }
         }
     }

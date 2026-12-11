@@ -43,7 +43,7 @@ public struct EpisodeOrigin: Codable, Hashable, Sendable {
 }
 
 /// A durable, self-contained description of a Trakt scrobble to perform — kept
-/// neutral (no `TraktService` types) so it can live in the outbox file and be
+/// neutral (no tracker service types) so it can live in the outbox file and be
 /// replayed at launch by whatever scrobbler the app wires in.
 public struct TraktScrobbleIntent: Codable, Hashable, Sendable {
     /// nil only for pre-activation outboxes/legacy adapters. An empty map

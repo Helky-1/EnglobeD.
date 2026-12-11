@@ -46,14 +46,8 @@ let package = Package(
         .library(name: "ProviderPlex", targets: ["ProviderPlex"]),
         .library(name: "ProviderShare", targets: ["ProviderShare"]),
         .library(name: "RatingsService", targets: ["RatingsService"]),
-        .library(name: "TraktService", targets: ["TraktService"]),
-        .library(name: "CoreTrackerAuth", targets: ["CoreTrackerAuth"]),
-        .library(name: "WetrakrService", targets: ["WetrakrService"]),
         .library(name: "PublicMetaDBService", targets: ["PublicMetaDBService"]),
         .library(name: "SeerService", targets: ["SeerService"]),
-        .library(name: "SimklService", targets: ["SimklService"]),        .library(name: "AniListService", targets: ["AniListService"]),
-        .library(name: "MALService", targets: ["MALService"]),
-        .library(name: "LastFmService", targets: ["LastFmService"]),
         .library(name: "CoreSecureStore", targets: ["CoreSecureStore"]),
         .library(name: "FeatureAuthCore", targets: ["FeatureAuthCore"]),
         .library(name: "FeatureAuth", targets: ["FeatureAuth"]),
@@ -82,6 +76,10 @@ let package = Package(
         .library(name: "MediaTransportNFS", targets: ["MediaTransportNFS"]),
         .library(name: "AppRuntime", targets: ["AppRuntime"]),
         .library(name: "AppShell", targets: ["AppShell"]),
+        .library(name: "HeroUI", targets: ["HeroUI"]),
+        .library(name: "OpenSubtitlesService", targets: ["OpenSubtitlesService"]),
+        .library(name: "NavigationUpdateLink", targets: ["NavigationUpdateLink"]),
+        .library(name: "MediaTransportFTP", targets: ["MediaTransportFTP"]),
     ],
     dependencies: [
         // AetherEngine — production media player engine for Apple platforms.
@@ -315,8 +313,7 @@ let package = Package(
         // SHA-256 fingerprinting (and, in tests, ed25519 key material for the
         // pin). Apple-maintained, tvOS-supported, already resolved transitively
         // via swift-nio-ssh; SwiftPM unifies the version.
-        .package(url: "https://github.com/apple/swift-crypto.git", "3.0.0" ..< "5.0.0"),
-    ],
+        .package(url: "https://github.com/apple/swift-crypto.git", "3.0.0" ..< "5.0.0")],
     targets: [
         // MARK: Core
         .target(
@@ -388,24 +385,20 @@ let package = Package(
                 "CoreNetworking",
                 "MediaTransportCore",
                 "MetadataKit",
-                .product(name: "SMBClient", package: "SMBClient"),
-            ]
+                .product(name: "SMBClient", package: "SMBClient")]
         ),
         .target(
             name: "RatingsService",
             dependencies: ["CoreModels", "CoreNetworking"]
         ),
         .target(
-            name: "TraktService",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "CoreTrackerAuth"]
+            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
         .target(
-            name: "CoreTrackerAuth",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
+            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
         .target(
-            name: "WetrakrService",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "CoreTrackerAuth"]
+            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
         .target(
             name: "PublicMetaDBService",
@@ -416,20 +409,16 @@ let package = Package(
             dependencies: ["CoreModels", "CoreNetworking"]
         ),
         .target(
-            name: "SimklService",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
+            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
         .target(
-            name: "AniListService",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
+            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
         .target(
-            name: "MALService",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
+            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
         .target(
-            name: "LastFmService",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
+            name: dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
 
         // MARK: Features
@@ -480,7 +469,7 @@ let package = Package(
         ),
         .target(
             name: "FeaturePlayback",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreUI", "TraktService", "MetadataKit", "OpenSubtitlesService"],
+            dependencies: ["CoreModels", "CoreNetworking", "CoreUI", "MetadataKit", "OpenSubtitlesService"],
             resources: [.process("Resources")],
             linkerSettings: [
                 // Force-link AVKit on tvOS so its `UIWindow (AVAdditions)`
@@ -510,7 +499,7 @@ let package = Package(
         ),
         .target(
             name: "FeatureSettings",
-            dependencies: ["CoreModels", "CoreUI", "CoreNetworking", "FeatureProfiles", "TraktService", "WetrakrService", "PublicMetaDBService", "SeerService", "SimklService", "AniListService", "MALService", "LastFmService", "OpenSubtitlesService"]
+            dependencies: ["CoreModels", "CoreUI", "CoreNetworking", "FeatureProfiles", "PublicMetaDBService", "SeerService", "OpenSubtitlesService"]
         ),
         .target(
             name: "FeatureProfiles",
@@ -536,7 +525,7 @@ let package = Package(
         // Apple ID's devices. NEVER carries tokens/passwords (that's pairing).
         .target(
             name: "FeatureSyncCloud",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "TraktService"]
+            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore"]
         ),
 
         // MARK: Music (browse + audio playback engine)
@@ -612,8 +601,7 @@ let package = Package(
             dependencies: [
                 "CoreModels",
                 "MediaTransportCore",
-                .product(name: "SMBClient", package: "SMBClient"),
-            ],
+                .product(name: "SMBClient", package: "SMBClient")],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
 
@@ -630,8 +618,7 @@ let package = Package(
                 "CoreModels",
                 "CoreNetworking",
                 "MediaTransportCore",
-                "MediaTransportHTTP",
-            ],
+                "MediaTransportHTTP"],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
 
@@ -655,8 +642,7 @@ let package = Package(
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
                 .product(name: "NIOFoundationCompat", package: "swift-nio"),
-                .product(name: "Crypto", package: "swift-crypto"),
-            ],
+                .product(name: "Crypto", package: "swift-crypto")],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
 
@@ -685,8 +671,7 @@ let package = Package(
             dependencies: [
                 "CoreModels",
                 "MediaTransportCore",
-                "TransportNFS",
-            ],
+                "TransportNFS"],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
 
@@ -702,8 +687,7 @@ let package = Package(
             name: "MediaTransportFTP",
             dependencies: [
                 "CoreModels",
-                "MediaTransportCore",
-            ],
+                "MediaTransportCore"],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
 
@@ -780,8 +764,7 @@ let package = Package(
                 "src/file/file_posix.c", "src/file/mount.c",
                 "src/util/bits.c", "src/util/logging.c", "src/util/refcnt.c",
                 "src/util/time.c", "src/util/array.c", "src/util/mutex.c",
-                "src/util/event_queue.c", "src/util/strutl.c",
-            ] + discJavaSources,
+                "src/util/event_queue.c", "src/util/strutl.c"] + discJavaSources,
             publicHeadersPath: "include",
             cSettings: [
                 .define("HAVE_CONFIG_H", to: "1"), .headerSearchPath("."), .headerSearchPath("src"),
@@ -820,8 +803,7 @@ let package = Package(
                 "FeaturePlayback",
                 .product(name: "AetherEngine", package: "AetherEngine"),
                 "Libass",
-                .target(name: "DiscNavigation", condition: .when(platforms: [.tvOS])),
-            ]
+                .target(name: "DiscNavigation", condition: .when(platforms: [.tvOS]))]
         ),
 
         .target(
@@ -852,7 +834,6 @@ let package = Package(
                 "ProviderIPTV",
                 "ProviderShare",
                 "CoreSecureStore",
-                "TraktService",
                 "RatingsService",
                 "PublicMetaDBService",
                 "SeerService",
@@ -874,8 +855,7 @@ let package = Package(
                 "MediaTransportSFTP",
                 "MediaTransportFTP",
                 "MediaTransportNFS",
-                "MediaTransportSMB",
-            ]
+                "MediaTransportSMB"]
         ),
 
         // MARK: App composition root
@@ -906,14 +886,8 @@ let package = Package(
                 "ProviderPlex",
                 "ProviderShare",
                 "RatingsService",
-                "TraktService",
                 "SeerService",
-                "SimklService",
-                "WetrakrService",
                 "PublicMetaDBService",
-                "AniListService",
-                "MALService",
-                "LastFmService",
                 "FeatureHome",
                 "FeatureLiveTV",
                 "FeaturePlayback",
@@ -924,9 +898,7 @@ let package = Package(
                 "FeatureMusic",
                 "FeatureSyncSetup",
                 "FeatureSyncCloud",
-                "TopShelfKit",
-                ,
-            ]
+                "TopShelfKit"]
         ),
         
         // MARK: Test support (not a test target — shared doubles only)
@@ -1028,35 +1000,11 @@ let package = Package(
             name: "RatingsServiceTests",
             dependencies: ["RatingsService", "CoreModels", "CoreNetworking"]
         ),
-        .testTarget(
-            name: "TraktServiceTests",
-            dependencies: ["TraktService", "CoreTrackerAuth", "CoreModels", "CoreNetworking", "TestSupportNetworking"]
-        ),
-        .testTarget(
-            name: "WetrakrServiceTests",
-            dependencies: ["WetrakrService", "CoreTrackerAuth", "CoreModels", "CoreNetworking", "TestSupportNetworking"]
-        ),
-        .testTarget(
+                        .testTarget(
             name: "PublicMetaDBServiceTests",
             dependencies: ["PublicMetaDBService", "CoreModels", "CoreNetworking", "CoreSecureStore", "FeatureWatchlistCore", "TestSupportNetworking"]
         ),
-        .testTarget(
-            name: "SimklServiceTests",
-            dependencies: ["SimklService", "CoreModels", "CoreNetworking", "TestSupportNetworking"]
-        ),
-        .testTarget(
-            name: "AniListServiceTests",
-            dependencies: ["AniListService", "CoreModels", "CoreNetworking", "TestSupportNetworking"]
-        ),
-        .testTarget(
-            name: "MALServiceTests",
-            dependencies: ["MALService", "CoreModels", "CoreNetworking", "TestSupportNetworking"]
-        ),
-        .testTarget(
-            name: "LastFmServiceTests",
-            dependencies: ["LastFmService", "CoreModels", "CoreNetworking", "TestSupportNetworking"]
-        ),
-        .testTarget(
+                                        .testTarget(
             name: "SeerServiceTests",
             dependencies: ["SeerService", "CoreModels", "CoreNetworking", "FeatureSearchCore", "TestSupportPerformance"]
         ),
@@ -1131,8 +1079,7 @@ let package = Package(
             dependencies: [
                 "CoreModels",
                 "MediaTransportCore",
-                "MediaTransportSMB",
-            ],
+                "MediaTransportSMB"],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
         .testTarget(
@@ -1143,8 +1090,7 @@ let package = Package(
                 "MediaTransportHTTP",
                 "MediaTransportWebDAV",
                 "TestSupportNetworking",
-                "TestSupportPerformance",
-            ],
+                "TestSupportPerformance"],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
         .testTarget(
@@ -1156,8 +1102,7 @@ let package = Package(
                 .product(name: "NIOSSH", package: "swift-nio-ssh"),
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
-                .product(name: "Crypto", package: "swift-crypto"),
-            ],
+                .product(name: "Crypto", package: "swift-crypto")],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
         .testTarget(
@@ -1171,8 +1116,7 @@ let package = Package(
                 "CoreModels",
                 "MediaTransportCore",
                 "MediaTransportNFS",
-                "TransportNFS",
-            ],
+                "TransportNFS"],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
         .testTarget(
@@ -1180,8 +1124,7 @@ let package = Package(
             dependencies: [
                 "CoreModels",
                 "MediaTransportCore",
-                "MediaTransportFTP",
-            ],
+                "MediaTransportFTP"],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete"])]
         ),
         .testTarget(
@@ -1199,13 +1142,11 @@ let package = Package(
                 "MediaTransportWebDAV",
                 "TestSupportNetworking",
                 "TestSupportPerformance",
-                .product(name: "AetherEngine", package: "AetherEngine"),
-            ],
+                .product(name: "AetherEngine", package: "AetherEngine")],
             resources: [.copy("Fixtures"),
                         .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-init.mp4"),
                         .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-0.m4s")]
-        ),
-    ],
+        )],
     // Pin Swift 5 language mode: bumping tools-version to 6.0 (required for the
     // tvOS 18 `.tvOS(.v18)` platform) would otherwise default every module to
     // the Swift 6 language mode and its stricter concurrency migration. The app

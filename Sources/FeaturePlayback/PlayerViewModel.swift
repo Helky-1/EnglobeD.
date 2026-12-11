@@ -6,7 +6,7 @@ import Observation
 import CoreModels
 import CoreNetworking
 import CoreUI
-import TraktService
+
 import MetadataKit
 #if canImport(UIKit)
 import UIKit

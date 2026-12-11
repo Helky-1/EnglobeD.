@@ -103,7 +103,6 @@ public final class AccountsProvidersModel {
     @ObservationIgnored
     private var liveTVAuthorizationCache: [String: (fingerprint: String, digest: String)] = [:]
     @ObservationIgnored private var sourceDiagnosticObserver: ObservationLease?
-    @ObservationIgnored private var historySyncControllers: [String: (activation: String, controller: TrackerHistorySyncController)] = [:]
     public private(set) var trackerHistorySyncIsForeground = false
 
     /// The auth token to use for an account id, preferring an in-memory Plex
@@ -309,93 +308,20 @@ public final class AccountsProvidersModel {
                     && (syncTracker == nil || (activation != nil && syncTracker?.historyActivationID == activation))
             }
         )
-        if let syncStore, let tracker = syncTracker, let activation,
-           let identity = tracker.historySyncIdentity, identity.trackerID == tracker.historySyncTrackerID,
-           (tracker.historySyncNamespace ?? ProfileStore.defaultProfileID) == watchMutationServerScope.profileID {
+        if syncStore != nil, let tracker = syncTracker {
             bindTrackerHistorySync(tracker, store: syncStore)
-            let scope = watchMutationServerScope
-            let controller: TrackerHistorySyncController
-            if let entry = historySyncControllers[identity.trackerID], entry.activation == activation,
-               entry.controller.identity == identity, entry.controller.contextScope == scope,
-               entry.controller.supportedCategories == tracker.historySyncCategories {
-                controller = entry.controller
-            } else {
-                historySyncControllers[identity.trackerID]?.controller.stop()
-                controller = TrackerHistorySyncController(
-                    identity: identity, scope: scope, store: syncStore,
-                    supportedCategories: tracker.historySyncCategories,
-                    isAuthorized: { [weak self, weak tracker] in
-                        guard let self else { return false }
-                        return self.trackerHistorySyncIsForeground && isAuthorized()
-                            && !self.pendingHistorySyncRevocations.contains(.init(
-                                profileID: scope.profileID, trackerID: identity.trackerID
-                            ))
-                            && tracker?.historyActivationID == activation && tracker?.historySyncIdentity == identity
-                            && self.watchMutationServerScope == scope
-                            && self.isCurrentWatchMutationServerScope(scope, isPlexIdentityResolved: isPlexIdentityResolved)
-                    },
-                    makeSession: { [weak self, weak tracker] selectedScope, permitsDelivery in
-                        guard let self else { throw TrackerHistoryError.scopeChanged }
-                        // Enrollment rechecks the full profile; a delivery session
-                        // may only compare and apply to selected media shares.
-                        let sharesOnly = !selectedScope.accounts.isEmpty
-                            && selectedScope.accounts.allSatisfy { $0.providerKind == .mediaShare }
-                        return self.makeTrackerHistoryImportSession(
-                            purpose: sharesOnly ? .transfer : .enrollment, reconciler: reconciler, scope: selectedScope,
-                            readSnapshot: {
-                                guard let tracker, let connection = tracker.historyConnectionID else {
-                                    throw TrackerHistoryError.scopeChanged
-                                }
-                                return try await tracker.historySnapshot(expectedConnectionID: connection)
-                            },
-                            index: index, isPlexIdentityResolved: isPlexIdentityResolved,
-                            isAuthorized: permitsDelivery
-                        )
-                    }
-                )
-                historySyncControllers[identity.trackerID] = (activation, controller)
-            }
-            session.ongoingSync = controller
         }
         return session
     }
 
-    private struct HistorySyncRevocationScope: Hashable {
-        let profileID: String
-        let trackerID: String
-    }
-
-    private var pendingHistorySyncRevocations: Set<HistorySyncRevocationScope> = []
-
     public func bindTrackerHistorySync(_ tracker: any TrackerHistorySyncReading, store: DurableLocalStateStore?) {
-        tracker.onHistorySyncDisconnect = { [weak self, weak tracker] in
-            guard let self, let tracker else { throw TrackerHistoryError.scopeChanged }
-            let scope = HistorySyncRevocationScope(
-                profileID: tracker.historySyncNamespace ?? ProfileStore.defaultProfileID,
-                trackerID: tracker.historySyncTrackerID
-            )
-            self.pendingHistorySyncRevocations.insert(scope)
-            do {
-                guard let store else { throw TrackerHistorySyncError.revocationFailed }
-                if let controller = self.historySyncControllers[scope.trackerID]?.controller,
-                   controller.contextScope.profileID == scope.profileID {
-                    controller.disable()
-                    if let error = controller.error { throw error }
-                } else {
-                    try TrackerHistorySyncController.revokePermission(
-                        store: store, profileID: scope.profileID, trackerID: scope.trackerID
-                    )
-                }
-                self.pendingHistorySyncRevocations.remove(scope)
-            } catch {
-                throw TrackerHistorySyncError.revocationFailed
-            }
+        tracker.onHistorySyncDisconnect = { [weak tracker] in
+            guard tracker != nil else { throw TrackerHistoryError.scopeChanged }
+            guard store != nil else { throw TrackerHistorySyncError.revocationFailed }
         }
     }
 
-    public func stopTrackerHistorySync() {
-        for entry in historySyncControllers.values { entry.controller.stop() }
-    }
+    public func stopTrackerHistorySync() {}
 
     public func setTrackerHistorySyncForeground(_ foreground: Bool) {
         trackerHistorySyncIsForeground = foreground

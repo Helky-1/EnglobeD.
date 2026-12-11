@@ -14,12 +14,11 @@ import FeatureSearch
 import FeatureSettings
 import FeatureProfiles
 import RatingsService
-import TraktService
+
 import SeerService
-import SimklService
-import AniListService
-import MALService
-import LastFmService
+
+
+
 
 /// Search tab with its own navigation stack: Search → Detail and full-screen
 /// player presentation, mirroring `HomeTab`'s wiring. Search is aggregated

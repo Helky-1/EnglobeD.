@@ -1,7 +1,7 @@
 import CoreModels
 import CoreNetworking
 import MediaTransportCore
-import TraktService
+
 import XCTest
 @testable import AppRuntime
 

@@ -774,20 +774,9 @@ public struct RootView: View {
                         profileSettings: appState.profileSettings,
                         syncServices: SyncServices(
                             ratingsProvider: appState.ratingsProvider,
-                            trakt: appState.traktService,
-                            simkl: appState.simklService,
-                            wetrakr: appState.wetrakrService,
                             publicMetaDB: appState.publicMetaDBService,
                             makePublicMetaDBHistoryImport: appState.makePublicMetaDBHistoryImport,
-                            makeTraktHistoryImport: appState.makeTraktHistoryImport,
-                            makeSimklHistoryImport: appState.makeSimklHistoryImport,
-                            makeWetrakrHistoryImport: appState.makeWetrakrHistoryImport,
-                            makeAniListHistoryImport: appState.makeAniListHistoryImport,
-                            makeMALHistoryImport: appState.makeMALHistoryImport,
-                            seer: appState.seerService,
-                            anilist: appState.anilistService,
-                            mal: appState.malService,
-                            lastfm: appState.lastfmService
+                            seer: appState.seerService
                         ),
                         seriesTrackStore: SeriesTrackPreferenceStore(namespace: appState.profilesModel.activeNamespace),
                         crashReportingModel: appState.crashReportingModel,

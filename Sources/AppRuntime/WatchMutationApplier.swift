@@ -1,6 +1,5 @@
 import Foundation
 import CoreModels
-import TraktService
 
 /// Concrete ``WatchMutationApplying`` for either app: resolves an `accountID` to its
 /// live `MediaProvider` (on the main actor) and performs the played / resume write,
@@ -85,10 +84,10 @@ public struct AppShellWatchMutationApplier: WatchMutationAuthorizationEnforcing 
             throw WatchMutationServerScopeError.unavailable
         },
         resolveProvider: @escaping @Sendable (String) async -> (any MediaProvider)?,
-        applyTrakt: @escaping @Sendable (TraktScrobbleIntent) async throws -> Void,
-        applySimkl: @escaping @Sendable (TraktScrobbleIntent) async throws -> Void,
-        applyAniList: @escaping @Sendable (TraktScrobbleIntent) async throws -> Void,
-        applyMAL: @escaping @Sendable (TraktScrobbleIntent) async throws -> Void,
+        applyTrakt: @escaping @Sendable (TraktScrobbleIntent) async throws -> Void = { _ in },
+        applySimkl: @escaping @Sendable (TraktScrobbleIntent) async throws -> Void = { _ in },
+        applyAniList: @escaping @Sendable (TraktScrobbleIntent) async throws -> Void = { _ in },
+        applyMAL: @escaping @Sendable (TraktScrobbleIntent) async throws -> Void = { _ in },
         trackerPlaybackAdmissions: @escaping @Sendable () -> [String: String]? = { nil },
         wetrakrAccountIdentity: @escaping @Sendable () -> String? = { nil },
         applyWetrakr: @escaping @Sendable (TraktScrobbleIntent, Date, String, String) async throws -> Void = { _, _, _, _ in

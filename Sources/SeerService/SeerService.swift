@@ -26,7 +26,7 @@ public enum SeerConnectionPhase: Equatable, Sendable {
 /// content, ``search(_:)``, and one-tap ``request(_:)``. Provider-agnostic
 /// `MediaItem`s come out, so nothing above this layer imports Seerr types.
 ///
-/// Mirrors `TraktService`'s shape (observable phase, `setActiveProfile`,
+/// Mirrors the tracker settings services' shape (observable phase, `setActiveProfile`,
 /// `refreshStatus`, factory) so it slots into the existing Settings + AppState
 /// wiring with no new patterns.
 @MainActor

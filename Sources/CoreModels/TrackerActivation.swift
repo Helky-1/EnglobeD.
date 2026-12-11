@@ -18,12 +18,10 @@ public extension TrackerPlaybackAdmitting {
 
 package enum TrackerPlaybackAdmissions {
     package static func capture(
-        trakt: any TrackerPlaybackAdmitting, simkl: any TrackerPlaybackAdmitting,
-        wetrakr: any TrackerPlaybackAdmitting, anilist: any TrackerPlaybackAdmitting, mal: any TrackerPlaybackAdmitting
+        publicMetaDB: (any TrackerPlaybackAdmitting)? = nil
     ) -> [String: String] {
-        ["trakt": trakt.playbackAdmissionID, "simkl": simkl.playbackAdmissionID,
-         "wetrakr": wetrakr.playbackAdmissionID, "anilist": anilist.playbackAdmissionID,
-         "myanimelist": mal.playbackAdmissionID].compactMapValues { $0 }
+        guard let publicMetaDB, let admission = publicMetaDB.playbackAdmissionID else { return [:] }
+        return ["publicmetadb": admission]
     }
 }
 

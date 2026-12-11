@@ -21,7 +21,7 @@ public struct SeerCredentials: Codable, Equatable, Sendable {
 /// can be unit-tested with an in-memory double — real Keychain access isn't
 /// available in unit tests.
 ///
-/// Per-profile like ``TraktTokenStoring``: ``setNamespace(_:)`` scopes the stored
+/// Per-profile: ``setNamespace(_:)`` scopes the stored
 /// item so each household profile connects an independent Seerr account. `nil`
 /// (the default/primary profile) keeps the legacy un-namespaced location.
 public protocol SeerCredentialStoring: Sendable {
@@ -35,7 +35,7 @@ public protocol SeerCredentialStoring: Sendable {
 /// `Security.framework`-backed credential store using a single generic-password
 /// item holding the JSON-encoded ``SeerCredentials`` blob.
 ///
-/// Mirrors the app's Keychain conventions (see `TraktService.KeychainTraktTokenStore`):
+/// Mirrors the app's Keychain conventions for per-profile tracker token storage:
 /// `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` so the credentials survive
 /// a reboot (tvOS has no passcode prompt) but never leave the device or sync to
 /// iCloud. A reference type with a lock-guarded namespace so the facade holds one

@@ -3,14 +3,13 @@ import CoreModels
 import OpenSubtitlesService
 import CoreUI
 import FeatureProfiles
-import TraktService
+
 import SeerService
-import SimklService
-import WetrakrService
+
+
 import PublicMetaDBService
-import AniListService
-import MALService
-import LastFmService
+
+
 
 /// Sync-repair actions for the iCloud Sync page, bundled so the (already
 /// arg-limit-bound) `SettingsView` initializer carries them in a single parameter.
@@ -71,20 +70,9 @@ public struct SettingsView: View {
     private let diagnostics: DiagnosticsSettingsModel
     private let crashReporting: CrashReportingSettingsModel
     private let crashReportingConfigured: Bool
-    private let trakt: TraktService
-    private let simkl: SimklService
-    private let wetrakr: WetrakrService
     private let publicMetaDB: PublicMetaDBService?
     private let makePublicMetaDBHistoryImport: (@MainActor () -> TrackerHistoryImportSession)?
-    private let makeTraktHistoryImport: (@MainActor () -> TrackerHistoryImportSession)?
-    private let makeSimklHistoryImport: (@MainActor () -> TrackerHistoryImportSession)?
-    private let makeWetrakrHistoryImport: (@MainActor () -> TrackerHistoryImportSession)?
-    private let makeAniListHistoryImport: (@MainActor () -> TrackerHistoryImportSession)?
-    private let makeMALHistoryImport: (@MainActor () -> TrackerHistoryImportSession)?
     private let seer: SeerService
-    private let anilist: AniListService
-    private let mal: MALService
-    private let lastfm: LastFmService
     private let librariesStore: DiscoveredLibrariesStore
     private let reloadLibraries: () async -> Void
     private let accounts: [Account]
@@ -188,20 +176,9 @@ public struct SettingsView: View {
         diagnostics: DiagnosticsSettingsModel,
         crashReporting: CrashReportingSettingsModel,
         crashReportingConfigured: Bool,
-        trakt: TraktService,
-        simkl: SimklService,
-        wetrakr: WetrakrService,
         publicMetaDB: PublicMetaDBService? = nil,
         makePublicMetaDBHistoryImport: (@MainActor () -> TrackerHistoryImportSession)? = nil,
-        makeTraktHistoryImport: (@MainActor () -> TrackerHistoryImportSession)? = nil,
-        makeSimklHistoryImport: (@MainActor () -> TrackerHistoryImportSession)? = nil,
-        makeWetrakrHistoryImport: (@MainActor () -> TrackerHistoryImportSession)? = nil,
-        makeAniListHistoryImport: (@MainActor () -> TrackerHistoryImportSession)? = nil,
-        makeMALHistoryImport: (@MainActor () -> TrackerHistoryImportSession)? = nil,
         seer: SeerService,
-        anilist: AniListService,
-        mal: MALService,
-        lastfm: LastFmService,
         librariesStore: DiscoveredLibrariesStore,
         reloadLibraries: @escaping () async -> Void,
         accounts: [Account],
@@ -265,20 +242,9 @@ public struct SettingsView: View {
         self.diagnostics = diagnostics
         self.crashReporting = crashReporting
         self.crashReportingConfigured = crashReportingConfigured
-        self.trakt = trakt
-        self.simkl = simkl
-        self.wetrakr = wetrakr
         self.publicMetaDB = publicMetaDB
         self.makePublicMetaDBHistoryImport = makePublicMetaDBHistoryImport
-        self.makeTraktHistoryImport = makeTraktHistoryImport
-        self.makeSimklHistoryImport = makeSimklHistoryImport
-        self.makeWetrakrHistoryImport = makeWetrakrHistoryImport
-        self.makeAniListHistoryImport = makeAniListHistoryImport
-        self.makeMALHistoryImport = makeMALHistoryImport
         self.seer = seer
-        self.anilist = anilist
-        self.mal = mal
-        self.lastfm = lastfm
         self.librariesStore = librariesStore
         self.reloadLibraries = reloadLibraries
         self.accounts = accounts
@@ -418,7 +384,7 @@ public struct SettingsView: View {
     }
 
     private var settingsRoot: some View {
-        SettingsSearchTelevisionView(isKids: activeProfile.isKids, wetrakrConfigured: wetrakr.isConfigured) {
+        SettingsSearchTelevisionView(isKids: activeProfile.isKids, wetrakrConfigured: false) {
             VStack(alignment: .leading, spacing: 28) {
                 // The active profile's own container comes FIRST. Almost
                 // everything anyone opens Settings to change is in here —
@@ -1131,11 +1097,7 @@ public struct SettingsView: View {
             IntegrationsDetailView(
                 trakt: trakt, simkl: simkl, wetrakr: wetrakr, publicMetaDB: publicMetaDB,
                 makePublicMetaDBHistoryImport: makePublicMetaDBHistoryImport,
-                makeTraktHistoryImport: makeTraktHistoryImport, makeSimklHistoryImport: makeSimklHistoryImport,
-                makeWetrakrHistoryImport: makeWetrakrHistoryImport,
-                makeAniListHistoryImport: makeAniListHistoryImport,
-                makeMALHistoryImport: makeMALHistoryImport,
-                anilist: anilist, mal: mal, lastfm: lastfm, playback: playback, serverCount: activeProfileServerCount
+                                                anilist: anilist, mal: mal, lastfm: lastfm, playback: playback, serverCount: activeProfileServerCount
             )
         case .metadata:
             if let metadataSettings {

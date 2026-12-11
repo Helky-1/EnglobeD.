@@ -78,7 +78,6 @@ extension AppState {
     /// `UserDefaults` (thread-safe) so it needs no main-actor hop. Returns `nil`
     /// only if no writable state location exists.
     static func makeCloudSync(for appState: AppState) -> CloudConfigSyncService? {
-        TraktSharedRefreshBootstrap.install(containerIdentifier: cloudContainerIdentifier)
         // tvOS restricts persistent storage — .applicationSupportDirectory often
         // can't be created — so fall back to Caches (CKSyncEngine can rebuild its
         // state if it's ever purged). Per-Apple-TV-user (both dirs are partitioned
@@ -106,45 +105,7 @@ extension AppState {
             }
         )
 
-        // Tracker sign-ins. Same shared bridge on both shells; the payload is
-        // stored in encrypted CloudKit fields; Keychain remains the local store.
-        let trackerTokenChannel = CloudConfigSyncService.ChannelConfiguration(
-            schema: .trackerTokensV1,
-            stateFileURL: syncDir.appendingPathComponent(
-                "cloud-tracker-tokens-v1.json"
-            ),
-            captureRecords: { fallback in
-                TrackerTokenSyncBridge.capture(fallback: fallback)
-            },
-            applyRecords: { changes in
-                TrackerTokenSyncBridge.apply(changes)
-            },
-            onAccountSwitch: {
-                await TraktSharedRefreshBootstrap.synchronizeKnownAccounts()
-            }
-        )
-
-        // A sign-in that arrived from another device is just bytes in the
-        // Keychain until the services re-read it, so re-run their status checks.
-        NotificationCenter.default.addObserver(
-            forName: .plozzTrackerTokensDidChangeRemotely,
-            object: nil,
-            queue: nil
-        ) { [weak appState] _ in
-            Task { @MainActor in
-                guard let appState else { return }
-                await appState.refreshSyncedTrackerSignIns()
-            }
-        }
-
-        // A local sign-in has nothing to observe it, so the store raises this and
-        // the engine publishes it rather than waiting for the next sweep.
-        SyncedTokenRegistry.shared.setChangeHandler { [weak appState] in
-            Task { await appState?.cloudSync?.publishLocalChanges() }
-        }
-        Task { await TraktSharedRefreshBootstrap.synchronizeKnownAccounts() }
-
-        var channels = [mediaChannel, trackerTokenChannel]
+        var channels = [mediaChannel]
         channels.append(appState.providerCredentialSync.channel(
             stateFileURL: syncDir.appendingPathComponent("cloud-provider-credentials-v1.sealed")))
         channels.append(Self.makeLiveTVSyncChannel(
@@ -323,9 +284,6 @@ extension AppState {
         }
         guard await authorized(), let config = cloudSync else { return .unavailable }
         let result = await config.eraseAllServerData(
-            trackerStores: TrackerTokenSyncBridge.erasureStores(profileNamespaces: profilesModel.profiles.map {
-                $0.settingsNamespace(isDefault: profilesModel.isDefault($0))
-            }),
             authorized: authorized,
             stopSync: { @MainActor in self.setSyncSetupEnabled(false) }
         )
@@ -333,7 +291,6 @@ extension AppState {
         guard await authorized() else { return .interrupted }
         do {
             try providerCredentialSync.eraseLocalState()
-            try TrackerTokenSyncBridge.eraseLocalTokens()
             try LiveTVSourceStorage.eraseAllSources()
             try eraseLiveTVLastSeen(profilesModel.profiles.map(\.id))
             for id in profilesModel.profiles.map(\.id) {
@@ -716,7 +673,6 @@ extension AppState {
 
     /// Activate the engine (if enabled) and start observing local config changes.
     func startCloudSyncIfEnabled() {
-        TraktSharedRefreshBootstrap.install(containerIdentifier: Self.cloudContainerIdentifier)
         guard SyncSetupFeatureFlag().allowsAutomaticSync else { return }
         // Never start a real CloudKit engine inside a unit-test host. xctest runs
         // without the app's iCloud entitlement, so CloudKit traps (SIGTRAP) the
@@ -793,14 +749,6 @@ extension AppState {
         }
     }
 
-    private func refreshSyncedTrackerSignIns() async {
-        await traktService.refreshStatus()
-        await simklService.refreshStatus()
-        await wetrakrService.refreshStatus()
-        await anilistService.refreshStatus()
-        await malService.refreshStatus()
-    }
-
     public func restoreInitialICloudSetup() {
         initialSetupRestoration.start(operation: { [weak self] in
             guard let self, SyncSetupFeatureFlag().allowsAutomaticSync,
@@ -845,7 +793,6 @@ extension AppState {
 
     private func finishInitialICloudSetup() {
         startCloudSyncIfEnabled()
-        Task { await refreshSyncedTrackerSignIns() }
     }
 
     /// Turn cross-device Sync & Setup on/off. Enabling activates CloudKit sync and
@@ -856,14 +803,6 @@ extension AppState {
             PlozzLog.sync.info("iCloud Sync cannot be enabled during recovery")
             return
         }
-        if !on, syncSetup.isEnabled {
-            do {
-                try TrackerTokenSyncBridge.preserveLocalSignInsBeforeDisablingSync()
-            } catch {
-                PlozzLog.sync.error("Could not preserve local tracker sign-ins; iCloud Sync remains enabled")
-                return
-            }
-        }
         let isInitialSetup = on && syncSetup.needsOnboardingChoice
         syncSetup.setEnabled(on)
         if isInitialSetup { restoreInitialICloudSetup() }
@@ -872,10 +811,7 @@ extension AppState {
         guard let config else { return }
         if on {
             if !isInitialSetup {
-                Task {
-                    await config.activate()
-                    await refreshSyncedTrackerSignIns()
-                }
+                Task { await config.activate() }
             }
             armCloudConfigObservation()
             scheduleCloudPublish()

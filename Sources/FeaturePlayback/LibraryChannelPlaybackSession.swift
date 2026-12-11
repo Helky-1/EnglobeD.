@@ -3,7 +3,6 @@ import CoreModels
 import Foundation
 import MetadataKit
 import Observation
-import TraktService
 
 public enum LibraryChannelPlaybackState: Equatable, Sendable {
     case idle, loading, playing, paused

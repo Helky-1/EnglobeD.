@@ -187,40 +187,26 @@ private struct DiscReviewProvider: MediaProvider {
 @testable import FeatureSettings
 import AppRuntime
 import CoreNetworking
-import CoreTrackerAuth
-import SimklService
-import WetrakrService
-import TraktService
+
+
+
+
 import Observation
 @testable import PublicMetaDBService
 private struct AtlasRoot: View {
     @State var data = AtlasModel()
-    @State var reviewed: TrackerHistoryImportSession?
-    @State var exportReady=false
     let mode = UserDefaults.standard.string(forKey:"AtlasPage") ?? "comparison"
     @ViewBuilder var body: some View {
         NavigationStack {
             switch mode {
             case "comparison": TrackerHistoryImportView(makeSession: data.makeSession)
-            case "sync": if let reviewed, let sync = reviewed.ongoingSync { TrackerHistorySyncSettingsView(session: reviewed, sync: sync) }
-            case "trakt-export": if exportReady { TraktHistoryExportView(service:data.trakt) }
-            case "simkl-export": if exportReady { SimklHistoryExportView(service:data.simkl) }
-            case "wetrakr-export": if exportReady { WetrakrHistoryExportView(service:data.wetrakr) }
-            case "trackers": AtlasExtra(mode: mode, data: data)
-            case "anilist-export","mal-export","onboarding": AtlasExtra(mode:mode,data:data)
-            default: AtlasPublic(mode:mode,data:data)
+            default: AtlasPublic(mode: mode, data: data)
             }
-        }.preferredColorScheme(.dark).environment(\.themePalette,.dark).task {
-            if mode == "sync" { let session = data.makeSession(); await session.compare(); reviewed = session }
-            if mode == "trakt-export" { await data.trakt.refreshStatus() }
-            if mode == "simkl-export" { await data.simkl.refreshStatus() }
-            if mode == "wetrakr-export" { await data.wetrakr.refreshStatus() }
-            exportReady=true
-        }
+        }.preferredColorScheme(.dark).environment(\.themePalette, .dark)
     }
 }
 
-import LastFmService
+
 import CoreSecureStore
 private final class AtlasCreds: PublicMetaDBCredentialStoring, @unchecked Sendable {
     let lock = NSLock()
@@ -283,8 +269,7 @@ private struct AtlasHTTP: HTTPClient {
             watchlistReceiptStore: try? DurableLocalStateStore(secureStore: InMemorySecureStore())
         ))
     }
-    @State private var last = LastFmService(config:.init(apiKey:"not-networked",sharedSecret:"not-networked"),http:AtlasHTTP(),tokenStore:InMemoryLastFmTokenStore(tokens:.init(sessionKey:"not-networked",username:"Mara")))
-    @State private var ready=false
+        @State private var ready=false
     let movie = try! PublicMetaDB.Content(tmdbID:82501,mediaType:.movie)
     let show = try! PublicMetaDB.Content(tmdbID:82502,mediaType:.tv)
     let episode = try! PublicMetaDB.Content(tmdbID:82502,mediaType:.tv,season:1,episode:1)
@@ -296,7 +281,6 @@ private struct AtlasHTTP: HTTPClient {
             service.resolveCatalogItem={ c in MediaItem(id:String(c.tmdbID),title:c.mediaType == .movie ? "The Last Lantern":"The Mariner's Almanac",kind:c.mediaType == .movie ? .movie:.series,providerIDs:["Tmdb":String(c.tmdbID)]) }
             if mode != "disconnected" { await service.connect(key:"pm-"+String(repeating:"9",count:60)) }
             if mode == "watchlist-on",let id=service.connectionID { try? await service.enableWatchlist(savedList,expectedConnectionID:id) }
-            if mode == "lastfm" { await last.refreshStatus() }
             ready=true
         }
     }
@@ -320,14 +304,14 @@ private struct AtlasHTTP: HTTPClient {
         case "mappings": PublicMetaDBMappingsView(service:service,content:movie)
         case "lookup": PublicMetaDBMappingLookupView(service:service)
         case "public-export": PublicMetaDBHistoryExportView(service:service)
-        case "lastfm": LastFmListeningHistoryView(service:last)
+        case "lastfm": Text("Last.fm removed")
         default: EmptyView()
         }
     }
 }
 
-import AniListService
-import MALService
+
+
 @testable import AppShell
 private struct AtlasAnimeHTTP: HTTPClient {
     func send(_ endpoint:Endpoint,baseURL:URL) async throws -> (Data,HTTPURLResponse) {
@@ -343,53 +327,6 @@ private struct AtlasAnimeHTTP: HTTPClient {
         return (Data(body.utf8),HTTPURLResponse(url:baseURL,statusCode:200,httpVersion:nil,headerFields:nil)!)
     }
 }
-@MainActor private struct AtlasExtra:View {
-    let mode:String, data:AtlasModel
-    @State var ani=AniListService(config:.init(clientID:"local"),http:AtlasAnimeHTTP(),tokenStore:InMemoryAniListTokenStore(tokens:.init(accessToken:"local")),namespace:"fixture-profile")
-    @State var mal=MALService(config:.init(clientID:"local"),http:AtlasAnimeHTTP(),tokenStore:InMemoryMALTokenStore(tokens:.init(accessToken:"local",refreshToken:"local",expiresAt:.distantFuture)),namespace:"fixture-profile")
-    @State var playback=PlaybackSettingsModel(store:PlaybackSettingsStore(defaults:UserDefaults(suiteName:"local-only.tracker-atlas")!))
-    @State var last=LastFmService(config:.init(apiKey:"not-networked",sharedSecret:"not-networked"),http:AtlasHTTP(),tokenStore:InMemoryLastFmTokenStore(tokens:.init(sessionKey:"not-networked",username:"Mara")))
-    @State var pub=PublicMetaDBService(accountToolsEnabled:false,credentials:AtlasCreds(),http:AtlasHTTP(),defaults:UserDefaults(suiteName:"local-only.tracker-atlas")!)
-    @State private var trackerNavigation = SettingsPageNavigation<Int>()
-    @State var ready=false
-    @ViewBuilder var body:some View {
-        Group {
-            if !ready { ProgressView() }
-            else if mode=="anilist-export" { AniListHistoryExportView(service:ani) }
-            else if mode=="mal-export" { MALHistoryExportView(service:mal) }
-            elseViewTV
-        }.task {
-            guard !ready else {return}
-            let source=data.makeExportSource()
-            if let store=try? DurableLocalStateStore(secureStore:InMemorySecureStore()) {
-                ani.makeHistoryExport = {try ani.makeHistoryExportSession(source:source,store:store)}
-                mal.makeHistoryExport = {try mal.makeHistoryExportSession(source:source,store:store)}
-            }
-            await ani.refreshStatus(); await mal.refreshStatus(); await last.refreshStatus()
-            if mode=="trackers" { await pub.connect(key:"pm-"+String(repeating:"9",count:60)); await data.trakt.refreshStatus();await data.simkl.refreshStatus();await data.wetrakr.refreshStatus() }
-            ready=true
-        }
-    }
-    @ViewBuilder var elseViewTV:some View {
-        if ready && mode=="onboarding" { AddAccountView(deviceID:"local",canReturnToApp:false,onMediaBrowserServerSelected:{_ in},onPlexAuthenticated:{_ in},onCancel:{},onSetUpFromAnotherDevice:{}) }
-        if ready && mode == "trackers" {
-            SettingsPageStack(navigation: trackerNavigation, pageWidth: SettingsFormMetrics.pageWidth, onRootBack: nil) {
-                IntegrationsDetailView(
-                    trakt: data.trakt, simkl: data.simkl, wetrakr: data.wetrakr, publicMetaDB: pub,
-                    makePublicMetaDBHistoryImport: data.makeSession, makeTraktHistoryImport: data.makeSession,
-                    makeSimklHistoryImport: data.makeSession, makeWetrakrHistoryImport: data.makeSession,
-                    makeAniListHistoryImport: data.makeSession, makeMALHistoryImport: data.makeSession,
-                    anilist: ani, mal: mal, lastfm: last, playback: playback, serverCount: 2
-                )
-            } destination: { _ in EmptyView() }
-            .safeAreaPadding(.top, 36)
-            .ignoresSafeArea(.container, edges: .vertical)
-            .environment(\.settingsInWorkspace, true)
-            .background(ThemePalette.dark.settingsBackground)
-        }
-    }
-}
-
 @MainActor @Observable
 private final class AtlasModel {
     let providers: [AtlasSourceProvider]
@@ -405,98 +342,6 @@ private final class AtlasModel {
 
     @ObservationIgnored private let outbox = InMemoryWatchMutationStore()
     @ObservationIgnored private var syncStore: DurableLocalStateStore?
-    @ObservationIgnored lazy var wetrakr: WetrakrService = {
-        let http = WetrakrExportFixtureHTTP(
-            read: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerReads += 1
-                return self.exported
-            },
-            wrote: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerWrites += 1
-                self.exported = true
-            }
-        )
-        let service = WetrakrService(
-            config: .init(clientID: "native-export-fixture"), http: http,
-            tokenStore: InMemoryTrackerTokenStore(tokens: .init(
-                accessToken: "fixture", refreshToken: "fixture", expiresAt: .distantFuture
-            )), namespace: scope.profileID
-        )
-        service.makeHistoryExport = { [weak self, weak service] in
-            guard let self, let service else { throw CancellationError() }
-            guard let store = self.syncStore else { throw DurableLocalStateError.storageUnavailable }
-            return try service.makeHistoryExportSession(source: self.makeExportSource(), store: store)
-        }
-        return service
-    }()
-    @ObservationIgnored lazy var simkl: SimklService = {
-        let http = SimklExportFixtureHTTP(
-            read: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerReads += 1
-                return self.exported
-            },
-            wrote: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerWrites += 1
-                self.exported = true
-            }
-        )
-        let service = SimklService(
-            config: .init(clientID: "native-export-fixture"), http: http,
-            tokenStore: InMemorySimklTokenStore(tokens: .init(accessToken: "fixture")), namespace: scope.profileID
-        )
-        service.makeHistoryExport = { [weak self, weak service] in
-            guard let self, let service else { throw CancellationError() }
-            guard let store = self.syncStore else { throw DurableLocalStateError.storageUnavailable }
-            return try service.makeHistoryExportSession(source: self.makeExportSource(), store: store)
-        }
-        return service
-    }()
-    @ObservationIgnored lazy var trakt: TraktService = {
-        let http = TraktExportFixtureHTTP(
-            read: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerReads += 1
-                return self.exported
-            },
-            wrote: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerWrites += 1
-                self.exported = true
-            }
-        )
-        let service = TraktService(
-            config: .init(clientID: "native-export-fixture"), http: http,
-            tokenStore: InMemoryTraktTokenStore(tokens: .init(
-                accessToken: "fixture", refreshToken: "fixture", expiresAt: .distantFuture
-            )), namespace: scope.profileID
-        )
-        service.makeHistoryExport = { [weak self, weak service] in
-            guard let self, let service else { throw CancellationError() }
-            guard let store = self.syncStore else { throw DurableLocalStateError.storageUnavailable }
-            return try service.makeHistoryExportSession(source: self.makeExportSource(), store: store)
-        }
-        return service
-    }()
-    @ObservationIgnored private lazy var sync: TrackerHistorySyncController? = {
-        guard let syncStore else { return nil }
-        return TrackerHistorySyncController(
-            identity: .init(
-                trackerID: "publicmetadb", connectionID: "fixture-connection",
-                allowsForegroundChecks: !arguments.contains("--history-manual-sync")
-            ),
-            scope: scope, store: syncStore,
-            supportedCategories: arguments.contains("--history-watched-only") ? [.watched] : [.watched, .resume],
-            isAuthorized: { [weak self] in self?.authorized ?? false },
-            makeSession: { [weak self] scope, allowed in
-                guard let self else { throw TrackerHistoryError.scopeChanged }
-                return self.makeSession(scope: scope, allowed: allowed)
-            }
-        )
-    }()
 
     private func makeReconciler() -> WatchStateReconciler {
         let index = self.index
@@ -510,7 +355,6 @@ private final class AtlasModel {
                 applySimkl: { _ in try await self.unexpectedTrackerWrite() },
                 applyAniList: { _ in try await self.unexpectedTrackerWrite() },
                 applyMAL: { _ in try await self.unexpectedTrackerWrite() },
-                wetrakrAccountIdentity: { "fixture-wetrakr" },
                 applyWetrakr: { _, _, _, _ in try await self.unexpectedTrackerWrite() },
                 applyTrackerPlayback: { _ in try await self.unexpectedTrackerWrite() },
                 allAccountIDs: { await self.providers.map(\.account.id) },
@@ -564,7 +408,6 @@ private final class AtlasModel {
 
     func makeSession() -> TrackerHistoryImportSession {
         let session = makeSession(scope: scope, allowed: { true })
-        if arguments.contains("--history-ongoing-sync") { session.ongoingSync = sync }
         return session
     }
 

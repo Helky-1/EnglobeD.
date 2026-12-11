@@ -2,7 +2,6 @@ import Foundation
 import CloudKit
 import CoreModels
 import CoreNetworking
-import TraktService
 
 // MARK: - CloudConfigSyncService
 //
@@ -288,8 +287,8 @@ public actor CloudConfigSyncService {
     private nonisolated static func isDirectTrackerRecord(
         _ name: String, schema: CloudSyncSchemaDescriptor
     ) -> Bool {
-        schema == .trackerTokensV1 && TraktSharedRefresh.shared.isConfigured
-            && CloudTraktRefreshTransport.manages(recordName: name)
+        _ = name
+        schema == .trackerTokensV1
     }
 
     /// Built lazily so merely CONSTRUCTING the service can't touch CloudKit.
@@ -1087,7 +1086,6 @@ public actor CloudConfigSyncService {
     /// The engine is drained before the shell switches sync off; it stays stopped
     /// on failure too, so a partial erase cannot silently republish local data.
     public func eraseAllServerData(
-        trackerStores: [any TraktTokenStoring] = [],
         authorized: @escaping @Sendable () async -> Bool,
         stopSync: @escaping @Sendable () async -> Void
     ) async -> CloudSyncRecoveryResult {
@@ -1113,14 +1111,12 @@ public actor CloudConfigSyncService {
             let zones = Array(Set(channels.flatMap { channel in
                 [channel.schema.zoneID] + channel.schema.legacyZoneIDs
             }))
-            try await TraktSharedRefresh.shared.withCloudErasure(stores: trackerStores) {
-                try await CloudSyncErasure.run(
-                    zones: zones,
-                    validate: { try await self.validateErasure(accountID: accountID, authorized: authorized) },
-                    records: { try await CloudSyncErasure.recordIDs(in: $0, database: database) },
-                    delete: { try await CloudSyncErasure.delete($0, database: database) }
-                )
-            }
+            try await CloudSyncErasure.run(
+                zones: zones,
+                validate: { try await self.validateErasure(accountID: accountID, authorized: authorized) },
+                records: { try await CloudSyncErasure.recordIDs(in: $0, database: database) },
+                delete: { try await CloudSyncErasure.delete($0, database: database) }
+            )
             guard clearErasedLocalState() else { return .failed }
             reportRecordCount()
             return .completed

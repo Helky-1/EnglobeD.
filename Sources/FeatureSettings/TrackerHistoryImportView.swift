@@ -92,10 +92,6 @@ private struct TrackerHistoryComparisonContent: View {
                 }
                 .settingsActionRow()
                 .disabled(session.isBusy)
-                if let sync = session.ongoingSync, sync.hasSettingsDestination {
-                    TrackerHistorySyncNavigationRow(session: session, sync: sync)
-                        .disabled(session.isBusy || (session.plan == nil && sync.grant?.enabled != true))
-                }
             }
         }
         .confirmationDialog(confirmationTitle, isPresented: $confirming, titleVisibility: .visible) {

@@ -16,13 +16,13 @@ import FeatureSearch
 import FeatureSettings
 import FeatureProfiles
 import RatingsService
-import TraktService
+
 import SeerService
-import SimklService
-import WetrakrService
-import AniListService
-import MALService
-import LastFmService
+
+
+
+
+
 import TopShelfKit
 
 /// Keep the typed environment dependency stable across Settings redraws.
@@ -377,13 +377,7 @@ struct MainTabView: View {
     let homeContentStore: HomeContentStoring
     let watchlistHasItems: () -> Bool?
     private var ratingsProvider: any ExternalRatingsProviding { syncServices.ratingsProvider }
-    private var trakt: TraktService { syncServices.trakt }
-    private var simkl: SimklService { syncServices.simkl }
-    private var wetrakr: WetrakrService { syncServices.wetrakr }
     private var seer: SeerService { syncServices.seer }
-    private var anilist: AniListService { syncServices.anilist }
-    private var mal: MALService { syncServices.mal }
-    private var lastfm: LastFmService { syncServices.lastfm }
     let mediaItemActionHandler: any MediaItemActionHandling
     let enqueueWatchMutation: (WatchMutation) -> Void
     let completeLibraryChannelPlayback: @MainActor @Sendable (MediaItem, UUID) throws -> Void
@@ -886,13 +880,7 @@ struct MainTabView: View {
         }
     }
 
-    private var playbackScrobbler: RealtimePlaybackScrobbler {
-        RealtimePlaybackScrobbler(
-            trakt: trakt.playbackScrobbler(),
-            simkl: SimklServiceFactory.make(namespace: liveTVPreferencesNamespace).scrobbler,
-            wetrakr: wetrakr.playbackScrobbler()
-        )
-    }
+    private var playbackScrobbler: DisabledTraktScrobbler { DisabledTraktScrobbler() }
 
     private func openTitleFromLiveTV(_ item: MediaItem) {
         retainsExplicitHomeEntry = true
@@ -1197,20 +1185,9 @@ struct MainTabView: View {
                 diagnostics: diagnosticsModel,
                 crashReporting: crashReportingModel,
                 crashReportingConfigured: crashReportingConfigured,
-                trakt: trakt,
-                simkl: simkl,
-                wetrakr: wetrakr,
                 publicMetaDB: syncServices.publicMetaDB,
                 makePublicMetaDBHistoryImport: syncServices.makePublicMetaDBHistoryImport,
-                makeTraktHistoryImport: syncServices.makeTraktHistoryImport,
-                makeSimklHistoryImport: syncServices.makeSimklHistoryImport,
-                makeWetrakrHistoryImport: syncServices.makeWetrakrHistoryImport,
-                makeAniListHistoryImport: syncServices.makeAniListHistoryImport,
-                makeMALHistoryImport: syncServices.makeMALHistoryImport,
                 seer: seer,
-                anilist: anilist,
-                mal: mal,
-                lastfm: lastfm,
                 librariesStore: librariesStore,
                 reloadLibraries: {
                     await reloadLibrariesFromCurrentScope()

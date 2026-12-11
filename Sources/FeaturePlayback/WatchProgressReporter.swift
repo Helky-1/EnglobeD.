@@ -1,7 +1,6 @@
 import CoreModels
 import CoreNetworking
 import Foundation
-import TraktService
 
 /// Seam back to ``PlayerViewModel`` for the live playback signals the reporter
 /// samples. Held **weakly** so the reporter never retains the view model.
