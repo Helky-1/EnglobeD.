@@ -1302,6 +1302,7 @@ struct MainTabView: View {
             .id(id ?? homeScopeKey)
             .environment(\.openWatchlist, openWatchlist)
             .environment(\.openHomeCustomization, openHomeCustomization)
+            .environment(\.onConnectStremioAccount) { onAddAccount() }
     }
 
     /// The Music destination.
