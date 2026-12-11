@@ -82,10 +82,9 @@ Select the smallest checks that cover the actual risk using
 changed behavior and expand coverage when the evidence requires it. Do not
 describe a focused run, skipped test, or missing result as a full pass.
 
-For observing real behaviour on a simulator or a physical Apple TV — log
-capture, frame recording, in-app presentation diagnostics, and which paths need
-a human — follow [agent device debugging](docs/agent-device-debugging.md).
-Transient states are gated on data, never on timers.
+For observing real behaviour on a simulator or a physical Apple TV, capture
+logs and presentation diagnostics on device; gate transient UI on data, never
+on timers. Prefer evidence over confidence.
 
 For performance work, measure the real workload before and after under
 comparable conditions. Explain CPU, memory, I/O, and cancellation tradeoffs; a
