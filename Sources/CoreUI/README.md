@@ -40,7 +40,7 @@ indicator. Both native TV and mobile headings use the same control; card content
 does not inherit it. Failures open recovery details only on selection, never an
 automatic alert. Reduce Motion uses a static refresh symbol.
 
-`PlozziOSPageHeader` owns the mobile scrolling header's 20-point horizontal
+`EnglobedPageHeader` owns the mobile scrolling header's 20-point horizontal
 insets, 44-point minimum height and 12-point action spacing. Callers must not
 add another top or horizontal inset. `plozziOSPageAction` gives each button or
 menu its own 44-point native circular glass surface and full-size label hit
@@ -56,7 +56,7 @@ toolbar placement and iPad tab/sidebar integration stay with the system.
 
 `HomeRowPreviewView` renders the actual Home rail presentation, not a separately
 scaled card sample. TV uses `MediaRowView`; mobile Home and the preview share
-`PlozziOSHomeRailLayout`, `PlozziOSMediaSection` and `PlozziOSMediaRailScroll`.
+`EnglobedHomeRailLayout`, `EnglobedMediaSection` and `EnglobedMediaRailScroll`.
 Featured Home rows and previews share `FeaturedMediaRowPresentation` and
 `FeaturedCardControl`, while HeroUI retains trailer ownership. Preview routing,
 playback and context actions are inert without disabling/dimming the cards;
@@ -1062,7 +1062,7 @@ Density, Dynamic Type, and the minimum height follow the same shared metric.
   of covering it with a solid rectangle, including with Reduce Transparency:
   the page gradient itself is opaque, not a glass/material surface. Gradient Off
   retains the original opaque base. The artwork's existing readability fade stays.
-  On iOS 26+, `PlozziOSNavigationBackground` removes full-width scroll-edge
+  On iOS 26+, `EnglobedNavigationBackground` removes full-width scroll-edge
   backdrops when either system or app transparency is reduced. Native navigation
   buttons and tabs use Apple's opaque accessibility treatment when the OS
   reduces transparency. App-only Liquid Glass Off uses

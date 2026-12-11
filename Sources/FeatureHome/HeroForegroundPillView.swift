@@ -184,7 +184,7 @@ final class HeroForegroundPillView: UIView {
         // tvOS: focus alone marks the active button, so a pill is only bright (white
         // fill + dark ink) when it's the *selected* one and the hero holds focus —
         // never an always-lit "primary" fill. (iOS/iPadOS keep a real filled primary
-        // via PlozziOSHeroActionButtonStyle, since they can't focus a button.)
+        // via EnglobedHeroActionButtonStyle, since they can't focus a button.)
         let bright = selected
 
         let tint: UIColor = bright ? .black : HeroForegroundGlass.primaryInk()

@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// Whether Seerr/Jellyseerr is connected for the active profile, injected at the
-/// app root (`RootView` / `PlozziOSRootView`) alongside `\.plozzCardStyle` and
+/// app root (`RootView` / `EnglobedRootView`) alongside `\.plozzCardStyle` and
 /// `\.plozzWatchStatusIndicator`.
 ///
 /// Defaults to `false`. Seerr integration is removed in this build; the environment

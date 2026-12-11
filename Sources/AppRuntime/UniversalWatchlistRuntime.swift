@@ -16,7 +16,7 @@ private struct WatchlistArtworkRequest: Hashable {
 /// The shell-side dependencies the universal watchlist needs.
 ///
 /// This exists because `AppState+UniversalWatchlist.swift` (tvOS) and
-/// `PlozziOSAppModel+UniversalWatchlist.swift` (iOS/iPadOS) had drifted into two
+/// `EnglobedAppModel+UniversalWatchlist.swift` (iOS/iPadOS) had drifted into two
 /// 560-line files that were identical line for line apart from one property being
 /// spelled `profilesModel` on one shell and `profiles` on the other. Two copies of
 /// the alias-resolution, fan-out, native-import and identity-reconciliation logic is

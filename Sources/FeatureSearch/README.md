@@ -301,7 +301,7 @@ refresh replaces the previous results with the corresponding explicit state.
 
 ## Where to look first
 
-The mobile presentation lives in `AppShelliOS/PlozziOSSearchView.swift`. Its input
+The mobile presentation lives in `AppShell/EnglobedSearchView.swift`. Its input
 uses a flat theme-aware capsule at rest, crossfading to native Liquid Glass
 as Discover scrolls, while focused, or with a nonempty query on iOS 26 and later. Both background
 layers stay mounted so editing never replaces the text field. Reduce Transparency

@@ -81,7 +81,7 @@ account/session persistence.
   remain distinct flows. **TV Sources / Add TV Source** names the narrower
   profile-scoped channel setup; its general connection action still opens
   **Add Source**.
-- **Mobile server onboarding** — `AppShelliOS.AddServerView` starts with the
+- **Mobile server onboarding** — `AppShell.AddServerView` starts with the
   same provider choices as first-run setup, then uses native navigation to
   discovery and sign-in. Seeded server/user, synced-server, and IPTV reconnect
   routes skip the chooser. Discovery never lists household accounts or saved
