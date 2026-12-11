@@ -5,10 +5,10 @@ import OSLog
 #endif
 
 /// Supplies content for the tvOS Top Shelf — the banner shown above the app
-/// grid when Plozz is in the top row of the Home screen.
+/// grid when Englobed is in the top row of the Home screen.
 ///
 /// Resolves the current Apple TV user's saved selection on every request.
-/// Neither Plozz Home nor a provider session needs to be running.
+/// Neither Englobed Home nor a provider session needs to be running.
 final class ContentProvider: TVTopShelfContentProvider {
     override func loadTopShelfContent(
         completionHandler: @escaping (TVTopShelfContent?) -> Void
@@ -22,7 +22,7 @@ final class ContentProvider: TVTopShelfContentProvider {
 
     #if DEBUG
     private func record(_ response: TopShelfContentBuilder.Response) {
-        let log = Logger(subsystem: "com.plozz.app", category: "top-shelf")
+        let log = Logger(subsystem: "com.englobed.tv", category: "top-shelf")
         let uid = geteuid()
         let tag = response.authorizationID.map {
             SHA256.hash(data: Data($0.uuidString.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()

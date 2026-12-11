@@ -12,8 +12,8 @@ public enum TopShelf {
     /// File name of the snapshot inside the shared container.
     public static let snapshotFileName = "topshelf-snapshot.json"
 
-    /// Custom URL scheme Plozz registers for deep links.
-    public static let deepLinkScheme = "plozz"
+    /// Custom URL scheme Englobed registers for deep links.
+    public static let deepLinkScheme = "englobed"
 
     /// Deep-link host used for "play this item" links.
     public static let itemHost = "item"

@@ -43,7 +43,7 @@ public struct PlozzLogger: Sendable {
 }
 
 public enum PlozzLog {
-    static let subsystem = "com.plozz.app"
+    static let subsystem = "com.englobed.tv"
     private static let mirrorsStandardOut =
         ProcessInfo.processInfo.environment["PLOZZ_LOG_STDOUT"] == "1"
     private static let standardOutLock = NSLock()

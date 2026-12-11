@@ -3,9 +3,14 @@ import CoreModels
 
 /// App metadata helpers.
 public enum AppInfo {
-    /// Plozz release label, falling back to Apple's version for local/older builds.
+    /// Englobed release label, falling back to Apple's version for local/older builds.
     public static var version: String {
         AppVersionIdentity.current.displayVersion
+    }
+
+    /// HTTP User-Agent for outbound requests: `Englobed/x.y (tvOS)`.
+    public static var userAgent: String {
+        "Englobed/\(marketingVersion) (tvOS)"
     }
 
     public static var marketingVersion: String { AppVersionIdentity.current.marketingVersion }
