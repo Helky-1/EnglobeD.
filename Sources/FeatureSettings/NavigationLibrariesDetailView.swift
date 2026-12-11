@@ -150,6 +150,7 @@ public struct NavigationLibrariesDetailView: View {
             )
         ]
         rows[NavigationLibraryLayout.liveTVKey] = .init(title: Text("Live TV"), symbolName: "antenna.radiowaves.left.and.right")
+        rows[NavigationLibraryLayout.twitchKey] = .init(title: Text("Twitch"), symbolName: "play.tv.fill")
         for aggregated in NavigationRailPlan.browsableLibraries(visible) {
             rows[aggregated.key] = LiftableReorderList<String>.Row(
                 title: aggregated.library.displayName,

@@ -6,6 +6,7 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
     case playback
     case subtitles
     case liveTV
+    case twitch
     case libraries
     case appearance
     case screensNavigation
@@ -17,7 +18,7 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
 
     /// Profile settings rows shown in the Englobed shell.
     public static let englobedVisible: [ProfileSettingsCategory] = [
-        .playback, .subtitles, .appearance, .liveTV, .language,
+        .playback, .subtitles, .appearance, .liveTV, .twitch, .language,
     ]
 
     public var assetIcon: String? { self == .seerr ? "SeerrIcon" : nil }
@@ -27,6 +28,7 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
         case .playback: "Playback"
         case .subtitles: "Subtitles"
         case .liveTV: "Live TV"
+        case .twitch: "Twitch"
         case .libraries: SettingsCopy.sources
         case .appearance: "Appearance"
         case .screensNavigation: "Screens & Navigation"
@@ -41,6 +43,7 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
         case .playback: "play.rectangle"
         case .subtitles: "captions.bubble"
         case .liveTV: "antenna.radiowaves.left.and.right"
+        case .twitch: "play.tv.fill"
         case .libraries: "externaldrive.connected.to.line.below"
         case .appearance: "paintpalette"
         case .screensNavigation: "rectangle.3.group"

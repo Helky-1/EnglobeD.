@@ -106,6 +106,7 @@ public enum SettingsRoute: Hashable {
     case searchScreen
     case profile
     case liveTV
+    case twitch
     /// Per-profile settings page (Everyone › Profiles › <name>).
     case profileSettings(profileID: String)
     /// The Parental PIN prompt that unseals a Kids Profile's restricted
