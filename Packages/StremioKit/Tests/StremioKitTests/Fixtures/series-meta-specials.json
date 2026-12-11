@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "id": "tt0944947",
+    "type": "series",
+    "name": "Game of Thrones",
+    "videos": [
+      {
+        "id": "tt0944947:0:1",
+        "title": "Special Feature",
+        "season": "0",
+        "episode": 1.0,
+        "released": "2012-01-01T00:00:00Z"
+      },
+      {
+        "id": "tt0944947:1:1",
+        "title": "Winter Is Coming",
+        "season": 1,
+        "episode": "1",
+        "released": "2011-04-17T00:00:00.000Z"
+      },
+      {
+        "id": "tt0944947:2:1",
+        "name": "The North Remembers",
+        "season": 2,
+        "episode": 1
+      },
+      {
+        "broken": true
+      }
+    ]
+  }
+}

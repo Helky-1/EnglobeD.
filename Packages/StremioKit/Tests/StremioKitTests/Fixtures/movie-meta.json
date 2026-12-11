@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "id": "tt0111161",
+    "type": "movie",
+    "name": "The Shawshank Redemption",
+    "poster": "https://example.com/poster.jpg",
+    "background": "https://example.com/bg.jpg",
+    "imdbRating": 9.3,
+    "genres": ["Drama"],
+    "runtime": "142 min",
+    "year": 1994,
+    "released": "not-a-date",
+    "videos": [],
+    "cast": ["Tim Robbins"],
+    "director": "Frank Darabont",
+    "behaviorHints": {
+      "defaultVideoId": "tt0111161",
+      "hasScheduledVideos": false
+    }
+  }
+}

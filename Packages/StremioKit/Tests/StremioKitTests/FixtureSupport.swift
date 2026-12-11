@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import XCTest
 @testable import StremioKit
 
@@ -23,22 +26,27 @@ actor FakeTransport: HTTPTransport {
         var data: Data
         var delayNanoseconds: UInt64
         var headers: [String: String]
+        var error: StremioError?
 
         init(
             statusCode: Int = 200,
-            data: Data,
+            data: Data = Data(),
             delayNanoseconds: UInt64 = 0,
-            headers: [String: String] = [:]
+            headers: [String: String] = [:],
+            error: StremioError? = nil
         ) {
             self.statusCode = statusCode
             self.data = data
             self.delayNanoseconds = delayNanoseconds
             self.headers = headers
+            self.error = error
         }
     }
 
     private var routes: [String: Handler]
-    private(set) var requests: [HTTPRequest] = []
+    private(set) var requests: [URLRequest] = []
+    private(set) var activeCount = 0
+    private(set) var maxActiveCount = 0
 
     init(routes: [String: Handler] = [:]) {
         self.routes = routes
@@ -48,27 +56,52 @@ actor FakeTransport: HTTPTransport {
         routes[urlPrefix] = handler
     }
 
-    func recordedRequests() -> [HTTPRequest] {
+    func recordedRequests() -> [URLRequest] {
         requests
     }
 
-    func perform(_ request: HTTPRequest) async throws -> HTTPResponse {
+    /// Compatibility shape for older tests that inspected `HTTPRequest`.
+    func recordedHTTPRequests() -> [HTTPRequest] {
+        requests.map { request in
+            HTTPRequest(
+                method: request.httpMethod ?? "GET",
+                url: request.url ?? URL(string: "https://invalid.local")!,
+                headers: [:],
+                body: request.httpBody,
+                timeout: request.timeoutInterval
+            )
+        }
+    }
+
+    func peakActiveCount() -> Int { maxActiveCount }
+    func currentActiveCount() -> Int { activeCount }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         try Task.checkCancellation()
         requests.append(request)
-        let key = request.url.absoluteString
+        activeCount += 1
+        maxActiveCount = max(maxActiveCount, activeCount)
+        defer { activeCount -= 1 }
+
+        let key = request.url?.absoluteString ?? ""
         let handler = routes.first(where: { key.hasPrefix($0.key) || key == $0.key })?.value
             ?? routes[key]
         guard let handler else {
-            throw StremioError.network("No fake handler for \(key)")
+            throw StremioError.network(.badURL)
         }
         if handler.delayNanoseconds > 0 {
             try await Task.sleep(nanoseconds: handler.delayNanoseconds)
         }
         try Task.checkCancellation()
-        return HTTPResponse(
+        if let error = handler.error {
+            throw error
+        }
+        let response = HTTPURLResponse(
+            url: request.url ?? URL(string: "https://invalid.local")!,
             statusCode: handler.statusCode,
-            data: handler.data,
-            headers: handler.headers
-        )
+            httpVersion: "HTTP/1.1",
+            headerFields: handler.headers
+        )!
+        return (handler.data, response)
     }
 }

@@ -3,19 +3,26 @@ import XCTest
 
 final class URLBuildingTests: XCTestCase {
     func testStripsManifestSuffix() throws {
-        let base = try AddonURLBuilder.addonBaseURL(
-            from: "https://v3-cinemeta.strem.io/manifest.json"
-        )
+        let base = try AddonURL.baseURL(from: "https://v3-cinemeta.strem.io/manifest.json")
         XCTAssertEqual(base.absoluteString, "https://v3-cinemeta.strem.io")
     }
 
-    func testCatalogExtraBeforeJSON() throws {
-        let url = try AddonURLBuilder.resourceURL(
+    func testNormalizesStremioSchemeAndAppendsManifest() throws {
+        let url = try AddonURL.normalizeManifestURL("stremio://addon.example/path")
+        XCTAssertEqual(url.absoluteString, "https://addon.example/path/manifest.json")
+    }
+
+    func testRejectsNonHTTPSchemes() {
+        XCTAssertThrowsError(try AddonURL.normalizeManifestURL("ftp://addon.example/manifest.json"))
+    }
+
+    func testCatalogExtraBeforeJSONStableOrder() throws {
+        let url = try AddonURL.resourceURL(
             transportURL: "https://v3-cinemeta.strem.io/manifest.json",
             resource: "catalog",
             type: "movie",
             id: "top",
-            extra: ["genre": "Action", "skip": "100"]
+            extra: ["skip": "100", "genre": "Action"]
         )
         XCTAssertEqual(
             url.absoluteString,
@@ -23,8 +30,8 @@ final class URLBuildingTests: XCTestCase {
         )
     }
 
-    func testEncodesSpecialCharactersAndEpisodeIDs() throws {
-        let url = try AddonURLBuilder.resourceURL(
+    func testKeepsColonsInIDsAndEncodesSearch() throws {
+        let url = try AddonURL.resourceURL(
             transportURL: "https://torrentio.example/manifest.json",
             resource: "stream",
             type: "series",
@@ -32,10 +39,18 @@ final class URLBuildingTests: XCTestCase {
         )
         XCTAssertEqual(
             url.absoluteString,
-            "https://torrentio.example/stream/series/tt0944947%3A1%3A1.json"
+            "https://torrentio.example/stream/series/tt0944947:1:1.json"
         )
 
-        let spaced = try AddonURLBuilder.resourceURL(
+        let kitsu = try AddonURL.resourceURL(
+            transportURL: "https://addon.example/manifest.json",
+            resource: "meta",
+            type: "anime",
+            id: "kitsu:1234"
+        )
+        XCTAssertTrue(kitsu.absoluteString.contains("kitsu:1234"))
+
+        let spaced = try AddonURL.resourceURL(
             transportURL: "https://addon.example/manifest.json",
             resource: "catalog",
             type: "movie",
