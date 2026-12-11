@@ -1014,6 +1014,9 @@ public struct SettingsView: View {
                 sourceManagement: liveTVSources.map { destination in { destination.content(preferences: $0) } }
             )
             .id(activeProfile.id)
+        case .twitch:
+            TwitchSettingsHost(preferencesNamespace: liveTVPreferencesNamespace)
+                .id(activeProfile.id)
         case .nightShift:
             NightShiftDetailView(model: nightShift)
         case .detailPage:
@@ -1362,6 +1365,7 @@ private extension ProfileSettingsCategory {
         case .playback: .playback
         case .subtitles: .subtitles
         case .liveTV: .liveTV
+        case .twitch: .twitch
         case .libraries: .myLibraries
         case .appearance: .appearance
         case .screensNavigation: .screensNavigation

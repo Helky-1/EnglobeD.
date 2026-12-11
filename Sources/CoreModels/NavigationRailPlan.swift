@@ -8,6 +8,7 @@ public enum NavigationRailDestination: Hashable, Sendable {
     case watchlist
     case upcoming
     case liveTV
+    case twitch
     case music
     case settings
     /// A single library, addressed by its ``AggregatedLibrary/key``.
@@ -23,6 +24,7 @@ public enum NavigationRailDestination: Hashable, Sendable {
         case .watchlist: return "watchlist"
         case .upcoming: return "upcoming"
         case .liveTV: return "liveTV"
+        case .twitch: return "twitch"
         case .music: return "music"
         case .settings: return "settings"
         case .allLibraries: return "allLibraries"
@@ -37,6 +39,7 @@ public enum NavigationRailDestination: Hashable, Sendable {
         case "watchlist": self = .watchlist
         case "upcoming": self = .upcoming
         case "liveTV": self = .liveTV
+        case "twitch": self = .twitch
         case "music": self = .music
         case "settings": self = .settings
         case "allLibraries": self = .allLibraries
@@ -95,11 +98,12 @@ public enum NavigationDestinationDefaults {
         englobedTabBar()
     }
 
-    /// Englobed shell: Accueil, Live TV, Réglages only.
+    /// Englobed shell: Accueil, Live TV, Twitch, Réglages (phase 4B ; structure finale phase 5).
     public static func englobedTabBar() -> [String] {
         [
             NavigationLibraryLayout.homeKey,
             NavigationLibraryLayout.liveTVKey,
+            NavigationLibraryLayout.twitchKey,
             NavigationLibraryLayout.settingsKey,
         ]
     }
@@ -275,6 +279,7 @@ public enum NavigationRailPlan {
         case NavigationLibraryLayout.watchlistKey: return .watchlist
         case NavigationLibraryLayout.upcomingKey: return .upcoming
         case NavigationLibraryLayout.liveTVKey: return .liveTV
+        case NavigationLibraryLayout.twitchKey: return .twitch
         case NavigationLibraryLayout.musicKey: return .music
         case NavigationLibraryLayout.settingsKey: return .settings
         case NavigationLibraryLayout.allLibrariesKey: return .allLibraries
@@ -290,6 +295,7 @@ public enum NavigationRailPlan {
         case .watchlist: return NavigationLibraryLayout.watchlistKey
         case .upcoming: return NavigationLibraryLayout.upcomingKey
         case .liveTV: return NavigationLibraryLayout.liveTVKey
+        case .twitch: return NavigationLibraryLayout.twitchKey
         case .music: return NavigationLibraryLayout.musicKey
         case .settings: return NavigationLibraryLayout.settingsKey
         case .allLibraries: return NavigationLibraryLayout.allLibrariesKey
