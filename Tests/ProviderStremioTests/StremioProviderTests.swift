@@ -104,6 +104,60 @@ final class StremioProviderTests: XCTestCase {
         XCTAssertEqual(provider.kind, .stremio)
     }
 
+    func testCreateLinkChallenge() async throws {
+        let transport = FakeStremioTransport()
+        await transport.setHandler(
+            for: "link.stremio.com/api/v2/create",
+            data: Data("""
+            {"result":{"code":"Zz9","link":"https://link.stremio.com/Zz9","qrcode":"https://link.stremio.com/Zz9"}}
+            """.utf8)
+        )
+        let challenge = try await StremioProvider.createLinkChallenge(transport: transport)
+        XCTAssertEqual(challenge.code, "Zz9")
+        XCTAssertEqual(challenge.displayCode, "ZZ9")
+    }
+
+    func testPollLinkChallengePendingThenApproved() async throws {
+        let transport = FakeStremioTransport()
+        await transport.setHandler(
+            for: "link.stremio.com/api/v2/read",
+            data: Data("""
+            {"error":{"message":"pending","code":101}}
+            """.utf8)
+        )
+        let pending = try await StremioProvider.pollLinkChallenge(code: "Zz9", transport: transport)
+        XCTAssertNil(pending)
+
+        await transport.setHandler(
+            for: "link.stremio.com/api/v2/read",
+            data: Data("""
+            {"result":{"authKey":"from-qr"}}
+            """.utf8)
+        )
+        let approved = try await StremioProvider.pollLinkChallenge(code: "Zz9", transport: transport)
+        XCTAssertEqual(approved?.authKey, "from-qr")
+    }
+
+    func testCompleteLinkSignInRecoversAddons() async throws {
+        let transport = FakeStremioTransport()
+        await transport.setHandler(
+            for: "getUser",
+            data: Data("""
+            {"result":{"user":{"id":"u1","email":"qr@example.com"}}}
+            """.utf8)
+        )
+        await transport.setHandler(for: "addonCollectionGet", data: try makeAddonsPayload(searchable: false))
+        let completed = try await StremioProvider.completeLinkSignIn(
+            authKey: "from-qr",
+            deviceID: "device-1",
+            transport: transport
+        )
+        XCTAssertEqual(completed.session.accessToken, "from-qr")
+        XCTAssertEqual(completed.session.userName, "qr@example.com")
+        XCTAssertEqual(completed.session.server.provider, .stremio)
+        XCTAssertFalse(completed.addons.isEmpty)
+    }
+
     // MARK: - Helpers
 
     private func makeProvider(transport: FakeStremioTransport) throws -> StremioProvider {

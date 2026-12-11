@@ -11,7 +11,7 @@ public struct StremioSignInView: View {
     private let showsCancelButton: Bool
 
     private enum Field: Hashable {
-        case email, password, action
+        case mode, email, password, action, refresh
     }
 
     public init(
@@ -28,40 +28,50 @@ public struct StremioSignInView: View {
         self.showsCancelButton = showsCancelButton
     }
 
+    public init(
+        model: StremioAuthViewModel,
+        showsCancelButton: Bool = true,
+        onCancel: @escaping () -> Void
+    ) {
+        _model = State(initialValue: model)
+        self.onCancel = onCancel
+        self.showsCancelButton = showsCancelButton
+    }
+
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                OnboardingHeader(Text("Sign in to Stremio"))
-                SettingsSectionGroup {
-                    TextField("Email", text: $model.email)
-                        .textContentType(.username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focusedField, equals: .email)
-                        .disabled(model.isSigningIn)
-                        .accessibilityIdentifier("stremio-email")
-                    SecureField("Password", text: $model.password)
-                        .textContentType(.password)
-                        .focused($focusedField, equals: .password)
-                        .disabled(model.isSigningIn)
-                        .accessibilityIdentifier("stremio-password")
+                OnboardingHeader(
+                    Text(model.mode == .qr ? "Sign in with QR code" : "Sign in to Stremio"),
+                    subtitle: Text(model.mode == .qr
+                        ? "Scan this code in the Stremio app or website. Your addons come with your account."
+                        : "Use the email and password for your Stremio account.")
+                )
+
+                Picker("Sign-in method", selection: Binding(
+                    get: { model.mode },
+                    set: { model.selectMode($0) }
+                )) {
+                    Text("QR code").tag(StremioAuthViewModel.Mode.qr)
+                    Text("Email").tag(StremioAuthViewModel.Mode.account)
                 }
+                .pickerStyle(.segmented)
+                .focused($focusedField, equals: .mode)
+                .disabled(model.isBusy && model.mode == .account && model.isSigningIn)
+                .accessibilityIdentifier("stremio-sign-in-mode")
+
+                if model.mode == .qr {
+                    qrContent
+                } else {
+                    accountContent
+                }
+
                 if let issue = model.issue {
                     Label(issue, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
+                        .accessibilityIdentifier("stremio-sign-in-issue")
                 }
-                if model.isSigningIn {
-                    ProgressView("Signing in…")
-                        .accessibilityIdentifier("stremio-sign-in-progress")
-                } else {
-                    Button(action: model.signInTapped) {
-                        Text("Sign In").frame(maxWidth: .infinity).plozzPageActionLabel()
-                    }
-                    .plozzPageActionButton(role: .primary)
-                    .disabled(!model.canSignIn)
-                    .focused($focusedField, equals: .action)
-                    .accessibilityIdentifier("stremio-sign-in")
-                }
+
                 if showsCancelButton {
                     Button(role: .cancel) {
                         model.cancel()
@@ -82,13 +92,98 @@ public struct StremioSignInView: View {
         .settingsSignInFields()
         .navigationTitle("Stremio")
         .focusScope(focusScope)
-        .defaultFocus($focusedField, .email)
+        .defaultFocus($focusedField, model.mode == .qr ? .refresh : .email)
         .focusSection()
-        .onAppear { focusedField = .email }
+        .onAppear {
+            if model.mode == .qr, model.challenge == nil, !model.isBusy {
+                model.startLink()
+            } else if model.mode == .account {
+                focusedField = .email
+            }
+        }
         .onExitCommand { model.cancel(); onCancel() }
         .onDisappear { model.cancel() }
         #if canImport(UIKit)
-        .keepsDisplayAwake(while: model.isSigningIn)
+        .keepsDisplayAwake(while: model.keepsDisplayAwake)
         #endif
+    }
+
+    @ViewBuilder
+    private var qrContent: some View {
+        if model.isCreatingLink, model.challenge == nil {
+            ProgressView("Preparing QR code…")
+                .accessibilityIdentifier("stremio-link-progress")
+        } else if model.isRecoveringAddons {
+            ProgressView("Recovering your addons…")
+                .accessibilityIdentifier("stremio-addon-recovery-progress")
+        } else if let challenge = model.challenge {
+            HStack(alignment: .top, spacing: 32) {
+                QRCodeView(challenge.qrPayload)
+                    .frame(width: 320, height: 320)
+                    .padding(16)
+                    .background(.white, in: RoundedRectangle(cornerRadius: PlozzTheme.Metrics.Radius.control))
+                    .accessibilityIdentifier("stremio-link-qr")
+                    .accessibilityLabel("Stremio sign-in QR code")
+
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Or enter this code")
+                        .font(.callout)
+                        .plozzForeground(.secondary)
+                    ConnectionCodeView(challenge.displayCode, size: 56)
+                        .accessibilityIdentifier("stremio-link-code")
+
+                    if model.isWaitingForLink {
+                        ProgressView("Waiting for confirmation…")
+                            .accessibilityIdentifier("stremio-link-waiting")
+                    }
+
+                    Button(action: model.refreshLink) {
+                        Text("Generate new code").frame(maxWidth: .infinity).plozzPageActionLabel()
+                    }
+                    .plozzPageActionButton(role: .secondary)
+                    .disabled(model.isRecoveringAddons)
+                    .focused($focusedField, equals: .refresh)
+                    .accessibilityIdentifier("stremio-link-refresh")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            Button(action: model.startLink) {
+                Text("Generate QR code").frame(maxWidth: .infinity).plozzPageActionLabel()
+            }
+            .plozzPageActionButton(role: .primary)
+            .focused($focusedField, equals: .refresh)
+            .accessibilityIdentifier("stremio-link-start")
+        }
+    }
+
+    @ViewBuilder
+    private var accountContent: some View {
+        SettingsSectionGroup {
+            TextField("Email", text: $model.email)
+                .textContentType(.username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($focusedField, equals: .email)
+                .disabled(model.isSigningIn)
+                .accessibilityIdentifier("stremio-email")
+            SecureField("Password", text: $model.password)
+                .textContentType(.password)
+                .focused($focusedField, equals: .password)
+                .disabled(model.isSigningIn)
+                .accessibilityIdentifier("stremio-password")
+        }
+        if model.isSigningIn {
+            ProgressView("Signing in…")
+                .accessibilityIdentifier("stremio-sign-in-progress")
+        } else {
+            Button(action: model.signInTapped) {
+                Text("Sign In").frame(maxWidth: .infinity).plozzPageActionLabel()
+            }
+            .plozzPageActionButton(role: .primary)
+            .disabled(!model.canSignIn)
+            .focused($focusedField, equals: .action)
+            .accessibilityIdentifier("stremio-sign-in")
+        }
     }
 }

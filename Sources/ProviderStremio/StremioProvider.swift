@@ -65,6 +65,59 @@ public final class StremioProvider: MediaProvider, CapabilityReporting, Watchlis
         }
     }
 
+    /// Starts a Stremio device-link challenge for QR / short-code sign-in.
+    public static func createLinkChallenge(
+        transport: any HTTPTransport = URLSessionTransport()
+    ) async throws -> StremioLinkChallenge {
+        do {
+            return try await StremioLinkClient(transport: transport).create()
+        } catch let error as StremioError {
+            throw error
+        } catch {
+            throw StremioErrorMapping.appError(from: error)
+        }
+    }
+
+    /// One poll of a device-link code. Returns `nil` while still pending.
+    public static func pollLinkChallenge(
+        code: String,
+        transport: any HTTPTransport = URLSessionTransport()
+    ) async throws -> StremioLinkAuthKey? {
+        do {
+            switch try await StremioLinkClient(transport: transport).read(code: code) {
+            case .pending:
+                return nil
+            case let .approved(auth):
+                return auth
+            }
+        } catch let error as StremioError where error == .linkPending {
+            return nil
+        } catch let error as StremioError {
+            throw error
+        } catch {
+            throw StremioErrorMapping.appError(from: error)
+        }
+    }
+
+    /// Completes QR / link sign-in: resolves the user, then pulls the account addons.
+    public static func completeLinkSignIn(
+        authKey: String,
+        deviceID: String,
+        transport: any HTTPTransport = URLSessionTransport()
+    ) async throws -> (session: UserSession, addons: [AddonDescriptor]) {
+        do {
+            let api = StremioAPIClient(transport: transport)
+            let stremioSession = try await api.sessionFromAuthKey(authKey)
+            let session = makeUserSession(from: stremioSession, deviceID: deviceID)
+            let addons = try await api.addonCollectionGet(authKey: stremioSession.authKey, update: true)
+            return (session, addons)
+        } catch let error as StremioError {
+            throw error
+        } catch {
+            throw StremioErrorMapping.appError(from: error)
+        }
+    }
+
     public static func signOut(authKey: String, transport: any HTTPTransport = URLSessionTransport()) async throws {
         do {
             try await StremioAPIClient(transport: transport).logout(authKey: authKey)

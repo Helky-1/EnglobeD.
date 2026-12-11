@@ -56,6 +56,50 @@ public actor StremioAPIClient {
         _ = try decodeAPIResult(SuccessPayload.self, from: data)
     }
 
+    /// Completes a device-link / token handshake into a full session.
+    public func loginWithToken(_ token: String) async throws -> StremioSession {
+        try Task.checkCancellation()
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw StremioError.invalidCredentials }
+        let body: [String: Any] = [
+            "type": "LoginWithToken",
+            "token": trimmed,
+        ]
+        let data = try await post(path: "loginWithToken", jsonObject: body)
+        let auth = try decodeAPIResult(AuthPayload.self, from: data)
+        return StremioSession(authKey: auth.authKey, user: auth.user)
+    }
+
+    /// Loads the user profile for an existing `authKey` (e.g. after QR approval).
+    public func getUser(authKey: String) async throws -> StremioUser {
+        try Task.checkCancellation()
+        let trimmed = authKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw StremioError.sessionExpired }
+        let body: [String: Any] = [
+            "type": "GetUser",
+            "authKey": trimmed,
+        ]
+        let data = try await post(path: "getUser", jsonObject: body)
+        // Some envelopes nest `{ user: … }`; others return the user object directly.
+        if let wrapped = try? decodeAPIResult(UserPayload.self, from: data) {
+            return wrapped.user
+        }
+        return try decodeAPIResult(StremioUser.self, from: data)
+    }
+
+    /// Builds a session from a link-approved auth key by resolving the user profile.
+    public func sessionFromAuthKey(_ authKey: String) async throws -> StremioSession {
+        let trimmed = authKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw StremioError.sessionExpired }
+        do {
+            let user = try await getUser(authKey: trimmed)
+            return StremioSession(authKey: trimmed, user: user)
+        } catch {
+            // Fallback used by some Stremio clients when GetUser is unavailable.
+            return try await loginWithToken(trimmed)
+        }
+    }
+
     public func addonCollectionGet(
         authKey: String,
         update: Bool = true
@@ -102,6 +146,10 @@ public actor StremioAPIClient {
 
     private struct AuthPayload: Decodable, Sendable {
         var authKey: String
+        var user: StremioUser
+    }
+
+    private struct UserPayload: Decodable, Sendable {
         var user: StremioUser
     }
 

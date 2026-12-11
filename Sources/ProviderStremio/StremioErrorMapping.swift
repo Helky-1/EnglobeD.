@@ -16,6 +16,10 @@ enum StremioErrorMapping {
             return .invalidCredentials
         case .sessionExpired:
             return .unauthorized
+        case .linkPending:
+            return .cancelled
+        case .linkExpired:
+            return .invalidCredentials
         case .cancelled:
             return .cancelled
         case .network:
@@ -37,9 +41,13 @@ extension StremioError {
         case .invalidCredentials:
             return "Invalid Stremio email or password."
         case .passwordlessAccount:
-            return "This Stremio account was created with Facebook or Apple and has no password. Sign in with that provider in Stremio, or set a password in Stremio web settings."
+            return "This Stremio account was created with Facebook or Apple and has no password. Sign in with the QR code, or set a password in Stremio web settings."
         case .sessionExpired:
             return "Your Stremio session expired. Sign in again to continue."
+        case .linkPending:
+            return "Waiting for confirmation in Stremio…"
+        case .linkExpired:
+            return "This QR code expired. Generate a new code."
         case .network:
             return "Couldn't reach Stremio. Check your connection and try again."
         case .decoding:

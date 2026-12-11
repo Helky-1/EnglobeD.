@@ -1,0 +1,11 @@
+{
+  "result": {
+    "user": {
+      "id": "user-link-1",
+      "email": "qr@example.com",
+      "fbId": null,
+      "appleId": null,
+      "avatar": null
+    }
+  }
+}

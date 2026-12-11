@@ -20,7 +20,7 @@
 
 1. **Package** — dépendance path `Packages/StremioKit` ; modules `ProviderStremio` (adaptateur `MediaProvider`) et `FeatureStremio` (UI compte / addons / préférence de flux).
 2. **Registry** — `ManagedProviderRegistry.register(.stremio)` + `ProviderKind.functionalCases` / `supportsAccountReauthentication`.
-3. **Auth** — `FeatureAuth` / `AddAccountView` → écran e-mail/mot de passe Stremio ; `sessionExpired` → bandeau de reconnexion (`AppError.unauthorized`), pas de crash.
+3. **Auth** — `FeatureStremio` / `AddAccountView` → QR device-link (`link.stremio.com`, polling) avec récupération `addonCollectionGet`, ou e-mail/mot de passe ; comptes passwordless (Facebook/Apple) orientés vers le QR ; `sessionExpired` → bandeau de reconnexion (`AppError.unauthorized`), pas de crash.
 4. **Home** — catalogues = libraries → rangées via le système de sections FeatureHome existant (ordre/visibilité utilisateur). Rangée Continuer: `timeOffset > 0` et progression &lt; 95 % ; next-up si dernier épisode ≥ 90 %.
 5. **Lecture** — réutilise le sélecteur de versions ; réglage « Choisir le flux » manuel (défaut, `askEveryTime`) ou auto (`serverOrder` = premier HTTP direct dans l’ordre des addons).
 6. **Progression** — `reportPlayback` → `datastorePut` avec anti-rebond 30–60 s + pause/arrêt ; seuil vu 90 % ; ne jamais écraser une progression distante plus avancée sans lecture réelle.

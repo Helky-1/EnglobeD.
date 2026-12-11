@@ -699,7 +699,17 @@ let package = Package(
             ],
             resources: [.copy("Fixtures")]
         ),
-.testTarget(
+        .testTarget(
+            name: "FeatureStremioTests",
+            dependencies: [
+                "FeatureStremio",
+                "ProviderStremio",
+                "CoreModels",
+                "CoreNetworking",
+                .product(name: "StremioKit", package: "StremioKit"),
+            ]
+        ),
+        .testTarget(
             name: "FeatureAuthTests",
             dependencies: ["FeatureAuthCore", "CoreModels", "CoreNetworking"]
         ),

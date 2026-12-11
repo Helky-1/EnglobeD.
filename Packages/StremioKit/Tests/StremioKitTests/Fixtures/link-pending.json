@@ -1,0 +1,6 @@
+{
+  "error": {
+    "message": "Not authorized / pending",
+    "code": 101
+  }
+}
