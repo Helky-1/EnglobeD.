@@ -131,3 +131,21 @@ grep -E 'define (FFMPEG_LICENSE|CONFIG_NONFREE|CONFIG_GPL|CONFIG_VERSION3) ' <pa
 
 Authoritative build details (FFmpeg version, configure flags, dependency
 provenance) live in the FFmpegBuild repository, which produces the binaries.
+
+---
+
+# Twitch (TwitchKit)
+
+Le module `Packages/TwitchKit` (auth Device Flow, Helix, résolution HLS via
+proxys community / Usher / VOD delay, chat IRC lecture seule) est porté depuis
+l’ancien dépôt **[Helky-1/Englobed](https://github.com/Helky-1/Englobed)**
+(`Packages/TwitchKit`), publié sous **GNU Affero General Public License v3.0
+(AGPL-3.0)**.
+
+Cet ancien Englobed s’appuie sur des idées / motifs issus de forks communautaires
+autour de **aiostreams-ios** (proxys playlist HLS, paramètres Usher / GQL
+playback). Les en-têtes de copyright/licence présents dans les fichiers repris
+sont conservés. Englobed (ce dépôt) reste sous **GPL-3.0** pour le code publié ;
+lors d’une redistribution qui inclut TwitchKit tel que porté depuis la
+référence AGPL, respecter les obligations de la licence d’origine de cette
+brique (AGPL-3.0) en plus de la GPL-3.0 du projet.
