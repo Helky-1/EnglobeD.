@@ -10,10 +10,9 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    DEVELOPMENT_TEAM: N8Z5T4AK3X
-    CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "3" # Apple TV
     SWIFT_STRICT_CONCURRENCY: complete
+    # Sideload / Codemagic unsigned archive: no Apple team. Signulous resigns later.
     LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
     # Build number (CFBundleVersion) fallback. tools/generate-project.sh bakes the
     # real value into the generated project on every regenerate — from the git
