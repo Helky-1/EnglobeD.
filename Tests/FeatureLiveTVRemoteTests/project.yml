@@ -25,7 +25,7 @@ targets:
         product: AppShell
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.SearchTestHost
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.SearchTestHost
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
   SearchFocusTests:
     type: bundle.unit-test
@@ -40,7 +40,7 @@ targets:
         product: AppShell
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.SearchFocusTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.SearchFocusTests
   SearchRemoteTests:
     type: bundle.ui-testing
     platform: tvOS
@@ -53,7 +53,7 @@ targets:
       - target: LiveTVSearchFixture
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.SearchRemoteTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.SearchRemoteTests
 schemes:
   LiveTVSearchFixture:
     build:

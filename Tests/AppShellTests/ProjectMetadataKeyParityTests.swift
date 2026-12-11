@@ -57,7 +57,7 @@ final class ProjectMetadataKeyParityTests: XCTestCase {
 
     func testTheAppleTVTargetShipsSubstitutedInfoKeys() throws {
         let yaml = try projectYAML()
-        let tvOS = try substitutedInfoKeys(in: yaml, target: "Plozz")
+        let tvOS = try substitutedInfoKeys(in: yaml, target: "Englobed")
         XCTAssertFalse(tvOS.isEmpty, "parsed no keys — the parser has drifted from project.yml")
     }
 
@@ -65,8 +65,8 @@ final class ProjectMetadataKeyParityTests: XCTestCase {
     /// Apple TV target; without them a film has no poster source at all.
     func testAppleTVTargetCarriesTheMovieCapableProviderKeys() throws {
         let yaml = try projectYAML()
-        let keys = try substitutedInfoKeys(in: yaml, target: "Plozz")
-        XCTAssertTrue(keys.contains("TVDBAPIKey"), "Plozz is missing TVDBAPIKey")
-        XCTAssertTrue(keys.contains("TMDBBearerToken"), "Plozz is missing TMDBBearerToken")
+        let keys = try substitutedInfoKeys(in: yaml, target: "Englobed")
+        XCTAssertTrue(keys.contains("TVDBAPIKey"), "Englobed is missing TVDBAPIKey")
+        XCTAssertTrue(keys.contains("TMDBBearerToken"), "Englobed is missing TMDBBearerToken")
     }
 }

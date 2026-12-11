@@ -1,5 +1,5 @@
 #!/bin/sh
-# generate-project.sh — regenerate Plozz.xcodeproj via XcodeGen AND bake an
+# generate-project.sh — regenerate Englobed.xcodeproj via XcodeGen AND bake an
 # auto-incrementing build number into it, so CFBundleVersion lands natively in
 # every target's Info.plist at build time. The app and the Top Shelf extension
 # share the baked value (lockstep), and because it's a real build setting there's
@@ -40,12 +40,13 @@ acquire_apple_build_shared_lease "plozz/generate-project"
 install_apple_build_lease_traps
 
 # Per-branch bundle-id / display-name suffixes (see project.yml). Default EMPTY so
-# a normal run generates the canonical `com.thatcube.Plozz` / "Plozz". An opt-in
+# a normal run generates the canonical `com.englobed.tv` / "Englobed". An opt-in
 # per-branch build (tools/deploy-*.sh --branded) exports these before calling us so
 # xcodegen expands ${PLOZZ_ID_SUFFIX}/${PLOZZ_NAME_SUFFIX} into a separate app.
 # We MUST export them even when empty — xcodegen leaves an UNSET ${VAR} as the
 # literal token, which would break the canonical bundle id.
 export PLOZZ_ID_SUFFIX="${PLOZZ_ID_SUFFIX:-}"
+export BUNDLE_ID="${BUNDLE_ID:-com.englobed.tv}"
 export PLOZZ_NAME_SUFFIX="${PLOZZ_NAME_SUFFIX:-}"
 export PLOZZ_PAIRING_SERVICE_TYPE="${PLOZZ_PAIRING_SERVICE_TYPE:-_plozz-pair._tcp}"
 export PLOZZ_URL_SCHEME="${PLOZZ_URL_SCHEME:-plozz}"
@@ -54,10 +55,6 @@ export PLOZZ_URL_SCHEME="${PLOZZ_URL_SCHEME:-plozz}"
 # fresh per-branch App ID can sign without those special capabilities.
 export PLOZZ_TV_APP_ENTITLEMENTS="${PLOZZ_TV_APP_ENTITLEMENTS:-App/Resources/Plozz.entitlements}"
 export PLOZZ_TV_TOPSHELF_ENTITLEMENTS="${PLOZZ_TV_TOPSHELF_ENTITLEMENTS:-TopShelf/TopShelf.entitlements}"
-# iOS entitlements path — same story as tvOS above. A --branded build overrides it
-# with the stripped variant so a fresh per-branch App ID can sign without the
-# canonical app's Push / iCloud / Associated Domains capabilities.
-export PLOZZ_IOS_APP_ENTITLEMENTS="${PLOZZ_IOS_APP_ENTITLEMENTS:-App/PlozziOS/PlozziOS.entitlements}"
 
 # Xcode resolves xcconfig includes before scheme pre-actions run, so linking the
 # local override from a scheme is one build too late. Restore it here before
@@ -69,7 +66,7 @@ if [ ! -e "$secrets_file" ] && [ -f "$canonical_secrets" ]; then
   echo "Linked $secrets_file from $canonical_secrets"
 fi
 
-proj_dir="Plozz.xcodeproj"
+proj_dir="Englobed.xcodeproj"
 proj="${proj_dir}/project.pbxproj"
 generation_signature_file="${proj_dir}/.plozz-generation-signature"
 canonical_package_lock="Package.resolved"
@@ -78,13 +75,13 @@ generation_signature="$(
   {
     shasum -a 256 project.yml Package.swift "$canonical_package_lock"
     printf '%s\n' \
+      "BUNDLE_ID=${BUNDLE_ID}" \
       "PLOZZ_ID_SUFFIX=${PLOZZ_ID_SUFFIX}" \
       "PLOZZ_NAME_SUFFIX=${PLOZZ_NAME_SUFFIX}" \
       "PLOZZ_PAIRING_SERVICE_TYPE=${PLOZZ_PAIRING_SERVICE_TYPE}" \
       "PLOZZ_URL_SCHEME=${PLOZZ_URL_SCHEME}" \
       "PLOZZ_TV_APP_ENTITLEMENTS=${PLOZZ_TV_APP_ENTITLEMENTS}" \
-      "PLOZZ_TV_TOPSHELF_ENTITLEMENTS=${PLOZZ_TV_TOPSHELF_ENTITLEMENTS}" \
-      "PLOZZ_IOS_APP_ENTITLEMENTS=${PLOZZ_IOS_APP_ENTITLEMENTS}"
+      "PLOZZ_TV_TOPSHELF_ENTITLEMENTS=${PLOZZ_TV_TOPSHELF_ENTITLEMENTS}"
     # XcodeGen expands directory sources into concrete file references. Git pulls
     # can change that set while leaving this ignored project behind, so paths are
     # part of the signature even though ordinary source-content edits are not.
@@ -96,7 +93,7 @@ should_generate=0
 if [ "$BAKE_ONLY" != "1" ]; then
   should_generate=1
 elif [ ! -f "$proj" ]; then
-  echo "error: --bake-only requires an existing Plozz.xcodeproj; run without it once" >&2
+  echo "error: --bake-only requires an existing Englobed.xcodeproj; run without it once" >&2
   exit 1
 elif [ ! -f "$generation_signature_file" ] \
   || [ "$(cat "$generation_signature_file")" != "$generation_signature" ]; then

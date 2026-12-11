@@ -1,6 +1,6 @@
-name: Plozz
+name: Englobed
 options:
-  bundleIdPrefix: com.thatcube
+  bundleIdPrefix: com.englobed
   # English is the source language for App/Resources/Localizable.xcstrings.
   developmentLanguage: en
   deploymentTarget:
@@ -60,7 +60,7 @@ packages:
     path: .
 
 targets:
-  Plozz:
+  Englobed:
     type: application
     platform: tvOS
     preBuildScripts:
@@ -102,7 +102,7 @@ targets:
         # Home-screen name. Empty ${PLOZZ_NAME_SUFFIX} → "Plozz" (canonical); an
         # opt-in per-branch build sets it to " <slug>" so the separate app reads
         # "Plozz <slug>" and is distinguishable on the Apple TV home screen.
-        CFBundleDisplayName: Plozz${PLOZZ_NAME_SUFFIX}
+        CFBundleDisplayName: Englobed
         # tvOS expects image-stack names here. actool's alternate-icon setting
         # emits the dictionary used by iOS, which Apple rejects on tvOS.
         CFBundleIcons:
@@ -266,7 +266,7 @@ targets:
         # Deep links that launch the app straight into playback, used by the
         # Top Shelf extension's cards (e.g. plozz://item/<id>).
         CFBundleURLTypes:
-          - CFBundleURLName: com.thatcube.Plozz.deeplink
+          - CFBundleURLName: com.englobed.tv.deeplink
             CFBundleURLSchemes:
               - ${PLOZZ_URL_SCHEME}
               - "$(PRODUCT_BUNDLE_IDENTIFIER).external-player"
@@ -279,10 +279,10 @@ targets:
         # ${PLOZZ_ID_SUFFIX} is EMPTY for a normal (canonical) build → the real
         # `com.thatcube.Plozz`. An opt-in per-branch build (tools/deploy-*.sh
         # --branded) sets it to ".<slug>" so that branch installs a SEPARATE app
-        # (`com.thatcube.Plozz.<slug>`) side-by-side, never touching the canonical.
+        # (`com.englobed.<slug>`) side-by-side, never touching the canonical.
         # generate-project.sh always exports a default so the token expands cleanly.
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz${PLOZZ_ID_SUFFIX}
-        PRODUCT_NAME: Plozz
+        PRODUCT_BUNDLE_IDENTIFIER: ${BUNDLE_ID}
+        PRODUCT_NAME: Englobed
         # Default (empty) OMDb API key so plain builds work with external-ratings
         # enrichment disabled. A real key is supplied via the gitignored
         # Config/Secrets.local.xcconfig (see Config/Secrets.xcconfig).
@@ -317,10 +317,10 @@ targets:
         product: FeaturePlayback
       - package: Plozz
         product: EnginePlozzigen
-      - target: PlozzTopShelf
+      - target: EnglobedTopShelf
         embed: true
 
-  PlozzTopShelf:
+  EnglobedTopShelf:
     type: com.apple.product-type.tv-app-extension
     platform: tvOS
     deploymentTarget: "18.0"
@@ -335,8 +335,8 @@ targets:
       - path: Sources/TopShelfKit/TopShelfContentBuilder.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz${PLOZZ_ID_SUFFIX}.TopShelf
-        PRODUCT_NAME: PlozzTopShelf
+        PRODUCT_BUNDLE_IDENTIFIER: ${BUNDLE_ID}.TopShelf
+        PRODUCT_NAME: EnglobedTopShelf
         INFOPLIST_FILE: TopShelf/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: ${PLOZZ_TV_TOPSHELF_ENTITLEMENTS}
@@ -382,7 +382,7 @@ targets:
       - path: App/Resources/ReleaseNotes.json
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.FocusHost
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.FocusHost
         # Match the bundle suffix used by XCTest hitch collection; validate with the fixture's positive control.
         EXECUTABLE_NAME: FocusHost
         GENERATE_INFOPLIST_FILE: YES
@@ -400,7 +400,7 @@ targets:
       - path: Tests/TrackerAcceptanceUITests
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.TrackerConnectionTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.TrackerConnectionTests
         GENERATE_INFOPLIST_FILE: YES
 
   PlozzTrackerStateTests:
@@ -410,12 +410,12 @@ targets:
       - path: Tests/TrackerAcceptanceHostedTests
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.TrackerStateTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.TrackerStateTests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Plozz.app/Plozz"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Englobed.app/Englobed"
         BUNDLE_LOADER: "$(TEST_HOST)"
     dependencies:
-      - target: Plozz
+      - target: Englobed
 
   PlozzHomeRemoteTests:
     type: bundle.ui-testing
@@ -433,7 +433,7 @@ targets:
       - path: Sources/FeatureHomeCore/LibraryTraversalEvidence.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.HomeRemoteTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.HomeRemoteTests
         GENERATE_INFOPLIST_FILE: YES
 
   PlozzFocusTests:
@@ -469,7 +469,7 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.FocusTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.FocusTests
         GENERATE_INFOPLIST_FILE: YES
         OTHER_LDFLAGS: "$(inherited) -framework AetherEngine"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/PlozzFocusHost.app/FocusHost"
@@ -496,7 +496,7 @@ schemes:
   PlozzTrackerStateTests:
     build:
       targets:
-        Plozz: all
+        Englobed: all
         PlozzTrackerStateTests: [test]
     test:
       config: Debug
@@ -542,10 +542,10 @@ schemes:
       targets:
         - PlozzFocusTests
 
-  Plozz:
+  Englobed:
     build:
       targets:
-        Plozz: all
+        Englobed: all
       preActions:
         - script: |
             # Auto-link local secrets if missing (worktrees don't inherit gitignored files).
@@ -555,7 +555,7 @@ schemes:
               ln -s "$CANONICAL" "$SECRETS_FILE"
             fi
           name: Link secrets from ~/.config/plozz
-          settingsTarget: Plozz
+          settingsTarget: Englobed
     run:
       config: Debug
     test:
@@ -566,10 +566,10 @@ schemes:
       # wraps `xcodebuild test ... -destination 'platform=tvOS Simulator,...'`
       # for the full set. `swift test` is unusable on macOS because
       # AetherEngine's FFmpeg xcframeworks are tvOS-only.
-  Plozz Live TV Prototype:
+  Englobed Live TV Prototype:
     build:
       targets:
-        Plozz: all
+        Englobed: all
     run:
       config: Debug
       commandLineArguments:
