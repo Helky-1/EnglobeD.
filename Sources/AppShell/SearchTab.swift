@@ -108,6 +108,7 @@ struct SearchTab: View {
     /// focus and hero state survive a push/pop. Per-stack, so this tab needs its
     /// own — see `DetailStackDepth`.
     @State private var detailStackDepth = DetailStackDepth()
+    @State private var globalSearch = EnglobedGlobalSearchModel()
 
     private func makeHeroTrailerResolver() -> HeroTrailerResolving {
         { item in
@@ -147,37 +148,30 @@ struct SearchTab: View {
 
     @ViewBuilder private func searchRoot(_ access: SearchDiscoveryAccess) -> some View {
         if isProfileAuthorized(), profilesModel?.activeProfileID == profileID {
-            let allowed = allowsDiscovery
-            let searchesSeerr = false
             let scope = discoveryScope
             let visibility = homeVisibility.visibility
-            SearchView(viewModel: SearchViewModel(
-                accounts: accounts,
-                identitySources: identitySources,
-                titleIndex: searchTitleIndex,
-                disabledLibraryKeys: { homeVisibility.visibility.disabledKeys },
-                libraryIsCurrent: {
-                    isProfileAuthorized() && profilesModel?.activeProfileID == profileID && discoveryScope == scope
-                },
-                seerSearch: searchesSeerr ? { @Sendable query in try await access.search(query) } : nil,
-                seerRequestAvailability: searchesSeerr ? { @Sendable item in await access.searchAvailability(item) } : nil
-            ), spoilerSettings: spoilerSettings, isActive: isActiveTab && path.isEmpty, hasBrowse: allowed,
-               submittedTerm: $dictatedTerm, onSelectPerson: { hit in
-                   path.append(PersonRoute(person: hit.person, sourceAccountID: hit.accountID, searchSources: hit.sources))
-               }) { browsing in
-                DiscoverBrowseView(model: DiscoverRuntime.makeModel(
-                    namespace: libraryPreferencesNamespace, accounts: accounts, identitySources: identitySources,
-                    visibility: visibility, language: locale.identifier,
-                    pendingWatchMutations: pendingWatchMutations, isCurrent: access.isCurrent
-                ), isActive: browsing, embeddedInSearch: true) { feed, items, loading, loadMore in
-                    MediaRowView(
-                        title: Text(feed.title), items: items, spoilerSettings: spoilerSettings,
-                        isCovered: !browsing, loadingPlaceholderCount: loading ? 6 : 0,
-                        onSelect: { if browsing, access.isCurrent() { open($0) } }
-                    ).loadingMore(loadMore)
-                }
-            } onSelect: { open($0) }
-            .id(SearchIdentity(scope: scope, disabledLibraries: visibility.disabledKeys, discovery: allowed))
+            EnglobedSearchView(
+                model: globalSearch,
+                onSelectMedia: { open($0) },
+                onSelectChannel: { _ in },
+                onSelectTwitch: { _ in }
+            )
+            .task(id: accounts.map(\.account.id).joined(separator: ",")) {
+                globalSearch = EnglobedGlobalSearchModel(
+                    stremio: EnglobedAccountStremioSearch(accounts: accounts),
+                    channels: EnglobedStaticChannelNameIndex(channels: []),
+                    twitch: EnglobedTwitchSearchAdapter(client: LiveTwitchBrowsingClient())
+                )
+            }
+            .onChange(of: dictatedTerm, initial: true) { _, term in
+                guard let term else { return }
+                globalSearch.query = term
+                dictatedTerm = nil
+            }
+            .id(SearchIdentity(scope: scope, disabledLibraries: visibility.disabledKeys, discovery: allowsDiscovery))
+            .accessibilityIdentifier("englobed-global-search")
+        } else {
+            Color.clear.accessibilityHidden(true)
         }
     }
 

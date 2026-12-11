@@ -645,6 +645,8 @@ let package = Package(
                 "FeatureTwitch",
                 "FeaturePlayback",
                 "FeatureSearch",
+                "FeatureSearchCore",
+                "FeatureTwitchCore",
                 "FeatureSettings",
                 "FeatureProfiles",
                 "FeatureWatchlistCore",
