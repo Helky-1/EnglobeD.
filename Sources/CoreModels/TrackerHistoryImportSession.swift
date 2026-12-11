@@ -47,7 +47,7 @@ public final class TrackerHistoryImportSession {
         public init(account: Account, userName: String? = nil) {
             self.init(
                 id: account.id, serverName: account.server.name, userName: userName ?? account.userName,
-                transportKind: account.server.provider == .mediaShare
+                transportKind: account.server.provider == .stremio
                     ? MediaShareTransportKind(mediaShareScheme: account.server.baseURL.scheme) : nil
             )
         }
@@ -60,7 +60,6 @@ public final class TrackerHistoryImportSession {
     private(set) var confirmedBaselines: [UUID: TrackerServerHistoryBaseline] = [:]
     public let destinations: [Destination]
     public let scope: WatchMutationServerScope
-    public var ongoingSync: TrackerHistorySyncController?
     private let purpose: Purpose
     private let reconciler: WatchStateReconciler
     private let readSnapshot: @MainActor @Sendable () async throws -> TrackerHistorySnapshot
@@ -182,8 +181,6 @@ public final class TrackerHistoryImportSession {
         // become authorized again while delivering a different batch.
         generation = UUID()
         let current = generation
-        let sync = ongoingSync
-        let syncGrantID = sync?.isEnabled == true ? sync?.grant?.id : nil
         error = nil
         isBusy = true
         defer {
@@ -230,7 +227,6 @@ public final class TrackerHistoryImportSession {
             await reconciler.drainAndWait()
             try requireCurrent(current)
             try await readBack(rows: approval.rows, generation: current)
-            try sync?.recordReviewedImport(plan, baselines: confirmedBaselines, expectedGrantID: syncGrantID)
             approvedGeneration = nil
         } catch {
             if generation == current {

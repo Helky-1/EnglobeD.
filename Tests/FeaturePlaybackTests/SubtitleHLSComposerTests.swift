@@ -60,20 +60,14 @@ final class SubtitleHLSComposerTests: XCTestCase {
             await engine.load(request: request, startPosition: 0)
 
             let loadedURL = (engine.underlyingPlayer?.currentItem?.asset as? AVURLAsset)?.url
-            #if os(tvOS)
             XCTAssertEqual(loadedURL, request.streamURL)
             XCTAssertTrue(resolver.locators.isEmpty, "The overlay owns sidecar authorization at selection time")
-            #else
-            XCTAssertEqual(resolver.locators, [locator])
-            XCTAssertEqual(loadedURL, SubtitleHLSComposer.masterURL())
-            #endif
             XCTAssertEqual(engine.subtitleTracks, request.subtitleTracks)
             XCTAssertTrue(engine.supportsSubtitleTimingAdjustments(for: request.subtitleTracks[0]))
             XCTAssertEqual(engine.underlyingPlayer?.currentItem?.appliesPerFrameHDRDisplayMetadata, true)
             await engine.stop()
         }
 
-        #if os(tvOS)
         func testDirectFileWithSidecarsNeverDependsOnProviderHDRHints() async {
             let original = URL(fileURLWithPath: "/nonexistent/native-original.mp4")
             let sidecar = MediaTrack(
@@ -113,7 +107,6 @@ final class SubtitleHLSComposerTests: XCTestCase {
             XCTAssertEqual((engine.underlyingPlayer?.currentItem?.asset as? AVURLAsset)?.url, original)
             XCTAssertTrue(resolver.locators.isEmpty)
         }
-        #endif
 
         func testSupersededAuthenticatedLoadCannotReplaceNewerPlayer() async throws {
             let locator = try AuthenticatedHTTPPlaybackLocator(

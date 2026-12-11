@@ -43,11 +43,7 @@ final class ExternalMediaOpeningTests: XCTestCase {
             var opened: URL?
             let opener = ExternalMediaOpening { url, options in
                 opened = url
-                #if os(tvOS)
                 XCTAssertEqual(options[.universalLinksOnly] as? Bool ?? false, universalOnly)
-                #else
-                XCTAssertTrue(options.isEmpty)
-                #endif
                 return true
             }
             await opener.open(item, provider: Provider { _, _ in link })

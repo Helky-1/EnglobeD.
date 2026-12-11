@@ -4,20 +4,12 @@ import CoreUI
 import SwiftUI
 import UIKit
 import FeatureHomeCore
-#if os(iOS)
-import FeatureAuth
-@testable import AppShelliOS
-#else
 @testable import FeatureHome
-#endif
 
 /// Real production views with deterministic, local-only disc data for visual review.
 @MainActor
 struct DiscReviewFixture: View {
     @State private var fixture = DiscReviewState()
-    #if os(iOS)
-    @State private var keyboardActions = PlozziOSPlayerKeyboardActions()
-    #endif
 
     var body: some View {
         Group {
@@ -41,7 +33,6 @@ struct DiscReviewFixture: View {
         let item: MediaItem
         let isHome: Bool
         @State private var trailer = HeroTrailerController()
-        #if os(tvOS)
         @State private var background = HeroBackgroundSettingsModel(store: InMemoryHeroBackgroundSettingsStore())
 
         var body: some View {
@@ -51,52 +42,6 @@ struct DiscReviewFixture: View {
             .environment(trailer)
             .environment(background)
         }
-        #else
-        @State private var appModel: PlozziOSAppModel = {
-            SyncSetupFeatureFlag().isEnabled = false
-            let defaults = UserDefaults(suiteName: "DiscReview.\(UUID().uuidString)")!
-            let model = PlozziOSAppModel(
-                accountStore: AccountStore(secureStore: InMemorySecureStore()),
-                profileStore: ProfileStore(defaults: defaults)
-            )
-            model.settings.heroBackground.settings.detailMode = .off
-            return model
-        }()
-        @State private var sidebar = PlozziOSSidebarGeometryModel()
-        @State private var actions = DiscReviewActions()
-        @State private var pendingResume: MediaItem?
-
-        var body: some View {
-            NavigationStack {
-                ScrollView {
-                    if isHome {
-                        PlozziOSHomeHeroForeground(
-                            item: item, detailItem: item, watchlistItem: item,
-                            presentation: HeroPresentation(item: item, artworkStyle: .landscape, surface: .home),
-                            style: UIDevice.current.userInterfaceIdiom == .phone ? .compactPortrait : .landscape,
-                            onPlay: { pendingResume = $0 }
-                        )
-                        .padding(24)
-                        .frame(maxWidth: .infinity, minHeight: 600, alignment: .bottomLeading)
-                    } else {
-                        PlozziOSDetailHeroSection(
-                            item: item, backdropItem: item, playableItem: item, sources: [],
-                            selectedSourceAccountID: nil, versions: item.versions, selectedVersionID: nil,
-                            onSelectSource: { _ in }, onSelectVersion: { _ in }, actionHandler: actions,
-                            onPlay: { selected, _ in pendingResume = selected }
-                        )
-                    }
-                }
-            }
-            .resumePrompt(item: $pendingResume, anchorID: isHome ? item.id : "play") { _, _ in
-                pendingResume = nil
-            }
-            .environment(appModel)
-            .environment(trailer)
-            .environment(sidebar)
-            .environment(\.plozzMetrics, .touch(density: .standard))
-        }
-        #endif
     }
 
     @MainActor
@@ -109,30 +54,7 @@ struct DiscReviewFixture: View {
 
     private var player: some View {
         ZStack {
-            #if os(tvOS)
             PlayerView(viewModel: fixture.player)
-            #else
-            PlayerView(viewModel: fixture.player, showsSharedControls: false, showsLoadingOverlay: false)
-            if fixture.player.phase == .ready, !fixture.player.showBringUpSpinner,
-               fixture.engine.discMenu?.presentsMenu != true {
-                PlozziOSPlayerControlsOverlay(
-                    viewModel: fixture.player, keyboardActions: keyboardActions,
-                    hasVersions: false, versionsPresented: false,
-                    onShowVersions: {}, onClose: {}
-                )
-            } else {
-                VStack {
-                    HStack {
-                        PlozziOSPlayerCloseButton(action: {})
-                        Spacer()
-                    }
-                    Spacer()
-                }
-                .foregroundStyle(.white)
-                .modifier(PlayerTouchChromePadding())
-            }
-            PlayerLoadingOverlay(viewModel: fixture.player, discMenuRequested: fixture.opensMenu)
-            #endif
         }
         .onChange(of: fixture.player.phase) { _, phase in
             if phase == .ready, fixture.scenario == "videos" { fixture.player.showsDiscVideos = true }
@@ -265,161 +187,29 @@ private struct DiscReviewProvider: MediaProvider {
 @testable import FeatureSettings
 import AppRuntime
 import CoreNetworking
-import CoreTrackerAuth
-import SimklService
-import WetrakrService
-import TraktService
+
+
+
+
 import Observation
-@testable import PublicMetaDBService
+
 private struct AtlasRoot: View {
     @State var data = AtlasModel()
-    @State var reviewed: TrackerHistoryImportSession?
-    @State var exportReady=false
     let mode = UserDefaults.standard.string(forKey:"AtlasPage") ?? "comparison"
     @ViewBuilder var body: some View {
         NavigationStack {
             switch mode {
             case "comparison": TrackerHistoryImportView(makeSession: data.makeSession)
-            case "sync": if let reviewed, let sync = reviewed.ongoingSync { TrackerHistorySyncSettingsView(session: reviewed, sync: sync) }
-            case "trakt-export": if exportReady { TraktHistoryExportView(service:data.trakt) }
-            case "simkl-export": if exportReady { SimklHistoryExportView(service:data.simkl) }
-            case "wetrakr-export": if exportReady { WetrakrHistoryExportView(service:data.wetrakr) }
-            #if os(iOS)
-            case "trackers":
-                SettingsPageList {
-                    NavigationLink("PublicMetaDB") {
-                        AtlasPublic(mode: "connected", data: data)
-                            .navigationTitle("PublicMetaDB")
-                    }
-                }
-                .navigationTitle("Settings")
-            #else
-            case "trackers": AtlasExtra(mode: mode, data: data)
-            #endif
-            case "anilist-export","mal-export","onboarding": AtlasExtra(mode:mode,data:data)
-            default: AtlasPublic(mode:mode,data:data)
+            default: ContentUnavailableView("Fixture unavailable", systemImage: "xmark.circle")
             }
-        }.preferredColorScheme(.dark).environment(\.themePalette,.dark).task {
-            if mode == "sync" { let session = data.makeSession(); await session.compare(); reviewed = session }
-            if mode == "trakt-export" { await data.trakt.refreshStatus() }
-            if mode == "simkl-export" { await data.simkl.refreshStatus() }
-            if mode == "wetrakr-export" { await data.wetrakr.refreshStatus() }
-            exportReady=true
-        }
+        }.preferredColorScheme(.dark).environment(\.themePalette, .dark)
     }
 }
 
-import LastFmService
-import CoreSecureStore
-private final class AtlasCreds: PublicMetaDBCredentialStoring, @unchecked Sendable {
-    let lock = NSLock()
-    private var value: PublicMetaDBCredentials?
-    func load(namespace:String?) -> PublicMetaDBCredentials? { lock.withLock { value } }
-    func save(_ credentials:PublicMetaDBCredentials, namespace:String?) throws { lock.withLock { value = credentials } }
-    func clear(namespace:String?) throws { lock.withLock { value = nil } }
-}
-private struct AtlasHTTP: HTTPClient {
-    static let movie = #"{"tmdb_id":82501,"media_type":"movie"}"#
-    static let show = #"{"tmdb_id":82502,"media_type":"tv"}"#
-    static let watch = #"{"id":"harbor","tmdb_id":82501,"media_type":"movie","watched_at":"2026-10-24T20:30:00Z"}"#
-    static let resume = #"{"id":"lantern","tmdb_id":82501,"media_type":"movie","position_ms":1500000,"runtime_ms":6000000}"#
-    static let dropped = #"{"id":"north","tmdb_id":82502,"media_type":"tv"}"#
-    static let list = #"{"id":"weekend","name":"Weekend matinees","description":"Quiet adventures for a rainy afternoon.","slug":"weekend-matinees","is_public":false,"type":"watchlist","contributor":"Mara"}"#
-    static let publicList = #"{"id":"harbor-lights","name":"Harbor lights","slug":"harbor-lights","is_public":true,"type":"custom","contributor":"Theo"}"#
-    static let rating = #"{"id":"score","tmdb_id":82501,"media_type":"movie","label":"Atmosphere","score":85,"contributor":"Mara"}"#
-    static let pick = #"{"id":"shore","slug":"shore","name":"Coastal mysteries","description":"Slow-burn stories along the shore.","seed_type":"movie","exclude_watched":true,"exclude_watchlist":false}"#
-    static func decode<T:Decodable>(_ json:String,_ t:T.Type)->T { try! JSONDecoder().decode(t,from:Data(json.utf8)) }
-    func send(_ endpoint:Endpoint,baseURL:URL) async throws -> (Data,HTTPURLResponse) {
-        let p=endpoint.path, q=Dictionary(endpoint.queryItems.compactMap { i in i.value.map { (i.name,$0) } },uniquingKeysWith:{a,_ in a})
-        let size=max(1,Int(q["perPage"] ?? "100") ?? 100)
-        func page(_ items:[String],_ extra:String="")->String { let n=items.count; return "{\"items\":[\(items.prefix(size).joined(separator:","))],\"total\":\(n),\"page\":1,\"perPage\":\(size),\"totalPages\":\((n+size-1)/size)\(extra)}" }
-        let json:String; var status=200
-        if p.contains("/pairing") {
-            if p.hasSuffix("/pairing") { status=201; json="{\"code\":\"CEDARARC\",\"expiresAt\":\(Int(Date().addingTimeInterval(600).timeIntervalSince1970)*1000)}" }
-            else { status=202; json="{}" }
-        } else {
-            guard endpoint.method == .get else { throw AppError.invalidResponse }
-            if p.hasSuffix("/lists") { json=page([Self.list,Self.publicList]) }
-            else if p.contains("/lists/") { let l=p.contains("/u/") || p.contains("harbor-lights") ? Self.publicList:Self.list; json=page([#"{"id":"item","tmdb_id":82501,"media_type":"movie"}"#],",\"list\":\(l)") }
-            else if p.hasSuffix("/watched") { json=page([Self.watch]) }
-            else if p.hasSuffix("/resume") { json=page([Self.resume]) }
-            else if p.hasSuffix("/dropped") { json=page([Self.dropped]) }
-            else if p.hasSuffix("/catalogs") { json="{\"items\":[\(Self.pick)],\"total\":1}" }
-            else if p.contains("/catalogs/") { json=page([#"{"tmdb_id":82501,"media_type":"movie","title":"The Last Lantern","year":"2024","reasons":[]}"#],",\"cached\":true,\"catalog\":\(Self.pick)") }
-            else if p.hasSuffix("/votes") { json = #"{"items":[],"total":0,"summary":{"upvotes":0,"downvotes":0,"score":0},"userVote":null}"# }
-            else if p.hasSuffix("/ratings") { json="{\"items\":[\(Self.rating)],\"total\":1,\"average\":85}" }
-            else if p.hasSuffix("/episode-ratings/batch") { json = #"{"tmdb_id":82502,"media_type":"tv","season":1,"episodes":[{"episode":1,"total":1,"ratings":[{"id":"pilot","tmdb_id":82502,"media_type":"tv","season":1,"episode":1,"label":"Overall","score":85,"contributor":"Mara"}],"aggregates":{"overall":{"label":"overall","count":1,"average":85}}}],"totalRatings":1,"episodeCount":1,"seasonAverage":85}"# }
-            else if p.hasSuffix("/mappings") { json = #"{"tmdb_id":82501,"media_type":"movie","mappings":{"imdb":[{"id":"map","value":"tt4082150","contributor":"Theo"}]},"total":1}"# }
-            else if p.hasSuffix("/lookup") { json="{\"results\":[\(Self.movie)],\"total\":1}" }
-            else if p.contains("anime") { json = #"{"tmdb_id":82502,"seasons":[{"pmdb_id":"tide","season_number":1,"season_name":"Spring Tide","source":"user","contributor":"Mara","votes":0,"recommended":true,"chunks":[{"id":"c1","tmdb_season":1,"tmdb_episode_start":1,"tmdb_episode_end":8}]}],"total":1}"# }
-            else if p.contains("2.0") { json = ##"{"recenttracks":{"track":[{"name":"Eastbound Ferry","artist":{"#text":"Signal House"},"album":{"#text":"Harbor Sessions"},"date":{"uts":"1792873800"}}],"@attr":{"user":"Mara","page":"1","perPage":"50","totalPages":"1","total":"1"}}}"## }
-            else { throw AppError.invalidResponse }
-        }
-        return (Data(json.utf8),HTTPURLResponse(url:baseURL,statusCode:status,httpVersion:nil,headerFields:nil)!)
-    }
-}
-@MainActor private struct AtlasPublic: View {
-    let mode:String
-    let data:AtlasModel
-    @State private var service: PublicMetaDBService
-    init(mode: String, data: AtlasModel) {
-        self.mode = mode
-        self.data = data
-        let trackingPage = ["connected", "disconnected", "account"].contains(mode)
-        _service = State(initialValue: PublicMetaDBService(
-            accountToolsEnabled: !trackingPage, credentials: AtlasCreds(), http: AtlasHTTP(),
-            defaults: UserDefaults(suiteName: "local-only.tracker-atlas")!,
-            watchlistReceiptStore: try? DurableLocalStateStore(secureStore: InMemorySecureStore())
-        ))
-    }
-    @State private var last = LastFmService(config:.init(apiKey:"not-networked",sharedSecret:"not-networked"),http:AtlasHTTP(),tokenStore:InMemoryLastFmTokenStore(tokens:.init(sessionKey:"not-networked",username:"Mara")))
-    @State private var ready=false
-    let movie = try! PublicMetaDB.Content(tmdbID:82501,mediaType:.movie)
-    let show = try! PublicMetaDB.Content(tmdbID:82502,mediaType:.tv)
-    let episode = try! PublicMetaDB.Content(tmdbID:82502,mediaType:.tv,season:1,episode:1)
-    let savedList=AtlasHTTP.decode(AtlasHTTP.list,PublicMetaDB.List.self)
-    @ViewBuilder var body: some View {
-        Group { if ready { page } else { ProgressView() } }.environment(\.publicMetaDBCatalogService,service).task {
-            guard !ready else { return }
-            service.makeHistoryExportSource={ data.makeExportSource() }
-            service.resolveCatalogItem={ c in MediaItem(id:String(c.tmdbID),title:c.mediaType == .movie ? "The Last Lantern":"The Mariner's Almanac",kind:c.mediaType == .movie ? .movie:.series,providerIDs:["Tmdb":String(c.tmdbID)]) }
-            if mode != "disconnected" { await service.connect(key:"pm-"+String(repeating:"9",count:60)) }
-            if mode == "watchlist-on",let id=service.connectionID { try? await service.enableWatchlist(savedList,expectedConnectionID:id) }
-            if mode == "lastfm" { await last.refreshStatus() }
-            ready=true
-        }
-    }
-    @ViewBuilder var page: some View {
-        switch mode {
-        case "connected","disconnected","account": PublicMetaDBPage {
-            PublicMetaDBSettingsContent(service:service,makeHistoryImport:data.makeSession)
-        }
-        case "watchlist","watchlist-on": PublicMetaDBWatchlistSettingsView(service:service)
-        case "create-list": PublicMetaDBCreateListView(service:service)
-        case "open-list": PublicMetaDBOpenListView(service:service)
-        case "list-detail": PublicMetaDBOwnedListView(service:service,list:savedList)
-        case "add-to-list": PublicMetaDBAddToListView(service:service,content:movie)
-        case "movie","show","episode": PublicMetaDBContentView(service:service,content:mode == "show" ? show : mode == "movie" ? movie:episode,title:mode == "movie" ? "The Last Lantern":"The Mariner's Almanac")
-        case "drop-record": PublicMetaDBHistoryRecordView(service:service,action:.drop(show))
-        case "new-play": PublicMetaDBHistoryDateView(service:service,content:movie)
-        case "bulk": PublicMetaDBBulkHistoryView(service:service)
-        case "ratings": PublicMetaDBContentRatingsView(service:service,content:movie)
-        case "season": PublicMetaDBSeasonRatingsView(service:service,tmdbID:82502,initialSeason:1)
-        case "anime": PublicMetaDBAnimeMappingsView(service:service,tmdbID:82502)
-        case "mappings": PublicMetaDBMappingsView(service:service,content:movie)
-        case "lookup": PublicMetaDBMappingLookupView(service:service)
-        case "public-export": PublicMetaDBHistoryExportView(service:service)
-        case "lastfm": LastFmListeningHistoryView(service:last)
-        default: EmptyView()
-        }
-    }
-}
 
-import AniListService
-import MALService
-#if os(tvOS)
+
+
 @testable import AppShell
-#endif
 private struct AtlasAnimeHTTP: HTTPClient {
     func send(_ endpoint:Endpoint,baseURL:URL) async throws -> (Data,HTTPURLResponse) {
         let body:String
@@ -434,59 +224,6 @@ private struct AtlasAnimeHTTP: HTTPClient {
         return (Data(body.utf8),HTTPURLResponse(url:baseURL,statusCode:200,httpVersion:nil,headerFields:nil)!)
     }
 }
-@MainActor private struct AtlasExtra:View {
-    let mode:String, data:AtlasModel
-    @State var ani=AniListService(config:.init(clientID:"local"),http:AtlasAnimeHTTP(),tokenStore:InMemoryAniListTokenStore(tokens:.init(accessToken:"local")),namespace:"fixture-profile")
-    @State var mal=MALService(config:.init(clientID:"local"),http:AtlasAnimeHTTP(),tokenStore:InMemoryMALTokenStore(tokens:.init(accessToken:"local",refreshToken:"local",expiresAt:.distantFuture)),namespace:"fixture-profile")
-    @State var playback=PlaybackSettingsModel(store:PlaybackSettingsStore(defaults:UserDefaults(suiteName:"local-only.tracker-atlas")!))
-    @State var last=LastFmService(config:.init(apiKey:"not-networked",sharedSecret:"not-networked"),http:AtlasHTTP(),tokenStore:InMemoryLastFmTokenStore(tokens:.init(sessionKey:"not-networked",username:"Mara")))
-    @State var pub=PublicMetaDBService(accountToolsEnabled:false,credentials:AtlasCreds(),http:AtlasHTTP(),defaults:UserDefaults(suiteName:"local-only.tracker-atlas")!)
-    #if os(tvOS)
-    @State private var trackerNavigation = SettingsPageNavigation<Int>()
-    #endif
-    @State var ready=false
-    @ViewBuilder var body:some View {
-        Group {
-            if !ready { ProgressView() }
-            else if mode=="anilist-export" { AniListHistoryExportView(service:ani) }
-            else if mode=="mal-export" { MALHistoryExportView(service:mal) }
-            #if os(tvOS)
-            elseViewTV
-            #endif
-        }.task {
-            guard !ready else {return}
-            let source=data.makeExportSource()
-            if let store=try? DurableLocalStateStore(secureStore:InMemorySecureStore()) {
-                ani.makeHistoryExport = {try ani.makeHistoryExportSession(source:source,store:store)}
-                mal.makeHistoryExport = {try mal.makeHistoryExportSession(source:source,store:store)}
-            }
-            await ani.refreshStatus(); await mal.refreshStatus(); await last.refreshStatus()
-            if mode=="trackers" { await pub.connect(key:"pm-"+String(repeating:"9",count:60)); await data.trakt.refreshStatus();await data.simkl.refreshStatus();await data.wetrakr.refreshStatus() }
-            ready=true
-        }
-    }
-    #if os(tvOS)
-    @ViewBuilder var elseViewTV:some View {
-        if ready && mode=="onboarding" { AddAccountView(deviceID:"local",canReturnToApp:false,onMediaBrowserServerSelected:{_ in},onPlexAuthenticated:{_ in},onCancel:{},onSetUpFromAnotherDevice:{}) }
-        if ready && mode == "trackers" {
-            SettingsPageStack(navigation: trackerNavigation, pageWidth: SettingsFormMetrics.pageWidth, onRootBack: nil) {
-                IntegrationsDetailView(
-                    trakt: data.trakt, simkl: data.simkl, wetrakr: data.wetrakr, publicMetaDB: pub,
-                    makePublicMetaDBHistoryImport: data.makeSession, makeTraktHistoryImport: data.makeSession,
-                    makeSimklHistoryImport: data.makeSession, makeWetrakrHistoryImport: data.makeSession,
-                    makeAniListHistoryImport: data.makeSession, makeMALHistoryImport: data.makeSession,
-                    anilist: ani, mal: mal, lastfm: last, playback: playback, serverCount: 2
-                )
-            } destination: { _ in EmptyView() }
-            .safeAreaPadding(.top, 36)
-            .ignoresSafeArea(.container, edges: .vertical)
-            .environment(\.settingsInWorkspace, true)
-            .background(ThemePalette.dark.settingsBackground)
-        }
-    }
-    #endif
-}
-
 @MainActor @Observable
 private final class AtlasModel {
     let providers: [AtlasSourceProvider]
@@ -502,98 +239,6 @@ private final class AtlasModel {
 
     @ObservationIgnored private let outbox = InMemoryWatchMutationStore()
     @ObservationIgnored private var syncStore: DurableLocalStateStore?
-    @ObservationIgnored lazy var wetrakr: WetrakrService = {
-        let http = WetrakrExportFixtureHTTP(
-            read: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerReads += 1
-                return self.exported
-            },
-            wrote: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerWrites += 1
-                self.exported = true
-            }
-        )
-        let service = WetrakrService(
-            config: .init(clientID: "native-export-fixture"), http: http,
-            tokenStore: InMemoryTrackerTokenStore(tokens: .init(
-                accessToken: "fixture", refreshToken: "fixture", expiresAt: .distantFuture
-            )), namespace: scope.profileID
-        )
-        service.makeHistoryExport = { [weak self, weak service] in
-            guard let self, let service else { throw CancellationError() }
-            guard let store = self.syncStore else { throw DurableLocalStateError.storageUnavailable }
-            return try service.makeHistoryExportSession(source: self.makeExportSource(), store: store)
-        }
-        return service
-    }()
-    @ObservationIgnored lazy var simkl: SimklService = {
-        let http = SimklExportFixtureHTTP(
-            read: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerReads += 1
-                return self.exported
-            },
-            wrote: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerWrites += 1
-                self.exported = true
-            }
-        )
-        let service = SimklService(
-            config: .init(clientID: "native-export-fixture"), http: http,
-            tokenStore: InMemorySimklTokenStore(tokens: .init(accessToken: "fixture")), namespace: scope.profileID
-        )
-        service.makeHistoryExport = { [weak self, weak service] in
-            guard let self, let service else { throw CancellationError() }
-            guard let store = self.syncStore else { throw DurableLocalStateError.storageUnavailable }
-            return try service.makeHistoryExportSession(source: self.makeExportSource(), store: store)
-        }
-        return service
-    }()
-    @ObservationIgnored lazy var trakt: TraktService = {
-        let http = TraktExportFixtureHTTP(
-            read: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerReads += 1
-                return self.exported
-            },
-            wrote: { [weak self] in
-                guard let self else { throw CancellationError() }
-                self.trackerWrites += 1
-                self.exported = true
-            }
-        )
-        let service = TraktService(
-            config: .init(clientID: "native-export-fixture"), http: http,
-            tokenStore: InMemoryTraktTokenStore(tokens: .init(
-                accessToken: "fixture", refreshToken: "fixture", expiresAt: .distantFuture
-            )), namespace: scope.profileID
-        )
-        service.makeHistoryExport = { [weak self, weak service] in
-            guard let self, let service else { throw CancellationError() }
-            guard let store = self.syncStore else { throw DurableLocalStateError.storageUnavailable }
-            return try service.makeHistoryExportSession(source: self.makeExportSource(), store: store)
-        }
-        return service
-    }()
-    @ObservationIgnored private lazy var sync: TrackerHistorySyncController? = {
-        guard let syncStore else { return nil }
-        return TrackerHistorySyncController(
-            identity: .init(
-                trackerID: "publicmetadb", connectionID: "fixture-connection",
-                allowsForegroundChecks: !arguments.contains("--history-manual-sync")
-            ),
-            scope: scope, store: syncStore,
-            supportedCategories: arguments.contains("--history-watched-only") ? [.watched] : [.watched, .resume],
-            isAuthorized: { [weak self] in self?.authorized ?? false },
-            makeSession: { [weak self] scope, allowed in
-                guard let self else { throw TrackerHistoryError.scopeChanged }
-                return self.makeSession(scope: scope, allowed: allowed)
-            }
-        )
-    }()
 
     private func makeReconciler() -> WatchStateReconciler {
         let index = self.index
@@ -607,7 +252,6 @@ private final class AtlasModel {
                 applySimkl: { _ in try await self.unexpectedTrackerWrite() },
                 applyAniList: { _ in try await self.unexpectedTrackerWrite() },
                 applyMAL: { _ in try await self.unexpectedTrackerWrite() },
-                wetrakrAccountIdentity: { "fixture-wetrakr" },
                 applyWetrakr: { _, _, _, _ in try await self.unexpectedTrackerWrite() },
                 applyTrackerPlayback: { _ in try await self.unexpectedTrackerWrite() },
                 allAccountIDs: { await self.providers.map(\.account.id) },
@@ -661,7 +305,6 @@ private final class AtlasModel {
 
     func makeSession() -> TrackerHistoryImportSession {
         let session = makeSession(scope: scope, allowed: { true })
-        if arguments.contains("--history-ongoing-sync") { session.ongoingSync = sync }
         return session
     }
 

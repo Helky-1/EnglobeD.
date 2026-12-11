@@ -8,32 +8,22 @@ import XCTest
 final class SettingsWorkspaceNavigationTests: XCTestCase {
     func testHomeCustomizationShortcutReplacesStalePagesWithoutGrowingTheStack() {
         let navigation = SettingsNavigationModel()
-        #if os(tvOS)
         navigation.pages.animationsEnabled = false
         navigation.beginSearch()
         navigation.searchQuery = "server"
-        #endif
         navigation.path = [.appearance, .artwork]
         for _ in 0..<3 {
             navigation.openHomeCustomization()
-            #if os(tvOS)
             XCTAssertEqual(navigation.section, .screensNavigation)
-            #else
-            XCTAssertEqual(navigation.section, .customizeHome)
-            #endif
             XCTAssertEqual(navigation.path, [.customizeHome])
             XCTAssertTrue(navigation.enteringDetail)
             XCTAssertFalse(navigation.restoringSidebar)
-            #if os(tvOS)
             XCTAssertFalse(navigation.isSearching)
             XCTAssertTrue(navigation.searchQuery.isEmpty)
-            #endif
             navigation.path.append(.searchResult("home-row-arrangement"))
         }
         navigation.returnToSidebar()
-        #if os(tvOS)
         XCTAssertEqual(navigation.section, .screensNavigation)
-        #endif
         XCTAssertTrue(navigation.path.isEmpty)
     }
 
@@ -67,7 +57,6 @@ final class SettingsWorkspaceNavigationTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "com.plozz.playbackSettings"))
     }
 
-    #if os(tvOS)
     func testInlineSearchDoesNotPushAPageAndRetainsQueryAcrossResultNavigation() {
         let navigation = SettingsNavigationModel()
         navigation.pages.animationsEnabled = false
@@ -155,7 +144,6 @@ final class SettingsWorkspaceNavigationTests: XCTestCase {
             XCTAssertEqual(navigation.sidebarFocusRequest, 0)
         }
     }
-    #endif
 
     func testPlaybackIsTheInitialSectionAndSidebarOwnsEntry() {
         let navigation = SettingsNavigationModel()

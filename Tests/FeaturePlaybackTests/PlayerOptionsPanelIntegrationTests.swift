@@ -11,7 +11,6 @@ import XCTest
 final class PlayerOptionsPanelIntegrationTests: XCTestCase {
     private typealias Screen = PlayerControls.SubtitleScreen
 
-    #if os(tvOS)
     func testVolumeBoostAdjustsInPlaceOnlyWhenSupported() throws {
         let model = PlayerControlsModel()
         var actions = PlayerOptionsActions()
@@ -41,7 +40,6 @@ final class PlayerOptionsPanelIntegrationTests: XCTestCase {
         XCTAssertTrue(replacesSpatialAudio)
         XCTAssertEqual(model.volumeBoost, .quarter)
     }
-    #endif
 
     func testAudioSyncAndUpscalingUseTheExistingOptionsNavigation() throws {
         throw XCTSkip(
@@ -97,11 +95,7 @@ final class PlayerOptionsPanelIntegrationTests: XCTestCase {
         XCTAssertEqual(PlayerOptionsPanel.width(for: .subtitles, subtitleScreen: .download), 860)
         XCTAssertEqual(PlayerOptionsPanel.width(for: .version, subtitleScreen: .tracks), 860)
         XCTAssertEqual(PlayerOptionsPanel.width(for: .playback, subtitleScreen: .tracks), 520)
-        #if os(tvOS)
         XCTAssertEqual(PlayerOptionsPanel.width(for: .audio, subtitleScreen: .tracks), 580)
-        #else
-        XCTAssertEqual(PlayerOptionsPanel.width(for: .audio, subtitleScreen: .tracks), 520)
-        #endif
         XCTAssertEqual(
             String(localized: PlayerOptionsPanel.headerTitle(for: .playback, subtitleScreen: .tracks, playbackScreen: .zoom)),
             String(localized: LocalizedStringResource("Zoom Mode"))

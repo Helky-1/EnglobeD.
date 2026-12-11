@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreNetworking
 import os
@@ -665,4 +664,3 @@ enum NativeLibraryPosterBitmap {
     }
 
 }
-#endif

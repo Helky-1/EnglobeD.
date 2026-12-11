@@ -1,4 +1,3 @@
-#if os(tvOS)
 @testable import CoreUI
 @testable import AppShell
 import CoreModels
@@ -1813,4 +1812,3 @@ private struct MotionProbe: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {}
 }
-#endif

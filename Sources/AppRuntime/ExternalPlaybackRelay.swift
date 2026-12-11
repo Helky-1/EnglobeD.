@@ -1,7 +1,6 @@
 import CoreModels
 import CoreNetworking
 import Foundation
-import MediaTransportCore
 
 @MainActor
 final class ExternalPlaybackRelay {
@@ -35,7 +34,7 @@ final class ExternalPlaybackRelay {
         expired: @escaping @MainActor () -> Void
     ) async throws -> ExternalPlaybackRelay {
         guard case .networkFile(let locator) = request.playbackSource,
-              request.sourceProvider == .mediaShare, player != .custom,
+              request.sourceProvider == .stremio, player != .custom,
               !["m3u", "m3u8", "mpd", "strm", "iso", "bdmv"].contains(
                 (locator.relativePath as NSString).pathExtension.lowercased()
               ) else { throw ExternalPlayerError.unsupportedSource }

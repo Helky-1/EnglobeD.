@@ -27,7 +27,6 @@ public struct ThemeMusicVolumeControl: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            #if os(tvOS)
             SettingsStepper(
                 options: Array(0...100),
                 selection: Binding(
@@ -40,20 +39,6 @@ public struct ThemeMusicVolumeControl: View {
             )
             .environment(\.settingsAdjustmentRepeatSpeed, .fast)
             .accessibilityIdentifier("theme-music-volume").settingsSearchAnchor("theme-music-volume")
-            #else
-            HStack(spacing: 16) {
-                Text("Theme music volume")
-                Slider(value: level, in: 0...1, step: 0.01) {
-                    Text("Theme music volume")
-                } onEditingChanged: { editing in
-                    if editing { startPreviewIfNeeded() }
-                }
-                .accessibilityIdentifier("theme-music-volume").settingsSearchAnchor("theme-music-volume")
-                Text(level.wrappedValue, format: .percent.precision(.fractionLength(0)))
-                    .monospacedDigit()
-                    .frame(minWidth: 44, alignment: .trailing)
-            }
-            #endif
             Button {
                 if ownsPreview, let previewRequest {
                     controller?.stopPreview(owner: previewRequest)

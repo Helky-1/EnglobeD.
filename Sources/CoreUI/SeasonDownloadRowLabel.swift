@@ -165,10 +165,5 @@ public struct SeasonDownloadRowContent<Artwork: View, Accessory: View>: View {
             }
         }
         .contentShape(Rectangle())
-        #if os(iOS)
-        .alignmentGuide(.listRowSeparatorLeading) {
-            $0[.leading] + SeasonDownloadRowMetrics.artworkWidth + SeasonDownloadRowMetrics.spacing
-        }
-        #endif
     }
 }

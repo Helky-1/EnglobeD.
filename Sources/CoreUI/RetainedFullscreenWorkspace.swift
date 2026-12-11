@@ -1,4 +1,3 @@
-#if os(tvOS)
 import Observation
 import SwiftUI
 import UIKit
@@ -154,4 +153,3 @@ public struct RetainedFullscreenWorkspace<Content: View>: UIViewControllerRepres
         }
     }
 }
-#endif

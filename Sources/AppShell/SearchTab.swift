@@ -6,20 +6,15 @@ import CoreNetworking
 import CoreUI
 import FeatureHome
 import FeatureHomeCore
-import FeatureMusic
+
 import FeaturePlayback
-import MediaTransportCore
+
 import MetadataKit
 import FeatureSearch
 import FeatureSettings
 import FeatureProfiles
 import RatingsService
-import TraktService
-import SeerService
-import SimklService
-import AniListService
-import MALService
-import LastFmService
+
 
 /// Search tab with its own navigation stack: Search → Detail and full-screen
 /// player presentation, mirroring `HomeTab`'s wiring. Search is aggregated
@@ -45,9 +40,6 @@ struct SearchTab: View {
     /// `MainTabView` so revisit paints never cross a profile/account/credential.
     let detailSnapshotCache: DetailSnapshotCache
     let authenticatedHTTPResolver: any AuthenticatedHTTPResourceResolving
-    /// Seerr discovery service, backing the "Not in Your Library" search section
-    /// and the discovery detail page's one-tap Request.
-    let seer: SeerService
     /// The active profile's complete Seerr request identity.
     let activeSeerrIdentity: SeerRequestIdentity
     /// Display name of the active profile's linked Seerr user, for "Request as
@@ -59,7 +51,7 @@ struct SearchTab: View {
 
     private var requestActingName: String? {
         guard activeSeerrIdentity.userID != nil,
-              !activeSeerrIdentity.requiresRelink(to: seer.serverIdentity) else {
+              !activeSeerrIdentity.requiresRelink(to: profilesModel?.activeProfile.seerrServerIdentity) else {
             return nil
         }
         return activeSeerrUserName
@@ -135,8 +127,8 @@ struct SearchTab: View {
 
     private var discoveryScope: String {
         UpcomingFeedLoader.scopeKey(
-            profileID: profileID, accounts: upcomingAccounts(), requestIdentity: seer.requestIdentity,
-            connectionRevision: seer.connectionRevision, language: locale.identifier,
+            profileID: profileID, accounts: upcomingAccounts(), requestIdentity: activeSeerrIdentity,
+            connectionRevision: nil, language: locale.identifier,
             regionCode: Locale.current.region?.identifier
         )
     }
@@ -145,10 +137,9 @@ struct SearchTab: View {
         let scope = discoveryScope
         let visibility = homeVisibility.visibility
         return SearchDiscoveryAccess(
-            seer: seer, identity: activeSeerrIdentity, actingName: requestActingName,
+            identity: activeSeerrIdentity, actingName: requestActingName,
             isCurrent: {
                 allowsDiscovery && discoveryScope == scope && homeVisibility.visibility == visibility
-                    && seer.requestIdentity == activeSeerrIdentity
             },
             rootIsVisible: { tabIsPresented && path.isEmpty }
         )
@@ -157,7 +148,7 @@ struct SearchTab: View {
     @ViewBuilder private func searchRoot(_ access: SearchDiscoveryAccess) -> some View {
         if isProfileAuthorized(), profilesModel?.activeProfileID == profileID {
             let allowed = allowsDiscovery
-            let searchesSeerr = allowed && seer.isConfigured
+            let searchesSeerr = false
             let scope = discoveryScope
             let visibility = homeVisibility.visibility
             SearchView(viewModel: SearchViewModel(
@@ -176,7 +167,7 @@ struct SearchTab: View {
                }) { browsing in
                 DiscoverBrowseView(model: DiscoverRuntime.makeModel(
                     namespace: libraryPreferencesNamespace, accounts: accounts, identitySources: identitySources,
-                    visibility: visibility, seer: seer, language: locale.identifier,
+                    visibility: visibility, language: locale.identifier,
                     pendingWatchMutations: pendingWatchMutations, isCurrent: access.isCurrent
                 ), isActive: browsing, embeddedInSearch: true) { feed, items, loading, loadMore in
                     MediaRowView(
@@ -249,7 +240,7 @@ struct SearchTab: View {
                         stackDepth: detailStackDepth,
                         heroTrailerResolver: makeHeroTrailerResolver(),
                         initialSeasonID: item.seasonID,
-                        seerConnected: allowsDiscovery && seer.isConfigured,
+                        seerConnected: false,
                         onRequest: allowsDiscovery ? { await access.request($0) } : nil,
                         requestAvailabilityRefresh: availability,
                         onRequestSeasons: requestSeasons,
@@ -343,7 +334,7 @@ struct SearchTab: View {
                         },
                         stackDepth: detailStackDepth,
                         heroTrailerResolver: makeHeroTrailerResolver(),
-                        seerConnected: allowsDiscovery && seer.isConfigured,
+                        seerConnected: false,
                         requestAvailabilityRefresh: availability,
                         onRequestSeasons: requestSeasons,
                         requestActingName: requestActingName,
@@ -373,7 +364,7 @@ struct SearchTab: View {
                         stackDepth: detailStackDepth,
                         heroTrailerResolver: makeHeroTrailerResolver(),
                         initialSeasonID: route.season.id,
-                        seerConnected: allowsDiscovery && seer.isConfigured,
+                        seerConnected: false,
                         requestAvailabilityRefresh: availability,
                         onRequestSeasons: requestSeasons,
                         requestActingName: requestActingName,
@@ -527,42 +518,38 @@ struct SearchTab: View {
 
 @MainActor
 private struct SearchDiscoveryAccess {
-    let seer: SeerService
     let identity: SeerRequestIdentity
     let actingName: String?
     let isCurrent: @MainActor @Sendable () -> Bool
     let rootIsVisible: @MainActor @Sendable () -> Bool
 
     func search(_ query: String) async throws -> MediaSearchPage {
-        guard !Task.isCancelled, isCurrent(), rootIsVisible() else { throw CancellationError() }
-        let items = try await seer.searchWithPeople(query)
-        guard !Task.isCancelled, isCurrent(), rootIsVisible() else { throw CancellationError() }
-        return items
+        _ = query
+        throw CancellationError()
     }
 
     func searchAvailability(_ item: MediaItem) async -> MediaRequestAvailability? {
-        guard rootIsVisible() else { return nil }
-        let result = await availability(item)
-        return rootIsVisible() ? result : nil
+        _ = item
+        return nil
     }
 
     func availability(_ item: MediaItem) async -> MediaRequestAvailability? {
-        guard !Task.isCancelled, isCurrent() else { return nil }
-        let result = await seer.requestAvailability(for: item)
-        return !Task.isCancelled && isCurrent() ? result : nil
+        _ = item
+        return nil
     }
 
     func roster(_ item: MediaItem, season: Int) async -> SeasonEpisodeRosterResult {
-        guard !Task.isCancelled, isCurrent() else { return .unavailable }
-        let result = await seer.seasonEpisodeRoster(for: item, seasonNumber: season)
-        return !Task.isCancelled && isCurrent() ? result : .unavailable
+        _ = item
+        _ = season
+        return .unavailable
     }
 
     func request(_ item: MediaItem, seasons: [Int]? = nil) async -> MediaRequestActionResult {
-        guard !Task.isCancelled, isCurrent() else { return .init() }
-        let result = await seer.request(item, seasons: seasons, identity: identity)
-        guard !Task.isCancelled, isCurrent() else { return .init() }
-        return seerRequestResult(result, actingName: actingName)
+        _ = item
+        _ = seasons
+        _ = identity
+        _ = actingName
+        return .init()
     }
 }
 #endif

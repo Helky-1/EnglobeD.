@@ -10,19 +10,11 @@ public struct PlayerTabSettingsView: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         SettingsFormLayout(title: Text("Player tabs"), rows: [
             SettingsSplitRow(id: "player-tabs", title: "Player tabs") {
                 SettingsControlRows { controls }
             }.labeledControl()
         ], showsBack: true)
-        #else
-        SettingsPageList {
-            SettingsSectionGroup { controls }
-                .settingsSearchGroup(SettingsSearchCatalog.targets(on: .playerTabs))
-        }
-        .navigationTitle("Player tabs")
-        #endif
     }
 
     @ViewBuilder private var controls: some View {

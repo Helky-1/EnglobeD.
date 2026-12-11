@@ -26,7 +26,7 @@ struct PlayerMarkerLibraryPreview: View {
                         guard let appState, MarkerPreviewLibrarySource.authorizationID(appState) == scope,
                               appState.isActiveProfileAuthorized else { throw CancellationError() }
                         let engine = try PlozzigenVideoEngine(
-                            networkFileResolver: appState.mediaShare.networkFileResolver,
+                            networkFileResolver: UnavailableNetworkFileResolver(),
                             authenticatedHTTPResolver: appState.authenticatedHTTPResolver
                         )
                         engine.configureLiveOutput(.init(
@@ -74,7 +74,7 @@ enum MarkerPreviewLibrarySource {
         try check()
         let visibility = app.profileSettings.homeLibraryVisibilityModel.visibility
         let sources = app.accountsProviders.resolvedActiveAccounts.filter { source in
-            guard source.account.server.provider == .plex,
+            guard source.account.server.provider == .stremio,
                   app.profilesModel.activeProfile.homeUserBinding(forPlexAccount: source.account.id) != nil
             else { return true }
             // A mapped Home user must have its own server override before discovery.

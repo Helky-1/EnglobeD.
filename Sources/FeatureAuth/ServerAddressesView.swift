@@ -3,9 +3,6 @@ import SwiftUI
 import CoreModels
 import CoreUI
 import FeatureAuthCore
-#if os(iOS)
-import UIKit
-#endif
 
 public struct ServerAddressesView: View {
     @State private var model: ServerAddressesModel
@@ -25,16 +22,7 @@ public struct ServerAddressesView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            if let server = model.pairingServer {
-                SiloSignInView(
-                    server: server, deviceID: model.account.deviceID, verificationOnly: true,
-                    onAuthenticated: { session in
-                        operation = Task { await model.completePairing(session) }
-                    },
-                    onCancel: model.cancelPairing
-                )
-            } else {
-                ScrollView {
+            ScrollView {
                     VStack(alignment: .leading, spacing: SettingsFormMetrics.sectionSpacing) {
                         ServerAddressesHeader(close: { dismiss() }, closeFocused: $closeFocused)
                         ServerAddressIdentity(
@@ -50,11 +38,8 @@ public struct ServerAddressesView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollClipDisabled()
-            }
         }
-        #if os(tvOS)
         .defaultFocus($closeFocused, true, priority: .userInitiated)
-        #endif
         .onDisappear {
             operation?.cancel()
             model.cancel()
@@ -76,13 +61,9 @@ private struct ServerAddressesHeader: View {
                 .labelStyle(.iconOnly)
                 .plozzActionButton(role: .secondary)
                 .accessibilityIdentifier("closeServerAddresses")
-                #if os(tvOS)
                 .focused(closeFocused)
-                #endif
         }
-        #if os(tvOS)
         .focusSection()
-        #endif
     }
 }
 
@@ -153,15 +134,13 @@ private struct ServerSavedAddresses: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Plozz prefers a reachable local address and tries another saved address if the connection fails.")
-                if model.account.server.provider == .plex {
+                if model.account.server.provider == .stremio {
                     Label("Plex also discovers its own local, remote, and relay addresses automatically.", systemImage: "network")
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        #if os(tvOS)
         .focusSection()
-        #endif
         .confirmationDialog("Remove this address?", isPresented: Binding(
             get: { pendingRemoval != nil },
             set: { if !$0 { pendingRemoval = nil } }
@@ -178,9 +157,6 @@ private struct ServerSavedAddresses: View {
 private struct ServerAddressRow: View {
     let url: URL
     let isOriginal: Bool
-    #if os(iOS)
-    @State private var copied = false
-    #endif
 
     private var displayAddress: String {
         let fullAddress = url.absoluteString
@@ -205,20 +181,6 @@ private struct ServerAddressRow: View {
                 .font(.caption.weight(.medium))
                 .plozzForeground(.secondary)
                 Spacer(minLength: 0)
-                #if os(iOS)
-                Button {
-                    UIPasteboard.general.string = url.absoluteString
-                    copied = true
-                } label: {
-                    if copied {
-                        Label("Copied", systemImage: "checkmark")
-                    } else {
-                        Label("Copy address", systemImage: "doc.on.doc")
-                    }
-                }
-                .labelStyle(.iconOnly)
-                .plozzActionButton(role: .secondary)
-                #endif
             }
             Text(verbatim: displayAddress)
                 .font(.footnote.monospaced())
@@ -246,10 +208,6 @@ private struct ServerAddAddressForm: View {
                     .plozzForeground(.secondary)
                 TextField("Server address", text: $model.address, prompt: Text(verbatim: "https://media.example.com"))
                     .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.URL)
-                    #endif
                     .disabled(model.isWorking)
                     .accessibilityIdentifier("serverAddressInput")
             }
@@ -270,14 +228,12 @@ private struct ServerAddAddressForm: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Only add addresses you trust for this server. Your sign-in will be used at each saved address. HTTP connections are not encrypted.")
-                if model.account.server.provider == .silo {
+                if model.account.server.provider == .stremio {
                     Text("Approve the new address in Silo, then choose the same account and profile. Your saved sign-in stays unchanged.")
                 }
             }
         }
-        #if os(tvOS)
         .focusSection()
-        #endif
     }
 }
 #endif

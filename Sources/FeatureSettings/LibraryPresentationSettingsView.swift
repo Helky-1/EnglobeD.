@@ -54,7 +54,6 @@ public struct LibraryPresentationSettingsView: View {
                 )
             }
             .accessibilityIdentifier("library-navigation-settings")
-            #if os(tvOS)
             SettingsFormGroup(title: Text("Page appearance"), hasGroupedContent: true) {
                 SettingsConnectedControlGroups {
                     VStack(alignment: .leading, spacing: SettingsFormMetrics.relatedControlSpacing) {
@@ -67,11 +66,6 @@ public struct LibraryPresentationSettingsView: View {
                     CardCaptionSettingsLink(cards: cards, scope: .libraries, visibility: visibility)
                 }
             }
-            #else
-            SettingsSectionGroup("Page appearance") {
-                CardCaptionSettingsLink(cards: cards, scope: .libraries, visibility: visibility)
-            }
-            #endif
             Text("Libraries")
                 .font(.headline)
                 .padding(.top)
@@ -86,7 +80,7 @@ public struct LibraryPresentationSettingsView: View {
     @ViewBuilder private var libraryChoices: some View {
         if discoveryScope == requestID, let discovery {
             let libraries = discovery.libraries.filter {
-                visibility.isEnabled($0.key) && $0.providerKind != .mediaShare
+                visibility.isEnabled($0.key) && $0.providerKind != .stremio
                     && [.movie, .series, .mixedLibrary, .video, .collection].contains($0.library.kind)
             }
             ForEach(libraries, id: \.key) { library in

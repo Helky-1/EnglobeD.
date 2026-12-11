@@ -1,18 +1,12 @@
 import SwiftUI
-#if os(tvOS)
 import CoreNetworking
 import TVUIKit
 import UIKit
-#endif
 
 /// Shared picture-layout and renderer-entry motion, separate from native focus timing.
 public enum MultiviewMotion {
     public static var duration: TimeInterval {
-        #if os(tvOS)
         0.5
-        #else
-        0.32
-        #endif
     }
 
     public static var animation: Animation { .easeInOut(duration: duration) }
@@ -95,16 +89,11 @@ private struct VideoCardFocusModifier: ViewModifier {
     let background: (Bool) -> AnyView
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         VideoCardSurface(configuration: configuration, content: content, background: background)
             .transition(.identity)
-        #else
-        content
-        #endif
     }
 }
 
-#if os(tvOS)
 private struct VideoCardSurface<Content: View>: View {
     let configuration: VideoCardFocus?
     let content: Content
@@ -721,4 +710,3 @@ private struct VideoCardInset: ViewModifier {
         }
     }
 }
-#endif

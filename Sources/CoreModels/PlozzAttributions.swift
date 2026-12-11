@@ -81,7 +81,7 @@ public enum PlozzAttributions {
                 + "a trademark of Plex, Inc.; Plozz is an unofficial client and is "
                 + "not endorsed by Plex, Inc. Emby and Silo are independent media "
                 + "server projects supported through their respective APIs. "
-                + "Sources: https://jellyfin.org, https://www.plex.tv, "
+                + "Sources: https://jellyfin.org, https://www.stremio.tv, "
                 + "https://emby.media and https://github.com/Silo-Server."
         ),
         PlozzAttribution(
@@ -148,15 +148,6 @@ public enum PlozzAttributions {
                 .init("MIT", family: .mit),
             ]
         ),
-        PlozzAttribution(
-            title: "libbluray",
-            detail:
-                "Disc navigation uses libbluray 1.5.0 and its bundled libudfread. "
-                + "This build does not include decryption libraries. "
-                + "Source: https://download.videolan.org/pub/videolan/libbluray/1.5.0/. "
-                + "Complete license texts are bundled in LibblurayNotices.txt.",
-            licenses: [.init("LGPL-2.1-or-later", family: .lgpl)]
-        ),
     ] + experimentalJavaEntries + [
         PlozzAttribution(
             title: "dav1d",
@@ -187,26 +178,6 @@ public enum PlozzAttributions {
             ]
         ),
         PlozzAttribution(
-            title: "SMBClient",
-            detail:
-                "SMB network shares use SMBClient by Kishikawa Katsumi, "
-                + "with Plozz's SMB3 and connection-handling changes. "
-                + "Upstream: https://github.com/kishikawakatsumi/SMBClient. "
-                + "Source: https://github.com/thatcube/SMBClient/tree/1a3cea5931e78fa8fb45d8dd3b617d537ae1e237.",
-            licenses: [.init("MIT", family: .mit)]
-        ),
-        PlozzAttribution(
-            title: "Swift Networking & Cryptography",
-            detail:
-                "Swift packages by Apple and their contributors support SSH/SFTP "
-                + "and cryptographic operations. "
-                + "Swift NIO 2.102.0: https://github.com/apple/swift-nio/tree/2.102.0. "
-                + "Swift NIO SSH 0.15.0: https://github.com/apple/swift-nio-ssh/tree/0.15.0. "
-                + "Swift Crypto 4.5.2: https://github.com/apple/swift-crypto/tree/4.5.2. "
-                + "Swift ASN.1 1.7.2: https://github.com/apple/swift-asn1/tree/1.7.2.",
-            licenses: [.init("Apache-2.0", family: .apache)]
-        ),
-        PlozzAttribution(
             title: "Swift Collections, Atomics & System",
             detail:
                 "Package dependencies include Swift Collections 1.6.0, Swift Atomics "
@@ -216,15 +187,6 @@ public enum PlozzAttributions {
                 + "https://github.com/apple/swift-atomics/tree/1.3.1 and "
                 + "https://github.com/apple/swift-system/tree/1.8.1.",
             licenses: [.init("Apache-2.0", family: .apache)]
-        ),
-        PlozzAttribution(
-            title: "Sentry",
-            detail:
-                "Optional crash reporting and diagnostics use Sentry's Apple SDK "
-                + "9.27.0. Copyright Sentry and contributors. "
-                + "SDK source: https://github.com/getsentry/sentry-cocoa/tree/9.27.0. "
-                + "Binary package: https://github.com/getsentry/sentry-apple-binaries/tree/9.27.0.",
-            licenses: [.init("MIT", family: .mit)]
         ),
         PlozzAttribution(
             title: "TMDB",

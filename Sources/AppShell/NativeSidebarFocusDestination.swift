@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import SwiftUI
@@ -87,4 +86,3 @@ struct NativeSidebarFocusDestination<Content: View>: View {
     }
 
 }
-#endif

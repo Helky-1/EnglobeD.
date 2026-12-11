@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreUI
 import SwiftUI
 
@@ -129,4 +128,3 @@ private struct TopShelfStylePreview: View {
         }
     }
 }
-#endif

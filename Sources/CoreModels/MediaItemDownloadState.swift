@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Deliberately coarse and provider-agnostic: the catalog only has to choose
 /// between start / pause / resume / remove, so it needs the four buckets and not
-/// a byte count. Keeping it here (rather than importing `MediaDownloads`) keeps
+/// a byte count. Keeping it here (rather than importing the offline module) keeps
 /// `MediaItemActionCatalog` free of the download stack and unit-testable on
 /// Linux, matching how the rest of the catalog's capabilities are expressed.
 public enum MediaItemDownloadState: Equatable, Sendable {

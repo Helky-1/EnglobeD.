@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 @testable import CoreUI
 import SwiftUI
@@ -405,4 +404,3 @@ final class NativePosterCompositionTests: XCTestCase {
         XCTAssertTrue(ready(), "All requested artwork must complete; placeholders do not count as finished work.")
     }
 }
-#endif

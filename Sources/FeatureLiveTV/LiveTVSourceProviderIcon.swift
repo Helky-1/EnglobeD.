@@ -5,17 +5,10 @@ import SwiftUI
 
 struct LiveTVSourceProviderIcon: View {
     let source: LiveTVPrototypeSource?
-    #if os(tvOS)
     var size: CGFloat = 40
-    #else
-    var size: CGFloat = 30
-    #endif
 
     var provider: ProviderKind? {
         switch source {
-        case .jellyfin: .jellyfin
-        case .plex: .plex
-        case .emby: .emby
         case .iptv: .iptv
         case .plozz, nil: nil
         }
@@ -39,11 +32,7 @@ struct LiveTVPlaylistSourceIcon: View {
 
     var body: some View {
         ProviderSiteIcon(url: source.playlistURL, size: size) {
-            #if os(tvOS)
             Image(systemName: source.importedPlaylistID == nil ? "antenna.radiowaves.left.and.right" : "doc")
-            #else
-            Image(systemName: source.importedPlaylistID == nil ? "list.bullet.rectangle" : "doc")
-            #endif
         }
     }
 }

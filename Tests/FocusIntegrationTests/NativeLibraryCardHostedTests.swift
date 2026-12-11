@@ -1,8 +1,7 @@
-#if os(tvOS)
 import CoreModels
 @testable import CoreUI
 @testable import FeatureHome
-@testable import FeatureMusic
+
 import MetadataKit
 import Network
 import Observation
@@ -1819,51 +1818,6 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         }
     }
 
-    func testTVMusicReplacesCoverWhenAccountChangesWithTheSameTrackID() async throws {
-        let server = try LibraryArtworkServer(images: [
-            "first": artworkData(.red), "second": artworkData(.green)
-        ])
-        defer { server.stop() }
-        let port = try await server.start()
-        let token = UUID().uuidString
-        let first = MusicTrack(
-            id: token, title: "Song", artworkURL: URL(string: "http://127.0.0.1:\(port)/first/\(token)")!,
-            sourceAccountID: "first"
-        )
-        let second = MusicTrack(
-            id: token, title: "Song", artworkURL: URL(string: "http://127.0.0.1:\(port)/second/\(token)")!,
-            sourceAccountID: "second"
-        )
-        let defaultsName = "music-artwork-\(token)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: defaultsName))
-        defer { defaults.removePersistentDomain(forName: defaultsName) }
-        let settings = MusicPlayerSettingsModel(store: MusicPlayerSettingsStore(defaults: defaults))
-        settings.appearance = .pureBlack
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let previous = scene.windows.first(where: \.isKeyWindow)
-        for expanded in [false, true] {
-            let controller = AudioPlaybackController()
-            let window = UIWindow(windowScene: scene)
-            let content = expanded
-                ? AnyView(NowPlayingView(controller: controller, musicPlayer: settings))
-                : AnyView(NowPlayingCard(controller: controller).scaleEffect(3))
-            window.rootViewController = UIHostingController(rootView: content
-                .environment(\.plozzArtworkArea, .music)
-                .environment(\.plozzArtworkSettings, .init(preference: .library)))
-            window.makeKeyAndVisible()
-            defer {
-                controller.stop()
-                window.isHidden = true
-                window.rootViewController = nil
-                previous?.makeKeyAndVisible()
-            }
-            controller.play(tracks: [first], startIndex: 0, resolveStreamURL: { _ in nil })
-            try await assertBrowseArtwork(in: window, isOnline: false, name: "music-first-account-\(expanded)")
-            controller.play(tracks: [second], startIndex: 0, resolveStreamURL: { _ in nil })
-            try await assertBrowseArtwork(in: window, isOnline: true, name: "music-second-account-\(expanded)")
-        }
-    }
-
     func testSwiftUIBrowseKeepsProviderPreferenceDuringQueuedLookup() async throws {
         try await checkSwiftUIBrowseArtwork(cancelLookup: false)
     }
@@ -3214,4 +3168,3 @@ final class LibraryArtworkServer: @unchecked Sendable {
         }
     }
 }
-#endif

@@ -1,5 +1,5 @@
 #!/bin/sh
-# generate-project.sh — regenerate Plozz.xcodeproj via XcodeGen AND bake an
+# generate-project.sh — regenerate Englobed.xcodeproj via XcodeGen AND bake an
 # auto-incrementing build number into it, so CFBundleVersion lands natively in
 # every target's Info.plist at build time. The app and the Top Shelf extension
 # share the baked value (lockstep), and because it's a real build setting there's
@@ -40,12 +40,13 @@ acquire_apple_build_shared_lease "plozz/generate-project"
 install_apple_build_lease_traps
 
 # Per-branch bundle-id / display-name suffixes (see project.yml). Default EMPTY so
-# a normal run generates the canonical `com.thatcube.Plozz` / "Plozz". An opt-in
+# a normal run generates the canonical `com.englobed.tv` / "Englobed". An opt-in
 # per-branch build (tools/deploy-*.sh --branded) exports these before calling us so
 # xcodegen expands ${PLOZZ_ID_SUFFIX}/${PLOZZ_NAME_SUFFIX} into a separate app.
 # We MUST export them even when empty — xcodegen leaves an UNSET ${VAR} as the
 # literal token, which would break the canonical bundle id.
 export PLOZZ_ID_SUFFIX="${PLOZZ_ID_SUFFIX:-}"
+export BUNDLE_ID="${BUNDLE_ID:-com.englobed.tv}"
 export PLOZZ_NAME_SUFFIX="${PLOZZ_NAME_SUFFIX:-}"
 export PLOZZ_PAIRING_SERVICE_TYPE="${PLOZZ_PAIRING_SERVICE_TYPE:-_plozz-pair._tcp}"
 export PLOZZ_URL_SCHEME="${PLOZZ_URL_SCHEME:-plozz}"
@@ -54,10 +55,6 @@ export PLOZZ_URL_SCHEME="${PLOZZ_URL_SCHEME:-plozz}"
 # fresh per-branch App ID can sign without those special capabilities.
 export PLOZZ_TV_APP_ENTITLEMENTS="${PLOZZ_TV_APP_ENTITLEMENTS:-App/Resources/Plozz.entitlements}"
 export PLOZZ_TV_TOPSHELF_ENTITLEMENTS="${PLOZZ_TV_TOPSHELF_ENTITLEMENTS:-TopShelf/TopShelf.entitlements}"
-# iOS entitlements path — same story as tvOS above. A --branded build overrides it
-# with the stripped variant so a fresh per-branch App ID can sign without the
-# canonical app's Push / iCloud / Associated Domains capabilities.
-export PLOZZ_IOS_APP_ENTITLEMENTS="${PLOZZ_IOS_APP_ENTITLEMENTS:-App/PlozziOS/PlozziOS.entitlements}"
 
 # Xcode resolves xcconfig includes before scheme pre-actions run, so linking the
 # local override from a scheme is one build too late. Restore it here before
@@ -69,7 +66,7 @@ if [ ! -e "$secrets_file" ] && [ -f "$canonical_secrets" ]; then
   echo "Linked $secrets_file from $canonical_secrets"
 fi
 
-proj_dir="Plozz.xcodeproj"
+proj_dir="Englobed.xcodeproj"
 proj="${proj_dir}/project.pbxproj"
 generation_signature_file="${proj_dir}/.plozz-generation-signature"
 canonical_package_lock="Package.resolved"
@@ -78,13 +75,13 @@ generation_signature="$(
   {
     shasum -a 256 project.yml Package.swift "$canonical_package_lock"
     printf '%s\n' \
+      "BUNDLE_ID=${BUNDLE_ID}" \
       "PLOZZ_ID_SUFFIX=${PLOZZ_ID_SUFFIX}" \
       "PLOZZ_NAME_SUFFIX=${PLOZZ_NAME_SUFFIX}" \
       "PLOZZ_PAIRING_SERVICE_TYPE=${PLOZZ_PAIRING_SERVICE_TYPE}" \
       "PLOZZ_URL_SCHEME=${PLOZZ_URL_SCHEME}" \
       "PLOZZ_TV_APP_ENTITLEMENTS=${PLOZZ_TV_APP_ENTITLEMENTS}" \
-      "PLOZZ_TV_TOPSHELF_ENTITLEMENTS=${PLOZZ_TV_TOPSHELF_ENTITLEMENTS}" \
-      "PLOZZ_IOS_APP_ENTITLEMENTS=${PLOZZ_IOS_APP_ENTITLEMENTS}"
+      "PLOZZ_TV_TOPSHELF_ENTITLEMENTS=${PLOZZ_TV_TOPSHELF_ENTITLEMENTS}"
     # XcodeGen expands directory sources into concrete file references. Git pulls
     # can change that set while leaving this ignored project behind, so paths are
     # part of the signature even though ordinary source-content edits are not.
@@ -96,7 +93,7 @@ should_generate=0
 if [ "$BAKE_ONLY" != "1" ]; then
   should_generate=1
 elif [ ! -f "$proj" ]; then
-  echo "error: --bake-only requires an existing Plozz.xcodeproj; run without it once" >&2
+  echo "error: --bake-only requires an existing Englobed.xcodeproj; run without it once" >&2
   exit 1
 elif [ ! -f "$generation_signature_file" ] \
   || [ "$(cat "$generation_signature_file")" != "$generation_signature" ]; then
@@ -121,90 +118,10 @@ if ! cmp -s "$canonical_package_lock" "$workspace_package_lock"; then
   echo "Synced ${canonical_package_lock} to ${workspace_package_lock}"
 fi
 
-# If PLOZZ_SENTRY_DSN wasn't provided in the environment, read it from a
-# gitignored env file so one file feeds both local device builds and `fastlane`
-# (which also exports it). An explicit env override always wins.
-#
-# The per-worktree .env.fastlane is checked first, then a machine-wide file that
-# lives OUTSIDE any checkout. That second location matters: .env.fastlane is
-# gitignored, so it does not exist in a freshly created worktree — which is how
-# every build since the DSN was first configured silently shipped with crash
-# reporting disabled. The machine-wide copy survives worktrees and branches.
-PLOZZ_ENV_FILES="${PLOZZ_ENV_FILE:-} .env.fastlane ${XDG_CONFIG_HOME:-$HOME/.config}/plozz/env"
-if [ -z "${PLOZZ_SENTRY_DSN:-}" ]; then
-  for env_file in $PLOZZ_ENV_FILES; do
-    [ -n "$env_file" ] && [ -f "$env_file" ] || continue
-    dsn_line=$(grep -E '^[[:space:]]*PLOZZ_SENTRY_DSN=' "$env_file" | tail -n1 || true)
-    [ -n "$dsn_line" ] || continue
-    candidate=$(printf '%s' "$dsn_line" \
-      | sed -E "s/^[[:space:]]*PLOZZ_SENTRY_DSN=//; s/^\"//; s/\"$//; s/^'//; s/'$//")
-    if [ -n "$candidate" ]; then
-      PLOZZ_SENTRY_DSN="$candidate"
-      export PLOZZ_SENTRY_DSN
-      echo "Read PLOZZ_SENTRY_DSN from ${env_file}"
-      break
-    fi
-  done
-fi
-
-# --- Opt-in crash-reporting DSN bake -----------------------------------------
-# If PLOZZ_SENTRY_DSN is set in the environment, bake it into the generated
-# project so CrashReporting can read it from Info.plist at runtime. When unset
-# the project.yml default ("") is left in place and the app never sends anything.
-# The DSN is a secret-ish URL (contains '/', ':', '@') so we use '|' as the sed
-# delimiter and escape the few characters sed treats specially in a replacement.
-if [ -n "${PLOZZ_SENTRY_DSN:-}" ]; then
-  if [ -f "$proj" ]; then
-    esc_dsn=$(printf '%s' "${PLOZZ_SENTRY_DSN}" | sed -e 's/[\\&|]/\\&/g')
-    /usr/bin/sed -i '' -E "s|PLOZZ_SENTRY_DSN = [^;]*;|PLOZZ_SENTRY_DSN = \"${esc_dsn}\";|g" "$proj"
-    echo "Baked PLOZZ_SENTRY_DSN into ${proj} (crash reporting endpoint configured)"
-  else
-    echo "warning: $proj not found; skipping DSN bake"
-  fi
-fi
-
-# --- Release channel bake ----------------------------------------------------
-# The lanes stamp distribution archives. Runtime gates use the install source,
-# not this stamp, because App Store Connect can promote the same binary.
-release_channel="${PLOZZ_RELEASE_CHANNEL:-}"
-if [ -n "$release_channel" ]; then
-  case "$release_channel" in
-    testflight|production) ;;
-    *)
-      echo "error: PLOZZ_RELEASE_CHANNEL must be 'testflight' or 'production' (got '${release_channel}')" >&2
-      exit 1
-      ;;
-  esac
-fi
-if [ -f "$proj" ]; then
-  /usr/bin/sed -i '' -E "s|PLOZZ_RELEASE_CHANNEL = [^;]*;|PLOZZ_RELEASE_CHANNEL = \"${release_channel}\";|g" "$proj"
-  if [ -n "$release_channel" ]; then
-    echo "Baked PLOZZ_RELEASE_CHANNEL = ${release_channel} into ${proj}"
-  fi
-else
-  echo "warning: $proj not found; skipping release-channel bake"
-fi
-
-# --- Release-notes id bake ---------------------------------------------------
-# Distribution lanes select one committed ReleaseNotes.json entry. Baking that
-# stable id into Info.plist lets the app distinguish real shipped releases from
-# local builds and from another TestFlight build using the same CalVer date.
-release_id="${PLOZZ_RELEASE_ID:-}"
-if [ -n "$release_id" ]; then
-  if ! printf '%s' "$release_id" | grep -Eq '^release/[0-9]{3,4}(\.[0-9]{1,2}){0,2}$'; then
-    echo "error: PLOZZ_RELEASE_ID must match release/<build> (got '${release_id}')" >&2
-    exit 1
-  fi
-fi
-if [ -f "$proj" ]; then
-  esc_release_id=$(printf '%s' "$release_id" | sed -e 's/[\\&|]/\\&/g')
-  /usr/bin/sed -i '' -E "s|PLOZZ_RELEASE_ID = [^;]*;|PLOZZ_RELEASE_ID = \"${esc_release_id}\";|g" "$proj"
-  if [ -n "$release_id" ]; then
-    echo "Baked PLOZZ_RELEASE_ID = ${release_id} into ${proj}"
-  fi
-else
-  echo "warning: $proj not found; skipping release-id bake"
-fi
+# Englobed: no Sentry DSN / TestFlight release-channel bake.
+# Englobed sideload: no TestFlight release channel / release-notes id.
+release_channel=""
+release_id=""
 
 # A worktree-local display label, never part of Apple's numeric build identity.
 dev_feature=""
@@ -258,7 +175,7 @@ else
   exit 0
 fi
 
-proj="Plozz.xcodeproj/project.pbxproj"
+proj="${proj_dir}/project.pbxproj"
 if [ ! -f "$proj" ]; then
   echo "warning: $proj not found; skipping build-number bake"
   exit 0
@@ -274,10 +191,6 @@ fi
 # The catalog owns the stable Apple version. A selected release additionally
 # supplies its display date; local builds never allocate a public release.
 set -- identity
-if [ -n "$release_channel" ] && [ -z "$release_id" ]; then
-  echo "error: distribution builds require PLOZZ_RELEASE_ID" >&2
-  exit 1
-fi
 if [ -n "$release_id" ]; then
   set -- "$@" --release-id "$release_id" --build "$build"
 fi
@@ -289,5 +202,4 @@ marketing="$(printf '%s' "$identity" | python3 -c 'import json,sys; print(json.l
 release_version="$(printf '%s' "$identity" | python3 -c 'import json,sys; print(json.load(sys.stdin)["releaseVersion"])')"
 
 /usr/bin/sed -i '' -E "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = ${marketing};/g" "$proj"
-/usr/bin/sed -i '' -E "s/PLOZZ_RELEASE_VERSION = [^;]*;/PLOZZ_RELEASE_VERSION = \"${release_version}\";/g" "$proj"
-echo "Baked Apple version ${marketing}, Plozz release ${release_version:-local build} into ${proj}"
+echo "Baked Apple version ${marketing} into ${proj}"

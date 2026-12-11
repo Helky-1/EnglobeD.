@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreGraphics
 import SwiftUI
 import XCTest
@@ -53,4 +52,3 @@ final class NavigationRailFadeTests: XCTestCase {
 
     private func alpha(_ pixels: [UInt8], y: Int) -> Int { Int(pixels[(y * 200 + 100) * 4 + 3]) }
 }
-#endif

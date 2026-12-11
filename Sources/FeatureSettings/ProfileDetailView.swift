@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import CoreModels
 import CoreUI
@@ -124,4 +123,3 @@ private struct ProfilesSettingsList: View {
         .accessibilityIdentifier("profiles.list")
     }
 }
-#endif

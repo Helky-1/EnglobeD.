@@ -1,8 +1,5 @@
 #if canImport(SwiftUI)
 import SwiftUI
-#if os(iOS)
-import UIKit
-#endif
 
 public extension EnvironmentValues {
     var playerUsesNativeGlass: Bool {
@@ -13,31 +10,18 @@ public extension EnvironmentValues {
     }
 
     var playerControlForeground: Color {
-        #if os(iOS)
-        Color(playerControlTint)
-        #else
         .primary
-        #endif
     }
 
-    #if os(iOS)
-    var playerControlTint: UIColor {
-        playerUsesNativeGlass || colorScheme == .dark ? .white : .black
-    }
-    #endif
 }
 
 public extension View {
     /// Scope television playback chrome, not the window or the browsing theme.
     @ViewBuilder
     func playerPlatformAppearance() -> some View {
-        #if os(tvOS)
         environment(\.colorScheme, .dark)
             .environment(\.themePalette, .dark)
             .tint(nil)
-        #else
-        self
-        #endif
     }
 }
 

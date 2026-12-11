@@ -3,9 +3,6 @@ import CoreNetworking
 import CoreUI
 import FeatureLiveTVCore
 import SwiftUI
-#if os(iOS)
-import UniformTypeIdentifiers
-#endif
 
 struct LiveTVImportedPlaylistEditor: View {
     let sources: LiveTVSourceManagementModel
@@ -42,15 +39,6 @@ struct LiveTVImportedPlaylistEditor: View {
             SettingsSectionGroup("Playlist") {
                 LiveTVSetupField(title: "Name (optional)", text: $name)
                 if original == nil {
-                    #if os(iOS)
-                    Button { choosingFile = true } label: {
-                        LiveTVSetupActionLabel(
-                            title: fileURL == nil ? "Choose M3U file" : "Choose another file",
-                            symbol: "doc"
-                        )
-                    }
-                    .buttonStyle(SettingsFocusButtonStyle(size: .contained))
-                    #endif
                     if fileURL != nil { Label("Playlist selected", systemImage: "doc") }
                     LiveTVSetupField(
                         title: "Base URL for relative addresses (optional)", text: $baseAddress, isAddress: true,
@@ -74,13 +62,6 @@ struct LiveTVImportedPlaylistEditor: View {
                 if let issue { Text(issue) }
             }
         }
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.data]) { result in
-            do { fileURL = try result.get() }
-            catch { issue = "The selected file couldn't be opened." }
-        }
-        #endif
         .task(id: saveRequest) {
             guard let request = saveRequest else { return }
             await save(request: request)

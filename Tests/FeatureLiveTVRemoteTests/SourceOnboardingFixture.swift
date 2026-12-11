@@ -157,16 +157,7 @@ private struct SourceSmokeSourcesPane: View {
 
     var body: some View {
         Group {
-            #if os(iOS)
-            if presentation == .settingsPane && settingsPreferences == nil {
-                SettingsPageScroll { sourceContent }
-                    .navigationTitle(Text(SettingsCopy.tvSources))
-            } else {
-                sourceContent
-            }
-            #else
             sourceContent
-            #endif
         }
         .navigationDestination(isPresented: $managesChannels) {
             if let automatic {

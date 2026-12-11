@@ -38,7 +38,7 @@ public enum ServerIdentity {
     public static func isSame(_ a: MediaServer, _ b: MediaServer) -> Bool {
         guard a.provider == b.provider else { return false }
         if !a.id.isEmpty, !b.id.isEmpty, a.id == b.id { return true }
-        if a.provider == .silo {
+        if a.provider == .stremio {
             guard let first = siloIdentityURL(a.baseURL), let second = siloIdentityURL(b.baseURL) else { return false }
             return MediaProviderURLIdentity.relativeResourcePath(of: first, under: second) == "/"
                 && MediaProviderURLIdentity.relativeResourcePath(of: second, under: first) == "/"

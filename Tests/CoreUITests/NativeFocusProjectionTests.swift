@@ -1,4 +1,3 @@
-#if os(tvOS)
 import UIKit
 import XCTest
 @testable import CoreUI
@@ -53,4 +52,3 @@ final class NativeFocusProjectionTests: XCTestCase {
         XCTAssertNil(NativeFocusProjection.frame(of: child, in: root))
     }
 }
-#endif

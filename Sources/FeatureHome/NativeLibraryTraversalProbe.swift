@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreNetworking
 import FeatureHomeCore
@@ -31,4 +30,3 @@ final class NativeLibraryTraversalProbe: UIView {
         set {}
     }
 }
-#endif

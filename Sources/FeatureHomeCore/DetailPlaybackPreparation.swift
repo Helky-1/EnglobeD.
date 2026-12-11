@@ -104,7 +104,7 @@ public struct DetailPlaybackPreparationScope: Hashable, Sendable {
         webDAVAccount account: Account, profileID: String, authorizationID: String,
         credentialRevision: CredentialRevision, isAuthorized: Bool
     ) {
-        guard isAuthorized, account.server.provider == .mediaShare,
+        guard isAuthorized, account.server.provider == .stremio,
               ["http", "https"].contains(account.server.baseURL.scheme?.lowercased() ?? "") else { return nil }
         self.init(
             profileID: profileID, authorizationID: authorizationID, accountID: account.id,
@@ -178,7 +178,7 @@ public struct DetailPlaybackPreparationEnvironment {
         try Task.checkCancellation()
         guard scope(candidate.accountID) == expected,
               let provider = provider(candidate.accountID),
-              provider.kind == .mediaShare else { return nil }
+              provider.kind == .stremio else { return nil }
         let locator = try await provider.playbackPreparationLocator(
             for: candidate.itemID, mediaSourceID: candidate.mediaSourceID
         )

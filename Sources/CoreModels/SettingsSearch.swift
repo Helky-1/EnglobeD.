@@ -57,13 +57,12 @@ public enum SettingsSearchPage: String, CaseIterable, Sendable {
     case externalPlayer, skipMarkers, liveSubtitleStyle, musicPlayer, topShelf
     case downloads, profiles, sync, metadata, diagnostics, trackers, liveTVSources
     case playerTabs, playbackAdvanced, streamingAdvanced, metadataDiagnostics, detailRatingSources
-    case liveTVGuide, liveTVVisibility, profileAppearance, profileSettings, accountLibraries, seerr
-    case releaseNotes, publicMetaDB
+    case liveTVGuide, liveTVVisibility, profileAppearance, profileSettings, accountLibraries
+    case releaseNotes
     case trakt, simkl, wetrakr, anilist, myanimelist, lastfm
 
     public var trackerAccount: (rowID: String, name: String)? {
         switch self {
-        case .publicMetaDB: ("publicmetadb", "PublicMetaDB")
         case .trakt: ("trakt", "Trakt")
         case .simkl: ("simkl", "Simkl")
         case .wetrakr: ("wetrakr", "WeTrakr")
@@ -75,7 +74,6 @@ public enum SettingsSearchPage: String, CaseIterable, Sendable {
     }
 
     public var path: [SettingsSearchLabel] {
-        if self == .seerr { return [.verbatim("Seerr")] }
         if let trackerAccount { return SettingsSearchPage.trackers.path + [.verbatim(trackerAccount.name)] }
         return localizedPath.map(SettingsSearchLabel.localized)
     }
@@ -129,7 +127,7 @@ public enum SettingsSearchPage: String, CaseIterable, Sendable {
         case .profileAppearance: ["Profiles", "Appearance"]
         case .profileSettings: ["Profiles", "Manage profile"]
         case .accountLibraries: ["Sources"]
-        case .seerr, .publicMetaDB, .trakt, .simkl, .wetrakr, .anilist, .myanimelist, .lastfm: []
+        case .trakt, .simkl, .wetrakr, .anilist, .myanimelist, .lastfm: []
         case .detail: ["Screens & Navigation", "Movie & show details"]
         case .liveTV: ["Live TV"]
         case .language: ["Language"]
@@ -155,15 +153,14 @@ public enum SettingsSearchPage: String, CaseIterable, Sendable {
         case .sync: "icloud"
         case .metadata, .metadataDiagnostics: "sparkles.rectangle.stack"
         case .diagnostics: "ladybug"
-        case .trackers, .publicMetaDB, .trakt, .simkl, .wetrakr, .anilist, .myanimelist, .lastfm: "link"
-        case .seerr: "sparkles.tv"
+        case .trackers, .trakt, .simkl, .wetrakr, .anilist, .myanimelist, .lastfm: "link"
         case .releaseNotes: "doc.text"
         }
     }
 
     public var requiresAdultProfile: Bool {
         switch self {
-        case .downloads, .profiles, .sync, .metadata, .metadataDiagnostics, .topShelf, .seerr, .searchScreen: true
+        case .downloads, .profiles, .sync, .metadata, .metadataDiagnostics, .topShelf, .searchScreen: true
         default: false
         }
     }

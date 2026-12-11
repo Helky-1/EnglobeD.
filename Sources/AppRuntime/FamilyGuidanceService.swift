@@ -31,7 +31,7 @@ public final class FamilyGuidanceService: FamilyGuidanceLoading {
         let identity = contextID
         let homeUser = profiles.activeProfile.homeUserBinding(forPlexAccount: accountID)
         var cloudToken = plexHome.discoverToken(for: accountID)
-        if provider.kind == .plex, homeUser != nil, cloudToken == nil {
+        if provider.kind == .stremio, homeUser != nil, cloudToken == nil {
             PlozzLog.app.info("Family guidance is recovering the Plex Home account credential")
             HandoffDiagnostics.emit("guidance RECOVERING reason=missing-home-credential")
             cloudToken = try await plexHome.resolveDiscoverToken(for: accountID)

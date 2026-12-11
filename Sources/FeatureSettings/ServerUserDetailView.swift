@@ -22,7 +22,7 @@ struct ServerUserDetailView: View {
 
     private var group: ServerAccountGroup? {
         serverGroups(from: scope.accounts.filter { scope.isAccountIncludedInActiveProfile($0.id) })
-            .first { $0.serverKey == serverKey && $0.providerKind != .iptv && $0.providerKind != .mediaShare }
+            .first { $0.serverKey == serverKey && $0.providerKind != .iptv && $0.providerKind != .stremio }
     }
 
     var body: some View {

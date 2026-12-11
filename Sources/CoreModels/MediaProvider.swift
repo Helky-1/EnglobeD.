@@ -3,7 +3,7 @@ import Foundation
 /// The provider abstraction that lets Plozz support multiple backends.
 ///
 /// Managed servers, IPTV, network shares and music-only Subsonic use this seam.
-/// Jellyfin and Emby share `ProviderJellyfin.JellyfinProvider`; Plex, Silo,
+/// IPTV and other providers implement this protocol; legacy server providers
 /// shares, IPTV and Subsonic have their own adapters. Shared features respect
 /// provider capabilities rather than assuming every source has a video library,
 /// server-side transcoding or remote watch state.

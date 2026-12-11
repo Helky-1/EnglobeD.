@@ -34,13 +34,11 @@ public struct SettingsStepper<Value: Hashable>: View {
 
     @Environment(\.themePalette) private var palette
     @FocusState private var focusedButton: StepperButton?
-    #if os(tvOS)
     @FocusState private var isFocused: Bool
     @State private var swipeIndex: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.settingsFormRowsFlushLeading) private var flushLeading
-    #endif
 
     private enum StepperButton { case minus, plus }
 
@@ -173,22 +171,13 @@ public struct SettingsStepper<Value: Hashable>: View {
     private var glyphSize: CGFloat { compact ? 16 : 26 }
     private var rowSpacing: CGFloat { compact ? 12 : 24 }
     private var valueMinWidth: CGFloat {
-        #if os(tvOS)
         64
-        #else
-        compact ? 52 : 96
-        #endif
     }
     private var valueFont: Font {
-        #if os(tvOS)
         SettingsRowMetrics.titleFont.weight(.regular)
-        #else
-        compact ? .body : .headline.weight(.semibold)
-        #endif
     }
 
     public var body: some View {
-        #if os(tvOS)
         SettingsAdjustmentFocusScope(
             content: televisionControl,
             screen: options,
@@ -212,45 +201,13 @@ public struct SettingsStepper<Value: Hashable>: View {
         )
         .fixedSize(horizontal: label == nil, vertical: true)
         .onChange(of: isFocused) { _, focused in onFocusChange?(focused) }
-        #else
-        if let label {
-            LabeledSettingRow(label, subtitle: subtitle, labelWidth: labelWidth) {
-                buttonPair
-            }
-        } else {
-            buttonPair
-        }
-        #endif
     }
 
-    #if !os(tvOS)
-    private var buttonPair: some View {
-        HStack(spacing: rowSpacing) {
-            stepButton(symbol: "minus", dimmed: !canDecrement, focus: .minus) {
-                if let next = stepped(by: -1) { selection = next }
-            }
-
-            value
-                .animation(.easeOut(duration: 0.16), value: index)
-
-            stepButton(symbol: "plus", dimmed: !canIncrement, focus: .plus) {
-                if let next = stepped(by: 1) { selection = next }
-            }
-        }
-        .fixedSize()
-        // Report focus entering/leaving the stepper as a whole (either button) so
-        // a caller can drive a live preview while the value is being dialed.
-        .onChange(of: focusedButton) { _, focused in
-            onFocusChange?(focused != nil)
-        }
-    }
-    #endif
 
     private func step(by delta: Int) {
         if let next = stepped(by: delta) { selection = next }
     }
 
-    #if os(tvOS)
     private func adjustSwipe(by steps: Int, began: Bool) {
         if began {
             swipeIndex = index
@@ -379,7 +336,6 @@ public struct SettingsStepper<Value: Hashable>: View {
             .opacity(enabled ? 1 : 0.35)
             .accessibilityHidden(true)
     }
-    #endif
 
     private var value: some View {
         let sizingOptions = sizingOptions ?? options
@@ -400,9 +356,6 @@ public struct SettingsStepper<Value: Hashable>: View {
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            #if !os(tvOS)
-            .foregroundStyle(palette.primaryText)
-            #endif
     }
 
     private func stepButton(symbol: String, dimmed: Bool, focus: StepperButton, action: @escaping () -> Void) -> some View {

@@ -4,14 +4,9 @@ import XCTest
 
 @MainActor
 func controlsWithoutSystemAudio() -> PlayerControlsModel {
-    #if os(tvOS)
     PlayerControlsModel(systemAudio: SystemPlaybackAudio(backend: SystemAudioTestBackend()))
-    #else
-    PlayerControlsModel()
-    #endif
 }
 
-#if os(tvOS)
 @MainActor
 final class SystemAudioTestBackend: SystemPlaybackAudioControlling {
     var values: [SystemPlaybackAudioSetting: Bool] = [:]
@@ -370,4 +365,3 @@ final class SystemPlaybackAudioTests: XCTestCase {
         XCTAssertEqual(backend.levelWrites, [.enhanceMore])
     }
 }
-#endif

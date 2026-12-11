@@ -5,7 +5,6 @@ import CoreModels
 import CoreUI
 import FeatureHomeCore
 
-#if os(tvOS)
 import UIKit
 
 @MainActor
@@ -63,7 +62,6 @@ private struct ShowcaseNavigationVisibilityModifier: ViewModifier {
             .animation(.easeOut(duration: ShowcaseNavigationVisibility.transitionDuration), value: isVisible)
     }
 }
-#endif
 
 /// A sparse, lazily-loaded poster grid for browsing a single library. System
 /// focus uses reusable UIKit media cells; custom styles use `PosterCardView`.
@@ -76,11 +74,9 @@ private struct ShowcaseNavigationVisibilityModifier: ViewModifier {
 /// a single all-items request.
 public struct LibraryBrowseView: View {
     @State private var viewModel: LibraryBrowseViewModel
-    #if os(tvOS)
     @State private var showcaseNavigation = ShowcaseNavigationVisibility()
     @State private var showcaseHeaderBottom: CGFloat = 0
     @State private var isFrontmost = false
-    #endif
     /// Owns a bounded lookahead without invalidating the view on every scroll update.
     @State private var artworkPrefetch = ArtworkPrefetchTracker()
     @Environment(\.scenePhase) private var scenePhase
@@ -94,9 +90,7 @@ public struct LibraryBrowseView: View {
     /// goes away (a non-name sort) so re-entering name sort re-arms the reveal.
     @State private var railHasRevealed = false
     @FocusState private var focusedGridIndex: Int?
-    #if os(tvOS)
     @State private var nativeScrollTarget = NativeLibraryScrollTarget()
-    #endif
     /// Pre-built so a synthesized library name ("Movies" on a file share) is
     /// our translated copy while a server's own name stays verbatim.
     private let title: Text
@@ -162,14 +156,10 @@ public struct LibraryBrowseView: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         NativeLibraryFocusHost(scrollTarget: nativeScrollTarget, content: libraryContent)
             .environment(\.plozzTopNavigationScroll, isNavigationRoot ? topNavigationScroll : nil)
             .ignoresSafeArea(.container, edges: [.vertical, .trailing])
             .toolbar(isNavigationRoot ? .automatic : .hidden, for: .tabBar)
-        #else
-        libraryContent
-        #endif
     }
 
     private var libraryContent: some View {
@@ -206,15 +196,11 @@ public struct LibraryBrowseView: View {
                         }
                     }
                 ) { total in
-                    #if os(tvOS)
                     if focusStyle.usesSystemEffect {
                         nativeGrid(total: total, generation: generation)
                     } else {
                         swiftUIGrid(total: total, generation: generation, columns: columns)
                     }
-                    #else
-                    swiftUIGrid(total: total, generation: generation, columns: columns)
-                    #endif
                 }
             }
         }
@@ -225,7 +211,6 @@ public struct LibraryBrowseView: View {
         // Root libraries must not remove the focused tab during native navigation.
         .toolbar(isNavigationRoot ? .automatic : .hidden, for: .tabBar)
         .safeAreaInset(edge: .top, spacing: 0) {
-            #if os(tvOS)
             NativeLibraryScrollingHeader(
                 scrollTarget: nativeScrollTarget,
                 content: navigationHeader
@@ -244,10 +229,6 @@ public struct LibraryBrowseView: View {
                     rowIDs: viewModel.visibleRecommendedRows(viewModel.recommendationState.value ?? []).map(\.id)
                 )
             )
-            #else
-            navigationHeader
-                .padding(.vertical, PlozzTheme.Spacing.large)
-            #endif
         }
         .safeAreaInset(edge: .bottom) {
             if viewModel.collectionScanIncomplete, viewModel.state.value != nil, viewModel.pageError == nil,
@@ -307,21 +288,15 @@ public struct LibraryBrowseView: View {
             railFocusedLetter = nil
             railHasRevealed = false
             artworkPrefetch.reset()
-            #if os(tvOS)
             nativeScrollTarget.moveHeader(with: 0)
-            #endif
         }
         .onAppear {
             MainThreadStallProbe.context = "library"
             artworkPrefetch.isActive = true
             prefetchArtwork(aheadFrom: viewModel.topVisibleIndex ?? 0)
-            #if os(tvOS)
             isFrontmost = true
-            #endif
         }
-        #if os(tvOS)
         .onDisappear { isFrontmost = false }
-        #endif
         .background {
             if viewModel.isMediaShare {
                 ShareCatalogRefreshObserver(
@@ -362,14 +337,11 @@ public struct LibraryBrowseView: View {
             }
             while !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000_000) }
         }
-        #if os(tvOS)
         // The inner hosting controller still inherits the hidden native tab bar's
         // safe area. Only the library controls reserve visible chrome clearance.
         .ignoresSafeArea(.container, edges: .top)
-        #endif
     }
 
-    #if os(tvOS)
     private var headerTopClearance: CGFloat {
         let overscan = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
@@ -379,7 +351,6 @@ public struct LibraryBrowseView: View {
         let hasNativeHeader = navigationStyle == .sidebar || (isNavigationRoot && navigationStyle == .tabBar)
         return overscan + (hasNativeHeader ? 60 : 0)
     }
-    #endif
 
     private var recommendedContent: some View {
         ContentStateView(
@@ -396,11 +367,7 @@ public struct LibraryBrowseView: View {
                     description: Text("Show rows in Settings > Screens & Navigation > Customize Libraries.")
                 )
             } else {
-                #if os(tvOS)
                 recommendedShowcase(sections)
-                #else
-                recommendedRows(sections)
-                #endif
             }
         }
     }
@@ -442,7 +409,6 @@ public struct LibraryBrowseView: View {
         .navigationEntryFocus(.content)
     }
 
-    #if os(tvOS)
     private func recommendedShowcase(_ sections: [LibrarySection]) -> some View {
         let rows = sections.map { section in
             FocusHeroRow(
@@ -501,9 +467,7 @@ public struct LibraryBrowseView: View {
             hiddenTop: headerTopClearance + PlozzTheme.Spacing.large
         ))
     }
-    #endif
 
-    #if os(tvOS)
     private func nativeGrid(total: Int, generation: Int) -> some View {
         NativeLibraryGrid(
             viewModel: viewModel, total: total, generation: generation,
@@ -536,7 +500,6 @@ public struct LibraryBrowseView: View {
             }
         }
     }
-    #endif
 
     private func select(_ item: MediaItem, at index: Int) {
         if let onSelectAtIndex {
@@ -608,9 +571,7 @@ public struct LibraryBrowseView: View {
                 $0.contentOffset.y + $0.contentInsets.top
             } action: { _, offset in
                 updateArtworkDirection(at: offset)
-                #if os(tvOS)
                 nativeScrollTarget.moveHeader(with: offset)
-                #endif
             }
             // Rail + its "you are here" highlight live in a dedicated layer so
             // that tracking `topVisibleIndex` (which ticks on every cell that
@@ -1417,10 +1378,8 @@ final class ScrollIndicatorHiderController: UIViewController {
             if scrollView.showsVerticalScrollIndicator == hidden {
                 scrollView.showsVerticalScrollIndicator = !hidden
             }
-            #if os(tvOS)
             let mode: UIScrollView.IndexDisplayMode = hidden ? .alwaysHidden : .automatic
             if scrollView.indexDisplayMode != mode { scrollView.indexDisplayMode = mode }
-            #endif
         }
     }
 

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import SwiftUI
@@ -38,4 +37,3 @@ struct HomeHeroEnabledPicker: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
-#endif

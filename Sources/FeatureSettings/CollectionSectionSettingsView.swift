@@ -42,21 +42,15 @@ struct CollectionSectionSettingsView: View {
     @State private var choosingSource = false
     @State private var saveFailed = false
     @State private var preferencesSaveFailed = false
-    #if os(tvOS)
     @State private var exitConfirmation = SettingsPageBackConfirmation()
     @Environment(HeroSettingsModel.self) private var hero: HeroSettingsModel?
-    #endif
     @Environment(CardStyleSettingsModel.self) private var cards
     @Environment(\.homeContentSnapshot) private var homeSnapshot
     @Environment(\.locale) private var locale
     @SettingsPageDismiss private var dismiss
 
     private var usesShowcase: Bool {
-        #if os(tvOS)
         hero?.settings.followsFocus == true
-        #else
-        false
-        #endif
     }
 
     private var presentedCardStyle: CollectionSection.CardStyle {
@@ -171,11 +165,7 @@ struct CollectionSectionSettingsView: View {
                 .padding(.top, 8)
                 .accessibilityIdentifier("collection-section-preview")
             }
-            #if os(tvOS)
             if isNew { explicitSaveAction }
-            #elseif !os(iOS)
-            explicitSaveAction
-            #endif
             if !isNew {
                 HomeRowRemoveAction {
                     do {
@@ -190,20 +180,11 @@ struct CollectionSectionSettingsView: View {
             if saveFailed || preferencesSaveFailed {
                 InlineErrorMessage(Text("Couldn't update this row. Try again."))
             }
-            #if os(tvOS)
             if !isNew && preferencesSaveFailed {
                 Button("Retry", action: saveExistingPreferences)
                     .plozzActionButton(role: .secondary)
             }
-            #endif
         }
-        #if os(iOS)
-        .modifier(HomeEditorSaveAction(
-            title: isNew ? Text("Add to Home") : Text("Save changes"),
-            isEnabled: canSave,
-            identifier: "collection-section-save", action: save
-        ))
-        #elseif os(tvOS)
         .onChange(of: draft.cardStyle) { _, _ in saveExistingPreferences() }
         .onChange(of: draft.titleLogo) { _, _ in saveExistingPreferences() }
         .onChange(of: draft.sources) { _, _ in saveExistingPreferences() }
@@ -215,7 +196,6 @@ struct CollectionSectionSettingsView: View {
             Button("Discard", role: .destructive, action: dismiss)
             Button("Keep Editing", role: .cancel) {}
         }
-        #endif
         .settingsPageDestination(isPresented: $choosingSource) {
             HomeContentPickerView(
                 selections: $draft.sources, inventory: inventory, visibility: visibility,
@@ -270,7 +250,6 @@ struct CollectionSectionSettingsView: View {
         }
     }
 
-    #if os(tvOS)
     private func saveExistingPreferences() {
         guard !isNew else { return }
         do {
@@ -288,7 +267,6 @@ struct CollectionSectionSettingsView: View {
             PlozzLog.app.error("Could not autosave collection preferences")
         }
     }
-    #endif
 
     private var canSave: Bool {
         var normalizedDraft = draft
@@ -334,9 +312,6 @@ struct CollectionSectionSettingsView: View {
                 items: items, style: presentedCardStyle, spoilers: spoilerSettings,
                 hasMore: previewHasMore, isShowcase: usesShowcase
             )
-            #if !os(tvOS)
-            .padding(.horizontal, -24)
-            #endif
             .accessibilityIdentifier("collection-section-preview-cards")
         }
     }

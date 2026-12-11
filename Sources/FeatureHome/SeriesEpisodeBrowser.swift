@@ -367,7 +367,6 @@ struct SeriesRecedeReveal<Content: View>: View {
     }
 }
 
-#if os(tvOS)
 /// While the browser moves into place, native focus must not reveal its moving
 /// cards by scrolling the page as well. Only the outer scroll view is gated;
 /// horizontal episode navigation and the page's explicit scrollTo remain live.
@@ -507,7 +506,6 @@ struct SeriesBrowserRevealScrollGuard: UIViewRepresentable {
         }
     }
 }
-#endif
 
 private struct SeriesRecededLogo: View {
     let series: MediaItem

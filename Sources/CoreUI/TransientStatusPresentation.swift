@@ -52,7 +52,6 @@ public final class TransientStatusPresenter {
             try? await Task.sleep(for: duration)
         },
         announcement: @escaping Announcement = { text in
-            #if os(tvOS) || os(iOS)
             // An announcement is spoken at this instant and then gone, so it
             // must be resolved now: there is no later render to re-resolve for,
             // which is what the eager rule normally protects, and
@@ -60,7 +59,6 @@ public final class TransientStatusPresenter {
             AccessibilityNotification.Announcement(
                 String(localized: text)  // l10n:content — resolved to be spoken now
             ).post()
-            #endif
         }
     ) {
         self.displayDuration = displayDuration
@@ -153,9 +151,7 @@ public struct TransientStatusView: View {
                         if message.isProgress {
                             ProgressView()
                                 .controlSize(.small)
-                                #if os(tvOS)
                                 .scaleEffect(0.5)
-                                #endif
                         } else {
                             Image(systemName: message.icon)
                         }
@@ -175,13 +171,7 @@ public struct TransientStatusView: View {
     }
 
     private var messageFont: Font {
-        #if os(iOS)
-        placement == .root
-            ? .headline.weight(.semibold)
-            : .system(size: 22, weight: .semibold)
-        #else
         .system(size: 22, weight: .semibold)
-        #endif
     }
 }
 
@@ -201,11 +191,7 @@ public enum TransientStatusLayout {
     public static let placementAnimationDuration: TimeInterval = 0.25
 
     public static var bottomPadding: CGFloat {
-        #if os(iOS)
-        controlSpacing
-        #else
         48
-        #endif
     }
 }
 

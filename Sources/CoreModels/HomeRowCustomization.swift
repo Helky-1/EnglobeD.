@@ -150,7 +150,7 @@ public struct HomeRowChoice: Identifiable, Equatable, Sendable {
             title: section.title, localizedTitle: section.localizedTitle,
             library: library,
             isProviderDefault: section.isHomeDefault
-                ?? (section.id == "recentlyAdded" || section.id == "nextUp" || library.providerKind == .plex),
+                ?? (section.id == "recentlyAdded" || section.id == "nextUp" || library.providerKind == .stremio),
             isLegacyDefault: section.isLegacyHomeDefault ?? true,
             hasCollectionCovers: CollectionCoverLayout.isCollectionGroup(section.items)
                 || library.library.kind == .collection

@@ -40,7 +40,9 @@ public enum AppInstallation: Equatable, Sendable {
     }
 
     public var cloudContainerIdentifier: String {
-        firstRunCaseID == nil ? "iCloud.com.thatcube.Plozz" : "iCloud.com.thatcube.Plozz.FirstRun"
+        // iCloud entitlements removed for Englobed sideload; identifier kept for
+        // any residual callers until cloud sync is fully removed.
+        firstRunCaseID == nil ? "iCloud.com.englobed.tv" : "iCloud.com.englobed.tv.FirstRun"
     }
 
     public var pairingServiceType: String {

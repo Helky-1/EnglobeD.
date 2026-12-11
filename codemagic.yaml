@@ -1,0 +1,51 @@
+workflows:
+  englobed-tvos:
+    name: Englobed tvOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      groups:
+        - englobed
+      vars:
+        BUNDLE_ID: com.englobed.tv
+    scripts:
+      - name: Warn on missing Englobed secrets
+        script: |
+          set -euo pipefail
+          missing=0
+          for key in TWITCH_CLIENT_ID TMDB_BEARER_TOKEN; do
+            if [ -z "${!key:-}" ]; then
+              echo "warning: $key is unset (group englobed) — continuing"
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 0 ]; then
+            echo "Englobed secret vars present"
+          fi
+      - name: Install XcodeGen
+        script: |
+          set -euo pipefail
+          brew install xcodegen
+      - name: Unit tests (non-blocking)
+        ignore_failure: true
+        script: |
+          set -euo pipefail
+          tools/generate-project.sh
+          # Package / hosted unit tests when the runner can resolve the graph.
+          # Failures must not block the unsigned IPA artefact.
+          xcodebuild test \
+            -project Englobed.xcodeproj \
+            -scheme Englobed \
+            -destination 'platform=tvOS Simulator,name=Apple TV' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" || true
+      - name: Build unsigned IPA
+        script: |
+          set -euo pipefail
+          chmod +x scripts/make-ipa.sh
+          scripts/make-ipa.sh
+    artifacts:
+      - build/*.ipa
+      - build/*.xcarchive

@@ -10,17 +10,7 @@ public struct BrowseQueryControls<Content: View>: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         HStack(spacing: PlozzTheme.Spacing.medium) { content }
-        #else
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 24) { content.fixedSize() }
-            VStack(alignment: .leading, spacing: 4) { content }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .font(.subheadline)
-        .tint(palette.primaryText)
-        #endif
     }
 }
 
@@ -70,9 +60,6 @@ public struct BrowseSortMenu: View {
             } icon: {
                 Image(systemName: "arrow.up.arrow.down")
             }
-            #if os(iOS)
-            .frame(minWidth: 44, minHeight: 44)
-            #endif
         }
         .accessibilityLabel(Text("Sort: \(sortTitle)"))
     }
@@ -131,11 +118,7 @@ public struct BrowseFilterLabel: View {
     }
 
     private var symbolName: String {
-        #if os(iOS)
-        activeCount > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease"
-        #else
         "line.3.horizontal.decrease"
-        #endif
     }
 
     private var selection: String {

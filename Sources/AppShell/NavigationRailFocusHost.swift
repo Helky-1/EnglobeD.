@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import FeatureHomeCore
@@ -186,4 +185,3 @@ protocol NavigationFocusUpdating: AnyObject {
 }
 
 extension UIFocusSystem: NavigationFocusUpdating {}
-#endif

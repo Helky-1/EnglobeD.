@@ -37,26 +37,12 @@ private struct PortraitPlaybackReflection: ViewModifier {
     @State private var contentHeight: CGFloat = 0
 
     func body(content: Content) -> some View {
-        #if os(iOS)
-        if enabled {
-            content
-                .environment(\.portraitPlaybackReflectionHeight, contentHeight * scale)
-                .onPreferenceChange(PortraitPlaybackHeightKey.self) { contentHeight = $0 }
-        } else {
-            content
-        }
-        #else
         content
-        #endif
     }
 }
 
 extension View {
     func fittingPortraitPlaybackReflection(_ enabled: Bool, scale: CGFloat = 1) -> some View {
-        #if os(iOS)
-        modifier(PortraitPlaybackReflection(enabled: enabled, scale: scale))
-        #else
         self
-        #endif
     }
 }

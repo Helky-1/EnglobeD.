@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import SwiftUI
@@ -75,4 +74,3 @@ private final class RequestActionBounds {
     var trailer = CGRect.zero
     var watchlist = CGRect.zero
 }
-#endif

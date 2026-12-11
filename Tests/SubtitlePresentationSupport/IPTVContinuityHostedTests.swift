@@ -2,7 +2,7 @@ import AVFoundation
 import CoreModels
 import EnginePlozzigen
 import Foundation
-import ProviderJellyfin
+
 import UIKit
 import XCTest
 @testable import AppRuntime
@@ -59,7 +59,6 @@ final class IPTVContinuityHostedTests: XCTestCase {
         try await exercise(fragmented: false, observationSeconds: 58, localRewind: true, raw: true)
     }
 
-    #if os(tvOS)
     func testSDRPreviewDisplayPromotionKeepsDecodingAcrossThreeLiveTransports() async throws {
         for (raw, fragmented) in [(true, false), (false, false), (false, true)] {
             try await exercise(fragmented: fragmented, observationSeconds: 16, raw: raw, checksDisplayPromotion: true)
@@ -118,7 +117,6 @@ final class IPTVContinuityHostedTests: XCTestCase {
         try await exercise(fragmented: false, observationSeconds: 12, localRewind: true,
                            promotesPreview: true, renditionDelay: .milliseconds(80))
     }
-    #endif
 
     func testRawTransportStreamKeepsPresentingFramesWithoutLocalRewind() async throws {
         try await exercise(fragmented: false, raw: true)
@@ -255,11 +253,7 @@ final class IPTVContinuityHostedTests: XCTestCase {
 
         let started = ContinuousClock.now
         await model.start()
-        #if os(tvOS)
         let expectedRawRoute = LiveChannelEngineRoute.software
-        #else
-        let expectedRawRoute = LiveChannelEngineRoute.localHLS
-        #endif
         if raw {
             XCTAssertEqual(engine.liveSnapshot.route, expectedRawRoute)
             if expectedRawRoute == .localHLS {
@@ -750,66 +744,6 @@ final class LiveTuneTimingHostedTests: XCTestCase {
               + " gap_ms=\(milliseconds(gap)) frames=\(frames) preview=\(preview)")
         model.stop()
         await model.engine.drainTransport()
-    }
-}
-
-@MainActor
-final class InternalLiveTuneHostedTests: XCTestCase {
-    func testJellyfinChannelSelectionAndReopen() async throws {
-        guard let address = ProcessInfo.processInfo.environment["PLOZZ_LIVE_TV_BROKER"] else {
-            throw XCTSkip("An authorized internal Live TV broker is required.")
-        }
-        let broker = try XCTUnwrap(URL(string: address))
-        guard broker.scheme == "http", broker.host == "127.0.0.1", broker.user == nil,
-              broker.password == nil, broker.query == nil else { throw AppError.invalidResponse }
-        struct Access: Decodable {
-            let serverID, userID, username, deviceID, token: String
-            let baseURL: URL
-            let itemIDs: [String]
-        }
-        let accessSession = URLSession(configuration: .ephemeral)
-        defer { accessSession.invalidateAndCancel() }
-        let (data, response) = try await accessSession.data(for: URLRequest(
-            url: broker.appendingPathComponent("jellyfin"), timeoutInterval: 10
-        ))
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw AppError.invalidResponse }
-        let access = try JSONDecoder().decode(Access.self, from: data)
-        guard (1...2).contains(access.itemIDs.count), Set(access.itemIDs).count == access.itemIDs.count,
-              ["https", "http"].contains(access.baseURL.scheme), access.baseURL.host != nil,
-              access.baseURL.user == nil, access.baseURL.password == nil, access.baseURL.query == nil,
-              !access.token.isEmpty else { throw AppError.invalidResponse }
-        let provider = JellyfinProvider(session: .init(
-            server: .init(id: access.serverID, name: "Internal Live TV", baseURL: access.baseURL, provider: .jellyfin),
-            userID: access.userID, userName: access.username, deviceID: access.deviceID, accessToken: access.token
-        ))
-        addTeardownBlock { await provider.teardown() }
-        let resolver = ManagedAuthenticatedHTTPResolver()
-        resolver.configure { _ in
-            .init(provider: .jellyfin, accountID: provider.accountID, credentialRevision: provider.credentialRevision,
-                  baseURL: access.baseURL, token: access.token, originProvider: provider)
-        }
-        let channels = try await provider.liveTVChannels()
-        for id in access.itemIDs where !channels.contains(where: { $0.id == id && !$0.isRadio }) {
-            XCTFail("An approved video channel is not available")
-            return
-        }
-        for pair in 0..<4 {
-            for (index, id) in access.itemIDs.enumerated() {
-                for rewind in ((pair + index).isMultiple(of: 2) ? [false, true] : [true, false]) {
-                    try await LiveTuneTimingHostedTests.measure("jellyfin-\(index + 1)", channelID: id,
-                                                               pair: pair, rewind: rewind, observeSeconds: 12) {
-                        let lease = try await provider.openLiveTVChannel(id: id)
-                        do {
-                            guard case .authenticatedHTTP(let locator) = lease.playbackSource else { throw AppError.invalidResponse }
-                            return (lease, try await resolver.resolve(locator))
-                        } catch {
-                            await lease.close()
-                            throw error
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

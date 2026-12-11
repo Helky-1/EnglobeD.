@@ -12,8 +12,8 @@ public protocol AccountPersisting: Sendable {
     func legacySourceSelection() throws -> (active: [String], playlists: Set<String>)
     func setActiveAccountIDs(_ ids: [String])
     func token(for accountID: String) -> String?
-    func requiresEmbyConnectExchange(for account: Account) -> Bool
-    func embyConnectGrant(for expected: Account) throws -> EmbyConnectGrant?
+    func requiresMediaBrowserLinkExchange(for account: Account) -> Bool
+    func mediaBrowserLinkGrant(for expected: Account) throws -> MediaBrowserLinkGrant?
     @discardableResult
     func retryUnconfirmedCredentials() -> Bool
     func mediaShareCredential(for accountID: String) throws -> MediaShareCredentialEnvelope
@@ -47,8 +47,8 @@ public struct AccountRegistration: Sendable {
 }
 
 public extension AccountPersisting {
-    func requiresEmbyConnectExchange(for account: Account) -> Bool { false }
-    func embyConnectGrant(for expected: Account) throws -> EmbyConnectGrant? { nil }
+    func requiresMediaBrowserLinkExchange(for account: Account) -> Bool { false }
+    func mediaBrowserLinkGrant(for expected: Account) throws -> MediaBrowserLinkGrant? { nil }
     func legacySourceSelection() throws -> (active: [String], playlists: Set<String>) {
         (activeAccountIDs(), Set(loadAccounts().filter { $0.server.provider == .iptv }.map(\.id)))
     }
@@ -258,8 +258,8 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         }
     }
 
-    public func requiresEmbyConnectExchange(for account: Account) -> Bool {
-        guard account.server.provider == .emby else { return false }
+    public func requiresMediaBrowserLinkExchange(for account: Account) -> Bool {
+        guard account.server.provider == .stremio else { return false }
         return lock.withLock {
             synchronizeCredentialCacheGenerationLocked()
             guard let cached = cachedTokens[account.id], cached.isConfirmed else { return true }
@@ -268,9 +268,9 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
     }
 
     private func readTokenLocked(for account: Account) throws -> CachedToken {
-        guard account.server.provider == .mediaShare else {
+        guard account.server.provider == .stremio else {
             let raw = try secureStore.readString(for: tokenKey(account.id))
-            let credential = try Self.embyCredential(raw, for: account)
+            let credential = try Self.mediaBrowserLinkedCredential(raw, for: account)
             return CachedToken(value: credential?.token ?? raw, isConfirmed: true, hasEmbyGrant: credential != nil)
         }
 
@@ -289,15 +289,15 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         return CachedToken(value: value, isConfirmed: true)
     }
 
-    private struct EmbyCredential: Codable {
+    private struct MediaBrowserLinkedCredential: Codable {
         let token: String
-        let grant: EmbyConnectGrant
-        static let prefix = "plozz-emby-connect-v1:"
+        let grant: MediaBrowserLinkGrant
+        static let prefix = "plozz-media-link-v1:"
     }
 
-    private static func embyCredential(_ raw: String?, for account: Account) throws -> EmbyCredential? {
-        guard account.server.provider == .emby, let raw, raw.hasPrefix(EmbyCredential.prefix) else { return nil }
-        let credential = try JSONDecoder().decode(EmbyCredential.self, from: Data(raw.dropFirst(EmbyCredential.prefix.count).utf8))
+    private static func mediaBrowserLinkedCredential(_ raw: String?, for account: Account) throws -> MediaBrowserLinkedCredential? {
+        guard account.server.provider == .stremio, let raw, raw.hasPrefix(MediaBrowserLinkedCredential.prefix) else { return nil }
+        let credential = try JSONDecoder().decode(MediaBrowserLinkedCredential.self, from: Data(raw.dropFirst(MediaBrowserLinkedCredential.prefix.count).utf8))
         guard credential.grant.serverID == account.server.id, credential.grant.localUserID == account.userID else {
             throw AppError.conflict
         }
@@ -305,22 +305,22 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
     }
 
     private func storedCredential(_ session: UserSession) throws -> String {
-        guard let grant = session.embyConnectGrant else { return session.accessToken }
-        guard session.server.provider == .emby, grant.serverID == session.server.id, grant.localUserID == session.userID,
+        guard let grant = session.mediaBrowserLinkGrant else { return session.accessToken }
+        guard session.server.provider == .stremio, grant.serverID == session.server.id, grant.localUserID == session.userID,
               grant.addresses.first == session.server.originalConnectionURL,
               session.server.originalConnectionURL != nil || session.server.alternateConnectionURLs?.contains(session.server.baseURL) == true
         else { throw AppError.conflict }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        let bytes = try encoder.encode(EmbyCredential(token: session.accessToken, grant: grant))
-        return EmbyCredential.prefix + String(decoding: bytes, as: UTF8.self)
+        let bytes = try encoder.encode(MediaBrowserLinkedCredential(token: session.accessToken, grant: grant))
+        return MediaBrowserLinkedCredential.prefix + String(decoding: bytes, as: UTF8.self)
     }
 
-    public func embyConnectGrant(for expected: Account) throws -> EmbyConnectGrant? {
+    public func mediaBrowserLinkGrant(for expected: Account) throws -> MediaBrowserLinkGrant? {
         lock.lock()
         defer { lock.unlock() }
         guard try persistedAccountsLockedThrowing().contains(expected) else { throw AppError.conflict }
-        return try Self.embyCredential(secureStore.readString(for: tokenKey(expected.id)), for: expected)?.grant
+        return try Self.mediaBrowserLinkedCredential(secureStore.readString(for: tokenKey(expected.id)), for: expected)?.grant
     }
 
     private func primeTokenCacheLocked(for accounts: [Account]) {
@@ -498,7 +498,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         lock.lock()
         defer { lock.unlock() }
         guard let account = try persistedAccountsLockedThrowing().first(where: { $0.id == accountID }),
-              account.server.provider == .mediaShare else {
+              account.server.provider == .stremio else {
             throw AccountStoreError.invalidMediaShareAccount
         }
         return try mediaShareCredentialLocked(for: account)
@@ -511,7 +511,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         lock.lock()
         defer { lock.unlock() }
         guard let account = try persistedAccountsLockedThrowing().first(where: { $0.id == accountID }),
-              account.server.provider == .mediaShare else {
+              account.server.provider == .stremio else {
             throw AccountStoreError.invalidMediaShareAccount
         }
         guard account.credentialRevision == revision else {
@@ -526,7 +526,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         lock.lock()
         defer { lock.unlock() }
         defer { invalidateCredentialCacheAfterMutationLocked() }
-        if account.server.provider == .mediaShare {
+        if account.server.provider == .stremio {
             let credential = try legacySMBInputCredential(account: account, password: token)
             try addMediaShareLocked(
                 account,
@@ -565,7 +565,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
             account.addedAt = previous.addedAt
             account.server.alternateConnectionURLs = previous.server.alternateConnectionURLs
         }
-        if account.server.provider == .mediaShare {
+        if account.server.provider == .stremio {
             let credential = try legacySMBInputCredential(account: account, password: session.accessToken)
             try addMediaShareLocked(account, credential: credential, generatedPrivateKey: nil)
             guard let saved = try persistedAccountsLockedThrowing().first(where: { $0.id == account.id }) else {
@@ -615,7 +615,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
     }
 
     public func updateServerAddresses(expected: Account, alternatives: [URL]) throws {
-        guard [.jellyfin, .emby, .plex, .silo].contains(expected.server.provider) else {
+        guard [.stremio, .stremio, .stremio, .stremio].contains(expected.server.provider) else {
             throw AccountStoreError.metadataUpdatesUnavailable
         }
         Self.processMutationLock.lock()
@@ -668,7 +668,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         lock.lock()
         defer { lock.unlock() }
         guard let account = try persistedAccountsLockedThrowing().first(where: { $0.id == accountID }),
-              account.server.provider == .silo, account.credentialRevision == revision,
+              account.server.provider == .stremio, account.credentialRevision == revision,
               let token = try secureStore.readString(for: tokenKey(accountID)) else {
             throw AppError.unauthorized
         }
@@ -683,7 +683,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         lock.lock()
         defer { lock.unlock() }
         guard let account = try persistedAccountsLockedThrowing().first(where: { $0.id == accountID }),
-              account.server.provider == .silo, account.credentialRevision == revision,
+              account.server.provider == .stremio, account.credentialRevision == revision,
               try secureStore.readString(for: tokenKey(accountID)) == expected else {
             throw AppError.unauthorized
         }
@@ -712,7 +712,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
     /// peer's endpoint, identity, authorization, or active-account selection.
     @discardableResult
     public func updateMediaShareLibrary(from descriptor: SyncedAccountDescriptor) throws -> Bool {
-        guard descriptor.provider == .mediaShare else { return false }
+        guard descriptor.provider == .stremio else { return false }
         Self.processMutationLock.lock()
         defer { Self.processMutationLock.unlock() }
         lock.lock()
@@ -720,7 +720,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         var accounts = try persistedAccountsLockedThrowing()
         guard let index = accounts.firstIndex(where: {
             $0.id == descriptor.id
-                && $0.server.provider == .mediaShare
+                && $0.server.provider == .stremio
                 && $0.server.id == descriptor.serverID
         }) else { return false }
         guard accounts[index].server.name != descriptor.serverName
@@ -801,7 +801,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         credential: MediaShareCredentialEnvelope,
         generatedPrivateKey: String?
     ) throws {
-        guard account.server.provider == .mediaShare else {
+        guard account.server.provider == .stremio else {
             throw AccountStoreError.invalidMediaShareAccount
         }
         let transport = try transportKind(for: account)
@@ -842,7 +842,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
                 )
                 throw CredentialMutationJournalError.activeRevisionConflict
             }
-            guard staleAccount.server.provider == .mediaShare,
+            guard staleAccount.server.provider == .stremio,
                   try transportKind(for: staleAccount) == transport else {
                 throw AccountStoreError.invalidMediaShareAccount
             }
@@ -914,7 +914,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
                 )
                 throw CredentialMutationJournalError.activeRevisionConflict
             }
-            guard staleAccount.server.provider == .mediaShare,
+            guard staleAccount.server.provider == .stremio,
                   try transportKind(for: staleAccount) == transport else {
                 throw AccountStoreError.invalidMediaShareAccount
             }
@@ -1191,7 +1191,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         guard let account = accounts.first(where: { $0.id == id }) else { return }
         rememberRemovedCatalogLocked(for: account)
 
-        if account.server.provider == .mediaShare {
+        if account.server.provider == .stremio {
             let infrastructure = try mediaShareInfrastructure()
             guard try infrastructure.journal.activeRevision(accountID: id)
                     == account.credentialRevision else {
@@ -1398,7 +1398,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
 
         }
         for other in accounts where other.id != accountID
-            && other.server.provider == .mediaShare {
+            && other.server.provider == .stremio {
             let otherTransport = try transportKind(for: other)
             let envelope: MediaShareCredentialEnvelope
             do {
@@ -1472,7 +1472,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
         }
         var complete = true
         let visible = persisted.filter { account in
-            guard account.server.provider == .mediaShare else { return true }
+            guard account.server.provider == .stremio else { return true }
             do {
                 _ = try mediaShareCredentialLocked(for: account)
                 return true
@@ -1572,7 +1572,7 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
     }
 
     private func transportKind(for account: Account) throws -> MediaShareTransportKind {
-        guard account.server.provider == .mediaShare,
+        guard account.server.provider == .stremio,
               let kind = MediaShareTransportKind(mediaShareScheme: account.server.baseURL.scheme) else {
             throw AccountStoreError.invalidMediaShareAccount
         }

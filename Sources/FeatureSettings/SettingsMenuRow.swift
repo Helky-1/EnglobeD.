@@ -13,7 +13,6 @@ struct SettingsMenuRow<Options: View>: View {
     @ViewBuilder var options: () -> Options
 
     var body: some View {
-        #if os(tvOS)
         Menu {
             options().pickerStyle(.inline)
         } label: {
@@ -27,32 +26,6 @@ struct SettingsMenuRow<Options: View>: View {
         .buttonStyle(SettingsFocusButtonStyle(size: .contained))
         .accessibilityLabel(Text(title))
         .accessibilityValue(value)
-        #else
-        Menu {
-            options().pickerStyle(.inline)
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                LabeledContent {
-                    HStack {
-                        if let icon { Image(systemName: icon) }
-                        SettingsMenuValue(value)
-                    }
-                } label: {
-                    Text(title)
-                }
-                if let subtitle {
-                    Text(subtitle)
-                        .font(SettingsRowMetrics.descriptionFont)
-                        .plozzForeground(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(minHeight: minimumContentHeight)
-        }
-        .settingsActionRow()
-        .accessibilityLabel(Text(title))
-        .accessibilityValue(value)
-        #endif
     }
 }
 #endif

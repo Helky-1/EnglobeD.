@@ -19,28 +19,12 @@ public struct ArtworkSettingsControls: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         VStack(alignment: .leading, spacing: 28) {
             Text("Choose the posters, backgrounds, and logos you see.")
                 .settingsHelperText()
             ArtworkPresetPicker(settings: $cards.artwork)
             SettingsControlGroup { customizationLink }
         }
-        #else
-        Section {
-            ArtworkPresetPicker(settings: $cards.artwork)
-        } header: {
-            Text("Choose the posters, backgrounds, and logos you see.")
-                .font(.subheadline)
-                .foregroundStyle(palette.secondaryText)
-                .textCase(nil)
-                .accessibilityIdentifier("artwork-preset-heading")
-        }
-        SettingsSectionGroup {
-            customizationLink
-        }
-        .padding(.top, 16)
-        #endif
     }
 
     private var customizationLink: some View {
@@ -93,11 +77,7 @@ public struct ArtworkCustomizationView: View {
     }
 
     private var areas: [ArtworkArea] {
-        #if os(tvOS)
         ArtworkArea.allCases.filter { $0 != .downloads }
-        #else
-        ArtworkArea.allCases.filter { $0 != .topShelf && $0 != .music && $0 != .recommendedHero }
-        #endif
     }
 
     public var body: some View {
@@ -135,19 +115,12 @@ public struct ArtworkCustomizationView: View {
         let controls = ForEach(visibleAreas) { area in
             ArtworkAreaChoices(area: area, settings: $cards.artwork)
         }
-        #if os(tvOS)
         Section {
             controls
         } header: {
             Text(title)
                 .settingsSectionHeader()
         }
-        #else
-        SettingsSectionGroup(title) {
-            controls
-        }
-        .settingsSearchGroup(visibleAreas.map { "artwork-view-\($0.rawValue)" })
-        #endif
     }
 }
 
@@ -156,23 +129,6 @@ struct ArtworkAreaChoices: View {
     @Binding var settings: ArtworkSettings
 
     var body: some View {
-        #if os(iOS)
-        ViewCustomizationMenu(
-            id: "artwork-view-\(area.rawValue)",
-            title: area.displayName,
-            value: settings.customizationValue(in: area),
-            detail: settings.customizationDetail(in: area),
-            selection: Binding(
-                get: { settings.customization(in: area) },
-                set: { settings.setOverride($0, for: area) }
-            )
-        ) {
-            ForEach(area.customizationChoices) { choice in
-                Text(choice.displayName).tag(choice)
-            }
-        }
-        .settingsSearchAnchor("artwork-view-\(area.rawValue)")
-        #else
         ViewCustomizationRow(
             id: "artwork-view-\(area.rawValue)",
             title: area.displayName,
@@ -182,7 +138,6 @@ struct ArtworkAreaChoices: View {
             settings.toggleCustomization(in: area)
         }
         .settingsSearchAnchor("artwork-view-\(area.rawValue)")
-        #endif
     }
 }
 

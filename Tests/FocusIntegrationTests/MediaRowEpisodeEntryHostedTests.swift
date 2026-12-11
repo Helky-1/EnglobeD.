@@ -2,13 +2,10 @@ import CoreModels
 import SwiftUI
 import XCTest
 import CoreUI
-#if os(tvOS)
 import Observation
 import UIKit
 import Vision
-#endif
 
-#if os(tvOS)
 @MainActor
 final class MediaRowEpisodeEntryHostedTests: XCTestCase {
     func testSwiftUICaptionRewindsOnBlurAndWhenReduceMotionIsEnabledMidScroll() async throws {
@@ -1158,4 +1155,3 @@ private final class EpisodeEntryHost: UIViewController {
         row.didMove(toParent: self)
     }
 }
-#endif

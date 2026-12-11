@@ -66,7 +66,7 @@ public struct ProfilePhotoCandidate: Identifiable, Hashable, Sendable {
 
         // Plex: one candidate per Home user with a *real* avatar, across all
         // signed-in Plex accounts.
-        for account in accounts where account.server.provider == .plex {
+        for account in accounts where account.server.provider == .stremio {
             let users = plexHomeUsersByAccount[account.id] ?? []
             for user in users {
                 if user.id == account.userID && out.contains(where: { $0.source == .init(accountID: account.id) }) {

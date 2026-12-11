@@ -43,8 +43,8 @@ private struct TrackerHistoryComparisonContent: View {
 
     private var confirmationTitle: LocalizedStringKey {
         let rows = selectedRows
-        let hasShares = rows.contains { $0.target?.providerKind == .mediaShare }
-        let hasServers = rows.contains { $0.target?.providerKind != .mediaShare }
+        let hasShares = rows.contains { $0.target?.providerKind == .stremio }
+        let hasServers = rows.contains { $0.target?.providerKind != .stremio }
         if hasShares && hasServers { return "Change share and server history?" }
         if hasShares { return "Change share history in Plozz?" }
         return "Change server history?"
@@ -92,10 +92,6 @@ private struct TrackerHistoryComparisonContent: View {
                 }
                 .settingsActionRow()
                 .disabled(session.isBusy)
-                if let sync = session.ongoingSync, sync.hasSettingsDestination {
-                    TrackerHistorySyncNavigationRow(session: session, sync: sync)
-                        .disabled(session.isBusy || (session.plan == nil && sync.grant?.enabled != true))
-                }
             }
         }
         .confirmationDialog(confirmationTitle, isPresented: $confirming, titleVisibility: .visible) {
@@ -116,16 +112,20 @@ private struct TrackerHistoryComparisonContent: View {
             let destinations = session.destinations.filter { accounts.contains($0.id) }
                 .map(\.historyDisplayName).formatted(.list(type: .and))
             let conflicts = rows.filter { $0.filter == .conflicts }.count
-            let changesServer = rows.contains { $0.target?.providerKind != .mediaShare }
+            let changesServer = rows.contains { $0.target?.providerKind != .stremio }
             let single = rows.count == 1 ? rows.first : nil
-            publicMetaDBConfirmationMessage(
-                single.map { Text(verbatim: "\($0.displayTitle) · \(destinations)") }
-                    ?? Text("Apply \(rows.count) selected changes to \(destinations)?"),
-                single?.change?.actionLabel,
-                conflicts > 0 ? Text("Conflicting history will be replaced.") : nil,
-                changesServer ? Text("Other apps and profiles using these server users see the changes. Server plugins may forward them to trackers.") : nil,
+            Group {
+                if let single {
+                    Text(verbatim: "\(single.displayTitle) · \(destinations)")
+                } else {
+                    Text("Apply \(rows.count) selected changes to \(destinations)?")
+                }
+                if conflicts > 0 { Text("Conflicting history will be replaced.") }
+                if changesServer {
+                    Text("Other apps and profiles using these server users see the changes. Server plugins may forward them to trackers.")
+                }
                 Text("Play counts and dates aren’t copied. Ongoing sync stays unchanged.")
-            )
+            }
         }
         .onChange(of: session.plan?.id) { _, _ in selected = []; confirming = false }
         .onDisappear { operation?.cancel() }
@@ -232,7 +232,7 @@ private struct TrackerHistoryComparisonRow: View {
         .trackerHistoryRowFocus(readOnly: !canSelect || competingSelection || row.filter == .matches || row.filter == .unavailable)
     }
 
-    private var isShare: Bool { row.target?.providerKind == .mediaShare }
+    private var isShare: Bool { row.target?.providerKind == .stremio }
 }
 
 private struct TrackerAnimeProgressSummary: View {
@@ -304,7 +304,7 @@ struct TrackerHistoryImportFailure: View {
             case .invalidSelection: Text("This selection is no longer available.")
             }
         } else {
-            PublicMetaDBFailureMessage(error: error)
+            Text(error.localizedDescription)
         }
     }
 }

@@ -129,8 +129,8 @@ jobs:
           configure_plozz_package_resolution "$PLOZZ_CLONED_SOURCE_PACKAGES"
           set +e
           tools/with-apple-build-lease.sh plozz/ci-tvos-build -- xcodebuild build \
-            -project Plozz.xcodeproj \
-            -scheme Plozz \
+            -project Englobed.xcodeproj \
+            -scheme Englobed \
             -destination 'generic/platform=tvOS Simulator' \
             -derivedDataPath "$PLOZZ_DERIVED_DATA" \
             "${PACKAGE_RESOLUTION_ARGS[@]}" \

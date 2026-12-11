@@ -7,9 +7,6 @@ struct LiveTVSetupActionLabel: View {
 
     var body: some View {
         SettingsRowLabel(icon: symbol, title: title)
-        #if os(iOS)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        #endif
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))
@@ -36,18 +33,11 @@ struct LiveTVSetupField: View {
                 .privacySensitive()
                 .accessibilityIdentifier(identifier)
                 .accessibilityLabel(Text(title))
-                #if os(iOS)
-                .keyboardType(isAddress ? .URL : .default)
-                #endif
         }
     }
 
     private var minimumHeight: CGFloat {
-        #if os(tvOS)
         64
-        #else
-        44
-        #endif
     }
 }
 
@@ -56,23 +46,12 @@ struct LiveTVGuideAddressEditor: View {
     let remove: () -> Void
 
     var body: some View {
-        #if os(tvOS)
         HStack(alignment: .bottom, spacing: 24) {
             addressField
                 .frame(maxWidth: .infinity)
             removeButton
                 .frame(width: 320)
         }
-        #else
-        HStack(alignment: .bottom, spacing: 8) {
-            addressField
-            Button("Remove guide", systemImage: "minus.circle", role: .destructive, action: remove)
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("live-tv-remove-guide")
-        }
-        #endif
     }
 
     private var addressField: some View {
@@ -132,13 +111,10 @@ struct LiveTVSettingsPage<Content: View>: View {
     let title: LocalizedStringResource
     var sourceName: String? = nil
     @ViewBuilder let content: () -> Content
-    #if os(tvOS)
     @Environment(\.settingsInWorkspace) private var inWorkspace
     @SettingsPageDismiss private var dismiss
-    #endif
 
     var body: some View {
-        #if os(tvOS)
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Group {
@@ -159,11 +135,5 @@ struct LiveTVSettingsPage<Content: View>: View {
         }
         .scrollClipDisabled()
         .background { SettingsPageBackground() }
-        #else
-        SettingsPageScroll {
-            content()
-        }
-        .navigationTitle(sourceName.map { Text(verbatim: $0) } ?? Text(title))
-        #endif
     }
 }

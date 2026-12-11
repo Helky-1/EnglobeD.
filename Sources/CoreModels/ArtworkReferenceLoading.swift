@@ -25,7 +25,7 @@ public struct ArtworkNetworkFileLoadError: Error, Sendable, Equatable {
 
 /// Narrow composition-boundary interface for loading direct-share artwork.
 ///
-/// `CoreUI` depends on this protocol rather than `MediaTransportCore`. Remote URL
+/// `CoreUI` depends on this protocol rather than transport modules. Remote URL
 /// references deliberately do not go through this interface; they remain owned by
 /// `ArtworkSession` and its HTTP cache.
 public protocol ArtworkNetworkFileLoading: Sendable {

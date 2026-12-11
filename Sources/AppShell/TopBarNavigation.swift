@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import FeatureHome
@@ -666,4 +665,3 @@ private struct TopBarNavigationLabelStyle: LabelStyle {
         }
     }
 }
-#endif

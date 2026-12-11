@@ -6,7 +6,7 @@ import Observation
 import CoreModels
 import CoreNetworking
 import CoreUI
-import TraktService
+
 import MetadataKit
 #if canImport(UIKit)
 import UIKit
@@ -186,13 +186,11 @@ public final class PlayerViewModel {
     @ObservationIgnored var onDemandVeil: HDRTransitionModel?
 
     public func enableOnDemandDisplayTransitions() {
-        #if os(tvOS)
         displayMatchesContent = DisplayContentMatching.isEnabled
         let veil = HDRTransitionModel()
         veil.isDynamicRangeFadeEnabled = fadesOnDynamicRangeChange
         veil.isFrameRateFadeEnabled = fadesOnFrameRateChange
         onDemandVeil = veil
-        #endif
     }
 
     public func fadeBeforeEpisodeHandoff(keepingRange: Bool) async {
@@ -225,33 +223,21 @@ public final class PlayerViewModel {
     /// enabled we cover the exit unconditionally — with the tighter frame-rate
     /// hold, so an SDR title still returns to Home promptly.
     var exitVeilKind: DisplayTransitionKind? {
-        #if os(tvOS)
         let isDynamicRangeExit = effectiveDynamicRange.bestAvailable?.isHDR
             ?? effectiveDynamicRange.isAwaitingEngineProbe
         if isDynamicRangeExit, fadesOnDynamicRangeChange { return .dynamicRange }
         if fadesOnFrameRateChange { return .frameRate }
         return nil
-        #else
-        return nil
-        #endif
     }
 
     /// Whether the enter-path dynamic-range veil is allowed for this profile.
     /// tvOS only, for the same reason as ``exitVeilKind``.
     var fadesOnDynamicRangeChange: Bool {
-        #if os(tvOS)
         displayMatchesContent && playbackSettings.fadeOnDynamicRangeChange
-        #else
-        false
-        #endif
     }
 
     var fadesOnFrameRateChange: Bool {
-        #if os(tvOS)
         displayMatchesContent && playbackSettings.fadeOnFrameRateChange
-        #else
-        false
-        #endif
     }
 
     /// Shared, observable transport state for the custom player overlay. The
@@ -1806,7 +1792,7 @@ public final class PlayerViewModel {
                 let supportsHEVC = capabilities.supportsHEVC && streamingQualitySupport.codecs.contains(.preferHEVC)
                 let declinedHEVCAttempt: Bool
                 switch error as? StreamingQualityError {
-                case .serverHTTP(400) where provider.kind == .plex && options.codec == .automatic:
+                case .serverHTTP(400) where provider.kind == .stremio && options.codec == .automatic:
                     // Some Plex servers reject the combined offer but accept H.264 alone.
                     declinedHEVCAttempt = supportsHEVC
                 case .plexDecision, .serverHTTP(400), .serverHTTP(415), .serverHTTP(422):
@@ -2432,11 +2418,9 @@ public final class PlayerViewModel {
             engineHandoff.armPlaybackWatchdog(startPosition: startPosition)
         }
         let loadStart = Date()
-        #if os(tvOS)
         engine.setFrameSubtitleSelection { [weak self] tracks in
             self?.subtitleController.frameSubtitleCandidate(tracks, request: request)
         }
-        #endif
         engine.setBackgroundAudioEnabled(playbackSettings.backgroundAudio)
         let titles = Self.titleLines(for: request.item)
         nowPlaying?.begin(
@@ -2749,14 +2733,10 @@ public final class PlayerViewModel {
     }
 
     public func didBecomeInactive() {
-        #if os(tvOS)
         // Control Center and Siri do not mean the viewer paused or left playback.
         // An explicit pause also disarms the engine's audio-interruption resume.
         progressReporter.emitCheckpoint(includingPaused: true)
         foregroundReload.captureBeforeInactivity()
-        #else
-        suspendForBackground()
-        #endif
     }
 
     /// Handles the app leaving the foreground (TV Home button, sleep, or app
@@ -2770,22 +2750,6 @@ public final class PlayerViewModel {
     public func suspendForBackground() {
         endTemporarySpeedBoost()
         progressReporter.emitCheckpoint(includingPaused: true)
-        #if os(iOS)
-        // A PiP window or an AirPlay receiver is still showing this video, so
-        // leaving the foreground is not a reason to stop. Pausing here froze the
-        // PiP window the instant it became useful and stopped an AirPlay stream
-        // the moment the phone was put down. The checkpoint above still runs, so
-        // resume position stays correct either way.
-        if (playbackSettings.backgroundAudio && phase == .ready)
-            || pictureInPictureEngine?.continuesPlaybackInBackground == true {
-            HandoffDiagnostics.emit(
-                "session SUSPEND_CONTINUING vm=\(instanceID) pausedIntent=\(!intendsPlayback)"
-                    + " backgroundAudio=\(playbackSettings.backgroundAudio)"
-                    + " external=\(pictureInPictureEngine?.continuesPlaybackInBackground == true)"
-            )
-            return
-        }
-        #endif
         foregroundReload.captureBeforeSuspension()
         // Key off intent, not `engine.isPaused`: if we mean to be playing (even
         // while the engine is mid post-seek settle), pause for real — this also
@@ -3085,11 +3049,6 @@ public final class PlayerViewModel {
         progressReporter.reportStateChange(paused: paused)
         if !paused { nowPlaying?.activate() }
         nowPlaying?.refresh()
-        #if os(iOS)
-        if paused, isInBackground {
-            foregroundReload.markEnteredBackground()
-        }
-        #endif
         return true
     }
 
@@ -3241,19 +3200,6 @@ public final class PlayerViewModel {
     public var player: AVPlayer? { (engine as? NativeVideoEngine)?.underlyingPlayer }
     public var diagnosticsPlayer: AVPlayer? { player ?? engine.nowPlayingPlayer }
 
-    #if os(iOS)
-    /// The active engine when it can present Picture in Picture, else nil.
-    /// Re-read after an engine hand-off: routing can swap engines mid-session,
-    /// and a PiP controller bound to the previous one presents nothing.
-    public var pictureInPictureEngine: (any PictureInPicturePresentingEngine)? {
-        engine as? any PictureInPicturePresentingEngine
-    }
-
-    /// The AirPlay receiver showing this video, when one is.
-    public var externalPlaybackRouteName: String? {
-        pictureInPictureEngine?.externalPlaybackRouteName
-    }
-    #endif
 
     /// Live engine telemetry (dropped frames / FPS / bitrate) for diagnostics.
     /// `nil` on the native engine (the sampler uses the AVPlayer access log); the
@@ -3439,7 +3385,7 @@ public final class PlayerViewModel {
             guard id == PlayerTrackOption.offID || chosen != nil else { return }
             // Plex prepares the selected embedded text rendition at session start.
             // Sidecars and an already-prepared rendition can still switch locally.
-            let needsPlexTextRendition = request?.sourceProvider == .plex
+            let needsPlexTextRendition = request?.sourceProvider == .stremio
                 && chosen != nil && chosen?.deliverySource == nil
                 && request?.streamingOptions?.subtitleTrack?.id != chosen?.id
             if burned != nil || snapshot.primary?.isBitmapSubtitle == true || chosen?.isBitmapSubtitle == true
@@ -4024,12 +3970,7 @@ extension PlayerViewModel: VideoNowPlayingHost {
     var nowPlayingBackwardInterval: TimeInterval { playbackSettings.skipBackwardInterval.seconds }
     var nowPlayingForwardInterval: TimeInterval { playbackSettings.skipForwardInterval.seconds }
     var nowPlayingCanPlay: Bool {
-        #if os(iOS)
-        return !isInBackground || playbackSettings.backgroundAudio
-            || pictureInPictureEngine?.continuesPlaybackInBackground == true
-        #else
         return !isInBackground
-        #endif
     }
 
     func nowPlayingSetPaused(_ paused: Bool) {
@@ -4041,16 +3982,6 @@ extension PlayerViewModel: VideoNowPlayingHost {
         if applyPaused(paused, origin: "system-command") {
             controls.remotePlayPause.onSystemCommand?()
         }
-        #if os(iOS)
-        if !paused, isInBackground, systemResumeTask == nil {
-            systemResumeTask = Task { [weak self] in
-                guard let self else { return }
-                await foregroundReload.resume()
-                systemResumeTask = nil
-                nowPlaying?.refresh()
-            }
-        }
-        #endif
     }
 
     /// Another session took Now Playing. Not viewer input, so it never reveals

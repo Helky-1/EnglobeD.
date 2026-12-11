@@ -7,9 +7,9 @@ import CoreNetworking
 
 /// Native discovery and opt-in Bonjour advertisements share one scan deadline.
 struct EmbyServerDiscovery: ServerDiscovering {
-    var native: any ServerDiscovering = UDPServerDiscovery(provider: .emby)
+    var native: any ServerDiscovering = UDPServerDiscovery(provider: .stremio)
     var browse: @MainActor @Sendable (TimeInterval) -> AsyncStream<URL> = { EmbyBonjourBrowser.browse(timeout: $0) }
-    var validator = ServerValidator(provider: .emby)
+    var validator = ServerValidator(provider: .stremio)
 
     func discover(timeout: TimeInterval) -> AsyncStream<MediaServer> {
         guard timeout.isFinite, timeout > 0, !OfflineMode.shared.isEnabled else {

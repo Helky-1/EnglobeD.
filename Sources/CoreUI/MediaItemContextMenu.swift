@@ -1,10 +1,8 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import CoreModels
-#if os(tvOS)
 import CoreNetworking
 import UIKit
-#endif
 
 // MARK: - Environment plumbing
 //
@@ -136,10 +134,6 @@ public extension View {
 private struct MediaItemMenuNavigation: ViewModifier {
     @Binding var target: MediaItem?
     @Environment(\.mediaItemNavigator) private var navigator
-    #if os(iOS)
-    @Environment(\.mediaArtworkZoomSource) private var artworkSource
-    @Environment(\.mediaItemArtworkNavigator) private var artworkNavigator
-    #endif
 
     func body(content: Content) -> some View {
         content.task(id: target) {
@@ -151,17 +145,6 @@ private struct MediaItemMenuNavigation: ViewModifier {
             }
             guard !Task.isCancelled, target == destination else { return }
             target = nil
-            #if os(iOS)
-            switch destination.kind {
-            case .movie, .series, .season, .episode:
-                if let artworkSource, let artworkNavigator {
-                    artworkNavigator(destination, artworkSource)
-                    return
-                }
-            default:
-                break
-            }
-            #endif
             navigator?(destination)
         }
     }
@@ -262,9 +245,7 @@ public struct SeasonWatchStateMenu<MenuLabel: View>: View {
             } primaryAction: {
                 action()
             }
-            #if os(tvOS)
             .menuStyle(.button)
-            #endif
         }
     }
 }
@@ -297,7 +278,6 @@ public struct MediaItemContextMenu: ViewModifier {
     public func body(content: Content) -> some View {
         let actions = availableActions()
         if !actions.isEmpty {
-            #if os(tvOS)
             if nativeControl {
                 content
                     .environment(\.nativeMediaItemMenu, NativeMediaItemMenu(
@@ -310,9 +290,6 @@ public struct MediaItemContextMenu: ViewModifier {
             } else {
                 swiftUIMenu(content: content, actions: actions)
             }
-            #else
-            swiftUIMenu(content: content, actions: actions)
-            #endif
         } else {
             content
         }
@@ -323,11 +300,6 @@ public struct MediaItemContextMenu: ViewModifier {
         let main = actions.filter { !$0.isSetApartInMenu }
         return content.contextMenu {
             menuButtons(for: main)
-            #if os(iOS)
-            if let url = item.metadataProvenance.wetrakrWatchlistURL {
-                WetrakrWatchlistLink(url: url)
-            }
-            #endif
             // Platforms that draw menu separators keep these actions apart.
             if !setApart.isEmpty {
                 Section { menuButtons(for: setApart) }
@@ -374,7 +346,6 @@ public struct MediaItemContextMenu: ViewModifier {
     }
 }
 
-#if os(tvOS)
 struct NativeMediaItemMenu {
     let item: MediaItem
     let actions: [MediaItemAction]
@@ -555,7 +526,6 @@ final class NativeMediaItemMenuCoordinator: NSObject, UIContextMenuInteractionDe
         return UITargetedPreview(view: view, parameters: parameters)
     }
 }
-#endif
 
 extension MediaItem {
     /// The destination a navigation action leads to, or `nil` when this item

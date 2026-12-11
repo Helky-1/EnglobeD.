@@ -45,9 +45,7 @@ struct ProfileServerIdentityPromptView: View {
         }
         .environment(\.colorScheme, palette.isLight ? .light : .dark)
         .task { await load() }
-        #if os(tvOS)
         .onExitCommand(perform: onDecline)
-        #endif
     }
 
     private var header: some View {
@@ -129,9 +127,7 @@ struct ProfileServerIdentityPromptView: View {
                 }
                 .plozzActionButton(role: .secondary)
             }
-            #if os(tvOS)
             .focusSection()
-            #endif
         }
     }
 

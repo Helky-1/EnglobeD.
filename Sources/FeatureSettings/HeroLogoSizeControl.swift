@@ -22,11 +22,7 @@ public struct HeroLogoSizeControl: View {
     }
 
     private var layout: HeroLogoSizing.Layout {
-        #if os(tvOS)
         surface == .showcase ? .showcase : .television
-        #else
-        sizeClass == .compact ? .compact : .regular
-        #endif
     }
 
     private var position: Binding<Int> {
@@ -58,7 +54,6 @@ public struct HeroLogoSizeControl: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         HStack(spacing: SettingsFormMetrics.groupInset) {
             if surface == .detail || showsLibraryPreview {
                 Color.clear
@@ -98,53 +93,9 @@ public struct HeroLogoSizeControl: View {
         .focusSection()
         .environment(\.settingsFormRowsFlushLeading, false)
         .accessibilityElement(children: .contain)
-        #else
-        VStack(alignment: .leading, spacing: 20) {
-            preview
-                #if os(iOS)
-                .clipShape(RoundedRectangle(cornerRadius: MobileSettingsMetrics.groupCornerRadius - MobileSettingsMetrics.rowInset))
-                #else
                 .frame(maxWidth: 720)
                 .clipShape(RoundedRectangle(cornerRadius: PlozzTheme.Metrics.Radius.content))
-                #endif
-            slider(
-                "Logo size", position: position, count: HeroLogoSize.allSizes.count,
-                isDefault: size == .default, identifier: "logo-size-adjustment"
-            )
-            .settingsSearchAnchor("\(searchPrefix)-logo-size")
-            if let textPosition {
-                slider(
-                    "Text size", position: textPosition, count: HeroTextSize.allSizes.count,
-                    isDefault: textSize?.wrappedValue == .default, identifier: "text-size-adjustment"
-                )
-                .settingsSearchAnchor("\(searchPrefix)-text-size")
-            }
-        }
-        #if os(iOS)
-        .padding(.vertical, MobileSettingsMetrics.rowInset - MobileSettingsMetrics.controlVerticalInset)
-        #endif
-        .accessibilityElement(children: .contain)
-        #endif
     }
 
-    #if !os(tvOS)
-    private func slider(
-        _ label: LocalizedStringResource, position: Binding<Int>, count: Int,
-        isDefault: Bool, identifier: String
-    ) -> some View {
-        HStack(spacing: 16) {
-            Text(label).frame(minWidth: 80, alignment: .leading)
-            Slider(
-                value: Binding(
-                    get: { Double(position.wrappedValue) },
-                    set: { position.wrappedValue = Int($0.rounded()) }
-                ),
-                in: 0...Double(count - 1), step: 1
-            ) { Text(label) }
-            .accessibilityValue(isDefault ? Text("Default") : Text("\(position.wrappedValue + 1) of \(count)"))
-            .accessibilityIdentifier(identifier)
-        }
-    }
-    #endif
 }
 #endif

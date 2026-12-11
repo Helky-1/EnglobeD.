@@ -12,12 +12,10 @@ public struct SubtitleStyleSettingsView: View {
     @State private var secondaryVisible = false
     @State private var prepared = false
     @State private var previewOptions = SubtitlePreviewOptions()
-    #if os(tvOS)
     @SettingsPageDismiss private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var screen = PlayerControls.SubtitleScreen.style
     @State private var returningToParent = false
-    #endif
 
     public init(
         style: Binding<SubtitleStyle>, isLiveTV: Bool = false,
@@ -26,9 +24,7 @@ public struct SubtitleStyleSettingsView: View {
         _style = style
         self.isLiveTV = isLiveTV
         self.initialPage = isLiveTV && initialPage == .dual ? .appearance : initialPage
-        #if os(tvOS)
         _screen = State(initialValue: Self.screen(for: self.initialPage))
-        #endif
     }
 
     public var body: some View {
@@ -37,7 +33,6 @@ public struct SubtitleStyleSettingsView: View {
                 controls: controls, style: $style, secondaryPreview: secondaryPreview,
                 offersDualSubtitles: !isLiveTV, showsASSOverride: !isLiveTV
             )
-            #if os(tvOS)
             VStack(alignment: .leading, spacing: SettingsFormMetrics.sectionSpacing) {
                 SettingsPageHeader(pageTitle)
                 TelevisionSubtitleStyleColumn(
@@ -61,42 +56,14 @@ public struct SubtitleStyleSettingsView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("subtitle-style-preview")
             }
-            #else
-            let width = max(geometry.size.width, geometry.size.height)
-            let reference = CGSize(width: width, height: width * 9 / 16)
-            let layout = geometry.size.width > geometry.size.height
-                ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
-                : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
-            layout {
-                SubtitleStylePreview(
-                    style: style, secondaryVisible: secondaryVisible,
-                    referenceSize: reference, options: previewOptions
-                )
-                .frame(maxWidth: .infinity)
-                NavigationStack {
-                    MobileSubtitleStyleEditor(viewModel: context, initialPage: initialPage)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            #endif
         }
         .padding(.horizontal, pageInset)
-        #if !os(tvOS)
-        .padding(.vertical, 24)
-        #endif
         .background { SettingsPageBackground() }
-        #if os(tvOS)
         .navigationTitle(Text(verbatim: ""))
         .onExitCommand {
             if screen == .style { dismiss() }
             else { openScreen(screen.parent) }
         }
-        #else
-        .navigationTitle(Text(pageTitle))
-        #if os(iOS)
-        .toolbarTitleDisplayMode(.inline)
-        #endif
-        #endif
         .onChange(of: style, initial: true) { previous, value in
             controls.subtitleStyle = value
             controls.subtitlesRenderHDR = true
@@ -106,11 +73,9 @@ public struct SubtitleStyleSettingsView: View {
         .onAppear {
             guard !prepared else { return }
             prepared = true
-            #if os(tvOS)
             if let searchRequest, let entry = SettingsSearchCatalog.entry(id: searchRequest.targetID) {
                 screen = Self.screen(for: entry.subtitlePage)
             }
-            #endif
             secondaryVisible = !isLiveTV && style.secondary != nil
         }
     }
@@ -119,7 +84,6 @@ public struct SubtitleStyleSettingsView: View {
         isLiveTV ? "Customize Live TV subtitles" : "Customize subtitle style"
     }
 
-    #if os(tvOS)
     fileprivate static func screen(for page: SettingsSearchSubtitlePage) -> PlayerControls.SubtitleScreen {
         switch page {
         case .appearance: .style
@@ -136,14 +100,9 @@ public struct SubtitleStyleSettingsView: View {
             screen = next
         }
     }
-    #endif
 
     private var pageInset: CGFloat {
-        #if os(tvOS)
         48
-        #else
-        16
-        #endif
     }
 
     private var secondaryPreview: Binding<Bool> {
@@ -160,7 +119,6 @@ public struct SubtitleStyleSettingsView: View {
     }
 }
 
-#if os(tvOS)
 private struct TelevisionSubtitleStyleColumn: View {
     let context: SubtitleStyleEditingContext
     @Binding var screen: PlayerControls.SubtitleScreen
@@ -268,5 +226,4 @@ private struct TelevisionSubtitleStyleEditor: View {
         }
     }
 }
-#endif
 #endif

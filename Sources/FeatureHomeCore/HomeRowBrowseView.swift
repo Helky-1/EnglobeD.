@@ -13,13 +13,8 @@ public struct HomeRowBrowseView<Card: View>: View {
     @Environment(\.plozzNavigationContentInset) private var navigationInset
     @State private var moreRequest = 0
     @State private var finishedOpeningLoad = false
-    #if os(iOS)
-    @Environment(\.themePalette) private var palette
-    #endif
-    #if os(tvOS)
     @Namespace private var entryFocusScope
     @State private var hasResolvedEntryFocus = false
-    #endif
     private struct LoadKey: Equatable {
         let query: HomeRowBrowseQuery
         let snapshot: [MediaItem]?
@@ -37,7 +32,6 @@ public struct HomeRowBrowseView<Card: View>: View {
     public var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 24) {
-                #if os(tvOS)
                 HStack {
                     heading
                         .layoutPriority(1)
@@ -50,18 +44,8 @@ public struct HomeRowBrowseView<Card: View>: View {
                 }
                 .lineLimit(1)
                 .focusSection()
-                #endif
-                #if os(iOS)
-                PlozzReservedPlaceholder(isPending: awaitsGrid, revealsPlaceholder: true) {
-                    loadingGrid
-                } content: {
-                    mediaGrid
-                    footer
-                }
-                #else
                 mediaGrid
                 footer
-                #endif
             }
             .padding(.leading, horizontalPadding + navigationInset)
             .padding(.trailing, horizontalPadding)
@@ -83,66 +67,25 @@ public struct HomeRowBrowseView<Card: View>: View {
             }
         }
         .onChange(of: model.scopeIsCurrent) { _, current in if !current { model.invalidate() } }
-        #if os(tvOS)
         .focusScope(entryFocusScope)
         .background {
             NativeFocusRegionObserver(isEnabled: !hasResolvedEntryFocus && !awaitsGridEntry) {
                 hasResolvedEntryFocus = true
             }
         }
-        #endif
-        #if os(iOS)
-        .background {
-            ZStack {
-                palette.backgroundBase.ignoresSafeArea()
-                HomeAmbientMeshBackground(isActive: false)
-            }
-        }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                sortControl.labelStyle(.iconOnly)
-                filterControl.labelStyle(.iconOnly)
-            }
-        }
-        #endif
     }
 
-    #if os(iOS)
-    private var awaitsGrid: Bool {
-        model.error == nil && (model.query != model.appliedQuery
-            || (model.items.isEmpty && (model.isLoading || (!finishedOpeningLoad && model.hasMore))))
-    }
-
-    private var loadingGrid: some View {
-        // Reserve only the viewport, not a scrollable page of speculative titles.
-        Color.clear.containerRelativeFrame(.vertical)
-            .overlay(alignment: .top) {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: metrics.gridSpacing) {
-                    ForEach(0..<PageRequest.defaultLimit, id: \.self) { _ in
-                        SkeletonCardView(style: model.style == .landscape ? .landscape : .poster)
-                    }
-                }
-            }
-            .clipped()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-    #endif
 
     @ViewBuilder private var mediaGrid: some View {
         if model.query == model.appliedQuery {
             LazyVGrid(columns: columns, alignment: .leading, spacing: metrics.gridSpacing) {
                 ForEach(model.items, id: \.stablePresentationID) { item in
                     card(item)
-                        #if os(tvOS)
                         .disabled(!hasResolvedEntryFocus && item.stablePresentationID != model.items.first?.stablePresentationID)
                         .prefersDefaultFocus(
                             !hasResolvedEntryFocus && item.stablePresentationID == model.items.first?.stablePresentationID,
                             in: entryFocusScope
                         )
-                        #endif
                         .onAppear {
                             if finishedOpeningLoad, item.stablePresentationID == model.items.last?.stablePresentationID,
                                model.hasMore, !model.isLoading, model.error == nil {
@@ -151,11 +94,9 @@ public struct HomeRowBrowseView<Card: View>: View {
                         }
                 }
             }
-            #if os(tvOS)
             .background {
                 NativeFocusRegionObserver(isEnabled: !hasResolvedEntryFocus) { hasResolvedEntryFocus = true }
             }
-            #endif
         }
     }
 
@@ -169,9 +110,7 @@ public struct HomeRowBrowseView<Card: View>: View {
             ProgressView().frame(maxWidth: .infinity)
         } else if model.hasMore {
             Button("Load more") { moreRequest += 1 }
-                #if os(tvOS)
                 .disabled(awaitsGridEntry)
-                #endif
                 .onAppear { moreRequest += 1 }
         } else if model.items.isEmpty {
             Text("No titles to show")
@@ -179,18 +118,12 @@ public struct HomeRowBrowseView<Card: View>: View {
         }
     }
 
-    #if os(tvOS)
     private var awaitsGridEntry: Bool {
         !hasResolvedEntryFocus && model.error == nil && (model.isLoading || model.hasMore || !model.items.isEmpty)
     }
-    #endif
 
     private var horizontalPadding: CGFloat {
-        #if os(tvOS)
         PlozzTheme.Metrics.screenPadding
-        #else
-        20
-        #endif
     }
 
     private var title: Text {
@@ -215,9 +148,6 @@ public struct HomeRowBrowseView<Card: View>: View {
             } icon: {
                 Image(systemName: "arrow.up.arrow.down")
             }
-            #if os(iOS)
-            .frame(minWidth: 44, minHeight: 44)
-            #endif
         }
         .accessibilityLabel(Text("Sort: \(model.query.sortTitle)"))
         .accessibilityIdentifier("home-row-sort-menu")

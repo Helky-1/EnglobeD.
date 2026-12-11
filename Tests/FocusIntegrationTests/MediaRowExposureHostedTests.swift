@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import Observation
 import SwiftUI
@@ -201,4 +200,3 @@ private struct RowExposureFixtureView: View {
         .environment(\.scenePhase, fixture.phase)
     }
 }
-#endif

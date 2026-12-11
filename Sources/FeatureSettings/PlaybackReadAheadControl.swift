@@ -16,14 +16,10 @@ public struct PlaybackReadAheadControl: View {
 
     public var body: some View {
         SettingsDescribedControl {
-            #if os(tvOS)
             SettingsMenuRow(title: "Video buffer", value: Text(selection.title)) {
                 picker
             }
             .accessibilityIdentifier("playback-read-ahead")
-            #else
-            picker.accessibilityIdentifier("playback-read-ahead")
-            #endif
         } description: {
             PlaybackReadAheadHelp()
         }
@@ -56,14 +52,10 @@ public struct LivePlaybackBufferControl: View {
 
     public var body: some View {
         SettingsDescribedControl {
-            #if os(tvOS)
             SettingsMenuRow(title: "Live TV buffer", value: Text(selection.title)) {
                 picker
             }
             .accessibilityIdentifier("live-playback-buffer")
-            #else
-            picker.accessibilityIdentifier("live-playback-buffer")
-            #endif
         } description: {
             help
         }

@@ -3,7 +3,7 @@ import CoreNetworking
 import CryptoKit
 import FeaturePlayback
 import Foundation
-import MediaTransportCore
+
 import Observation
 import os
 import UIKit
@@ -232,7 +232,7 @@ public final class ExternalPlaybackRuntime {
               item.discMenuAvailability == nil,
               let account = context.accounts.first(where: { $0.account.id == item.sourceAccountID })
                 ?? (item.sourceAccountID == nil ? context.accounts.first : nil),
-              [.jellyfin, .emby, .plex].contains(account.provider.kind)
+              [.stremio, .stremio, .stremio].contains(account.provider.kind)
                 || (Self.supportsIndependentHandoff(account.provider)
                     && account.provider is any ExternalPlaybackProviding) else { return [] }
         guard ExternalPlayer.supported.contains(where: {
@@ -252,13 +252,13 @@ public final class ExternalPlaybackRuntime {
     }
 
     private static func supportsIndependentHandoff(_ provider: any MediaProvider) -> Bool {
-        [.iptv, .silo, .mediaShare].contains(provider.kind)
+        [.iptv, .stremio, .stremio].contains(provider.kind)
     }
 
     private func supportsShareHandoff(
         _ provider: any MediaProvider, player: ExternalPlayer, context: ExternalPlaybackContext
     ) -> Bool {
-        provider.kind != .mediaShare
+        provider.kind != .stremio
             || player.supportsDirectMediaScheme(provider.session.server.baseURL.scheme)
             || (relayAvailable && context.networkFileResolver != nil && player != .custom)
     }
@@ -285,11 +285,11 @@ public final class ExternalPlaybackRuntime {
         }
         try checkCurrent()
         switch account.provider.kind {
-        case .iptv, .silo, .mediaShare, .subsonic:
+        case .iptv:
             guard Self.supportsIndependentHandoff(account.provider),
                   account.provider is any ExternalPlaybackProviding else { return false }
-        case .jellyfin, .emby, .plex:
-            break
+        case .stremio, .twitch:
+            return false
         }
         guard supportsShareHandoff(account.provider, player: selection.player, context: initial) else { return false }
         guard selection.player == .custom || ExternalPlayer.supported.contains(selection.player) else {
@@ -308,7 +308,7 @@ public final class ExternalPlaybackRuntime {
         try checkCurrent()
         let provider = account.provider
         let allowLocalRelay = relayAvailable && initial.networkFileResolver != nil
-            && provider.kind == .mediaShare && selection.player != .custom
+            && provider.kind == .stremio && selection.player != .custom
         var request: PlaybackRequest
         if Self.supportsIndependentHandoff(provider), let external = provider as? any ExternalPlaybackProviding {
             try streamingOptions?.quality.validate()
@@ -347,7 +347,7 @@ public final class ExternalPlaybackRuntime {
             guard request.externalAudioURL == nil, !request.suppressOrdinaryWatchReporting else {
                 throw ExternalPlayerError.unsupportedSource
             }
-            let allowPassword = provider.kind == .mediaShare && request.sourceProvider == .mediaShare
+            let allowPassword = provider.kind == .stremio && request.sourceProvider == .stremio
             let mediaURL: URL
             if case .networkFile(let locator) = request.playbackSource,
                allowLocalRelay, let resolver = initial.networkFileResolver {

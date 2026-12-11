@@ -115,7 +115,6 @@ final class MediaFolderCardLayoutTests: XCTestCase {
 }
 #endif
 
-#if os(tvOS)
 @MainActor
 final class HomeCaptionTypographyTests: XCTestCase {
     func testMarqueeKeepsItsFullLineHeightUnderACompressedProposal() {
@@ -192,7 +191,6 @@ final class HomeCaptionTypographyTests: XCTestCase {
             .sizeThatFits(in: CGSize(width: 240, height: height)).height
     }
 }
-#endif
 
 final class PosterCardPresentationTests: XCTestCase {
     func testHiddenSuppressesOnlyWatchMarks() {
@@ -247,7 +245,6 @@ final class PosterCardPresentationTests: XCTestCase {
         }
     }
 
-    #if os(tvOS)
     @MainActor
     func testNativeContainerArtworkFitsLandscapeAndSquareEdges() throws {
         let coordinator = NativeTVPoster<EmptyView>.Coordinator(focus: PlozzCardFocus().projectedValue, action: {})
@@ -285,7 +282,6 @@ final class PosterCardPresentationTests: XCTestCase {
             XCTAssertLessThan(Int(pixels[margin]) + Int(pixels[margin + 1]) + Int(pixels[margin + 2]), 30)
         }
     }
-    #endif
 
     func testContainerCoversAcceptTheirAuthoredShapeWithoutRelaxingMediaPosters() {
         for kind: MediaItemKind in [.collection, .playlist, .folder] {

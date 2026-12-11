@@ -9,34 +9,23 @@ import CoreUI
 import FeatureAuth
 import FeatureDiscovery
 import FeatureDiscoveryCore
-import FeatureMusic
 import FeatureLiveTVCore
 import FeatureProfiles
-import FeatureSyncSetup
-import FeatureSyncCloud
 import FeatureWatchlistCore
-import MediaTransportCore
-import MediaDownloads
-import MediaTransportFTP
-import MediaTransportHTTP
-import MediaTransportSMB
-import MediaTransportWebDAV
-import MediaTransportSFTP
-import MediaTransportNFS
-import ProviderJellyfin
-import ProviderSilo
-import ProviderPlex
-import ProviderShare
+
+
+
+
+
+
+
+
+
 import EnginePlozzigen
 import RatingsService
-import TraktService
-import SeerService
-import SimklService
-import WetrakrService
-import PublicMetaDBService
-import LastFmService
-import AniListService
-import MALService
+
+
+
 import TopShelfKit
 import UIKit
 
@@ -61,17 +50,6 @@ public final class AppState {
     }
     @ObservationIgnored public lazy var liveTVAlternateAddresses = accountsProviders.makeLiveTVAlternateAddressesModel()
 
-    private static func seerrAccountConnectionStore() -> SeerAccountConnectionStore {
-        SeerAccountConnectionStore(secureStore: KeychainStore(service: "com.plozz.app.household"))
-    }
-
-    private static func currentSeerrProfiles() -> [String: SeerProfileConnections]? {
-        do { return try seerrAccountConnectionStore().exportAPIKeys() }
-        catch {
-            PlozzLog.auth.error("Seerr pairing could not read profile connections")
-            return nil
-        }
-    }
     private let appAdmission: AppAdmissionModel
     private let setupCheckpoints: ProfileSetupCheckpointStore
     @ObservationIgnored private(set) var onboardingVisit = UUID()
@@ -90,7 +68,7 @@ public final class AppState {
         guard isConnectingFirstProfileSource else { return false }
         switch state {
         case .onboarding(.selectPlexUser, _): return true
-        case let .onboarding(.authenticating(server), _): return server.provider == .plex
+        case let .onboarding(.authenticating(server), _): return server.provider == .stremio
         default: return false
         }
     }
@@ -158,7 +136,7 @@ public final class AppState {
 
     var topShelfViewer: TopShelfPublication.Viewer? {
         guard isActiveProfileAuthorized, accountsProviders.hasResolvedAccounts,
-              plexHomeUsers.plexReauthentication == nil, plexHomeUsers.pendingPlexUserSelection == nil
+              plexHomeUsers.pendingPlexUserSelection == nil
         else { return nil }
         let profileID = profilesModel.activeProfileID
         let selected = accountsProviders.activeAccountIDs
@@ -246,7 +224,7 @@ public final class AppState {
 
     var mediaLinkScope: PendingPlayRequest.Scope? {
         guard isActiveProfileAuthorized, accountsProviders.hasResolvedAccounts,
-              plexHomeUsers.plexReauthentication == nil, plexHomeUsers.pendingPlexUserSelection == nil,
+              plexHomeUsers.pendingPlexUserSelection == nil,
               !accountsProviders.homeAccounts.isEmpty,
               Set(accountsProviders.homeAccounts.map(\.account.id)).isSubset(of:
                 accountsProviders.activeAccountIDs(forProfile: profilesModel.activeProfileID)
@@ -335,13 +313,6 @@ public final class AppState {
     @ObservationIgnored
     public var universalWatchlistIdentityUpdateTask: Task<Void, Never>?
 
-    /// The app-scoped audio playback engine. Created **once** and shared across
-    /// profile switches so there's only ever a single `AVQueuePlayer` — otherwise
-    /// switching profiles (which rebuilds the tab subtree) would spin up a second
-    /// controller and leave the previous profile's track audibly playing. Stopped
-    /// on profile switch so a new profile starts silent.
-    public let audioController = AudioPlaybackController()
-
     /// Accounts just added in the current add flow whose libraries the
     /// "choose your libraries" step should offer. `RootView` renders that step
     /// from this; empty when none is pending.
@@ -365,32 +336,6 @@ public final class AppState {
     /// OMDb when a key is configured; otherwise a no-op). Injected into item
     /// detail so ratings are fetched async without blocking the screen.
     public let ratingsProvider: any ExternalRatingsProviding
-
-    /// Trakt sync: owns the connection lifecycle for Settings and exposes the
-    /// scrobbler the player uses to sync watches to the user's Trakt history.
-    /// A no-op when no Trakt client credentials are configured.
-    public let traktService: TraktService
-
-    /// Simkl sync: device-code OAuth + history scrobble. Mirrors Trakt's pattern.
-    public let simklService: SimklService
-    public let wetrakrService: WetrakrService
-    public let publicMetaDBService: PublicMetaDBService
-
-    /// Seerr (Overseerr / Jellyseerr) discovery: backs the Home hero's featured
-    /// seam (`trending`) and the Settings connect flow. Inert until the user
-    /// saves a server URL + API key.
-    public let seerService: SeerService
-
-    /// AniList sync: token-entry OAuth + GraphQL list update (anime only).
-    public let anilistService: AniListService
-
-    /// MyAnimeList sync: device-code OAuth + list update (anime only).
-    public let malService: MALService
-
-    /// Last.fm music scrobbling: on-device desktop-auth poll + track.scrobble.
-    /// User-scoped (not tied to a media provider); its scrobbler is fanned into
-    /// the audio controller so listening in Plozz shows up on the user's Last.fm.
-    public let lastfmService: LastFmService
 
     /// The handler behind every card's press-and-hold context menu. Lazily
     /// created so it can capture `self`; resolves the owning provider per item
@@ -498,51 +443,6 @@ public final class AppState {
         return created
     }
 
-    /// Per-profile offline-download registries (durable, non-evictable), created
-    /// lazily and kept per profile so switching profiles never crosses catalogs —
-    /// the same isolation discipline as `watchReconcilers`.
-    @ObservationIgnored
-    private var offlineDownloadRegistries: [String: DownloadedMediaRegistry] = [:]
-    @ObservationIgnored
-    private let downloadStorageLocator: any DownloadStorageLocating =
-        PlatformDownloadStorageLocator()
-
-    /// The offline-playback resolver for the active profile, injected into the
-    /// player so a completed download plays from disk. `nil` when durable state is
-    /// unavailable (the player then behaves exactly as if offline never existed).
-    public var offlinePlaybackResolver: (any OfflinePlaybackResolving)? {
-        guard let durableLocalStateStore else { return nil }
-        let profileID = profilesModel.activeProfileID
-        let registry: DownloadedMediaRegistry
-        if let existing = offlineDownloadRegistries[profileID] {
-            registry = existing
-        } else {
-            let store: any DownloadedMediaStoring
-            do {
-                store = try DurableDownloadedMediaStore(
-                    store: durableLocalStateStore,
-                    profileID: profileID,
-                    onLoadFailure: {
-                        PlozzLog.app.error(
-                            "Durable download catalog unavailable; preserving corrupt state"
-                        )
-                    }
-                )
-            } catch {
-                PlozzLog.app.error(
-                    "Durable download catalog address invalid; using memory only"
-                )
-                store = InMemoryDownloadedMediaStore()
-            }
-            registry = DownloadedMediaRegistry(store: store)
-            offlineDownloadRegistries[profileID] = registry
-        }
-        return RegistryOfflinePlaybackResolver(
-            registry: registry,
-            storage: downloadStorageLocator
-        )
-    }
-
     /// Builds the reconciler with profile-scoped durable state and an applier that
     /// resolves providers / tracker scrobblers live on the main actor.
     private func makeWatchReconciler(
@@ -550,24 +450,6 @@ public final class AppState {
     ) -> WatchStateReconciler {
         let profile = profilesModel.profiles.first { $0.id == profileID }
             ?? profilesModel.activeProfile
-        let trackerNamespace = profile.settingsNamespace(
-            isDefault: profilesModel.isDefault(profile)
-        )
-        let boundTraktScrobbler = TraktServiceFactory.make(
-            namespace: trackerNamespace
-        ).scrobbler
-        let boundSimklScrobbler = SimklServiceFactory.make(
-            namespace: trackerNamespace
-        ).scrobbler
-        let boundWetrakrScrobbler = WetrakrServiceFactory.make(
-            namespace: trackerNamespace
-        ).playbackScrobbler()
-        let boundAniListScrobbler = AniListServiceFactory.make(
-            namespace: trackerNamespace
-        ).scrobbler
-        let boundMALScrobbler = MALServiceFactory.make(
-            namespace: trackerNamespace
-        ).scrobbler
         let store: any WatchMutationStoring
         if let durableLocalStateStore {
             do {
@@ -613,48 +495,8 @@ public final class AppState {
                     )
                 }
             },
-            applyTrakt: { intent in
-                try await boundTraktScrobbler.scrobbleResult(
-                    item: intent.makeScrobbleItem(),
-                    progress: intent.progress,
-                    event: intent.playbackEvent
-                )
-            },
-            applySimkl: { intent in
-                try await boundSimklScrobbler.scrobbleResult(
-                    item: intent.makeScrobbleItem(),
-                    progress: intent.progress,
-                    event: .stop
-                )
-            },
-            applyAniList: { intent in
-                try await boundAniListScrobbler.scrobbleResult(
-                    item: intent.makeScrobbleItem(),
-                    progress: intent.progress,
-                    event: .stop
-                )
-            },
-            applyMAL: { intent in
-                try await boundMALScrobbler.scrobbleResult(
-                    item: intent.makeScrobbleItem(),
-                    progress: intent.progress,
-                    event: .stop
-                )
-            },
-            trackerPlaybackAdmissions: {
-                TrackerPlaybackAdmissions.capture(trakt: boundTraktScrobbler, simkl: boundSimklScrobbler,
-                    wetrakr: boundWetrakrScrobbler, anilist: boundAniListScrobbler, mal: boundMALScrobbler)
-            },
-            wetrakrAccountIdentity: { boundWetrakrScrobbler.accountIdentity },
-            applyWetrakr: { intent, capturedAt, key, identity in
-                try await boundWetrakrScrobbler.recordWatch(
-                    item: intent.makeScrobbleItem(), capturedAt: capturedAt,
-                    idempotencyKey: key, expectedAccountIdentity: identity
-                )
-            },
-            applyTrackerPlayback: { [publicMetaDBService] delivery in
-                try await publicMetaDBService.reportPlayback(delivery)
-            },
+            trackerPlaybackAdmissions: { TrackerPlaybackAdmissions.capture() },
+            applyTrackerPlayback: { _ in },
             allAccountIDs: { [weak self] in
                 // The set the identity index actually warms and that Home/Search
                 // fan out over — `homeAccounts` (the active accounts, with the
@@ -729,29 +571,8 @@ public final class AppState {
         Task { await reconciler.drain() }
     }
 
-    func makeWetrakrHistoryImport() -> TrackerHistoryImportSession {
-        makeTrackerHistoryImport(wetrakrService)
-    }
 
-    func makeSimklHistoryImport() -> TrackerHistoryImportSession {
-        makeTrackerHistoryImport(simklService)
-    }
 
-    func makeTraktHistoryImport() -> TrackerHistoryImportSession {
-        makeTrackerHistoryImport(traktService)
-    }
-
-    func makePublicMetaDBHistoryImport() -> TrackerHistoryImportSession {
-        makeTrackerHistoryImport(publicMetaDBService)
-    }
-
-    func makeAniListHistoryImport() -> TrackerHistoryImportSession {
-        makeTrackerHistoryImport(anilistService)
-    }
-
-    func makeMALHistoryImport() -> TrackerHistoryImportSession {
-        makeTrackerHistoryImport(malService)
-    }
 
     private func makeTrackerHistoryImport(_ tracker: any TrackerHistoryReading) -> TrackerHistoryImportSession {
         return accountsProviders.makeTrackerHistoryImportSession(
@@ -765,28 +586,8 @@ public final class AppState {
         )
     }
 
-    func synchronizeTrackerHistoryOnForeground() async {
-        guard accountsProviders.trackerHistorySyncIsForeground,
-              trackersAreScopedToActiveProfile, isActiveProfileAuthorized else { return }
-        let scope = accountsProviders.watchMutationServerScope
-        for tracker in historySyncReaders {
-            guard !Task.isCancelled, accountsProviders.trackerHistorySyncIsForeground,
-                  trackersAreScopedToActiveProfile, isActiveProfileAuthorized,
-                  accountsProviders.watchMutationServerScope == scope else { return }
-            guard tracker.historySyncIdentity?.allowsForegroundChecks == true else { continue }
-            let session = makeTrackerHistoryImport(tracker)
-            defer { session.cancel() }
-            guard let grant = session.ongoingSync?.grant,
-                  Set(grant.scope.accounts.map(\.accountID)).isSubset(
-                    of: identityIndex.identitySnapshotStore.current.indexedAccountIDs
-                  ) else { continue }
-            await session.ongoingSync?.synchronize(manual: false)
-        }
-    }
+    func synchronizeTrackerHistoryOnForeground() async {}
 
-    private var historySyncReaders: [any TrackerHistorySyncReading] {
-        [publicMetaDBService, traktService, wetrakrService, simklService, anilistService, malService]
-    }
 
     func setWatchRetryActive(_ active: Bool) {
         watchRetryIsActive = active
@@ -850,7 +651,6 @@ public final class AppState {
         let serverAuthorization = accountsProviders.liveTVAuthorizationID
         let serverScope = accountsProviders.watchMutationServerScope
         let initialSnapshot = identityIndex.identitySnapshotStore.current
-        let trackerConnectionID = publicMetaDBService.playbackConnectionID
         let isCurrent: @MainActor @Sendable () -> Bool = { [weak self] in
             guard let self else { return false }
             return self.profilesModel.activeProfileID == profileID
@@ -892,15 +692,7 @@ public final class AppState {
                     : initialSnapshot
                 return snapshot.sourceRefs(for: item)
             },
-            trackerPlayback: { sample in
-                guard let trackerConnectionID else { return }
-                Task {
-                    if await reconciler.enqueueTrackerPlayback(TrackerPlaybackDelivery(
-                        sample: sample, trackerID: "publicmetadb",
-                        connectionID: trackerConnectionID, serverScope: serverScope
-                    )) { await reconciler.drain() }
-                }
-            },
+            trackerPlayback: { _ in },
             endWithoutProgress: { accountID, itemID in
                 Task {
                     await reconciler.finishLiveSession(
@@ -1000,20 +792,6 @@ public final class AppState {
     /// seams and media-share preferred-keys hook are wired in `init`.
     public let accountsProviders: AccountsProvidersModel
 
-    /// Cross-device Sync & Setup (feature-flagged; OFF by default).
-    public let syncSetup: SyncSetupService
-
-    /// CloudKit "Stage 1" auto-sync of the NON-SECRET household config (server
-    /// descriptors, profiles, per-profile settings + membership) across one Apple
-    /// ID's devices, multiplexed with the durable media identity/state channel onto
-    /// the SAME `CKSyncEngine` (Apple permits exactly one active engine per private
-    /// database — see `CloudConfigSyncService`'s multiplexing doc comment). Lazily
-    /// built so its config<->apply closures can capture `self`. Gated at runtime on
-    /// `SyncSetupFeatureFlag`; a no-op until enabled. `nil` only if no writable
-    /// state location can be resolved. See `AppState+CloudSync`.
-    @ObservationIgnored
-    public private(set) lazy var cloudSync: CloudConfigSyncService? = Self.makeCloudSync(for: self)
-
     @ObservationIgnored
     lazy var providerCredentialSync = ProviderCredentialSync(
         accounts: accountsProviders.accountStore,
@@ -1035,181 +813,7 @@ public final class AppState {
     @ObservationIgnored
     var liveTVPortableSyncLifecycle: LiveTVPortableSyncLifecycle?
 
-    /// Debounces bursts of local config edits into a single cloud publish.
-    @ObservationIgnored
-    var cloudPublishTask: Task<Void, Never>?
-
-    /// Suppresses automatic offers while the user owns a device-setup flow.
-    @ObservationIgnored
-    var isPresentingSyncSetup = false
-
-    /// Rendezvous offers the user declined this session, so they aren't re-prompted.
-    @ObservationIgnored
-    var dismissedSyncSetupOfferKeys: Set<String> = []
-
-    /// Repeating check that surfaces a same-Apple-ID device asking to be set up, so the
-    /// TV prompts promptly while it's open (iCloud rendezvous delivery is best-effort).
-    @ObservationIgnored
-    var syncSetupOfferPollTask: Task<Void, Never>?
-
-    /// Observable CloudKit sync status for the iCloud Sync settings page.
-    public let cloudSyncStatus = CloudSyncStatus()
     public let initialSetupRestoration = InitialSetupRestoration()
-
-    /// Observable facet for the CloudKit "needs sign-in" server UI, kept off
-    /// `AppState` itself so its @Observable mutable-property budget stays flat.
-    public let cloudSyncUI = CloudSyncUIModel()
-
-    /// Persist a setup received over pairing: import profiles, create accounts from
-    /// the descriptors, store their transferred tokens in the Keychain, refresh
-    /// providers, and enter the app — so the device is fully set up and signed in
-    /// with no typing.
-    @MainActor
-    @discardableResult
-    public func applyReceivedSetup(_ received: SyncSetupService.ReceivedSetup) -> SyncSetupService.ApplyOutcome {
-        let store = accountsProviders.accountStore
-        // Captured BEFORE markFirstRunProfileSetupComplete: guards the receiver's
-        // own default-profile membership from being clobbered by the incoming one.
-        let receiverWasConfigured = profilesModel.firstRunProfileSetupComplete
-        var pendingStore = PendingSyncedServersStore()
-        received.retainPendingServers(in: &pendingStore)
-
-        // 1. Import profiles (merge by id; existing ids preserved).
-        let incomingProfiles = received.config.profiles.map(\.profile)
-        if !incomingProfiles.isEmpty {
-            profilesModel.importProfiles(incomingProfiles)
-        }
-        // Reinstall each transferred profile's per-profile settings under the
-        // matching namespace on this device (default profile → nil namespace).
-        for snap in received.config.profileSettings {
-            guard let profile = profilesModel.profiles.first(where: { $0.id == snap.profileID }) else { continue }
-            ProfileSettingsTransfer.apply(
-                snap.entries,
-                namespace: profile.settingsNamespace(isDefault: profilesModel.isDefault(profile))
-            )
-        }
-
-        // 2. Create accounts from descriptors + transferred credentials. Managed
-        // accounts (Jellyfin/Plex/Emby) restore from a bearer token; media shares
-        // (WebDAV/SMB/NFS/SFTP/FTP) restore from their credential envelope. Track
-        // attempted-vs-persisted so we can gate completion and report failures.
-        let descByID = Dictionary(received.config.accounts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let secretByID = Dictionary((received.secrets?.accounts ?? []).map { ($0.accountID, $0) }, uniquingKeysWith: { a, _ in a })
-        let shareByID = Dictionary((received.secrets?.shares ?? []).map { ($0.accountID, $0) }, uniquingKeysWith: { a, _ in a })
-        // The household Seerr connection isn't tied to any one account, so it isn't
-        // gated on an authorization — it travels with the bundle the user approved.
-        if let seerr = received.secrets?.seerr {
-            Self.installSeerrSecretIfAbsent(seerr)
-            if let url = URL(string: seerr.baseURL) {
-                do {
-                    try Self.seerrAccountConnectionStore().importLegacyIfAbsent(
-                        SeerConnection(baseURL: url, apiKey: seerr.apiKey),
-                        profiles: received.config.profiles.map(\.profile)
-                    )
-                } catch { PlozzLog.auth.error("Seerr legacy pairing could not restore profile connections") }
-            }
-            // The service cached its config at init; reload so a connection that
-            // arrived with this pairing is live now, not after the next launch.
-            Task { [seerService] in await seerService.reloadConnection() }
-        }
-        if let seerrProfiles = received.secrets?.seerrProfiles {
-            do {
-                try Self.seerrAccountConnectionStore().importAPIKeysIfAbsent(
-                    seerrProfiles, allowedProfiles: Set(received.config.profiles.map(\.profile.id))
-                )
-                Task { [seerService] in await seerService.reloadConnection() }
-            } catch { PlozzLog.auth.error("Seerr pairing could not restore profile connections") }
-        }
-        var expected = 0, added = 0
-        var failedAccountIDs: [String] = []
-        for auth in received.application.authorizedAuthorizations {
-            guard let desc = descByID[auth.id] else { continue }
-            if let secret = secretByID[auth.id], secret.provider.permitsCredentialTransfer {
-                expected += 1
-                let baseURL = desc.candidateBaseURLs.first ?? URL(string: secret.trustedOrigin) ?? URL(string: "https://localhost")!
-                let server = MediaServer(id: desc.serverID, name: desc.serverName, baseURL: baseURL,
-                                         provider: desc.provider,
-                                         connectionURLs: desc.candidateBaseURLs.isEmpty ? nil : desc.candidateBaseURLs)
-                let account = Account(id: desc.id, server: server, userID: desc.userID, userName: desc.userName,
-                                      avatarURL: desc.avatarURL, deviceID: secret.deviceID)
-                do {
-                    try accountsProviders.prepareSourceRegistration()
-                    try store.add(account, token: secret.token)
-                    added += 1
-                }
-                catch {
-                    failedAccountIDs.append(desc.id)
-                    PlozzLog.auth.error("Sync setup: failed to add transferred account \(desc.id): \(error.localizedDescription)")
-                }
-            } else if let share = shareByID[auth.id] {
-                guard let baseURL = desc.candidateBaseURLs.first else {
-                    PlozzLog.auth.error("Sync setup: share \(desc.id) has no reachable URL — skipping (re-add it on this device)")
-                    continue
-                }
-                guard let envelope = try? MediaShareCredentialCodec.decodeVersioned(share.credentialEnvelope) else {
-                    PlozzLog.auth.error("Sync setup: share \(desc.id) credential envelope failed to decode — skipping")
-                    continue
-                }
-                if case .generatedKey = envelope.authentication {
-                    // The SSH key never travelled — don't restore a share that can't
-                    // authenticate; the user re-adds it here (not counted as expected).
-                    PlozzLog.auth.error("Sync setup: share \(desc.id) uses a device-local SSH key — skipping (re-add it on this device)")
-                    continue
-                }
-                expected += 1
-                let server = MediaServer(id: desc.serverID, name: desc.serverName, baseURL: baseURL,
-                                         provider: .mediaShare,
-                                         connectionURLs: desc.candidateBaseURLs.isEmpty ? nil : desc.candidateBaseURLs,
-                                         mediaShareLibraryConfiguration: desc.mediaShareLibraryConfiguration)
-                let account = Account(id: desc.id, server: server, userID: desc.userID, userName: desc.userName,
-                                      avatarURL: desc.avatarURL, deviceID: store.deviceID())
-                do {
-                    try accountsProviders.prepareSourceRegistration()
-                    try store.addMediaShare(account, credential: envelope, generatedPrivateKey: nil)
-                    added += 1
-                }
-                catch {
-                    failedAccountIDs.append(desc.id)
-                    PlozzLog.auth.error("Sync setup: failed to add transferred share \(desc.id): \(error.localizedDescription)")
-                }
-            }
-        }
-        let outcome = SyncSetupService.ApplyOutcome(
-            expectedCredentialed: expected, addedCredentialed: added,
-            failedAccountIDs: failedAccountIDs, importedProfiles: incomingProfiles.count
-        )
-        accountsProviders.reloadAccounts()
-        // Transactional gate: if credentialed accounts were expected but NONE stuck,
-        // don't complete setup — surface the failure and let the user retry.
-        if outcome.isTotalCredentialFailure {
-            apply(.accountsChanged(accountsProviders.accounts))
-            PlozzLog.auth.error("Sync setup: all \(expected) credentialed account(s) failed to persist — not completing setup")
-            return outcome
-        }
-
-        // 3. Apply each transferred profile's explicit server membership (filter to
-        // accounts present in the transfer; don't clobber a configured receiver's
-        // own default-profile choice).
-        let receivedAccountIDs = Set(received.config.accounts.map(\.id))
-        for (pid, ids) in received.config.profileMemberships {
-            guard profilesModel.profiles.contains(where: { $0.id == pid }) else { continue }
-            if pid == ProfileStore.defaultProfileID, receiverWasConfigured { continue }
-            let usable = ids.filter { receivedAccountIDs.contains($0) }
-            profilesModel.setActiveAccountIDs(usable, for: pid)
-        }
-
-        // 4. Complete first-run and enter the app.
-        profilesModel.markFirstRunProfileSetupComplete()
-        accountsProviders.refreshActiveAccountSelection()
-        rebuildSettingsModels()
-        apply(.accountsChanged(accountsProviders.accounts))
-        // Pairing is an explicit consent to share this household, so turn on
-        // cross-device CloudKit sync (idempotent; a no-op if already on).
-        setSyncSetupEnabled(true)
-        // Signing in via pairing may clear some pending "needs sign-in" servers.
-        refreshPendingSyncedServers()
-        return outcome
-    }
 
     /// The Plex Home users ("Who's watching?") facet — owns per-account Plex
     /// token overrides, the PIN-prompt state, `plexIdentityGeneration`, and the
@@ -1239,7 +843,6 @@ public final class AppState {
         accountsProviders: accountsProviders,
         plexHomeUsers: plexHomeUsers,
         profileSettings: profileSettings,
-        audioController: audioController,
         setupCheckpoints: setupCheckpoints,
         updateTrackersForActiveProfile: { [weak self] in await self?.updateTraktForActiveProfile() },
         discardWatchReconciler: { [weak self] id in self?.watchReconcilers[id] = nil },
@@ -1251,28 +854,6 @@ public final class AppState {
     )
     public let authenticatedHTTPResolver: any AuthenticatedHTTPResourceResolving
 
-    /// The media-share runtime facet — owns the share runtime/coordinator, its
-    /// network-file resolver, the account-lifecycle service, the app-wide scan
-    /// status, the active-share set, and the "Scan now" entry point. Built in
-    /// `init` once the accounts hub exists (it depends into the hub for rescans).
-    public let mediaShare: MediaShareRuntimeFacet
-
-    @ObservationIgnored
-    private lazy var mediaShareWorkScope = MediaShareWorkScopeController(
-        snapshot: { [weak self] in
-            guard let self else { return .paused }
-            return .resolve(
-                profileID: profilesModel.activeProfileID,
-                isProfileAuthorized: isActiveProfileAuthorized,
-                activeAccountIDs: accountsProviders.activeAccountIDs,
-                accounts: accountsProviders.accounts,
-                visibility: profileSettings.homeLibraryVisibilityModel.visibility
-            )
-        },
-        apply: { [runtime = mediaShare.runtime] scope, revision in
-            await runtime.setAutomaticWorkScope(scope, revision: revision)
-        }
-    )
     private let durableLocalStateStore: DurableLocalStateStore?
     /// Optional tvOS system-user seam (default app-owned no-op). See
     /// `SystemProfileBridging`.
@@ -1283,7 +864,6 @@ public final class AppState {
         accountStore: AccountPersisting? = nil,
         registry: ProviderRegistry? = nil,
         authenticatedHTTPResolver: (any AuthenticatedHTTPResourceResolving)? = nil,
-        mediaShareRuntime: (any MediaShareRuntime)? = nil,
         durableLocalStateStore: DurableLocalStateStore? = nil,
         profilesModel: ProfilesModel? = nil,
         systemBridge: SystemProfileBridging? = nil,
@@ -1303,13 +883,6 @@ public final class AppState {
         transparencyModel: TransparencyPreferenceModel? = nil,
         nightShiftModel: NightShiftSettingsModel? = nil,
         ratingsProvider: (any ExternalRatingsProviding)? = nil,
-        traktService: TraktService? = nil,
-        simklService: SimklService? = nil,
-        wetrakrService: WetrakrService? = nil,
-        seerService: SeerService? = nil,
-        anilistService: AniListService? = nil,
-        malService: MALService? = nil,
-        lastfmService: LastFmService? = nil,
         runtimeFeatureFlags: RuntimeFeatureFlags = .buildDefault,
         appAdmissionStore: any AppAdmissionStoring = AppAdmissionStore(),
         setupCheckpoints: ProfileSetupCheckpointStore = .init()
@@ -1347,8 +920,6 @@ public final class AppState {
                 ? nil
                 : Self.universalWatchlistStorageDirectory()
         )
-        let resolvedRuntime: any MediaShareRuntime = mediaShareRuntime
-            ?? AppShellMediaShareRuntimeFactory.make(accountStore: resolvedAccountStore)
         let defaultAuthenticatedHTTPResolver: ManagedAuthenticatedHTTPResolver?
         let resolvedAuthenticatedHTTPResolver: any AuthenticatedHTTPResourceResolving
         if let authenticatedHTTPResolver {
@@ -1362,7 +933,6 @@ public final class AppState {
             defaultAuthenticatedHTTPResolver = resolver
         }
         let resolvedRegistry = registry ?? Self.makeDefaultRegistry(
-            runtime: resolvedRuntime,
             authenticatedHTTPResolver: resolvedAuthenticatedHTTPResolver,
             durableLocalStateStore: resolvedDurableLocalStateStore,
             siloCredentials: resolvedAccountStore as? any RotatingCredentialStoring
@@ -1377,95 +947,12 @@ public final class AppState {
             registry: resolvedRegistry,
             profilesModel: resolvedProfilesModel
         )
-        // The media-share runtime facet, built once the hub exists (it depends
-        // into the hub for the rescan path). Owns the runtime, account service,
-        // scan status, and the scan-reporter wiring.
-        self.mediaShare = MediaShareRuntimeFacet(
-            runtime: resolvedRuntime,
-            accountsProviders: self.accountsProviders
-        )
-        // Step 9: the household TMDB BYOK key model. Reads/writes the same
-        // household-global Keychain item the media-share pipeline reads for its
-        // provider config, and drives verification + credential-change invalidation
-        // through the media-share facet.
-        let tmdbKeyMediaShare = self.mediaShare
         self.tmdbUserKeyModel = TMDBUserKeyModel(
             store: TMDBUserKeyStore(secureStore: KeychainStore(service: "com.plozz.app.household")),
-            validator: { token in await tmdbKeyMediaShare.validateTMDBUserKey(token) },
-            onCredentialSuperseded: { token in await tmdbKeyMediaShare.invalidateTMDBCredential(forToken: token) }
+            validator: { _ in false },
+            onCredentialSuperseded: { _ in }
         )
         self.systemBridge = systemBridge ?? Self.makeDefaultSystemBridge()
-
-        // Cross-device Sync & Setup facade. Captures locals (not self) so it can be
-        // initialized here in phase 1, before any self-capturing closures.
-        let syncAccounts = self.accountsProviders
-        let syncProfiles = resolvedProfilesModel
-        let syncStore = resolvedAccountStore
-        self.syncSetup = SyncSetupService(
-            deviceID: { syncStore.deviceID() },
-            deviceName: {
-                // UIDevice.name is a generic model name on tvOS 16+ without a special
-                // entitlement, so recover the owner-given name from the host name
-                // ("Brando TV" → host "brando-tv") — shared with iOS. Non-blocking:
-                // never reads ProcessInfo.hostName on the main thread (see
-                // DeviceDisplayName — that reverse-DNS call hangs launch + prompts LAN).
-                DeviceDisplayName.current(
-                    fallback: UIDevice.current.name.isEmpty ? "Apple TV" : UIDevice.current.name
-                )
-            },
-            isConfigured: { !syncAccounts.accounts.isEmpty },
-            configProvider: {
-                let memberships = try syncProfiles.confirmedAccountMemberships()
-                return .init(
-                    accounts: syncAccounts.accounts,
-                    profiles: syncProfiles.profiles,
-                    profileSettings: syncProfiles.profiles.map { p in
-                        ProfileSettingsSnapshot(
-                            profileID: p.id,
-                            entries: ProfileSettingsTransfer.capture(
-                                namespace: p.settingsNamespace(isDefault: syncProfiles.isDefault(p))
-                            )
-                        )
-                    },
-                    // Carry each profile's EXPLICIT server-membership choice (absent
-                    // when a profile never chose — preserves the tri-state).
-                    profileMemberships: memberships
-                )
-            },
-            secretsProvider: {
-                var accts: [AccountSecret] = []
-                var shares: [ShareSecret] = []
-                for account in syncAccounts.accounts {
-                    guard account.server.provider.permitsCredentialTransfer else { continue }
-                    if account.server.provider == .mediaShare {
-                        if let envelope = try? syncStore.mediaShareCredential(for: account.id) {
-                            if case .generatedKey = envelope.authentication {
-                                // SSH key is device-local (Keychain) and never
-                                // travels; don't advertise a share that couldn't
-                                // authenticate on the other device.
-                                PlozzLog.auth.info("Sync setup: skipping generated-key SFTP share \(account.id) — key is device-local")
-                            } else if let encoded = try? MediaShareCredentialCodec.encode(envelope) {
-                                shares.append(ShareSecret(accountID: account.id, credentialEnvelope: encoded))
-                            }
-                        }
-                        continue
-                    }
-                    guard let token = syncStore.token(for: account.id) else { continue }
-                    accts.append(AccountSecret(
-                        accountID: account.id,
-                        provider: account.server.provider,
-                        token: token,
-                        deviceID: account.deviceID,
-                        trustedOrigin: LocalAuthorization.origin(of: account.server.baseURL)
-                    ))
-                }
-                return SyncSecretsBundle(
-                    accounts: accts,
-                    shares: shares,
-                    seerrProfiles: Self.currentSeerrProfiles()
-                )
-            }
-        )
 
         // If the caller supplied any settings model, treat them all as injected
         // (test path) and don't rebuild them on profile switch. Otherwise build
@@ -1473,11 +960,10 @@ public final class AppState {
         // per-profile settings sub-models + this rebuild lifecycle lives in
         // `ProfileSettingsModel`.
         let ns = (profilesModel ?? self.profilesModel).activeNamespace
-        let resolvedSeerService = seerService ?? Self.makeDefaultSeerService()
         self.profileSettings = ProfileSettingsModel(
             namespace: ns,
             allowsDiscovery: { !resolvedProfilesModel.activeProfile.isKids },
-            isSeerrConfigured: { resolvedSeerService.isConfigured },
+            isSeerrConfigured: { false },
             subtitleBehaviorModel: subtitleBehaviorModel,
             subtitleStyleModel: subtitleStyleModel,
             spoilerModel: spoilerModel,
@@ -1494,51 +980,7 @@ public final class AppState {
             transparencyModel: transparencyModel,
             nightShiftModel: nightShiftModel
         )
-        // Seed Trakt with the active profile's namespace so its scrobbler and the
-        // Settings connection model read that profile's own Trakt tokens.
-        TraktSharedRefreshBootstrap.install()
-        self.traktService = traktService ?? TraktServiceFactory.make(namespace: ns)
-        // Seed other trackers with the same profile namespace.
-        self.simklService = simklService ?? SimklServiceFactory.make(namespace: ns)
-        self.wetrakrService = wetrakrService ?? WetrakrServiceFactory.make(namespace: ns)
-        self.publicMetaDBService = PublicMetaDBService(namespace: ns)
         self.ratingsProvider = ratingsProvider ?? RatingsServiceFactory.make()
-        // Seerr uses ONE shared household connection (user-independent Keychain);
-        // profiles differ only by which Seerr user they request as (per request).
-        self.seerService = resolvedSeerService
-        // A Kids Profile with no mapped Seerr user would otherwise request as the
-        // unrestricted admin. Live closure so it always reflects the CURRENT
-        // profile — see `SeerService.refusesAdminRequests`.
-        self.seerService.refusesAdminRequests = { [weak resolvedProfilesModel] in
-            guard let profiles = resolvedProfilesModel else { return false }
-            return profiles.activeProfile.isKids && profiles.enforcesKidsRestrictions
-        }
-        self.seerService.configureProfiles(
-            store: seerService == nil
-                ? SeerAccountConnectionStore(secureStore: KeychainStore(service: "com.plozz.app.household"))
-                : InMemorySeerAccountConnectionStore(),
-            profiles: resolvedProfilesModel.profilesForSync,
-            current: { [resolvedProfilesModel] in resolvedProfilesModel.activeProfile }
-        )
-        self.anilistService = anilistService ?? AniListServiceFactory.make(namespace: ns)
-        self.malService = malService ?? MALServiceFactory.make(namespace: ns)
-        // Last.fm is user-scoped like the trackers; seed it with the active
-        // profile's namespace so each profile links its own Last.fm account.
-        self.lastfmService = lastfmService ?? LastFmServiceFactory.make(namespace: ns)
-
-        // Fan the Last.fm scrobbler into the audio controller's reporting seam.
-        // The scrobbler is a stable handle (never rebuilt on profile switch — only
-        // its token store's namespace changes), so capturing it once here is safe
-        // across profile changes. It runs alongside the provider-bound reporter;
-        // the scrobbler itself applies Last.fm's own eligibility rule and no-ops
-        // when Last.fm is unconfigured/disconnected.
-        let lastfmScrobbler = self.lastfmService.scrobbler
-        self.audioController.scrobbleObserver = { track, event, position, duration in
-            await lastfmScrobbler.handle(
-                track: track, event: event, position: position, duration: duration
-            )
-        }
-
         accountsProviders.configureAuthenticatedArtwork()
         if let defaultAuthenticatedHTTPResolver { accountsProviders.configureAuthenticatedHTTP(defaultAuthenticatedHTTPResolver) }
 
@@ -1568,68 +1010,13 @@ public final class AppState {
             Task { await self?.prepareUniversalWatchlist() }
         }
         accountsProviders.onActiveAccountsChanged = { [weak self] resolved, accounts in
-            self?.plexHomeUsers.activeAccountsDidChange()
-            self?.mediaShare.setActiveShareAccounts(resolved, accounts: accounts)
-        }
-        mediaShareWorkScope.start()
-    }
+            self?.plexHomeUsers.activeAccountsDidChange()        }    }
 
     private static func makeDefaultAccountStore() -> AccountPersisting {
         do {
             return try DefaultAccountStoreFactory.make()
-        } catch {
-            reportMediaSharePersistenceFailure(
-                error,
-                operation: "credential-infrastructure-init"
-            )
-            return DefaultAccountStoreFactory.makeCredentialOnlyFallback()
+        } catch {            return DefaultAccountStoreFactory.makeCredentialOnlyFallback()
         }
-    }
-
-    /// The household Keychain store backing the shared Seerr connection. One
-    /// definition so the read/write/transfer paths can't drift on service or key.
-    @MainActor
-    private static func seerrConnectionStore() -> HouseholdSeerConnectionStore {
-        HouseholdSeerConnectionStore(secureStore: KeychainStore(service: "com.plozz.app.household"))
-    }
-
-    /// This device's Seerr connection as a transferable secret, or nil if Seerr
-    /// isn't set up here. The API key is a credential, so it rides ONLY the sealed
-    /// pairing channel — never a CloudKit record.
-    @MainActor
-    static func currentSeerrSecret() -> SeerrSecret? {
-        guard let connection = seerrConnectionStore().load() else { return nil }
-        return SeerrSecret(baseURL: connection.baseURL.absoluteString, apiKey: connection.apiKey)
-    }
-
-    /// Install a Seerr connection received from a paired device. Never clobbers a
-    /// connection this device already has — the local one may be the reachable URL
-    /// for this network, and a pairing shouldn't silently repoint it.
-    @MainActor
-    static func installSeerrSecretIfAbsent(_ secret: SeerrSecret) {
-        let store = seerrConnectionStore()
-        guard store.load() == nil else { return }
-        guard let url = URL(string: secret.baseURL) else { return }
-        do {
-            try store.save(SeerConnection(baseURL: url, apiKey: secret.apiKey))
-            PlozzLog.auth.info("Sync setup: installed shared Seerr connection from pairing")
-        } catch {
-            PlozzLog.auth.error("Sync setup: Seerr install failed: \(error.localizedDescription)")
-        }
-    }
-
-    /// Builds the shared-household `SeerService`. The connection (URL + admin key)
-    /// is persisted via the **user-independent household Keychain** (same store as
-    /// the profile set) so every Apple TV system user shares one Seerr connection;
-    /// the acting Seerr user is per-profile and applied per request.
-    @MainActor
-    private static func makeDefaultSeerService() -> SeerService {
-        #if canImport(Security)
-        let store = HouseholdSeerConnectionStore(secureStore: KeychainStore(service: "com.plozz.app.household"))
-        return SeerServiceFactory.make(connectionStore: store)
-        #else
-        return SeerServiceFactory.make()
-        #endif
     }
 
     /// Builds the household profiles model, backing the shared profile set with
@@ -1658,46 +1045,12 @@ public final class AppState {
     /// single `register(kind, …)` line; the media-share provider is registered
     /// by the runtime, which owns the transport composition and coordinator.
     private static func makeDefaultRegistry(
-        runtime: any MediaShareRuntime,
         authenticatedHTTPResolver: any AuthenticatedHTTPResourceResolving,
         durableLocalStateStore: DurableLocalStateStore?,
         siloCredentials: (any RotatingCredentialStoring)?
     ) -> ProviderRegistry {
         let registry = ProviderRegistry()
         ManagedProviderRegistry.registerIPTV(into: registry, durableStore: durableLocalStateStore)
-        registry.register(.silo) { context in
-            guard let siloCredentials else { throw AppError.unauthorized }
-            return try SiloProvider(context: context, credentials: siloCredentials)
-        }
-        registry.register(.jellyfin) { context in
-            JellyfinProvider(
-                session: context.session,
-                accountID: context.accountID,
-                credentialRevision: context.credentialRevision,
-                interactiveHTTP: URLSessionHTTPClient(session: .plozzInteractive),
-                hybridEngineEnabled: HybridPlayback.enabled
-            )
-        }
-        ManagedProviderRegistry.registerEmby(
-            into: registry, hybridEngineEnabled: HybridPlayback.enabled,
-            authenticatedStreamProber: PlozzigenAuthenticatedHTTPStreamProber(resolver: authenticatedHTTPResolver)
-        )
-        registry.register(.plex) { context in
-            PlexProvider(
-                session: context.session,
-                accountID: context.accountID,
-                credentialRevision: context.credentialRevision,
-                localMediaContext: context.localMediaContext,
-                durableStore: durableLocalStateStore,
-                interactiveHTTP: URLSessionHTTPClient(session: .plozzInteractive),
-                hybridEngineEnabled: HybridPlayback.enabled,
-                connectionRefresh: PlexProvider.connectionRefresh(for: context.session)
-            )
-        }
-        runtime.registerProvider(
-            into: registry,
-            durableLocalStateStore: durableLocalStateStore
-        )
         return registry
     }
 
@@ -1739,41 +1092,13 @@ public final class AppState {
             plexHomeUsers.ensurePlexIdentityForActiveProfile()
         }
 
-        SeerProfileAuthentication.configure(
-            service: self.seerService, profiles: profilesModel,
-            accounts: accountsProviders, plex: plexHomeUsers
-        )
-        Task { [seerService] in
-            await seerService.refreshStatus()
-        }
-
         // Bring up CloudKit config auto-sync (no-op unless the Sync & Setup flag is
         // on) and start observing local config changes to publish them.
-        for tracker in historySyncReaders {
-            accountsProviders.bindTrackerHistorySync(tracker, store: durableLocalStateStore)
-        }
-        self.traktService.onConnectionAvailable = { [weak self] in
-            Task { await self?.resumeUniversalWatchlistAuthentication() }
-        }
         self.wetrakrService.onConnectionChanged = { [weak self] in
             Task {
                 guard let self, let destination = self.wetrakrService.watchlistDestination else { return }
                 await self.trackerWatchlistConnectionChanged(destination: destination)
             }
-        }
-        self.publicMetaDBService.resolveEpisodeIdentity = { [weak self] content in
-            guard let self else { throw CancellationError() }
-            let scope = self.accountsProviders.liveTVAuthorizationID
-            let metadata = self.metadataProviderSettingsModel.settings
-            return try await PublicMetaDBCatalogResolver.episodeIdentity(
-                content, metadataSettings: metadata,
-                isCurrent: { [weak self] in
-                    guard let self else { return false }
-                    return self.isActiveProfileAuthorized && !self.profilesModel.activeProfile.isKids
-                        && self.accountsProviders.liveTVAuthorizationID == scope
-                        && self.metadataProviderSettingsModel.settings == metadata
-                }
-            )
         }
         prepareMediaAliasLedger()
         startCloudSyncIfEnabled()
@@ -1793,28 +1118,6 @@ public final class AppState {
     /// operates on any profile by id so the Settings list can map every member.
     /// No re-probe needed: the acting user is read per-request from the active
     /// profile, so a mapping change takes effect on the next request.
-    public func setSeerrUserForProfile(profileID: String, user: SeerUser?) {
-        guard let profile = profilesModel.profiles.first(where: { $0.id == profileID }) else { return }
-        if let user {
-            guard let userServer = user.serverIdentity,
-                  let currentServer = seerService.serverIdentity,
-                  userServer == currentServer else {
-                PlozzLog.auth.error(
-                    "Rejected Seerr profile mapping without matching server provenance"
-                )
-                return
-            }
-        }
-        let updated = profile.settingSeerrUser(
-            id: user?.id,
-            name: user?.name,
-            avatarURL: user?.avatarURL?.absoluteString,
-            serverIdentity: user?.serverIdentity
-        )
-        profilesModel.update(updated)
-    }
-
-
     // MARK: Events
 
     /// Explicit, device-wide opt-in; never inferred from imported sources.
@@ -1904,7 +1207,7 @@ public final class AppState {
     /// was `.ready`. `serverSelected` is intentionally illegal from `.ready`, so
     /// the reducer ignored it and the button did exactly nothing. Enter the
     /// add-account state first, then jump straight to credentials for
-    /// Jellyfin/Emby. Plex stays on the provider step, seeded to `.plex`, because
+    /// Jellyfin/Emby. Plex stays on the provider step, seeded to `.stremio`, because
     /// its account link flow resolves the server after authentication.
     public func beginAddingUser(on server: MediaServer) {
         pendingAdditionalUser = (
@@ -1912,7 +1215,7 @@ public final class AppState {
             profileID: profilesModel.activeProfileID
         )
         addAccount(provider: server.provider)
-        if server.provider.usesMediaBrowserAPI || server.provider == .silo || server.provider == .subsonic {
+        if server.provider.usesMediaBrowserAPI || server.provider == .stremio || server.provider == .stremio {
             apply(.serverSelected(server))
         }
     }
@@ -1932,7 +1235,7 @@ public final class AppState {
             try accountsProviders.beginSourceAuthentication()
             isFirstRun = try accountsProviders.beginsFirstRun(adding: session.server.provider)
             registration = try accountsProviders.accountStore.registerAuthenticatedSession(session)
-            if registration.account.server.provider == .plex,
+            if registration.account.server.provider == .stremio,
                try accountsProviders.needsPlexConnectionDecision(for: registration.account.id) {
                 newPlexAccountIDs = [registration.account.id]
             } else { newPlexAccountIDs = [] }
@@ -1971,7 +1274,7 @@ public final class AppState {
         newPlexAccountIDs: [String] = []
     ) {
         let completesAdditionalIdentity =
-            (account.server.provider.usesMediaBrowserAPI || account.server.provider == .silo)
+            (account.server.provider.usesMediaBrowserAPI || account.server.provider == .stremio)
                 && pendingAdditionalUser?.serverKey == account.server.identityKey
         // Tear down the OLD credential revision's transport sessions only when the
         // store actually moved to a new revision (a real credential change). An
@@ -1979,9 +1282,7 @@ public final class AppState {
         // persisted revision back rather than trusting the freshly-minted one.
         if let previousAccount,
            let persisted = accountsProviders.accountStore.loadAccounts().first(where: { $0.id == account.id }),
-           previousAccount.credentialRevision != persisted.credentialRevision {
-            mediaShare.accountService.retireCredential(for: previousAccount)
-        }
+           previousAccount.credentialRevision != persisted.credentialRevision {        }
         // A (re)added server clears any household-removal tombstone for it, so its
         // descriptor syncs again and peers stop treating it as removed.
         clearRemovalTombstone(for: account.id)
@@ -2003,7 +1304,7 @@ public final class AppState {
             return
         }
         pendingLibrarySelectionAccountIDs = [account.id]
-        pendingPlexUserApplyToAccountIDs = session.server.provider == .plex ? [account.id] : []
+        pendingPlexUserApplyToAccountIDs = session.server.provider == .stremio ? [account.id] : []
         finishAuthentication(session: session, isFirstRun: isFirstRun, newPlexAccountIDs: newPlexAccountIDs)
     }
 
@@ -2013,14 +1314,14 @@ public final class AppState {
     /// batch. The first server drives the identity used downstream.
     @discardableResult
     public func didAuthenticatePlexMany(_ sessions: [UserSession]) -> Bool {
-        guard let first = sessions.first, sessions.allSatisfy({ $0.server.provider == .plex }) else { return false }
+        guard let first = sessions.first, sessions.allSatisfy({ $0.server.provider == .stremio }) else { return false }
 
         let isFirstRun: Bool
         var addedIDs: [String] = []
         var newPlexAccountIDs: [String] = []
         do {
             try accountsProviders.beginSourceAuthentication()
-            isFirstRun = try accountsProviders.beginsFirstRun(adding: .plex)
+            isFirstRun = try accountsProviders.beginsFirstRun(adding: .stremio)
             for session in sessions {
                 let registration = try accountsProviders.accountStore.registerAuthenticatedSession(session)
                 if try accountsProviders.needsPlexConnectionDecision(for: registration.account.id) {
@@ -2029,9 +1330,7 @@ public final class AppState {
                 clearRemovalTombstone(for: registration.account.id)
                 accountsProviders.didAuthenticateLocally(accountID: registration.account.id)
                 if let previousAccount = registration.previousAccount,
-                   previousAccount.credentialRevision != registration.account.credentialRevision {
-                    mediaShare.accountService.retireCredential(for: previousAccount)
-                }
+                   previousAccount.credentialRevision != registration.account.credentialRevision {                }
                 if !addedIDs.contains(registration.account.id) {
                     addedIDs.append(registration.account.id)
                 }
@@ -2065,17 +1364,7 @@ public final class AppState {
         // there's nothing to choose between. Skip straight past it (the single
         // library stays visible by default) while still doing the first-run
         // profile seeding the step would have done.
-        if session.server.provider == .mediaShare {
-            beginLibrarySelection(
-                isFirstRun: isFirstRun,
-                seedName: session.userName,
-                seedAvatar: session.avatarURL?.absoluteString,
-                applyPlexIdentity: false,
-                skipSelectionStep: true
-            )
-            return
-        }
-        if session.server.provider == .plex {
+        if session.server.provider == .stremio {
             preparePlexSource(
                 accountIDs: isConnectingFirstProfileSource ? pendingPlexUserApplyToAccountIDs : newPlexAccountIDs,
                 isFirstRun: isFirstRun, seedName: session.userName, seedAvatar: session.avatarURL?.absoluteString
@@ -2349,7 +1638,7 @@ public final class AppState {
               profileFlow.canEditSetupSource else { return [] }
         let refs = setupCheckpoints.stagedPlexAccounts(for: id)
         let accounts = accountsProviders.accounts.filter {
-            $0.server.provider == .plex && refs[$0.id] == $0.credentialRevision.rawValue.uuidString
+            $0.server.provider == .stremio && refs[$0.id] == $0.credentialRevision.rawValue.uuidString
         }
         return accounts.count == refs.count ? accounts : []
     }
@@ -2431,7 +1720,7 @@ public final class AppState {
                 return
             }
             completeProfileLibrariesInsideSetup(for: id)
-        case .seerr: profileFlow.showSetupStep(.theme, for: id)
+        case .seerr: profileFlow.showSetupStep(.theme, for: id) // legacy checkpoint → theme
         case .theme: profileFlow.showSetupStep(.navigation, for: id)
         case .navigation: profileFlow.showSetupStep(.lockOffer, for: id)
         case .details, .lockOffer: break
@@ -2563,403 +1852,6 @@ public final class AppState {
         didAuthenticate(session)
     }
 
-    /// Persist a newly-configured local media share as an account. Builds a
-    /// synthetic `MediaServer` (`smb://host[:port]/share`) + `UserSession` whose
-    /// `accessToken` carries the SMB password (Keychain-backed like any other
-    /// account) and runs it through the normal authenticated-account path, so a
-    /// share joins the multi-account list and the library-selection step exactly
-    /// like Plex/Jellyfin. There's no network round-trip — the share is validated
-    /// lazily when its library is first scanned.
-    public func didConfigureShare(
-        host: String,
-        port: Int?,
-        share: String,
-        username: String,
-        password: String,
-        displayName: String,
-        subpath: String = "",
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareSMB(
-                host: host,
-                port: port,
-                share: share,
-                username: username,
-                password: password,
-                displayName: displayName,
-                subpath: subpath,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid share address")))
-            return
-        }
-        let isFirstRun =
-            accountsProviders.accounts.isEmpty
-            && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(
-                error,
-                operation: "media-share-save"
-            )
-            apply(.authenticationFailed(.unknown("Couldn’t save this SMB share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
-    /// The stable identity for a media share, used as BOTH the `MediaServer.id`
-    /// and (via `didAuthenticate`) the `Account.id`, so re-adding the same share
-    /// — e.g. to update its password — updates the existing account in place
-    /// instead of creating a duplicate.
-    ///
-    /// Identity = host + non-default port + share + exact selected subpath + user.
-    /// Host, share, and username are case-folded because SMB treats those values as
-    /// case-insensitive; the subpath keeps its case for Samba shares backed by a
-    /// case-sensitive filesystem. An empty username folds to `guest`.
-    static func mediaShareServerID(
-        host: String,
-        port: Int?,
-        share: String,
-        subpath: String = "",
-        username: String
-    ) -> String {
-        MediaShareAccountConfigurationService.smbID(
-            host: host,
-            port: port,
-            share: share,
-            subpath: subpath,
-            username: username
-        )
-    }
-
-    /// The credential a WebDAV share is being added with. Mirrors the vault's
-    /// `MediaShareAuthentication` cases WebDAV permits, kept as a small onboarding
-    /// input type so the UI (Phase 3) doesn't depend on FeatureAuth internals.
-    public typealias WebDAVShareAuth = MediaShareWebDAVAuth
-
-    /// Stable identity for a WebDAV share. Unlike SMB, WebDAV paths are
-    /// case-sensitive and http vs https are genuinely different origins, so both
-    /// the scheme and the exact-case path are part of the identity; the host is
-    /// folded (DNS is case-insensitive) and the port is explicit. The principal
-    /// distinguishes different users on the same URL.
-    static func webDAVShareID(
-        scheme: String,
-        host: String,
-        port: Int?,
-        path: String,
-        principal: String
-    ) -> String {
-        MediaShareAccountConfigurationService.webDAVID(
-            scheme: scheme,
-            host: host,
-            port: port,
-            path: path,
-            principal: principal
-        )
-    }
-
-    /// Secret-safe persistence failure identity for device diagnostics. Never
-    /// includes URLs, account ids, usernames, or credential values.
-    static func mediaSharePersistenceDiagnostic(_ error: any Error) -> String {
-        if let error = error as? AccountStoreError {
-            return "AccountStoreError.\(error)"
-        }
-        if let error = error as? CredentialMutationJournalError {
-            return "CredentialMutationJournalError.\(error)"
-        }
-        if let error = error as? MediaCredentialError {
-            return "MediaCredentialError.\(error)"
-        }
-        if let error = error as? DurableLocalStateError {
-            return "DurableLocalStateError.\(error)"
-        }
-        #if canImport(Security)
-        if let error = error as? KeychainError {
-            switch error {
-            case .unexpectedStatus(let status):
-                return "KeychainError.unexpectedStatus(\(status))"
-            case .encodingFailed:
-                return "KeychainError.encodingFailed"
-            }
-        }
-        #endif
-        return "Error.\(String(reflecting: type(of: error)))"
-    }
-
-    private static func reportMediaSharePersistenceFailure(
-        _ error: any Error,
-        operation: String
-    ) {
-        let diagnostic = mediaSharePersistenceDiagnostic(error)
-        PlozzLog.auth.error(
-            "Media-share persistence failed operation=\(operation) error=\(diagnostic)"
-        )
-        BrowseDiagnostics.emit(
-            "mediaSharePersistenceFailed operation=\(operation) error=\(diagnostic)"
-        )
-    }
-
-    /// Adds (or updates in place) a WebDAV media share. Persists through the
-    /// credential-envelope path — NOT the SMB token path — because a single
-    /// access-token string can't carry a bearer token plus a TLS leaf pin, and
-    /// `AccountStore`'s legacy token path is SMB-only. The credential bytes live
-    /// only in the vault; the account record stays secret-free.
-    public func didConfigureWebDAVShare(
-        baseURL: URL,
-        auth: WebDAVShareAuth,
-        trustPin: SHA256Fingerprint? = nil,
-        displayName: String,
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        if trustPin != nil, baseURL.scheme?.lowercased() != "https" {
-            apply(.authenticationFailed(.unknown("A certificate pin requires HTTPS")))
-            return
-        }
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareWebDAV(
-                baseURL: baseURL,
-                auth: auth,
-                trustPin: trustPin,
-                displayName: displayName,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch is MediaShareAccountConfigurationError {
-            apply(.authenticationFailed(.unknown("Invalid WebDAV address")))
-            return
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid WebDAV credentials")))
-            return
-        }
-        let isFirstRun = accountsProviders.accounts.isEmpty && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(error, operation: "webdav-save")
-            apply(.authenticationFailed(.unknown("Couldn’t save this WebDAV share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
-    // MARK: - NFS / SFTP / FTP media shares (unified onboarding)
-
-    /// The default share name when the user leaves the nickname blank: the last
-    /// meaningful path component (the folder/share they picked) with the transport
-    /// label appended, e.g. "Media (SFTP)" or "appledemo (WebDAV)". Far more
-    /// readable than the raw `host/path`, and the transport suffix disambiguates
-    /// the same folder added over two protocols. Falls back to the host when the
-    /// path is the root.
-    static func defaultShareName(
-        path: String,
-        host: String,
-        transport: MediaShareTransportKind
-    ) -> String {
-        MediaShareAccountConfigurationService.defaultShareName(
-            path: path,
-            host: host,
-            transport: transport
-        )
-    }
-
-    /// Stable identity for a filesystem media share whose paths are case-sensitive
-    /// (NFS/SFTP/FTP run over POSIX servers, unlike SMB). Scheme, host (folded —
-    /// DNS is case-insensitive), explicit port, exact-case path, and principal all
-    /// participate so `sftp://h/a` and `sftp://h/b`, or two different users on one
-    /// server, are distinct accounts, while re-adding the same share updates it in
-    /// place. No default-port folding: NFS/SFTP/FTP have no http-style implicit
-    /// default that changes the origin.
-    static func mediaShareFilesystemID(
-        scheme: String,
-        host: String,
-        port: Int?,
-        path: String,
-        principal: String
-    ) -> String {
-        MediaShareAccountConfigurationService.filesystemID(
-            scheme: scheme,
-            host: host,
-            port: port,
-            path: path,
-            principal: principal
-        )
-    }
-
-    /// Adds (or updates in place) an NFS export as a media share. NFS is
-    /// credential-free (`AUTH_UNIX`, no password), so the vault stores
-    /// `.noCredentials`; the export path is the share root.
-    public func didConfigureNFSShare(
-        host: String,
-        port: Int?,
-        exportPath: String,
-        subpath: String = "",
-        displayName: String,
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareNFS(
-                host: host,
-                port: port,
-                exportPath: exportPath,
-                subpath: subpath,
-                displayName: displayName,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid NFS address")))
-            return
-        }
-        let isFirstRun =
-            accountsProviders.accounts.isEmpty
-            && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(
-                error,
-                operation: "media-share-save"
-            )
-            apply(.authenticationFailed(.unknown("Couldn’t save this NFS share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
-    /// Adds (or updates in place) an SFTP media share. Password auth (SSH requires
-    /// a username); the vault mandates a host-key pin, captured during onboarding
-    /// and passed here.
-    public func didConfigureSFTPShare(
-        host: String,
-        port: Int?,
-        path: String,
-        username: String,
-        password: String,
-        hostKeyPin: SHA256Fingerprint,
-        displayName: String,
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareSFTP(
-                host: host,
-                port: port,
-                path: path,
-                username: username,
-                password: password,
-                hostKeyPin: hostKeyPin,
-                displayName: displayName,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid SFTP address or credentials")))
-            return
-        }
-        let isFirstRun =
-            accountsProviders.accounts.isEmpty
-            && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(
-                error,
-                operation: "media-share-save"
-            )
-            apply(.authenticationFailed(.unknown("Couldn’t save this SFTP share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
-    /// Adds (or updates in place) an FTP/FTPS media share. `baseURL` carries the
-    /// real scheme (`ftp` plaintext / `ftps` implicit TLS); a TLS pin requires
-    /// `ftps`.
-    public func didConfigureFTPShare(
-        baseURL: URL,
-        auth: MediaShareFTPAuth,
-        trustPin: SHA256Fingerprint? = nil,
-        displayName: String,
-        libraryConfiguration: MediaShareLibraryConfiguration? = nil
-    ) {
-        let service = MediaShareAccountConfigurationService(
-            accountStore: accountsProviders.accountStore
-        )
-        let prepared: PreparedMediaShareAccount
-        do {
-            prepared = try service.prepareFTP(
-                baseURL: baseURL,
-                auth: auth,
-                trustPin: trustPin,
-                displayName: displayName,
-                libraryConfiguration: libraryConfiguration
-            )
-        } catch {
-            apply(.authenticationFailed(.unknown("Invalid FTP address or credentials")))
-            return
-        }
-        let isFirstRun =
-            accountsProviders.accounts.isEmpty
-            && !profilesModel.firstRunProfileSetupComplete
-        apply(.serverSelected(prepared.session.server))
-        do {
-            try accountsProviders.registerMediaShare(prepared, using: service)
-        } catch {
-            Self.reportMediaSharePersistenceFailure(
-                error,
-                operation: "media-share-save"
-            )
-            apply(.authenticationFailed(.unknown("Couldn’t save this FTP share")))
-            return
-        }
-        finalizeAddedAccount(
-            session: prepared.session,
-            account: prepared.account,
-            previousAccount: prepared.previousAccount,
-            isFirstRun: isFirstRun
-        )
-    }
-
     /// Begins adding another account from inside the signed-in app.
     public func addAccount(
         provider: ProviderKind? = nil, playlist: LiveTVPlaylistSource? = nil, iptvAccount: Account? = nil
@@ -3018,7 +1910,6 @@ public final class AppState {
     /// Removes one account; the last removal onboards only server-only installs.
     public func removeAccount(id: String) {
         let removedAccount = accountsProviders.accounts.first { $0.id == id }
-        let shareAccountKey = mediaShare.accountService.mediaShareAccountKey(for: removedAccount)
         plexHomeUsers.preserveLegacyOrigins(beforeRemoving: [id])
         do {
             try accountsProviders.accountStore.remove(id: id)
@@ -3032,13 +1923,8 @@ public final class AppState {
         }
         var pending = PendingSyncedServersStore()
         pending.ignore(id)
-        if let removedAccount {
-            mediaShare.accountService.retireCredential(for: removedAccount)
-        }
-        if let shareAccountKey {
-            mediaShare.scanStatus.removeShare(shareID: shareAccountKey)
-            mediaShare.accountService.invalidate(shareAccountKey: shareAccountKey)
-        }
+        if let removedAccount {        }
+        if let shareAccountKey {        }
         plexHomeUsers.forgetAccount(id)
         // The "who are you here?" question is persisted and gates the watchlist
         // import. With the account gone nothing can ask it, so an entry left
@@ -3061,7 +1947,6 @@ public final class AppState {
     /// Removes every media account without revoking standalone admission.
     public func signOutAll() {
         let removedAccounts = accountsProviders.accounts
-        let shareAccountKeys = mediaShare.accountService.mediaShareAccountKeys(in: removedAccounts)
         plexHomeUsers.preserveLegacyOrigins(beforeRemoving: Set(removedAccounts.map(\.id)))
         do {
             try accountsProviders.accountStore.clearAll()
@@ -3076,13 +1961,8 @@ public final class AppState {
         let confirmedShareAccountKeys = shareAccountKeys.filter {
             !retainedAccountIDs.contains($0)
         }
-        confirmedRemovedAccounts.forEach(mediaShare.accountService.retireCredential)
-        confirmedShareAccountKeys.forEach {
-            mediaShare.scanStatus.removeShare(shareID: $0)
-        }
-        for accountKey in confirmedShareAccountKeys {
-            mediaShare.accountService.invalidate(shareAccountKey: accountKey)
-        }
+        confirmedShareAccountKeys.forEach {        }
+        for accountKey in confirmedShareAccountKeys {        }
         var releasedIdentityGate = false
         for account in confirmedRemovedAccounts {
             plexHomeUsers.forgetAccount(account.id)
@@ -3114,7 +1994,6 @@ public final class AppState {
     @discardableResult
     public func resetToFirstRunForDebugging(afterSyncErasure: Bool = false) -> Bool {
         let removedAccounts = accountsProviders.accounts
-        let shareAccountKeys = mediaShare.accountService.mediaShareAccountKeys(in: removedAccounts)
         do {
             try accountsProviders.accountStore.clearAll()
         } catch {
@@ -3128,13 +2007,8 @@ public final class AppState {
         let confirmedShareAccountKeys = shareAccountKeys.filter {
             !retainedAccountIDs.contains($0)
         }
-        confirmedRemovedAccounts.forEach(mediaShare.accountService.retireCredential)
-        confirmedShareAccountKeys.forEach {
-            mediaShare.scanStatus.removeShare(shareID: $0)
-        }
-        for accountKey in confirmedShareAccountKeys {
-            mediaShare.accountService.invalidate(shareAccountKey: accountKey)
-        }
+        confirmedShareAccountKeys.forEach {        }
+        for accountKey in confirmedShareAccountKeys {        }
         guard accountsProviders.accounts.isEmpty else {
             apply(.accountsChanged(accountsProviders.accounts))
             return false
@@ -3180,7 +2054,6 @@ public final class AppState {
     /// namespace. Delegates to `profileSettings`; a no-op there when settings
     /// models were injected (tests).
     func rebuildSettingsModels() {
-        seerService.synchronizeProfile()
         HandoffDiagnostics.emit(
             "profile REBUILD active=" + profilesModel.activeProfileID
                 + " ns=" + (profilesModel.activeNamespace ?? "ROOT")
@@ -3273,26 +2146,8 @@ public final class AppState {
             identityIndex.reset()
         }
         guard generation == trackerProfileGeneration else { return }
-        publicMetaDBService.selectProfile(namespace: ns)
-        await traktService.setActiveProfile(namespace: ns)
-        guard generation == trackerProfileGeneration else { return }
-        await simklService.setActiveProfile(namespace: ns)
-        guard generation == trackerProfileGeneration else { return }
-        await wetrakrService.setActiveProfile(namespace: ns)
-        guard generation == trackerProfileGeneration else { return }
-        await publicMetaDBService.refreshStatus()
-        guard generation == trackerProfileGeneration else { return }
-        await seerService.setActiveProfile(namespace: ns)
-        guard generation == trackerProfileGeneration else { return }
-        await anilistService.setActiveProfile(namespace: ns)
-        guard generation == trackerProfileGeneration else { return }
-        await malService.setActiveProfile(namespace: ns)
-        guard generation == trackerProfileGeneration else { return }
-        await lastfmService.setActiveProfile(namespace: ns)
-        guard generation == trackerProfileGeneration else { return }
         trackerScopedNamespace = .some(ns)
         trackerScopedIdentityGeneration = identityGeneration
-        Task { await self.synchronizeTrackerHistoryOnForeground() }
         // Refill what the reset emptied, now that the trackers are actually
         // scoped to this viewer. Last, not inline with the reset: an index warmed
         // before the re-scope finished would be built for whoever was watching a

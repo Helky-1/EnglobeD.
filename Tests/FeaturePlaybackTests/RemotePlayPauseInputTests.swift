@@ -67,7 +67,6 @@ final class RemotePlayPauseInputTests: XCTestCase {
     // MARK: Input controller
 
     #if canImport(UIKit)
-    #if os(tvOS)
     func testPlaybackFocusSurfaceIsNotAnAncestorOfControlArtwork() throws {
         let (controller, _, _) = makeInput()
         defer { controller.viewDidDisappear(false) }
@@ -84,7 +83,6 @@ final class RemotePlayPauseInputTests: XCTestCase {
         XCTAssertFalse(controller.view.gestureRecognizers?.isEmpty ?? true,
                        "The common parent must still receive remote input from the focus surface.")
     }
-    #endif
 
     func testSystemPlayPauseRevealsTheHiddenTransport() {
         let (controller, model, toggles) = makeInput()

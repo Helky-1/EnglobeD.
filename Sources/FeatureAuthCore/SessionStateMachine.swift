@@ -207,7 +207,7 @@ public struct SessionStateMachine: Sendable {
 
         // First profile: choose Seerr request identity, then theme.
         case (.onboarding(.confirmProfile, _), .profileConfirmed):
-            return .onboarding(.selectSeerr, canReturnToApp: true)
+            return .onboarding(.selectTheme, canReturnToApp: true)
         case (.onboarding(.confirmProfile, _), .standaloneProfileConfirmed):
             guard allowsStandalonePlayback else { return state }
             return .onboarding(.selectTheme, canReturnToApp: true)

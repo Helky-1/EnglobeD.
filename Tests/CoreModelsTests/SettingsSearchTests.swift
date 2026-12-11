@@ -21,7 +21,6 @@ final class SettingsSearchTests: XCTestCase {
                 XCTAssertEqual(entry.title.resolved(locale: locale), name)
                 XCTAssertTrue(localizedIndex.results(for: name).contains { $0.id == id }, "\(id): \(name)")
             }
-            XCTAssertEqual(SettingsSearchPage.seerr.path.map { $0.resolved(locale: locale) }, ["Seerr"])
         }
         let theme = try XCTUnwrap(SettingsSearchCatalog.entry(id: "theme"))
         guard case .localized = theme.title else {
@@ -65,22 +64,10 @@ final class SettingsSearchTests: XCTestCase {
         XCTAssertEqual(index.results(for: "rewind").first?.id, "resume-rewind")
     }
 
-    func testPublicMetaDBPreferencesFindTheirAccountNotCrossServerSync() throws {
+    func testTrackerPreferencesFindDedicatedPagesNotCrossServerSync() throws {
         let locale = Locale(identifier: "en_US")
         for platform: SettingsSearchEntry.Platform in [.phone, .tablet, .television] {
             let index = SettingsSearchIndex(entries: SettingsSearchCatalog.entries(on: platform), locale: locale)
-            for (query, expected) in [
-                ("PublicMetaDB API key", "publicmetadb-account"),
-                ("PublicMetaDB report playback", "tracker-enabled-publicmetadb"),
-                ("PublicMetaDB enable tracker", "tracker-enabled-publicmetadb")
-            ] {
-                let result = index.results(for: query).first
-                XCTAssertEqual(result?.id, expected, query)
-                XCTAssertEqual(result?.destinationPath(on: platform).map { $0.resolved(locale: locale) },
-                               ["Trackers", "PublicMetaDB"])
-            }
-            XCTAssertEqual(Set(SettingsSearchCatalog.entries(on: platform).filter { $0.page == .publicMetaDB }.map(\.id)),
-                           ["publicmetadb-account", "tracker-enabled-publicmetadb"])
             for page: SettingsSearchPage in [.trakt, .simkl, .wetrakr, .anilist, .myanimelist, .lastfm] {
                 let account = try XCTUnwrap(page.trackerAccount)
                 let result = index.results(for: "\(account.name) enable tracker").first

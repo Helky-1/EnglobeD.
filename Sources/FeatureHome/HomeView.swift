@@ -240,9 +240,7 @@ public struct HomeView: View {
     /// of the carousel's curation, caching or refresh has anything to do.
     private var carouselSettings: HeroSettings? {
         guard let settings = heroSettings?.effectiveSettings else { return nil }
-        #if os(tvOS)
         if settings.style == .followsFocus { return nil }
-        #endif
         return settings
     }
 
@@ -255,7 +253,6 @@ public struct HomeView: View {
     }
 
     static func curationSettings(for settings: HeroSettings?) -> HeroSettings? {
-        #if os(tvOS)
         if let settings, settings.style == .followsFocus {
             guard settings.showsDiscoverRow else { return nil }
             var discover = settings
@@ -263,7 +260,6 @@ public struct HomeView: View {
             discover.sources = [.featured]
             return discover
         }
-        #endif
         return settings
     }
     private var heroBackground: HeroBackgroundSettingsModel
@@ -462,15 +458,12 @@ public struct HomeView: View {
     public var body: some View {
         GeometryReader { geometry in
             screen
-                #if os(tvOS)
                 .environment(\.plozzMetrics, homeRailMetrics(viewportHeight: geometry.size.height))
-                #endif
                 .environment(\.mediaRowHeaderTrailingInset,
                              navigationStyle == .rail ? geometry.safeAreaInsets.trailing : 0)
         }
     }
 
-    #if os(tvOS)
     @Environment(\.plozzCardFocusStyle) private var railFocusStyle
     @Environment(\.plozzHeroBaseTextScale) private var heroBaseTextScale
 
@@ -490,7 +483,6 @@ public struct HomeView: View {
         }
         return metrics.fittingRailHeight(height, focusStyle: railFocusStyle)
     }
-    #endif
 
     private var screen: some View {
         let _ = PlozzBodyRate.tick("HomeView")
@@ -692,9 +684,7 @@ public struct HomeView: View {
                                         // way UP feel much slower than the way down. The
                                         // observer still clears it as a backstop.)
                                         onFocusGained: {
-                                            #if os(tvOS)
                                             guard !DetailTransitionNavigation.isRestoringSourcePage else { return }
-                                            #endif
                                             HomePerfDiagnostics.emitLine("HOME-TRANSITION hero-focus UP")
                                             if heroRecedeModel.isReceded {
                                                 HomePerfDiagnostics.recordNavigationAnimation(receding: false)
@@ -827,9 +817,7 @@ public struct HomeView: View {
                         .onScrollGeometryChange(for: Bool.self) { geometry in
                             heroLayoutActive && geometry.contentOffset.y > Self.recedeScrollThreshold
                         } action: { _, shouldRecede in
-                            #if os(tvOS)
                             guard !DetailTransitionNavigation.isRestoringSourcePage else { return }
-                            #endif
                             HomePerfDiagnostics.emitLine("HOME-TRANSITION receded=\(shouldRecede)")
                             if shouldRecede {
                                 HomePerfDiagnostics.recordNavigationAnimation(receding: true)
@@ -1534,9 +1522,7 @@ public struct HomeView: View {
                     Button { onSelectLibrary(library.library) } label: {
                         HomeFeaturedLibraryArtwork(library: library, source: viewModel.libraryArtworkSource(for: library), size: size)
                     }
-                    #if os(tvOS)
                     .buttonStyle(.card)
-                    #endif
                 }
             }
         } else if row.layoutOverride == .featured {
@@ -1632,11 +1618,9 @@ public struct HomeView: View {
             .disabled(viewModel.isRefreshing)
         }
         .background {
-            #if os(tvOS)
             if let onFocusEntered {
                 NativeFocusRegionObserver(onFocusEntered: onFocusEntered)
             }
-            #endif
         }
     }
 
@@ -1644,12 +1628,8 @@ public struct HomeView: View {
 
     /// The hero settings when Apple TV's Home follows focus, otherwise `nil`.
     private var focusHeroSettings: HeroSettings? {
-        #if os(tvOS)
         guard let settings = heroSettings?.effectiveSettings, settings.followsFocus else { return nil }
         return settings
-        #else
-        return nil
-        #endif
     }
 
     enum FocusHomeRowSource {
@@ -1765,7 +1745,6 @@ public struct HomeView: View {
     /// empty until a real title arrives.
     @ViewBuilder
     private func focusHeroSkeleton(continueWatchingCount: Int) -> some View {
-        #if os(tvOS)
         if let settings = focusHeroSettings {
             let continueWatching = FocusHeroRow(id: "placeholder-continue", itemIDs: [], leadItem: nil)
             let next = FocusHeroRow(id: "placeholder-next", itemIDs: [], leadItem: nil)
@@ -1807,7 +1786,6 @@ public struct HomeView: View {
             }
             .accessibilityLabel("Loading")
         }
-        #endif
     }
 
     @ViewBuilder
@@ -1819,7 +1797,6 @@ public struct HomeView: View {
         showsFeaturedHero: Bool,
         discoverState: HomeHeroSlotState
     ) -> some View {
-        #if os(tvOS)
         let entries = focusHomeRows(
             rows: rows,
             content: content,
@@ -1855,10 +1832,8 @@ public struct HomeView: View {
             }
         }
         .id(ObjectIdentifier(viewModel))
-        #endif
     }
 
-    #if os(tvOS)
     @ViewBuilder
     private func showcaseFeaturedHero(
         items: [MediaItem], settings: HeroSettings, suspended: Bool, content: HomeViewModel.Content, canEnterRows: Bool,
@@ -1896,7 +1871,6 @@ public struct HomeView: View {
             .focusScope(heroFocusScope)
         }
     }
-    #endif
 
     /// The same rows as ``rowView(_:)``, reporting focus to the hero.
     @ViewBuilder
@@ -2701,7 +2675,6 @@ struct LibraryCardView: View {
 
     @ViewBuilder
     private var card: some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect {
             NativeArtworkPoster(
                 width: max(1, slotWidth - metrics.borderlessCardSideMargin * 2),
@@ -2723,9 +2696,6 @@ struct LibraryCardView: View {
         } else {
             customCard
         }
-        #else
-        customCard
-        #endif
     }
 
     @ViewBuilder

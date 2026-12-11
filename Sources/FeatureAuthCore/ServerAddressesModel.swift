@@ -2,9 +2,6 @@ import Foundation
 import Observation
 import CoreModels
 import CoreNetworking
-import ProviderJellyfin
-import ProviderPlex
-import ProviderSilo
 
 @MainActor
 @Observable
@@ -37,73 +34,14 @@ public final class ServerAddressesModel {
 
     public func add() async {
         guard !isWorking else { return }
-        errorMessage = nil
-        let current = generation
-        isWorking = true
-        defer { if generation == current { isWorking = false } }
-        do {
-            try requireCurrent(current)
-            let url = try Self.normalizedAddress(address, provider: account.server.provider)
-            guard url != account.server.originalConnectionURL, !alternatives.contains(url) else {
-                errorMessage = "This address is already saved."
-                return
-            }
-            switch account.server.provider {
-            case .jellyfin, .emby:
-                try await JellyfinClient.verifyAddress(url, serverID: account.server.id, http: http)
-            case .plex:
-                try await PlexProvider.verifyAddress(url, serverID: account.server.id, http: http)
-            case .silo:
-                var candidate = account.server
-                candidate.baseURL = url
-                candidate.connectionURLs = nil
-                candidate.alternateConnectionURLs = nil
-                pairingServer = candidate
-                return
-            case .iptv, .mediaShare, .subsonic:
-                throw AppError.invalidResponse
-            }
-            try requireCurrent(current)
-            try save(alternatives + [url])
-            address = ""
-        } catch {
-            show(error, generation: current)
-        }
+        errorMessage = "Alternate addresses are not supported for this source."
+        _ = http
     }
 
     public func completePairing(_ session: UserSession) async {
-        let candidate = pairingServer
-        let current = generation
-        isWorking = true
         pairingServer = nil
-        defer { if generation == current { isWorking = false } }
-        do {
-            // Cleanup owns its own task so dismissing Settings cannot cancel the
-            // only revocation of this temporary verification login.
-            let cleanup = Task { [http] in
-                do {
-                    try await SiloAuthentication(baseURL: session.server.baseURL, http: http)
-                        .endVerificationSession(session)
-                } catch {
-                    PlozzLog.auth.error("Could not revoke Silo address verification login")
-                    throw error
-                }
-            }
-            try await cleanup.value
-            try requireCurrent(current)
-            guard let candidate, session.server.provider == .silo,
-                  session.server.baseURL == candidate.baseURL,
-                  session.server.id == account.server.id,
-                  session.userID == account.userID,
-                  session.deviceID == account.deviceID else {
-                errorMessage = "Use the same Silo server, account, and profile as this sign-in."
-                return
-            }
-            try save(alternatives + [candidate.baseURL])
-            address = ""
-        } catch {
-            show(error, generation: current)
-        }
+        errorMessage = "Alternate addresses are not supported for this source."
+        _ = session
     }
 
     public func remove(_ url: URL) {
@@ -137,10 +75,7 @@ public final class ServerAddressesModel {
     private func show(_ error: Error, generation current: UUID) {
         guard generation == current, !Task.isCancelled,
               !(error is CancellationError), error as? AppError != .cancelled else { return }
-        PlozzLog.auth.error("Could not update server connection addresses")
-        if error as? AppError == .conflict {
-            errorMessage = "This address belongs to a different server, or the saved sign-in changed. Check the address and try again."
-        } else if let error = error as? AppError {
+        if let error = error as? AppError {
             errorMessage = error.userMessage
         } else {
             errorMessage = "The address could not be saved. Try again."
@@ -148,7 +83,7 @@ public final class ServerAddressesModel {
     }
 
     public static func normalizedAddress(_ raw: String, provider: ProviderKind) throws -> URL {
-        let port = provider == .silo ? 8090 : provider == .plex ? 32400 : 8096
+        let port = provider == .iptv ? 80 : 8096
         guard let url = ServerURLNormalizer.normalize(raw, defaultPort: port),
               ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
               url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,

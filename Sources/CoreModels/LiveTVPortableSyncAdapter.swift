@@ -126,7 +126,7 @@ public struct LiveTVPortableImport: Sendable {
     }
 }
 
-/// Adapter for the existing SyncLedger/CloudConfigSyncService contract. The
+/// Adapter for the legacy sync-ledger contract. The
 /// source and preferences stores stay authoritative; this journal retains
 /// tombstones and unavailable peer descriptors, not playback or guide caches.
 public final class LiveTVPortableSyncAdapter: @unchecked Sendable {

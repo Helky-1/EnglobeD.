@@ -9,14 +9,13 @@ import CoreNetworking
 import CoreUI
 import FeatureHomeCore
 import FeatureProfiles
-import CrashReporting
 import FeatureAuth
 import FeatureDiscovery
 import FeatureDiscoveryCore
 import FeatureHome
 import FeaturePlayback
 import FeatureSettings
-import FeatureSyncCloud
+
 import MetadataKit
 
 extension AppState: SiriVideoCatalogSource {
@@ -166,15 +165,8 @@ public struct RootView: View {
     /// lags ~1s behind tvOS's `displayDidSettle`). Injected into the environment so
     /// `PlayerView` can `engage()` it on exit; rendered as the topmost overlay here.
     @State private var displayVeil = DisplayVeilModel()
-    #if os(tvOS)
     @State private var foregroundProtection = TVProfileForegroundState()
-    #endif
 
-    /// Owns the opt-in crash reporter. Created once from the DSN baked into this
-    /// build (empty ⇒ a true no-op). Started/stopped in response to the app-wide
-    /// consent in `appState.crashReportingModel` — nothing is sent unless the user
-    /// has opted in AND a DSN is present.
-    @State private var crashReporting = CrashReportingController()
     private var releaseNotes: ReleaseNotesModel { .shared }
     @State private var pendingFeatureIntroduction: FeatureIntroduction?
     @State private var isDismissingFeatureIntroduction = false
@@ -238,31 +230,8 @@ public struct RootView: View {
         ThemePalette.palette(for: appState.profileSettings.themeModel.theme, systemColorScheme: systemColorScheme)
     }
 
-    /// Reconcile the crash reporter with the current opt-in consent. Safe to call
-    /// repeatedly: starts on the first opt-in, stops on opt-out, no-op otherwise
-    /// (and always a no-op when the build has no DSN).
     private func reconcileCrashReporting() {
-        crashReporting.setScreen(CrashReportScreen(context: MainThreadStallProbe.context))
-        crashReporting.apply(
-            enabled: appState.crashReportingModel.isEnabled,
-            context: makeCrashContext()
-        )
-    }
-
-    /// Non-secret context tagged onto crash reports: coarse provider *kinds*
-    /// (Jellyfin/Plex), version/build/tvOS/device — never server names or tokens.
-    private func makeCrashContext() -> CrashReportContext {
-        var seen = Set<String>()
-        let providers = appState.accountsProviders.accounts
-            .map { $0.server.provider.displayName }
-            .filter { seen.insert($0).inserted }
-        return CrashReportContext.make(
-            bundleIdentifier: Bundle.main.bundleIdentifier ?? "com.thatcube.Plozz",
-            version: AppInfo.marketingVersion,
-            build: AppInfo.build,
-            providers: providers,
-            environment: AppReleaseChannel.current.crashReportEnvironment
-        )
+        // Crash reporting / Sentry removed for Englobed sideload.
     }
 
     /// The identity of the whole signed-in subtree. Logged under the diagnostic
@@ -350,20 +319,8 @@ public struct RootView: View {
         if flow.isPickingAppearanceForNewProfile { requests.append(.profileAppearance) }
         if pendingFeatureIntroduction != nil { requests.append(.introduction) }
         if releaseNotes.hasPendingStartupNotes { requests.append(.releaseNotes) }
-        if showSyncSend || rootPresentation.active == .sendSetup
-            || (startupPresentationReady && nextFeatureIntroduction == nil && startupNotesPrepared
-                && appState.cloudSyncUI.pendingSyncSetupOffer != nil) {
-            requests.append(.sendSetup)
-        }
-        if showSyncReceive || showSyncReceiveFromSettings { requests.append(.receiveSetup) }
-        if showSyncErasure { requests.append(.syncErasure) }
-        if providerSetupRouter.addressAccount != nil { requests.append(.serverAddresses) }
+        if showSyncErasure        if providerSetupRouter.addressAccount != nil { requests.append(.serverAddresses) }
         if providerSetupRouter.reauthenticationAccount != nil { requests.append(.accountRecovery) }
-        if startupPresentationReady && nextFeatureIntroduction == nil && startupNotesPrepared,
-           let descriptor = appState.cloudSyncUI.pendingServerPrompt,
-           !appState.accountsProviders.scopedSetupDescriptors([descriptor]).isEmpty {
-            requests.append(.newServer)
-        }
         return requests
     }
 
@@ -393,14 +350,9 @@ public struct RootView: View {
             appState.finishNewProfileAppearanceSelection()
             appState.profileFlow.presentPostAppearanceStep()
         case .sendSetup:
-            showSyncSend = false
-            if let offer = presentedSetupOffer { appState.declineSyncSetupOffer(offer) }
-            presentedSetupOffer = nil
-            appState.isPresentingSyncSetup = false
+            EmptyView()
         case .receiveSetup:
-            showSyncReceive = false
-            showSyncReceiveFromSettings = false
-            appState.refreshPendingSyncedServers()
+            EmptyView()
         case .syncErasure:
             showSyncErasure = false
         case .serverAddresses:
@@ -408,7 +360,7 @@ public struct RootView: View {
         case .accountRecovery:
             providerSetupRouter.reauthenticationAccount = nil
         case .newServer:
-            if rootPresentation.wasDismissedByUser { appState.clearPendingServerPrompt() }
+            EmptyView()
         case nil:
             break
         }
@@ -419,10 +371,6 @@ public struct RootView: View {
 
     private func updateRootPresentation() {
         let requests = presentationRequests
-        if rootPresentation.active == nil, requests.first == .sendSetup {
-            presentedSetupOffer = showSyncSend ? nil : appState.cloudSyncUI.pendingSyncSetupOffer
-            appState.isPresentingSyncSetup = true
-        }
         rootPresentation.update(requests)
     }
 
@@ -470,20 +418,16 @@ public struct RootView: View {
                 }
             )
         case .sendSetup:
-            SyncSetupSendView(
-                appState: appState,
-                offer: presentedSetupOffer,
-                onClose: rootPresentation.dismiss
-            )
+            EmptyView()
         case .receiveSetup:
-            SyncSetupReceiveView(appState: appState, onClose: rootPresentation.dismiss)
+            EmptyView()
         case .syncErasure:
             AppLanguageScope(model: appState.profileSettings.appLanguageModel) {
                 SyncEraseDataView(
                     profileID: appState.profilesModel.activeProfileID,
                     isAllowed: !appState.profilesModel.activeProfile.isKids
                         && !appState.profileFlow.managementRequiresParentalPIN,
-                    status: SyncStatusProvider { Self.syncStatusPresentation(appState.cloudSyncStatus) },
+                    status: SyncStatusProvider { SyncStatusPresentation(summary: "Unavailable", isSyncing: false) },
                     erase: { appState.eraseCloudSyncData() }
                 )
             }
@@ -530,24 +474,7 @@ public struct RootView: View {
                 }
             }
         case .newServer:
-            if let raw = appState.cloudSyncUI.pendingServerPrompt,
-               let descriptor = appState.accountsProviders.scopedSetupDescriptors([raw]).first {
-                VStack(spacing: 24) {
-                    Text("New server from your other device").font(.title2.bold())
-                    Text("“\(descriptor.serverName)” is set up on another device. Sign in to watch it here — your login stays private to each device. You can also find it later under Settings ▸ iCloud Sync.")
-                        .multilineTextAlignment(.center)
-                    HStack(spacing: 24) {
-                        Button("Set Up") {
-                            appState.clearPendingServerPrompt()
-                            setUpPendingServer(descriptor)
-                        }
-                        Button("Ignore", role: .destructive) { appState.ignorePendingSyncedServer(descriptor.id) }
-                        Button("Not Now", role: .cancel) { appState.clearPendingServerPrompt() }
-                    }
-                }
-                .padding(60).frame(maxWidth: 1100)
-                .plozzDialogSurface()
-            }
+            EmptyView()
         case nil:
             EmptyView()
         }
@@ -599,8 +526,7 @@ public struct RootView: View {
 
     public var body: some View {
         Group {
-            if needsDiagnosticConsent || appState.syncSetup.needsOnboardingChoice
-                || appState.initialSetupRestoration.phase != .hidden {
+            if needsDiagnosticConsent                 || appState.initialSetupRestoration.phase != .hidden {
                 Group {
                     if !startupLogoIntroCompleted {
                         launchView
@@ -609,9 +535,7 @@ public struct RootView: View {
                         CrashReportingConsentView { enabled in
                             appState.crashReportingModel.isEnabled = enabled
                         }
-                    } else if appState.syncSetup.needsOnboardingChoice {
-                        ICloudOnboardingView(onChoice: appState.completeICloudOnboarding)
-                    } else {
+                    } else if appState.initialSetupRestoration.phase != .hidden {
                         ICloudRestorationView(
                             phase: appState.initialSetupRestoration.phase,
                             activity: appState.initialSetupRestoration.activity
@@ -619,6 +543,8 @@ public struct RootView: View {
                             onRetry: appState.restoreInitialICloudSetup,
                             onSetUpManually: appState.setUpManuallyAfterICloudRestore
                         )
+                    } else {
+                        EmptyView()
                     }
                 }
                 .environment(\.themePalette, resolvedPalette)
@@ -643,14 +569,13 @@ public struct RootView: View {
             guard let scope = appState.mediaLinkScope else { return }
             appState.pendingPlay.enqueue(link, scope: scope)
         }
-        .seerRequestDestination(appState.seerService)
         .environment(\.episodeRailDiagnostics, episodeDiagnosticStore)
         .environment(\.diagnosticSubmissionForm, IssueDiagnosticSubmissionForm(
             sharingEnabled: Binding(
                 get: { appState.crashReportingModel.isEnabled },
                 set: { appState.crashReportingModel.isEnabled = $0; reconcileCrashReporting() }
             ),
-            isConfigured: crashReporting.isConfigured
+            isConfigured: false
         ) { [store = episodeDiagnosticStore] note, issue in
             await CrashDiagnostics.send(note: note, issue: issue, episodeRail: store?.lastSelection)
         })
@@ -676,8 +601,7 @@ public struct RootView: View {
             if ready { appState.continueManualICloudSetupIfReady() }
         }
         .onOpenURL { url in
-            if needsDiagnosticConsent || appState.syncSetup.needsOnboardingChoice
-                || appState.initialSetupRestoration.phase != .hidden || showsStartupLogo {
+            if needsDiagnosticConsent                 || appState.initialSetupRestoration.phase != .hidden || showsStartupLogo {
                 deferredStartupURL = url
             } else {
                 appState.handle(url: url)
@@ -685,9 +609,7 @@ public struct RootView: View {
         }
     }
 
-    private var needsDiagnosticConsent: Bool {
-        crashReporting.isConfigured && appState.crashReportingModel.needsConsent
-    }
+    private var needsDiagnosticConsent: Bool { false }
 
     private var showsStartupLogo: Bool {
         !startupLogoIntroCompleted || appState.rootPresentationState == .launching
@@ -800,33 +722,18 @@ public struct RootView: View {
                         accountsProviders: appState.accountsProviders,
                         detailSnapshotCache: detailCache,
                         currentAccounts: { appState.accountsProviders.homeAccounts },
-                        networkFileResolver: appState.mediaShare.networkFileResolver,
+                        networkFileResolver: UnavailableNetworkFileResolver(),
                         authenticatedHTTPResolver: appState.authenticatedHTTPResolver,
-                        offlinePlaybackResolver: appState.offlinePlaybackResolver,
+                        offlinePlaybackResolver: nil,
                         profileSettings: appState.profileSettings,
                         syncServices: SyncServices(
-                            ratingsProvider: appState.ratingsProvider,
-                            trakt: appState.traktService,
-                            simkl: appState.simklService,
-                            wetrakr: appState.wetrakrService,
-                            publicMetaDB: appState.publicMetaDBService,
-                            makePublicMetaDBHistoryImport: appState.makePublicMetaDBHistoryImport,
-                            makeTraktHistoryImport: appState.makeTraktHistoryImport,
-                            makeSimklHistoryImport: appState.makeSimklHistoryImport,
-                            makeWetrakrHistoryImport: appState.makeWetrakrHistoryImport,
-                            makeAniListHistoryImport: appState.makeAniListHistoryImport,
-                            makeMALHistoryImport: appState.makeMALHistoryImport,
-                            seer: appState.seerService,
-                            anilist: appState.anilistService,
-                            mal: appState.malService,
-                            lastfm: appState.lastfmService
+                            ratingsProvider: appState.ratingsProvider
                         ),
                         seriesTrackStore: SeriesTrackPreferenceStore(namespace: appState.profilesModel.activeNamespace),
                         crashReportingModel: appState.crashReportingModel,
-                        crashReportingConfigured: crashReporting.isConfigured,
-                        shareScanStatusModel: appState.mediaShare.scanStatus,
-                        audioController: appState.audioController,
-                        homeLayoutStore: HomeLayoutStore(namespace: appState.profilesModel.activeNamespace),
+                        crashReportingConfigured: false,
+                        shareScanStatusModel: ShareScanStatusModel(),
+                                                homeLayoutStore: HomeLayoutStore(namespace: appState.profilesModel.activeNamespace),
                         homeContentStore: HomeContentStore(namespace: appState.profilesModel.activeNamespace),
                         watchlistHasItems: { appState.navigationWatchlistHasItems },
                         mediaItemActionHandler: appState.mediaItemActionHandler,
@@ -891,8 +798,8 @@ public struct RootView: View {
                         onRemoveAccount: { appState.removeAccount(id: $0.id) },
                         onRemoveAccountEverywhere: { appState.removeAccountEverywhere(id: $0.id) },
                         offersRemoveEverywhere: appState.offersRemoveEverywhere,
-                        onRescanShare: { appState.mediaShare.rescanShare(accountID: $0) },
-                        onPollShares: { appState.mediaShare.pollSharesForChanges() },
+                        onRescanShare: { _ in },
+                        onPollShares: { },
                         onSignOutAll: { appState.signOutAll() },
                         onSwitchProfile: { appState.profileFlow.requestProfileSelection() },
                         debugActions: debugActions,
@@ -908,29 +815,22 @@ public struct RootView: View {
                         onSetKidsProfile: { appState.setKidsProfile($1, forProfile: $0) },
                         isProfileUnlocked: { appState.profileFlow.isUnlockedThisRun($0) },
                         onProfileUnlocked: { appState.profileFlow.noteUnlocked($0) },
-                        onSetSeerrUser: { appState.setSeerrUserForProfile(profileID: $0, user: $1) },
                         metadataSettings: appState.makeMetadataSettingsDependencies(),
                         identitySources: appState.identityIndex.identitySourcesProvider,
                         searchTitleIndex: appState.identityIndex.identitySnapshotStore,
                         identityRevision: appState.identityIndex.identityRevisionProvider,
                         onWarmIdentityIndex: { appState.identityIndex.warmIdentityIndex() },
-                        onSetUpAnotherDevice: { showSyncSend = true },
-                        syncEnabled: appState.syncSetup.isEnabled,
-                        onSetSyncEnabled: { appState.setSyncSetupEnabled($0) },
-                        // A closure, so the CloudSyncStatus properties are read
+                                                syncEnabled: false,
+                                                // A closure, so the CloudSyncStatus properties are read
                         // in the Settings row that shows them. Reading them here
                         // subscribed the ROOT of the app to a model that ticks
                         // through every sync, and a root re-render dirties every
                         // view below it — the widest possible invalidation.
-                        syncStatusSummary: SyncStatusProvider(inventory: {
-                            guard let sync = appState.cloudSync else { throw CocoaError(.featureUnsupported) }
-                            return try await sync.dataInventory()
-                        }) {
-                            Self.syncStatusPresentation(appState.cloudSyncStatus)
+                        syncStatusSummary: SyncStatusProvider {
+                            SyncStatusPresentation(summary: "Unavailable", isSyncing: false)
                         },
-                        onSyncNow: { appState.syncCloudNow() },
-                        syncRepair: syncRepairActions,
-                        pendingSyncedServers: appState.accountsProviders.scopedSetupDescriptors(appState.cloudSyncUI.pendingSyncedServers),
+                                                syncRepair: syncRepairActions,
+                        pendingSyncedServers: [],
                         onIgnorePendingServer: { appState.ignorePendingSyncedServer($0) },
                         onSetUpPendingServer: setUpPendingServer,
                         admissionContext: appState.admissionContext,
@@ -1067,7 +967,7 @@ public struct RootView: View {
         // connected turns "not yours" into "you can ask for this". Injected here
         // rather than passed down because the mark is drawn beneath every row,
         // grid and shelf in the app.
-        .environment(\.plozzSeerConnected, appState.seerService.isConfigured)
+        .environment(\.plozzSeerConnected, false)
         .environment(\.plozzNavigationStyle, appState.profileSettings.navigationStyleModel.style)
         // Accessibility and user intent only. Performance does NOT enter here:
         // this reaches every glass surface in the app, including controls small
@@ -1091,7 +991,6 @@ public struct RootView: View {
         .environment(appState.liveTVAlternateAddresses)
         .environment(glassPerformance)
         .environment(displayVeil)
-        #if os(tvOS)
         .environment(\.tvProfileForegroundState, foregroundProtection)
         .environment(\.navigationStartupFocusAllowed, allowsStartupContentFocus)
         .background(
@@ -1100,7 +999,6 @@ public struct RootView: View {
             }
             .frame(width: 0, height: 0)
         )
-        #endif
         // Push the theme's effective scheme DOWN into the tree instead of forcing
         // it on the window via `preferredColorScheme`. A downward environment value
         // themes SwiftUI content (materials, text, symbols) without propagating up
@@ -1174,7 +1072,6 @@ public struct RootView: View {
             appState.retryWatchOutboxIfAllowed()
         }
         .onReceive(NotificationCenter.default.publisher(for: MainThreadStallProbe.contextDidChange)) { _ in
-            crashReporting.setScreen(CrashReportScreen(context: MainThreadStallProbe.context))
         }
         .onReceive(NotificationCenter.default.publisher(for: PlayerMarkerPreviewRequest.notification)) { _ in
             if PlayerMarkerPreviewRequest.isAvailable, DeveloperModeModel.shared.isEnabled,
@@ -1214,7 +1111,6 @@ public struct RootView: View {
         .background(
             ScenePhaseEffects(
                 onPhaseChange: { phase in
-                    #if os(tvOS)
                     let externalDeparture = ExternalPlaybackRuntime.shared.consumeForegroundDeparture(
                         forProfile: appState.profilesModel.activeProfileID
                     )
@@ -1227,11 +1123,9 @@ public struct RootView: View {
                         appState.lockBrowsingForForegroundIfNeeded()
                     }
                     if phase == .background { appState.topShelfPublication.prepareForHomeScreen() }
-                    #endif
                 },
                 onBackgroundWorkAllowed: { allowed in
                     appState.setWatchRetryActive(allowed)
-                    appState.mediaShare.setBackgroundWorkAllowed(allowed)
                     appState.accountsProviders.setTrackerHistorySyncForeground(allowed)
                     if allowed { Task { await appState.synchronizeTrackerHistoryOnForeground() } }
                 },
@@ -1279,7 +1173,6 @@ public struct RootView: View {
         .modifier(ReducedMotion())
     }
 
-    #if os(tvOS)
     private func foregroundProfileGate(onUnlock: @escaping () -> Void) -> some View {
         ForegroundProfileGateView(appState: appState, onUnlock: onUnlock)
         .environment(\.themePalette, resolvedPalette)
@@ -1291,22 +1184,10 @@ public struct RootView: View {
             ))
         .environment(appState.profilesModel)
     }
-    #endif
 
     /// Keeps status reads inside the leaf view that renders them. Reading the
     /// observable phase at the app root would invalidate the entire app per tick.
-    private static func syncStatusPresentation(
-        _ status: CloudSyncStatus
-    ) -> SyncStatusPresentation {
-        SyncStatusPresentation(
-            summary: status.summary,
-            isSyncing: status.phase == .syncing,
-            itemCount: status.syncedRecordCount,
-            accountTag: status.accountTag,
-            isRecovering: status.isRecovering
-        )
     }
-}
 
 private enum OnboardingPage: Equatable {
     case selectingServer(canReturnToApp: Bool)
@@ -1434,7 +1315,6 @@ struct OnboardingFlowView: View {
         .onChange(of: currentPage) { _, newPage in
             enqueue(newPage)
         }
-        .prepareSeerrSetup(appState.seerService)
     }
 
     private var currentPage: OnboardingPage {
@@ -1527,7 +1407,7 @@ private struct OnboardingPageContent: View {
                     guard permitsSetup() else { return }
                     appState.selectServer(server)
                 },
-                onPlexAuthenticated: { session in
+                onSignedInSession: { session in
                     guard permitsSetup() else { throw AppError.cancelled }
                     guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
                 },
@@ -1542,71 +1422,6 @@ private struct OnboardingPageContent: View {
                         throw IPTVAuthViewModel.CompletionError.persistence
                     }
                 },
-                onSubsonicAuthenticated: { session in
-                    guard permitsSetup() else { throw AppError.cancelled }
-                    guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
-                },
-                onPlexAuthenticatedMany: { sessions in
-                    guard permitsSetup() else { throw AppError.cancelled }
-                    guard appState.didAuthenticatePlexMany(sessions) else { throw AppError.invalidResponse }
-                },
-                onShareConfigured: { draft in
-                    guard permitsSetup() else { return }
-                    appState.didConfigureShare(
-                        host: draft.host,
-                        port: draft.port,
-                        share: draft.share,
-                        username: draft.username,
-                        password: draft.password,
-                        displayName: draft.displayName,
-                        subpath: draft.subpath,
-                        libraryConfiguration: draft.libraryConfiguration
-                    )
-                },
-                onWebDAVShareConfigured: { config in
-                    guard permitsSetup() else { return }
-                    appState.didConfigureWebDAVShare(
-                        baseURL: config.baseURL,
-                        auth: config.auth,
-                        trustPin: config.trustPin,
-                        displayName: config.displayName,
-                        libraryConfiguration: config.libraryConfiguration
-                    )
-                },
-                onMediaShareConfigured: { result in
-                    guard permitsSetup() else { return }
-                    switch result {
-                    case let .nfs(config):
-                        appState.didConfigureNFSShare(
-                            host: config.host,
-                            port: config.port,
-                            exportPath: config.exportPath,
-                            subpath: config.subpath,
-                            displayName: config.displayName,
-                            libraryConfiguration: config.libraryConfiguration
-                        )
-                    case let .sftp(config):
-                        appState.didConfigureSFTPShare(
-                            host: config.host,
-                            port: config.port,
-                            path: config.path,
-                            username: config.username,
-                            password: config.password,
-                            hostKeyPin: config.hostKeyPin,
-                            displayName: config.displayName,
-                            libraryConfiguration: config.libraryConfiguration
-                        )
-                    case let .ftp(config):
-                        appState.didConfigureFTPShare(
-                            baseURL: config.baseURL,
-                            auth: config.auth,
-                            trustPin: config.trustPin,
-                            displayName: config.displayName,
-                            libraryConfiguration: config.libraryConfiguration
-                        )
-                    }
-
-                },
                 onCancel: cancel,
                 onSetUpFromAnotherDevice: onSetUpFromAnotherDevice,
                 onSkipSource: appState.canSkipFirstProfileSource(generation: generation)
@@ -1618,26 +1433,10 @@ private struct OnboardingPageContent: View {
             )
 
         case let .authenticating(server):
-            if server.provider == .subsonic {
-                SubsonicSignInView(
-                    deviceID: appState.accountsProviders.deviceID,
-                    address: server.baseURL.absoluteString,
-                    onAuthenticated: { session in
-                        guard permitsSetup() else { throw AppError.cancelled }
-                        guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
-                    },
-                    onCancel: cancel
-                )
-            } else if server.provider == .plex {
-                ProgressView("Finishing Plex sign-in…")
-                    .font(.title2)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                AuthView(server: server, deviceID: appState.accountsProviders.deviceID, onAuthenticated: { session in
-                    guard permitsSetup() else { throw AppError.cancelled }
-                    guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
-                }, onCancel: cancel)
-            }
+            AuthView(server: server, deviceID: appState.accountsProviders.deviceID, onAuthenticated: { session in
+                guard permitsSetup() else { throw AppError.cancelled }
+                guard appState.didAuthenticate(session) else { throw AppError.invalidResponse }
+            }, onCancel: cancel)
 
         case let .selectPlexUser(selection):
             if let selection {
@@ -1661,17 +1460,10 @@ private struct OnboardingPageContent: View {
             FirstRunProfileView(appState: appState)
 
         case .selectSeerr:
-            ProfileSeerrSetupView(
-                seer: appState.seerService,
-                profile: appState.profilesModel.activeProfile,
-                onSelect: { user in
-                    appState.setSeerrUserForProfile(
-                        profileID: appState.profilesModel.activeProfileID,
-                        user: user
-                    )
-                },
-                onContinue: { appState.completeFirstRunSeerrSetup() }
-            )
+            VStack(spacing: 24) {
+                Text("Seerr setup is unavailable in this build.")
+                Button("Continue") { appState.completeFirstRunSeerrSetup() }
+            }
 
         case .selectTheme:
             SelectThemeView(
@@ -1813,7 +1605,6 @@ struct ProfileSetupFlowView: View {
                   && flow.ownsSetup(for: profile.id, visit: visit), initial: true) { _, ready in
             if ready { appState.beginFirstProfileSourceIfNeeded(for: profile.id) }
         }
-        .prepareSeerrSetup(appState.seerService)
     }
 
     private var showsDetour: Bool {
@@ -1877,7 +1668,7 @@ struct ProfileSetupFlowView: View {
                             ForEach(staged) { account in
                                 Label {
                                     Text(verbatim: account.server.name)
-                                } icon: { ProviderBrandMark(provider: .plex, size: 48) }
+                                } icon: { ProviderBrandMark(provider: .stremio, size: 48) }
                             }
                         }
                         Button("Continue", action: advance).plozzActionButton()
@@ -1897,15 +1688,10 @@ struct ProfileSetupFlowView: View {
         case .libraries:
             librarySelection(visit: visit, advance: advance, back: back, close: close)
         case .seerr:
-            ProfileSeerrSetupView(
-                seer: appState.seerService,
-                profile: liveProfile,
-                onSelect: { user in
-                    guard appState.profileFlow.ownsSetup(for: profile.id, visit: visit) else { return }
-                    appState.setSeerrUserForProfile(profileID: profile.id, user: user)
-                },
-                onContinue: advance, onSetupBack: back
-            )
+            VStack(spacing: 24) {
+                Text("Seerr setup is unavailable in this build.")
+                Button("Continue", action: advance)
+            }
             .modifier(ProfileSetupControls(back: back, close: close))
         case .theme:
             SelectThemeView(
@@ -2010,20 +1796,20 @@ struct ProfileAccessGateView: View {
     private enum Step: Equatable {
         case parental(Profile)
         case profile(Profile)
-        case plex(PlexHomeUsersModel.PlexPINRequest)
+        case stremio(PlexHomeUsersModel.PlexPINRequest)
     }
 
     private static func pendingStep(_ app: AppState) -> Step? {
         if let profile = app.profileFlow.pendingParentalSwitch { return .parental(profile) }
         if let profile = app.profileFlow.pendingLockedProfile { return .profile(profile) }
-        return app.plexHomeUsers.pendingPlexPINRequest.map(Step.plex)
+        return app.plexHomeUsers.pendingPlexPINRequest.map(Step.stremio)
     }
 
     private var displayedStep: Step? {
         let pending = Self.pendingStep(appState)
         guard profileTransition != nil else { return pending }
         if profileTransition?.isSource == false { return retainedStep }
-        if case .profile = retainedStep, case .plex = pending,
+        if case .profile = retainedStep, case .selectPlexUser = pending,
            appState.plexHomeUsers.plexPINEntryAvailability == .checking {
             return retainedStep
         }
@@ -2079,7 +1865,7 @@ struct ProfileAccessGateView: View {
                 )
                 .id("profile-pin")
                 .transition(profileTransition == nil ? .opacity : .identity)
-            case let .plex(request):
+            case let .stremio(request):
                 PlexPINEntryView(
                     appState: appState,
                     userName: request.homeUserName,
@@ -2117,15 +1903,11 @@ private struct RootDisplaySettleObserver: ViewModifier {
     let onSettle: () -> Void
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         content.onReceive(
             NotificationCenter.default.publisher(for: .AVDisplayManagerModeSwitchEnd)
         ) { _ in
             onSettle()
         }
-        #else
-        content
-        #endif
     }
 }
 
@@ -2155,15 +1937,11 @@ struct PlexPINEntryView: View {
         let pendingRequest = appState.plexHomeUsers.pendingPlexPINRequest
         ZStack {
             if appState.plexHomeUsers.plexPINEntryAvailability == .unavailable {
-                PlexAccountRecoveryView(
-                    name: userName,
-                    message: appState.plexHomeUsers.plexPINError ?? ProfileLockCopy.plexSwitchFailed,
-                    signIn: appState.plexHomeUsers.plexReauthentication,
-                    onSignIn: { appState.plexHomeUsers.beginPlexReauthentication() },
-                    onRetry: { appState.plexHomeUsers.retryPlexPINRequirement() },
-                    onCancel: onCancel,
-                    onCancelSignIn: { appState.plexHomeUsers.cancelPlexReauthentication() }
-                )
+                VStack(spacing: 16) {
+                    Text("PIN entry unavailable")
+                    Button("Retry") { appState.plexHomeUsers.retryPlexPINRequirement() }
+                    Button("Cancel", action: onCancel)
+                }
             } else {
                 PINEntryScaffold(
                     title: "Enter your Plex PIN",

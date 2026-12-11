@@ -103,11 +103,7 @@ enum SubtitleOverlayGeometry {
     }
 
     static var controlsClearance: CGFloat {
-        #if os(tvOS)
         24
-        #else
-        12
-        #endif
     }
 
     static func upwardOffset(
@@ -131,12 +127,7 @@ enum SubtitleOverlayGeometry {
         var total: CGFloat = 0
         for _ in visible {
             guard let top = visible.filter({ moved.intersects($0) }).map(\.minY).min() else { break }
-            #if os(iOS)
-            let lift = min(0, top - max(0, clearance) - moved.maxY)
-            guard moved.minY + lift >= bounds.minY else { return 0 }
-            #else
             let lift = min(0, max(top - max(0, clearance) - moved.maxY, bounds.minY - moved.minY))
-            #endif
             guard lift < 0 else { break }
             moved = moved.offsetBy(dx: 0, dy: lift)
             total += lift
@@ -495,9 +486,7 @@ public struct SubtitleOverlayView: View {
     /// Visible bottom controls in global coordinates; never a persisted position.
     public var controlsFrame: CGRect?
     public var controlsFrames: [CGRect]
-    #if os(tvOS)
     var retainsDialogueView = false
-    #endif
 
     public init(
         primary: [SubtitleCue],
@@ -527,11 +516,7 @@ public struct SubtitleOverlayView: View {
     /// experience and 25 points on iPhone/iPad. The iOS value matches the former
     /// 60% rendering size, which is the appropriate native-device default.
     static var baseFontSize: CGFloat {
-        #if os(iOS)
-        25
-        #else
         42
-        #endif
     }
 
     private var lumaScale: Double { isHDR ? style.hdrLuminanceScale : 1.0 }
@@ -545,7 +530,6 @@ public struct SubtitleOverlayView: View {
             )
             ZStack {
                 bitmapLayer(in: rect, bounds: CGRect(origin: .zero, size: geo.size), controls: controls)
-                #if os(tvOS)
                 if retainsDialogueView, isHDR, style.positionReference == .screen, style.verticalAnchor == .bottom,
                    !secondaryActive, controlsFrames.isEmpty, controlsFrame == nil, rect.height > 0,
                    rect.maxY > 0, rect.maxY < geo.size.height,
@@ -554,9 +538,6 @@ public struct SubtitleOverlayView: View {
                 } else {
                     textLayer(in: geo.size, videoRect: rect, controls: controls)
                 }
-                #else
-                textLayer(in: geo.size, videoRect: rect, controls: controls)
-                #endif
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -594,7 +575,6 @@ public struct SubtitleOverlayView: View {
 
     // MARK: - Text cues (primary + secondary)
 
-    #if os(tvOS)
     private func letterboxDialogue(in size: CGSize, videoBottom: CGFloat) -> some View {
         let text: SubtitleText
         if case let .text(active)? = primary.first?.body { text = active } else { text = SubtitleText("") }
@@ -606,7 +586,6 @@ public struct SubtitleOverlayView: View {
         )
         .frame(width: size.width, height: size.height)
     }
-    #endif
 
     /// Fraction of the container kept as a title-safe margin for edge-anchored
     /// cues, so ASS signs near a screen edge aren't lost to tvOS overscan.
@@ -782,7 +761,6 @@ public struct SubtitleOverlayView: View {
     }
 }
 
-#if os(tvOS)
 /// Keep the transparent drawing surface stationary while dialogue fits below the picture.
 private struct LetterboxDialogueSurface: UIViewRepresentable {
     final class Surface: UIView {
@@ -819,7 +797,6 @@ private struct LetterboxDialogueSurface: UIViewRepresentable {
         }
     }
 }
-#endif
 
 // MARK: - ASS `\an` plane → text justification
 

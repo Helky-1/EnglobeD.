@@ -607,7 +607,7 @@ public final class AggregatedLibraryProvider: MediaLibraryQueryProviding, Librar
     public func letterIndex(in containerID: String, kind: MediaItemKind,
                             sort: CoreModels.SortDescriptor) async throws -> [LibraryLetterIndexEntry] {
         guard sort.field == .name, kind != .collection,
-              sources.contains(where: { $0.provider.kind != .mediaShare }) else { return [] }
+              sources.contains(where: { $0.provider.kind != .stremio }) else { return [] }
         return LibraryLetterIndex.deferredEntries(direction: sort.direction)
     }
 

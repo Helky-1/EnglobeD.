@@ -2,7 +2,6 @@ import CoreModels
 import FeatureHomeCore
 import Foundation
 import MetadataKit
-import TraktService
 
 /// Builds the Related row's loader for a detail page.
 ///

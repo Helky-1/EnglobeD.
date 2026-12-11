@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import SwiftUI
@@ -138,4 +137,3 @@ private struct FullscreenSubtitlePreview: View {
         .onExitCommand(perform: close)
     }
 }
-#endif

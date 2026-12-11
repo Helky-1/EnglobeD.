@@ -32,15 +32,11 @@ struct PlayerSongLayout<Content: View>: View {
     }
 
     private var allowsSongFocus: Bool {
-        #if os(tvOS)
         if optionsPresented { return true }
         switch focus {
         case .infoRestart, .infoPrev, .infoNext, .infoStats, .infoSong: return true
         default: return false
         }
-        #else
-        true
-        #endif
     }
 
     private var song: SongMatch? {
@@ -95,19 +91,12 @@ struct PlayerSongCard: View {
     var body: some View {
         Button(action: onSelect) {
             label
-                #if !os(tvOS)
-                .modifier(PanelGlassBackground(cornerRadius: metrics.panelCornerRadius, mediaGlass: true))
-                #endif
         }
-        #if os(tvOS)
         .buttonStyle(PlayerOverVideoCardStyle(
             focused: focus == .infoSong, cornerRadius: metrics.panelCornerRadius,
             focusScale: metrics.isVertical ? 1 : 1.10,
             pressScale: metrics.isVertical ? 0.98 : 1, mediaGlass: true
         ))
-        #else
-        .buttonStyle(.plain)
-        #endif
         .focused($focus, equals: .infoSong)
         .plozzFocusSection()
         .accessibilityElement(children: .ignore)
@@ -218,42 +207,25 @@ struct SongServiceChooser: View {
     @State private var request: Request?
     @State private var phoneLink: SongServiceLink?
     @State private var contentHeight: CGFloat = 0
-    #if os(iOS)
-    @State private var presentationInsets: CGFloat = 0
-    #endif
 
     static var presentationStyle: PlozzSheetStyle {
-        #if os(tvOS)
         .floatingCard
-        #else
-        .standard
-        #endif
     }
 
     var body: some View {
         presentation
             .task(id: request?.id) {
                 guard let link = request?.link else { return }
-                #if os(tvOS)
                 let opened = await UIApplication.shared.open(link.url, options: [.universalLinksOnly: true])
                 guard !Task.isCancelled else { return }
                 if !opened {
                     PlozzLog.app.info("Song service has no available app handler; showing phone link")
                     phoneLink = link
                 }
-                #else
-                openURL(link.url) { accepted in
-                    if !accepted {
-                        PlozzLog.app.error("Unable to open song service link")
-                        phoneLink = link
-                    }
-                }
-                #endif
             }
     }
 
     @ViewBuilder private var presentation: some View {
-        #if os(tvOS)
         GeometryReader { geometry in
             ZStack {
                 PlozzDialogBackdrop()
@@ -282,35 +254,6 @@ struct SongServiceChooser: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onExitCommand { dismiss() }
-        #else
-        NavigationStack {
-            ScrollView {
-                SongServiceChooserContent(song: song, phoneLink: phoneLink, select: select)
-                    .padding(24)
-                    .frame(maxWidth: 560)
-                    .frame(maxWidth: .infinity)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-            }
-            .onGeometryChange(for: CGFloat.self) {
-                $0.safeAreaInsets.top + $0.safeAreaInsets.bottom
-            } action: {
-                presentationInsets = $0
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .navigationTitle("Open song")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-        .frame(idealHeight: contentHeight + presentationInsets)
-        .presentationDetents([.height(max(300, contentHeight + presentationInsets)), .large])
-        .presentationDragIndicator(.visible)
-        .presentationSizing(.form.fitted(horizontal: false, vertical: true))
-        .accessibilityIdentifier("song-service-chooser")
-        #endif
     }
 
     private func select(_ link: SongServiceLink) {
@@ -325,7 +268,6 @@ struct SongServiceChooserContent: View {
     let select: (SongServiceLink) -> Void
 
     var body: some View {
-        #if os(tvOS)
         HStack(alignment: .top, spacing: 32) {
             SongServiceOptions(song: song, select: select)
             if let phoneLink {
@@ -333,14 +275,6 @@ struct SongServiceChooserContent: View {
                     .frame(width: 300)
             }
         }
-        #else
-        VStack(alignment: .leading, spacing: 24) {
-            SongServiceOptions(song: song, select: select)
-            if let phoneLink {
-                SongServicePhoneLink(link: phoneLink)
-            }
-        }
-        #endif
     }
 }
 
@@ -351,9 +285,7 @@ private struct SongServiceOptions: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             SongServiceHeader(song: song)
-                #if os(tvOS)
                 .padding(.vertical, 12)
-                #endif
             VStack(spacing: 12) {
                 ForEach(SongServiceLink.links(for: song)) { link in
                     SongServiceButton(link: link) { select(link) }
@@ -369,11 +301,7 @@ private struct SongServiceHeader: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        #if os(tvOS)
         let artworkSpacing: CGFloat = 32
-        #else
-        let artworkSpacing: CGFloat = 20
-        #endif
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             : AnyLayout(HStackLayout(alignment: .center, spacing: artworkSpacing))
@@ -435,11 +363,7 @@ private struct SongServiceButton: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        #if os(tvOS)
         .buttonStyle(.bordered)
-        #else
-        .plozzActionButton(role: .secondary)
-        #endif
         .buttonBorderShape(.roundedRectangle(radius: 16))
         .accessibilityIdentifier("song-service-\(link.service.rawValue)")
     }

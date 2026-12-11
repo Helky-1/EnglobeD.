@@ -1,4 +1,3 @@
-#if os(tvOS)
 @testable import CoreUI
 import SwiftUI
 import UIKit
@@ -167,4 +166,3 @@ private final class ReaderFocusController: UIViewController {
         target.map { [$0] } ?? super.preferredFocusEnvironments
     }
 }
-#endif

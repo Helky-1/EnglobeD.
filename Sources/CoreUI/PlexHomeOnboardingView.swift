@@ -2,9 +2,6 @@
 import CoreModels
 import CoreNetworking
 import SwiftUI
-#if os(iOS)
-import UIKit
-#endif
 
 public enum PlexHomeProfileImportResult: Equatable, Sendable {
     case added, existing, chooseViewer, failed
@@ -111,20 +108,6 @@ struct PlexHomeOnboardingContent: View {
         }
         .defaultScrollAnchor(.top)
         .defaultScrollAnchor(.center, for: .alignment)
-        #if os(iOS)
-        .toolbar {
-            if let onSetupBack {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Back", systemImage: "chevron.backward") {
-                        if (stage == .oneUser || stage == .pendingAllProfiles) && users.count > 1 {
-                            importFailed = false
-                            stage = .choice
-                        } else { onSetupBack() }
-                    }
-                }
-            }
-        }
-        #endif
         .animation(
             reduceMotion ? .easeInOut(duration: 0.14) : .smooth(duration: 0.38, extraBounce: 0),
             value: stage
@@ -218,17 +201,7 @@ struct PlexHomeOnboardingContent: View {
     }
 
     private var deviceHeading: Text {
-        #if os(tvOS)
         Text("Already on this Apple TV")
-        #elseif os(iOS)
-        switch UIDevice.current.userInterfaceIdiom {
-        case .pad: Text("Already on this iPad")
-        case .phone: Text("Already on this iPhone")
-        default: Text("Already on this device")
-        }
-        #else
-        Text("Already on this device")
-        #endif
     }
 
     private func avatarGroup(_ title: Text, _ members: [PlexHomeUser], expanded: Binding<Bool>) -> some View {
@@ -260,11 +233,7 @@ struct PlexHomeOnboardingContent: View {
     }
 
     private var previewAvatarSize: CGFloat {
-        #if os(tvOS)
         64
-        #else
-        52
-        #endif
     }
 
     private func userSelection(addAllProfiles: Bool) -> some View {
@@ -279,11 +248,7 @@ struct PlexHomeOnboardingContent: View {
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
                     }
-                    #if os(tvOS)
                     .buttonStyle(SettingsFocusButtonStyle())
-                    #else
-                    .buttonStyle(.plain)
-                    #endif
                     .focused($focused, equals: user.id)
                     .accessibilityIdentifier("plex-home-user-\(user.id)")
                 }
@@ -296,20 +261,14 @@ struct PlexHomeOnboardingContent: View {
             }
 
         }
-        #if os(tvOS)
         .onExitCommand {
             if stage != .allProfiles && users.count > 1 { importFailed = false; stage = .choice }
             else { onSetupBack?() }
         }
-        #endif
     }
 
     private var showsInlineBack: Bool {
-        #if os(iOS)
-        onSetupBack == nil
-        #else
         true
-        #endif
     }
 }
 #endif

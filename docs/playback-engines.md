@@ -3,6 +3,11 @@
 Lecture unifiée via **AetherEngine** (branding historique « Plozzigen ») et, si
 besoin, chemins AVPlayer natifs. Obligations LGPL : [NOTICE.md](../NOTICE.md).
 
+## Englobed ASS note
+
+Englobed no longer vendors a local AetherEngine ASS frame patch (`PLOZZ_FRAME_ASS`); subtitle rendering uses the stock upstream engine path only.
+
+
 ## Entrées supportées (cible)
 
 | Source | Entrée | Notes |

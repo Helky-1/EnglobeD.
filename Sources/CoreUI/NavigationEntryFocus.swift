@@ -11,15 +11,10 @@ public extension View {
     /// Declares a page's entry target without changing ordinary directional focus.
     @ViewBuilder
     func navigationEntryFocus(_ preference: NavigationEntryFocusPreference?) -> some View {
-        #if os(tvOS)
         background { NavigationEntryFocusRegion(preference: preference) }
-        #else
-        self
-        #endif
     }
 }
 
-#if os(tvOS)
 import UIKit
 
 private struct NavigationEntryFocusRegion: UIViewRepresentable {
@@ -74,5 +69,4 @@ public final class NavigationEntryFocusRegionView: UIView {
         NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 }
-#endif
 #endif

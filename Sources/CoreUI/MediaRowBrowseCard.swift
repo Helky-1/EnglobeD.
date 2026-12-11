@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import SwiftUI
 
@@ -157,4 +156,3 @@ public struct MediaRowBrowseCard: View {
         .frame(maxWidth: .infinity)
     }
 }
-#endif

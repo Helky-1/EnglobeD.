@@ -1816,7 +1816,7 @@ struct HomeHeroView: View {
         // FAILS announces nothing and moves no row, so an override that only ever
         // retires on agreement would stand until the view was recreated — the pill
         // lying in the other direction, which is the same defect wearing the
-        // opposite sign. Mirrors `PlozziOSHomeView.heroRequestOverrideGrace`.
+        // opposite sign. Mirrors `EnglobedHomeView.heroRequestOverrideGrace`.
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(Self.watchlistOverrideGrace))
             // Only this press's override. A later tap replaces the value and

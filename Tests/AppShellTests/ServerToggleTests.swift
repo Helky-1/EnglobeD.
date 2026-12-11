@@ -1,7 +1,7 @@
 import XCTest
 import CoreModels
 import FeatureAuth
-import MediaTransportCore
+
 @testable import AppRuntime
 @testable import AppShell
 

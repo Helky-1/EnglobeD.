@@ -308,7 +308,7 @@ final class HomeAggregatorTests: XCTestCase {
     func testContinueWatchingStampedNextUpRanksByItsSeriesRecency() async {
         // Models the real provider pipeline: each provider stamps a "Next Up"
         // suggestion with its SERIES' recency before the feed reaches the aggregator
-        // (JellyfinProvider/PlexProvider stampingSeriesRecency). A properly-stamped
+        // (provider stampingSeriesRecency). A properly-stamped
         // Next Up therefore ranks by real recency — here A's active show and its next
         // episode both lead server B's older card — via the correct mechanism
         // (provider stamping) rather than the removed positional carry-forward.

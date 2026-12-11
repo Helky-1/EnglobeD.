@@ -101,7 +101,6 @@ final class UIKitGuideStationButton: UIButton {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    #if os(tvOS)
     override var canBecomeFocused: Bool {
         !isHidden && alpha > 0.01 && isUserInteractionEnabled && isEnabled && !isFocusGated && !isBlockedByFutureScroll
     }
@@ -117,15 +116,7 @@ final class UIKitGuideStationButton: UIButton {
         }
         actions?.focusChanged(target, focusedNow)
     }
-    #endif
 
-    #if os(iOS)
-    override var isHighlighted: Bool {
-        didSet {
-            alpha = isHighlighted ? 0.82 : 1
-        }
-    }
-    #endif
 
     func prepareForReuse() {
         logoTask?.cancel()
@@ -141,9 +132,7 @@ final class UIKitGuideStationButton: UIButton {
     }
 
     func setBlockedByFutureScroll(_ blocked: Bool) {
-        #if os(tvOS)
         isBlockedByFutureScroll = blocked
-        #endif
     }
 
     func updateFocusGate(snapshot: UIKitGuideRowSnapshot, environment: UIKitGuideEnvironment) {
@@ -151,9 +140,7 @@ final class UIKitGuideStationButton: UIButton {
         self.environment = environment
         isEnabled = environment.isEnabled
         isFocusGated = snapshot.isFocusGated(for: target)
-        #if os(tvOS)
         isAccessibilityElement = !isFocusGated
-        #endif
     }
 
     func configure(
@@ -177,7 +164,6 @@ final class UIKitGuideStationButton: UIButton {
         let isPlozzWordmark = channel.source == .plozz && channel.logoURL == nil
         checkmarkView.isHidden = !snapshot.selectionMarked
 
-        #if os(tvOS)
         let opensMenuOnSelect = snapshot.selectionAction == nil && actions.selectForPreview == nil
         showsMenuAsPrimaryAction = opensMenuOnSelect
         if opensMenuOnSelect {
@@ -199,10 +185,6 @@ final class UIKitGuideStationButton: UIButton {
         } else {
             menu = nil
         }
-        #else
-        showsMenuAsPrimaryAction = false
-        menu = nil
-        #endif
 
         if isPlozzWordmark {
             logoTask?.cancel()
@@ -225,11 +207,7 @@ final class UIKitGuideStationButton: UIButton {
         }
 
         // Accessibility (matches PrototypeGuideStation identifiers & values for tests/VoiceOver)
-        #if os(tvOS)
         isAccessibilityElement = !isFocusGated
-        #else
-        isAccessibilityElement = true
-        #endif
         accessibilityIdentifier = "live-tv-channel-\(snapshot.section.rawValue)-\(channel.number)"
         accessibilityLabel = channel.name
         accessibilityValue = UIKitGuideLocalization.resolve("Channel \(channel.number)", locale: environment.locale)
@@ -442,23 +420,12 @@ final class UIKitGuideStationButton: UIButton {
 
     @objc private func handlePrimaryAction() {
         guard let snapshot, let actions else { return }
-        #if os(iOS)
-        actions.focusChanged(target, true)
-        if snapshot.selectionAction != nil {
-            actions.tune(snapshot.rowID)
-        } else if let preview = actions.selectForPreview {
-            preview(snapshot.rowID)
-        } else {
-            actions.tune(snapshot.rowID)
-        }
-        #else
         if snapshot.selectionAction != nil {
             actions.tune(snapshot.rowID)
         } else if let preview = actions.selectForPreview {
             actions.focusChanged(target, true)
             preview(snapshot.rowID)
         }
-        #endif
     }
     override func contextMenuInteraction(
         _ interaction: UIContextMenuInteraction,
@@ -554,7 +521,6 @@ final class UIKitGuideTileButton: UIButton {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    #if os(tvOS)
     override var canBecomeFocused: Bool {
         !isHidden && alpha > 0.01 && isUserInteractionEnabled && isEnabled && !isFocusGated
     }
@@ -571,24 +537,14 @@ final class UIKitGuideTileButton: UIButton {
         }
         actions?.focusChanged(target, focusedNow)
     }
-    #endif
 
-    #if os(iOS)
-    override var isHighlighted: Bool {
-        didSet {
-            alpha = isHighlighted ? 0.8 : 1
-        }
-    }
-    #endif
 
     func updateFocusGate(snapshot: UIKitGuideRowSnapshot, environment: UIKitGuideEnvironment) {
         self.snapshot = snapshot
         self.environment = environment
         isEnabled = environment.isEnabled
         isFocusGated = snapshot.isFocusGated(for: target)
-        #if os(tvOS)
         isAccessibilityElement = !isFocusGated
-        #endif
     }
 
     func updateTouchSelection(_ selected: Bool) {
@@ -627,11 +583,7 @@ final class UIKitGuideTileButton: UIButton {
         self.continuesBeforeStart = continuesBeforeStart
         let font = UIFont.systemFont(ofSize: metrics.scaledGuideFontSize, weight: .regular)
 
-        #if os(iOS)
-        self.isTouchSelected = snapshot.selectedTarget == target
-        #else
         self.isTouchSelected = false
-        #endif
 
         switch kind {
         case .program(let program):
@@ -670,11 +622,7 @@ final class UIKitGuideTileButton: UIButton {
         fillView.layer.cornerRadius = cornerRadius
         progressClipView.layer.cornerRadius = cornerRadius
 
-        #if os(tvOS)
         isAccessibilityElement = !isFocusGated
-        #else
-        isAccessibilityElement = true
-        #endif
 
         var traits: UIAccessibilityTraits = [.button]
         if snapshot.selectionMarked || isTouchSelected {
@@ -730,11 +678,7 @@ final class UIKitGuideTileButton: UIButton {
                     titleLabelView.textColor = UIColor(palette.primaryText)
                 } else {
                     fillView.backgroundColor = .clear
-                    #if os(tvOS)
                     titleLabelView.textColor = UIColor(palette.primaryText)
-                    #else
-                    titleLabelView.textColor = UIColor(palette.primaryText).withAlphaComponent(0.8)
-                    #endif
                 }
             }
 
@@ -873,13 +817,6 @@ final class UIKitGuideTileButton: UIButton {
                 replay(program)
                 return
             }
-            #if os(iOS)
-            if snapshot.selectionAction == nil {
-                actions.focusChanged(target, true)
-                actions.selectForPreview?(snapshot.rowID)
-                return
-            }
-            #endif
             if snapshot.selectionAction != nil || (program.start <= snapshot.now && snapshot.now < program.end) {
                 actions.tune(snapshot.rowID)
             } else {
@@ -887,18 +824,7 @@ final class UIKitGuideTileButton: UIButton {
             }
 
         case .gap:
-            #if os(iOS)
-            actions.focusChanged(target, true)
-            if snapshot.selectionAction != nil {
-                actions.tune(snapshot.rowID)
-            } else if let preview = actions.selectForPreview {
-                preview(snapshot.rowID)
-            } else {
-                actions.tune(snapshot.rowID)
-            }
-            #else
             actions.tune(snapshot.rowID)
-            #endif
         }
     }
     override func contextMenuInteraction(

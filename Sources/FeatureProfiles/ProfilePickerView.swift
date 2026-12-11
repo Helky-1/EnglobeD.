@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import UIKit
 import CoreModels
@@ -680,4 +679,3 @@ private enum ProfilePickerLayout {
     /// from a sofa, and it's the only text on the tile.
     static let nameFont: Font = .system(size: 34, weight: .semibold)
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import UIKit
 import XCTest
 @testable import CoreUI
@@ -239,4 +238,3 @@ final class ShowcaseLogoContrastTests: XCTestCase {
         return saturation
     }
 }
-#endif

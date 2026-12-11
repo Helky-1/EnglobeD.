@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 import UIKit
 import CoreUI
@@ -287,4 +286,3 @@ private final class ContentFocusContainer: UIView {
         return [page]
     }
 }
-#endif

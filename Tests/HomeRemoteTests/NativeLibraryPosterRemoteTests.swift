@@ -406,7 +406,7 @@ final class NativeLibraryPosterRemoteTests: XCTestCase {
     }
 
     private func existingApp(activate: Bool = true) throws -> XCUIApplication {
-        #if !os(tvOS) || targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
         throw XCTSkip("Explicit physical-device library comparison only.")
         #else
         let environment = ProcessInfo.processInfo.environment

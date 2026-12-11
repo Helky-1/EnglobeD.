@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import CoreUI
 
@@ -100,4 +99,3 @@ struct NavigationGlassMorphGeometry: Equatable {
         [button, menu].allSatisfy { !$0.isEmpty && !$0.isNull && !$0.isInfinite }
     }
 }
-#endif

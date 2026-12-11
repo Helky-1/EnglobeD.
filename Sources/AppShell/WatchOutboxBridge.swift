@@ -3,20 +3,15 @@ import SwiftUI
 import CoreModels
 import CoreUI
 import FeatureHome
-import FeatureMusic
+
 import FeaturePlayback
-import MediaTransportCore
+
 import MetadataKit
 import FeatureSearch
 import FeatureSettings
 import FeatureProfiles
 import RatingsService
-import TraktService
-import SeerService
-import SimklService
-import AniListService
-import MALService
-import LastFmService
+
 
 /// Bundles the watch-outbox interactions the full-screen player needs: live-
 /// session registration (so the convergence reconciler defers writes against the

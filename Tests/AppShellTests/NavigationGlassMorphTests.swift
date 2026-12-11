@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 import SwiftUI
 @testable import AppShell
@@ -79,4 +78,3 @@ final class NavigationGlassMorphTests: XCTestCase {
         }
     }
 }
-#endif

@@ -101,9 +101,6 @@ struct MediaRowRefreshIndicator: View {
 }
 
 public struct MediaRowScroll<Content: View>: View {
-    #if os(iOS)
-    @Environment(\.plozzCardStyle) private var cardStyle
-    #endif
     private let metrics: PlozzMetrics
     private let leadingInset: CGFloat
     private let trailingInset: CGFloat
@@ -120,30 +117,17 @@ public struct MediaRowScroll<Content: View>: View {
     }
 
     public var body: some View {
-        #if os(iOS)
-        let spacing = PlozziOSMediaRailLayout.stackSpacing(metrics: metrics, cardStyle: cardStyle)
-        #else
         let spacing = metrics.cardSpacing
-        #endif
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: spacing) {
                 content
             }
-            #if os(iOS)
-            .scrollTargetLayout()
-            #else
             .padding(.leading, leadingInset)
             .padding(.trailing, trailingInset)
-            #endif
             // Callers cancel this clearance with the shared rail offsets in layout,
             // while focused artwork and shadows retain room to draw.
             .padding(.vertical, metrics.railShadowClearance)
         }
-        #if os(iOS)
-        .contentMargins(.leading, leadingInset, for: .scrollContent)
-        .contentMargins(.trailing, trailingInset, for: .scrollContent)
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-        #endif
         .scrollClipDisabled()
     }
 }

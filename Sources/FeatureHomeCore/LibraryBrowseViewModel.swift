@@ -138,7 +138,7 @@ public final class LibraryBrowseViewModel {
     public var collectionScanIncomplete: Bool { queryPresentation.collectionScanIncomplete }
 
     public var supportsRecommendations: Bool {
-        browseScope == .library && provider.kind != .mediaShare
+        browseScope == .library && provider.kind != .stremio
             && [.movie, .series, .video, .mixedLibrary].contains(containerKind)
     }
 
@@ -214,7 +214,7 @@ public final class LibraryBrowseViewModel {
     /// name-sort letter index resolved with at least a couple of letters.
     public var showsLetterRail: Bool { letterEntries.count > 1 }
     /// Scan-completion refresh is relevant only to the device-local SMB catalog.
-    public var isMediaShare: Bool { provider.kind == .mediaShare }
+    public var isMediaShare: Bool { provider.kind == .stremio }
     /// Stable share id used to select this grid's status from ShareScanStatusModel.
     public var sourceServerID: String { provider.session.server.id }
     /// An aggregate's session represents its first source, not necessarily the one that failed.

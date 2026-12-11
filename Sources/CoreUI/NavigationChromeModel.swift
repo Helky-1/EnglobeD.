@@ -14,7 +14,7 @@ import Observation
 /// which manages its own visibility.
 ///
 /// Lives in `CoreUI` rather than beside the rail in `AppShell` because the stacks
-/// that know their own depth are spread across feature modules (`FeatureMusic`,
+/// that know their own depth are spread across feature modules (for example Home,
 /// `FeatureSettings`), and a Feature cannot import the shell.
 @MainActor
 @Observable
@@ -72,7 +72,6 @@ public extension View {
     }
 }
 
-#if os(tvOS)
 import UIKit
 
 public struct NavigationChromeTransitionAnchor: UIViewRepresentable {
@@ -124,5 +123,4 @@ public struct NavigationChromeTransitionAnchor: UIViewRepresentable {
         }
     }
 }
-#endif
 #endif

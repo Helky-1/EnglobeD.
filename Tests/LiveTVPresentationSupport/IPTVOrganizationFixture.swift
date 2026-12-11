@@ -42,10 +42,6 @@ struct IPTVOrganizationFixture: View {
         .environment(\.themePalette, .dark)
         .environment(\.colorScheme, .dark)
         .background { AppBackground(palette: .dark) }
-        #if os(iOS)
-        .environment(\.plozzMetrics, .touch(density: .standard))
-        .dynamicTypeSize(arguments.contains("--organization-large-text") ? .accessibility3 : .large)
-        #endif
     }
 
     private func canMutate() -> Bool { !arguments.contains("--organization-read-only") }

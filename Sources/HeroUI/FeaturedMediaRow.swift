@@ -4,18 +4,6 @@ import CoreUI
 import FeatureHomeCore
 import SwiftUI
 
-#if os(iOS)
-private struct FeaturedArtworkSelectionKey: EnvironmentKey {
-    static let defaultValue: ((MediaItem, MediaArtworkZoomSource) -> Void)? = nil
-}
-
-private extension EnvironmentValues {
-    var featuredArtworkSelection: ((MediaItem, MediaArtworkZoomSource) -> Void)? {
-        get { self[FeaturedArtworkSelectionKey.self] }
-        set { self[FeaturedArtworkSelectionKey.self] = newValue }
-    }
-}
-#endif
 
 public struct FeaturedMediaRow: View {
     private let title: Text
@@ -48,17 +36,6 @@ public struct FeaturedMediaRow: View {
         return copy
     }
 
-    #if os(iOS)
-    private var onSelectArtwork: ((MediaItem, MediaArtworkZoomSource) -> Void)?
-
-    public func artworkNavigation(
-        _ action: @escaping (MediaItem, MediaArtworkZoomSource) -> Void
-    ) -> Self {
-        var copy = self
-        copy.onSelectArtwork = action
-        return copy
-    }
-    #endif
 
     public func browsingRow(_ action: (() -> Void)?) -> Self {
         var copy = self
@@ -91,11 +68,7 @@ public struct FeaturedMediaRow: View {
     }
 
     private var television: Bool {
-        #if os(tvOS)
         true
-        #else
-        false
-        #endif
     }
     private var candidate: MediaItem? {
         guard !isLoading, isActive, scenePhase == .active, !reduceMotion,
@@ -113,16 +86,6 @@ public struct FeaturedMediaRow: View {
         ) { size in
             cards(size: size)
         }
-        #if os(iOS)
-        .environment(\.featuredArtworkSelection, { item, source in
-            coordinator.stop()
-            if let onSelectArtwork {
-                onSelectArtwork(item, source)
-            } else {
-                onSelect(item)
-            }
-        })
-        #endif
         .background {
             if let candidate {
                 FeaturedTrailerNomination(
@@ -162,7 +125,6 @@ public struct FeaturedMediaRow: View {
             }
             .id(item.stablePresentationID)
         }
-        #if os(tvOS)
         if let onBrowse {
             MediaRowBrowseCard(
                 width: size.width, featuredSize: size,
@@ -170,7 +132,6 @@ public struct FeaturedMediaRow: View {
                 action: { coordinator.stop(); onBrowse() }
             )
         }
-        #endif
     }
 }
 
@@ -183,11 +144,7 @@ private struct FeaturedTrailerNomination: View {
     let coordinator: FeaturedTrailerCoordinator
     let controller: HeroTrailerController
     let resolver: HeroTrailerResolving
-    #if os(tvOS)
     private let priority: Int? = 0 // The row nominated the actually focused card.
-    #else
-    @State private var priority: Int?
-    #endif
 
     private struct Request: Equatable {
         let itemID: String
@@ -198,16 +155,6 @@ private struct FeaturedTrailerNomination: View {
 
     var body: some View {
         Color.clear
-            #if !os(tvOS)
-            .onGeometryChange(for: Int?.self) { geometry in
-                let frame = geometry.frame(in: .scrollView(axis: .vertical))
-                guard let bounds = geometry.bounds(of: .scrollView(axis: .vertical)),
-                      frame.height > 0 else { return nil }
-                let visible = max(0, min(frame.maxY, bounds.height) - max(frame.minY, 0))
-                guard visible / frame.height >= 0.75 else { return nil }
-                return Int(abs(frame.midY - bounds.height / 2) / 20)
-            } action: { priority = $0 }
-            #endif
             .onChange(of: Request(itemID: item.stablePresentationID, scope: scope, muted: muted, priority: priority),
                       initial: true) { _, request in
                 if let priority = request.priority {
@@ -231,9 +178,6 @@ private struct FeaturedMediaCard: View {
     let showsVideo: Bool
     let onFocus: (Bool) -> Void
     let onSelect: () -> Void
-    #if os(iOS)
-    @Environment(\.featuredArtworkSelection) private var artworkNavigator
-    #endif
 
     var body: some View {
         FeaturedCardControl(
@@ -243,15 +187,6 @@ private struct FeaturedMediaCard: View {
                 HeroTrailerVideoLayer(controller: controller, role: .featured)
             }
         }
-        #if os(iOS)
-        .artworkNavigation { source in
-            if let artworkNavigator {
-                artworkNavigator(item, source)
-            } else {
-                onSelect()
-            }
-        }
-        #endif
     }
 }
 #endif

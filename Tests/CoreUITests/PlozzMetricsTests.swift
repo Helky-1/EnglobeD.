@@ -2,63 +2,26 @@
 import XCTest
 import SwiftUI
 import CoreModels
-#if os(tvOS)
 import UIKit
-#endif
 @testable import CoreUI
 
 final class PlozzMetricsTests: XCTestCase {
-    #if os(iOS)
-    func testPosterGridFillsWholeColumnsAtWindowAndCalendarWidths() {
-        for density in UIDensity.allCases {
-            let metrics = PlozzMetrics.touch(density: density)
-            for style in CardStyle.allCases {
-                for viewport: CGFloat in [320, 390, 482, 700, 834, 842, 1194] {
-                    let pageInset: CGFloat = viewport < 600 ? 22 : 36
-                    let inset = PlozziOSMediaRailLayout.artworkAlignedInset(pageInset, metrics: metrics, cardStyle: style)
-                    let width = viewport - 2 * inset
-                    let layout = PlozziOSPosterGridLayout(contentWidth: width, metrics: metrics, cardStyle: style)
-                    let slot = layout.metrics.cardSlotWidth(for: .poster, cardStyle: style)
-                    XCTAssertEqual(
-                        CGFloat(layout.columns) * slot + CGFloat(layout.columns - 1) * layout.spacing,
-                        width, accuracy: 0.001
-                    )
-                    XCTAssertEqual(
-                        layout.metrics.posterHeight / layout.metrics.posterWidth,
-                        metrics.posterHeight / metrics.posterWidth, accuracy: 0.001
-                    )
-                    XCTAssertGreaterThan(layout.metrics.posterWidth, 0)
-                    let margin = (slot - layout.metrics.posterWidth) / 2
-                    XCTAssertEqual(inset + margin, pageInset, accuracy: 0.001)
-                }
-            }
-        }
-    }
-    #endif
     func testSettingsControlLabelsUseTheNavigationBodyFont() {
         XCTAssertEqual(SettingsRowMetrics.titleFont, Font.body)
-        #if os(tvOS)
         XCTAssertEqual(SettingsRowMetrics.optionFont, SettingsRowMetrics.titleFont)
         XCTAssertEqual(SettingsRowMetrics.helperFont, SettingsRowMetrics.descriptionFont)
         XCTAssertEqual(SettingsRowMetrics.descriptionFont, Font.caption)
-        #else
-        XCTAssertEqual(SettingsRowMetrics.descriptionFont, Font.footnote)
-        #endif
         XCTAssertGreaterThan(SettingsRowMetrics.segmentedTrackInset, 0)
         XCTAssertLessThan(SettingsRowMetrics.segmentedTrackInset, SettingsRowMetrics.verticalPadding(.primary))
     }
 
     func testContainedSettingsFocusCornersAreConcentricWithTheirGroup() {
         XCTAssertGreaterThan(SettingsRowMetrics.formGroupInset, 0)
-        #if os(tvOS)
         let groupRadius = SettingsFormMetrics.groupCornerRadius
         XCTAssertEqual(SettingsFormMetrics.groupInset, 16)
         XCTAssertEqual(SettingsRowMetrics.formGroupInset, SettingsFormMetrics.groupInset)
         XCTAssertEqual(SettingsRowMetrics.formRowCornerRadius, 12)
         XCTAssertEqual(SettingsFormMetrics.headingInset, 28)
-        #else
-        let groupRadius = PlozzTheme.Metrics.Radius.card
-        #endif
         XCTAssertEqual(
             SettingsRowMetrics.formRowCornerRadius + SettingsRowMetrics.formGroupInset,
             groupRadius
@@ -140,7 +103,6 @@ final class PlozzMetricsTests: XCTestCase {
         XCTAssertEqual(widths, widths.sorted())
     }
 
-    #if os(tvOS)
     func testHugeHomeCardsAtMaximumTextFitTheRowWithoutSacrificingTypeOrThePeek() {
         let viewport: CGFloat = 1776
         let height: CGFloat = 622
@@ -222,7 +184,6 @@ final class PlozzMetricsTests: XCTestCase {
             XCTAssertEqual(available - floor(available / pitch) * pitch, size.width / 4, accuracy: 0.001)
         }
     }
-    #endif
 
     func testRailCanParkAtAPartialFinalSlotWithoutLosingTheLeadingStop() {
         XCTAssertEqual(RowSlotTargets.slot(for: 0, pitch: 366, maximum: 105), 0)
@@ -279,11 +240,7 @@ final class PlozzMetricsTests: XCTestCase {
                 }
             }
         }
-        #if os(tvOS)
         XCTAssertEqual(PlozzMetrics.standard.progressBarHeight, 8)
-        #else
-        XCTAssertEqual(PlozzMetrics.touch(density: .standard).progressBarHeight, 6)
-        #endif
     }
 
     func testTouchCardsUseProportionateBadgesAndCaptionSpacing() {
@@ -448,15 +405,8 @@ final class PlozzMetricsTests: XCTestCase {
         for density in UIDensity.allCases {
             let standard = PlozzMetrics.touch(density: density)
             let accessible = PlozzMetrics.touch(density: density, dynamicTypeSize: .accessibility3)
-            #if os(iOS)
-            XCTAssertGreaterThanOrEqual(standard.posterTitleFontSize, 13)
-            XCTAssertGreaterThanOrEqual(standard.posterSubtitleFontSize, 12)
-            XCTAssertGreaterThan(accessible.posterTitleFontSize, standard.posterTitleFontSize)
-            XCTAssertGreaterThan(accessible.posterSubtitleFontSize, standard.posterSubtitleFontSize)
-            #else
             XCTAssertEqual(standard.posterTitleFontSize, standard.cardTitleFontSize)
             XCTAssertEqual(accessible.posterSubtitleFontSize, accessible.cardSubtitleFontSize)
-            #endif
         }
     }
 
@@ -565,17 +515,9 @@ final class PlozzMetricsTests: XCTestCase {
         let standard = PlozzMetrics(density: .standard)
         let extraLarge = PlozzMetrics(density: .extraLarge)
 
-        #if os(iOS)
-        let minimumFontSize = PlozzTheme.Metrics.cardStatusCueTouchMinFontSize
-        let minimumHorizontalPadding =
-            PlozzTheme.Metrics.cardStatusCueTouchMinHorizontalPadding
-        let minimumVerticalPadding =
-            PlozzTheme.Metrics.cardStatusCueTouchMinVerticalPadding
-        #else
         let minimumFontSize = PlozzTheme.Metrics.cardStatusCueMinFontSize
         let minimumHorizontalPadding = PlozzTheme.Metrics.cardStatusCueMinHorizontalPadding
         let minimumVerticalPadding = PlozzTheme.Metrics.cardStatusCueMinVerticalPadding
-        #endif
 
         XCTAssertEqual(micro.cardStatusCueFontSize, minimumFontSize)
         XCTAssertGreaterThan(extraLarge.cardStatusCueFontSize, standard.cardStatusCueFontSize)
@@ -589,23 +531,5 @@ final class PlozzMetricsTests: XCTestCase {
         )
     }
 
-    #if os(iOS)
-    func testTouchStatusCueUsesCaptionTypographyAndAdaptsToDynamicType() {
-        let standard = PlozzMetrics.touch(density: .standard, dynamicTypeSize: .large)
-        let accessibility = PlozzMetrics.touch(
-            density: .standard,
-            dynamicTypeSize: .accessibility1
-        )
-
-        XCTAssertLessThan(
-            standard.cardStatusCueFontSize,
-            PlozzTheme.Metrics.cardStatusCueFontSize
-        )
-        XCTAssertGreaterThan(
-            accessibility.cardStatusCueFontSize,
-            standard.cardStatusCueFontSize
-        )
-    }
-    #endif
 }
 #endif

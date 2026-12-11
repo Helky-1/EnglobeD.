@@ -86,7 +86,6 @@ public struct HomeRowsSettingsView: View {
     public var body: some View {
         switch searchPage {
         case .home: menu
-        #if os(tvOS)
         case .homeRowStyle:
             if searchRequest?.targetID == "showcase-discovery-row", hero.settings.spotlightEnabled {
                 HomeHeroSettingsView(libraries: libraries, accounts: accounts, visibility: visibility)
@@ -99,7 +98,6 @@ public struct HomeRowsSettingsView: View {
             } else {
                 HomeRowStyleSettingsView(libraries: libraries, accounts: accounts)
             }
-        #endif
         case .hero, .heroContent, .heroRatings, .heroTrailers, .heroDiscovery, .heroLibraries, .heroCollections:
             HomeHeroSettingsView(
                 libraries: libraries, accounts: accounts, visibility: visibility, initialPage: heroPage
@@ -152,7 +150,6 @@ public struct HomeRowsSettingsView: View {
             .accessibilityValue(heroSummary ?? Text(verbatim: ""))
             .accessibilityIdentifier("home-section-hero")
             .settingsSearchAnchor("home-hero")
-            #if os(tvOS)
             HomeEditorLink {
                 HomeRowStyleSettingsView(libraries: libraries, accounts: accounts)
                     .environment(hero)
@@ -167,7 +164,6 @@ public struct HomeRowsSettingsView: View {
             .accessibilityValue(hero.settings.immersiveRows ? Text("Showcase") : Text("Classic"))
             .accessibilityIdentifier("home-row-style")
             .settingsSearchAnchor("home-row-style")
-            #endif
             HomeEditorLink {
                 CardCaptionCustomizationView(cards: cards, scope: .home, visibility: visibility)
                     .environment(hero)
@@ -205,11 +201,7 @@ public struct HomeRowsSettingsView: View {
     }
 
     private var heroSummary: Text? {
-        #if os(tvOS)
         return hero.settings.spotlightEnabled ? Text("On") : Text("Off")
-        #else
-        return hero.settings.isEnabled ? nil : Text("Off")
-        #endif
     }
 }
 
@@ -278,22 +270,12 @@ struct HomeSectionsSettingsView: View {
     var body: some View {
         ScrollViewReader { scroll in
             editor
-                #if os(iOS)
-                .task(id: reorderSession?.initialElement) {
-                    guard let target = reorderSession?.initialElement else { return }
-                    await Task.yield()
-                    guard !Task.isCancelled else { return }
-                    scroll.scrollTo(target)
-                }
-                #endif
         }
     }
 
     private var editor: some View {
         HomeEditorPage(title: Text("Home rows"), showsHeader: true) {
-            #if os(tvOS)
             reorderButton
-            #endif
         } content: {
             SettingsSectionGroup {
                 editorControls
@@ -390,7 +372,6 @@ struct HomeSectionsSettingsView: View {
                 .disabled(isReordering)
                 .accessibilityIdentifier("home-hidden-continue-watching-settings")
             }
-            #if os(tvOS)
             if hero.settings.style == .followsFocus {
                 HomeEditorLink {
                     if hero.effectiveSettings.showsDiscoverRow {
@@ -409,7 +390,6 @@ struct HomeSectionsSettingsView: View {
                 .disabled(isReordering)
                 .accessibilityIdentifier("home-layout-discovery")
             }
-            #endif
             if editError != nil {
                 InlineErrorMessage(Text("Couldn't update this row. Try again."))
             }
@@ -418,11 +398,6 @@ struct HomeSectionsSettingsView: View {
             }
             .disabled(isReordering)
         }
-        #if os(iOS)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { reorderButton }
-        }
-        #endif
         .task(id: HomeSectionCatalogModel.loadID(
             libraries: libraries, accounts: accounts, visibility: visibility, revision: reloadRevision
         )) {
@@ -443,9 +418,7 @@ struct HomeSectionsSettingsView: View {
             .id(ObjectIdentifier(visibility))
             .disabled(isReordering)
             .frame(maxWidth: .infinity, alignment: .leading)
-            #if os(tvOS)
             .focusSection()
-            #endif
     }
 
     private var reorderButton: some View {
@@ -463,9 +436,7 @@ struct HomeSectionsSettingsView: View {
         .disabled(isLifting || (!isReordering && currentCatalog.sections(in: visibility.visibility).enabled.isEmpty))
         .accessibilityIdentifier("home-section-reorder")
         .settingsSearchAnchor("home-row-arrangement")
-        #if os(tvOS)
         .plozzActionButton(role: .secondary)
-        #endif
     }
 
     private func beginReordering(at element: HomeRowID? = nil) {
@@ -477,11 +448,7 @@ struct HomeSectionsSettingsView: View {
         reorderSession = HomeSectionReorderSession(
             catalog: catalog, visibility: visibility.visibility, initialElement: element
         )
-        #if os(tvOS)
         isLifting = element != nil
-        #else
-        isLifting = false
-        #endif
         editError = nil
     }
 

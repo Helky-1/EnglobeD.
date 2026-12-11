@@ -1,14 +1,9 @@
-#if os(tvOS) || os(iOS)
 import AppRuntime
 import CoreModels
 import CryptoKit
 import FeatureAuth
 import XCTest
-#if os(tvOS)
 @testable import AppShell
-#elseif os(iOS)
-@testable import AppShelliOS
-#endif
 
 @MainActor
 final class WatchlistCloudApplyTests: XCTestCase {
@@ -18,11 +13,7 @@ final class WatchlistCloudApplyTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let accounts = AccountStore(secureStore: InMemorySecureStore())
         let profileStore = ProfileStore(defaults: defaults)
-        #if os(tvOS)
         let app = AppState(accountStore: accounts, profilesModel: ProfilesModel(store: profileStore))
-        #elseif os(iOS)
-        let app = PlozziOSAppModel(accountStore: accounts, profileStore: profileStore)
-        #endif
         let profileID = ProfileStore.defaultProfileID
         let model = app.universalWatchlist
         let aliasID = MediaAliasID()
@@ -49,4 +40,3 @@ final class WatchlistCloudApplyTests: XCTestCase {
         XCTAssertFalse(model.activeSnapshot.contains(aliasID: aliasID))
     }
 }
-#endif

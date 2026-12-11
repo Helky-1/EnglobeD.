@@ -9,9 +9,6 @@ public struct RatingsBadgeRow: View {
     private let ratings: [ExternalRating]
     private let familyGuidanceAge: Double?
     @Environment(\.metadataTextScale) private var textScale
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
 
     public init(ratings: [ExternalRating], familyGuidanceAge: Double? = nil) {
         self.ratings = ratings
@@ -36,11 +33,7 @@ public struct RatingsBadgeRow: View {
     }
 
     private var alignment: WrappingHStackLayout.RowAlignment {
-        #if os(iOS)
-        return horizontalSizeClass == .compact ? .center : .leading
-        #else
         return .leading
-        #endif
     }
 }
 
@@ -76,36 +69,20 @@ public struct FamilyGuidanceAgeBadge: View {
     }
 
     private var iconToAgeSpacing: CGFloat {
-        #if os(tvOS)
         // Compensate the artwork's trailing inset without resizing the mark.
         -textScale
-        #else
-        MetadataBadgeSpacing.iconToValue * badgeScale
-        #endif
     }
 
     private var iconSize: CGFloat {
-        #if os(iOS)
-        24 * badgeScale
-        #else
         32 * textScale
-        #endif
     }
 
     private var badgeScale: CGFloat {
-        #if os(iOS)
-        mobileScale * textScale
-        #else
         textScale
-        #endif
     }
 
     private var valueFont: Font {
-        #if os(iOS)
-        textScale == 1 ? .subheadline.weight(.medium) : .system(size: 15 * badgeScale, weight: .medium)
-        #else
         .system(size: 23 * textScale, weight: .medium)
-        #endif
     }
 }
 
@@ -120,34 +97,19 @@ public struct RatingBadge: View {
     @Environment(\.mediaBadgeScale) private var containerScale
     @Environment(\.metadataTextScale) private var textScale
     @ScaledMetric(relativeTo: .subheadline) private var mobileScale: CGFloat = 1
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
 
     /// One shared type scale + weight for every score, matching the adjacent
     /// year/runtime metadata line so the whole bottom row reads consistently.
     private var valueFont: Font {
-        #if os(iOS)
-        return textScale == 1 ? .subheadline.weight(.medium) : .system(size: 15 * badgeScale, weight: .medium)
-        #else
         return .system(size: 23 * textScale, weight: .medium)
-        #endif
     }
 
     private var iconSize: CGFloat {
-        #if os(iOS)
-        return horizontalSizeClass == .compact ? 18 : 20
-        #else
         return 24
-        #endif
     }
 
     private var badgeScale: CGFloat {
-        #if os(iOS)
-        mobileScale * textScale
-        #else
         textScale
-        #endif
     }
 
     public init(rating: ExternalRating) {
@@ -331,9 +293,6 @@ public struct RatingTile: View {
 
 /// Shared score geometry inside a rating tile.
 struct RatingValue: View {
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
     private let rating: ExternalRating
     private let compact: Bool
 
@@ -384,47 +343,27 @@ struct RatingValue: View {
 
     private var iconSize: CGFloat {
         if compact { return 24 }
-        #if os(tvOS)
         return 32
-        #else
-        return horizontalSizeClass == .compact ? 24 : 28
-        #endif
     }
 
     private var iconRowHeight: CGFloat { iconSize * 1.5 }
 
     private var valueFont: Font {
-        #if os(tvOS)
         return .system(size: compact ? 24 : 28, weight: .semibold)
-        #else
-        return .title2.weight(.semibold)
-        #endif
     }
 
     private var subtitleFontSize: CGFloat {
-        #if os(tvOS)
         return 18
-        #else
-        return horizontalSizeClass == .compact ? 12 : 14
-        #endif
     }
 
     private var subtitleRowHeight: CGFloat { subtitleFontSize * 1.4 }
 
     private var subtitleHeight: CGFloat? {
-        #if os(tvOS)
         compact ? nil : subtitleRowHeight
-        #else
-        nil
-        #endif
     }
 
     private var subtitleFont: Font {
-        #if os(iOS)
-        return .caption.weight(.medium)
-        #else
         return .system(size: subtitleFontSize, weight: .medium)
-        #endif
     }
 
     private var valueSpacing: CGFloat {

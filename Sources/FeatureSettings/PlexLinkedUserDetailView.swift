@@ -18,7 +18,7 @@ struct PlexLinkedUserDetailView: View {
     @State private var loading = true
 
     private var plexAccounts: [Account] {
-        scope.accounts.filter { $0.server.provider == .plex && scope.isAccountIncludedInActiveProfile($0.id) }
+        scope.accounts.filter { $0.server.provider == .stremio && scope.isAccountIncludedInActiveProfile($0.id) }
     }
 
     private var account: Account? {
@@ -127,13 +127,13 @@ struct PlexLinkedUserDetailView: View {
             } else {
                 HStack(spacing: 16) {
                     ZStack {
-                        Circle().fill(ProviderIcon.tint(.plex).opacity(0.18))
+                        Circle().fill(ProviderIcon.tint(.stremio).opacity(0.18))
                         Image(systemName: "person.crop.circle.fill")
                             .font(.title2)
-                            .foregroundStyle(ProviderIcon.tint(.plex))
+                            .foregroundStyle(ProviderIcon.tint(.stremio))
                     }
                     .frame(width: 52, height: 52)
-                    .overlay(Circle().strokeBorder(ProviderIcon.tint(.plex).opacity(0.45), lineWidth: 1.5))
+                    .overlay(Circle().strokeBorder(ProviderIcon.tint(.stremio).opacity(0.45), lineWidth: 1.5))
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text("Account owner").font(.headline)
@@ -141,8 +141,8 @@ struct PlexLinkedUserDetailView: View {
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(Capsule().fill(ProviderIcon.tint(.plex).opacity(0.18)))
-                                .foregroundStyle(ProviderIcon.tint(.plex))
+                                .background(Capsule().fill(ProviderIcon.tint(.stremio).opacity(0.18)))
+                                .foregroundStyle(ProviderIcon.tint(.stremio))
                         }
                     }
                     Spacer()

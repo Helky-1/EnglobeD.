@@ -136,11 +136,9 @@ public protocol VideoEngine: AnyObject {
     /// A stationary clock in this state isn't a request to pause or restart it.
     var isDrivingPostSeekPlayback: Bool { get }
 
-    #if os(iOS) || os(tvOS)
     /// Borrowed software output for infrequent preview-color analysis, not a second decoder.
     func previewVideoFrame() -> CVPixelBuffer?
     var previewFrameGeneration: UInt64? { get }
-    #endif
 
     /// iOS opt-in for audio to continue without PiP or an external display.
     func setBackgroundAudioEnabled(_ enabled: Bool)
@@ -485,10 +483,8 @@ public extension VideoEngine {
     var maximumPlaybackSpeed: Double { 4 }
     var nowPlayingPlayer: AVPlayer? { nil }
     var isDrivingPostSeekPlayback: Bool { false }
-    #if os(iOS) || os(tvOS)
     func previewVideoFrame() -> CVPixelBuffer? { nil }
     var previewFrameGeneration: UInt64? { nil }
-    #endif
     func setBackgroundAudioEnabled(_ enabled: Bool) {}
 
     /// Default: the engine's playback resources survive background suspension.
@@ -576,40 +572,3 @@ public extension VideoEngine {
 }
 #endif
 
-#if os(iOS)
-import AVKit
-
-/// An engine that can present Picture in Picture.
-///
-/// Declared here rather than reaching for the concrete engine so the app shell
-/// does not have to know which engine is playing: PiP presents from an
-/// `AVPlayerLayer`, and only the native path has one. An engine that cannot
-/// present returns nil and the host hides the control.
-public protocol PictureInPicturePresentingEngine: AnyObject {
-    func pictureInPicturePlayerLayer() -> AVPlayerLayer?
-    func setPictureInPictureActive(_ active: Bool)
-
-    /// True while a Picture in Picture window or an AirPlay receiver is showing
-    /// this playback, so the session must keep running when the app leaves the
-    /// foreground instead of pausing with it.
-    var continuesPlaybackInBackground: Bool { get }
-
-    /// The AirPlay receiver currently showing this video, or nil when playback is
-    /// local or in a Picture in Picture window on this device.
-    var externalPlaybackRouteName: String? { get }
-
-    /// Called when the presenting layer is replaced.
-    ///
-    /// The layer is not stable for the life of a session: an audio-track change,
-    /// an engine hand-off, and the AirPlay hand-off (which reloads the source
-    /// against the device's LAN address) each rebuild the player and its layer.
-    /// A Picture in Picture controller bound to the previous one reports itself
-    /// impossible and cannot present, so the host has to rebuild rather than
-    /// wait for some unrelated state change to happen to re-trigger it.
-    var onPresentationLayerChanged: (() -> Void)? { get set }
-
-    /// Routes subtitles through the video pipeline, so they reach a Picture in
-    /// Picture window that the host's own overlay cannot follow into.
-    func setNativeSubtitlesActive(_ active: Bool)
-}
-#endif

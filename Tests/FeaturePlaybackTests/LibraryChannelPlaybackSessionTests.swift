@@ -1,6 +1,6 @@
 #if DEBUG && canImport(AVFoundation)
 import CoreModels
-import TraktService
+
 import XCTest
 #if canImport(UIKit)
 import UIKit

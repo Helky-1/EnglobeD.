@@ -33,8 +33,8 @@ public struct ServerUserAvatar: View {
     private var initial: some View {
         let text = Text(String(name.prefix(1)).uppercased())
             .font(.system(size: size * 0.34, weight: .semibold))
-        if provider == .plex {
-            text.foregroundStyle(ProviderBrandMark.brandTint(.plex))
+        if provider == .stremio {
+            text.foregroundStyle(ProviderBrandMark.brandTint(.stremio))
         } else {
             text
         }

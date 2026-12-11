@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import HeroUI
 import Observation
@@ -162,4 +161,3 @@ private struct ExposureFixtureView: View {
         .environment(\.scenePhase, model.phase)
     }
 }
-#endif

@@ -9,13 +9,7 @@ import XCTest
 @MainActor
 final class ICloudOnboardingHostedTests: XCTestCase {
     func testChoicesRenderInBothThemesAndPrimaryReceivesTVFocus() async throws {
-        #if os(tvOS)
         let sizes: [(CGFloat, CGFloat, DynamicTypeSize)] = [(1920, 1080, .large)]
-        #else
-        let sizes: [(CGFloat, CGFloat, DynamicTypeSize)] = [
-            (393, 852, .large), (393, 852, .accessibility1), (1024, 1366, .large)
-        ]
-        #endif
         for scheme in [ColorScheme.dark, .light] {
             for (width, height, typeSize) in sizes {
                 try await render(width: width, height: height, typeSize: typeSize, scheme: scheme)
@@ -68,11 +62,9 @@ final class ICloudOnboardingHostedTests: XCTestCase {
         case .slow: "Set up manually"
         default: nil
         }
-        #if os(tvOS)
         if expectedFocus != nil {
             try await waitUntil { UIFocusSystem(for: window)?.focusedItem != nil }
         }
-        #endif
         func spinners(in view: UIView) -> [UIActivityIndicatorView] {
             (view as? UIActivityIndicatorView).map { [$0] } ?? view.subviews.flatMap(spinners)
         }
@@ -132,7 +124,6 @@ final class ICloudOnboardingHostedTests: XCTestCase {
             XCTAssertTrue(text.contains(label), "Missing \(label): \(text)")
         }
         XCTAssertTrue(choices.isEmpty, "Rendering/default focus must never accept iCloud for the user.")
-        #if os(tvOS)
         guard let expectedFocus else { return }
         let button = try XCTUnwrap(observations.first {
             $0.topCandidates(1).first?.string == expectedFocus
@@ -164,17 +155,10 @@ final class ICloudOnboardingHostedTests: XCTestCase {
                   label != expectedFocus else { continue }
             XCTAssertFalse(nativeFrame.intersects(frame(observation)), "\(label) must not receive initial focus.")
         }
-        #endif
     }
 
     func testRestorationShowsManualSetupOnlyWhenSlowOrUnavailable() async throws {
-        #if os(tvOS)
         let sizes: [(CGFloat, CGFloat, DynamicTypeSize)] = [(1920, 1080, .large)]
-        #else
-        let sizes: [(CGFloat, CGFloat, DynamicTypeSize)] = [
-            (393, 852, .large), (393, 852, .accessibility1), (1024, 1366, .large)
-        ]
-        #endif
         for phase in [InitialSetupRestorationPhase.checking, .restoring, .slow, .unavailable, .stopping] {
             for scheme in [ColorScheme.dark, .light] {
                 for (width, height, typeSize) in sizes {
@@ -186,11 +170,7 @@ final class ICloudOnboardingHostedTests: XCTestCase {
     }
 
     func testAllActualRestorationActivitiesRender() async throws {
-        #if os(tvOS)
         let size: (CGFloat, CGFloat) = (1920, 1080)
-        #else
-        let size: (CGFloat, CGFloat) = (393, 852)
-        #endif
         for activity in [InitialSetupRestorationActivity.checkingICloud, .profilesAndSettings, .servers,
                          .liveTVSources, .signingInToServers] {
             try await render(width: size.0, height: size.1, typeSize: .large, scheme: .dark,

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 @testable import AppShell
 
@@ -24,4 +23,3 @@ final class PinnedSidebarPageButtonTests: XCTestCase {
         ))
     }
 }
-#endif

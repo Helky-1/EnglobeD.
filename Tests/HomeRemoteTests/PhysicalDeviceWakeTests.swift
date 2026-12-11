@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class PhysicalDeviceWakeTests: XCTestCase {
     func testWakePhysicalAppleTVWithOneHomePress() throws {
-        #if !os(tvOS) || targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
         throw XCTSkip("Physical Apple TV wake only.")
         #else
         let environment = ProcessInfo.processInfo.environment

@@ -30,11 +30,7 @@ public struct ProfileChip: View {
     }
 
     private var avatarSize: CGFloat {
-        #if os(iOS)
-        28
-        #else
         44
-        #endif
     }
 }
 #endif

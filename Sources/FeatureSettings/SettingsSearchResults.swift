@@ -39,7 +39,6 @@ public struct SettingsSearchResults: View {
         if results.isEmpty {
             ContentUnavailableView.search(text: query)
         } else {
-            #if os(tvOS)
             VStack(alignment: .leading, spacing: 16) {
                 if isEmptyQuery {
                     Text("Suggestions").font(.headline).foregroundStyle(.secondary)
@@ -58,28 +57,6 @@ public struct SettingsSearchResults: View {
             .labelStyle(SettingsIconLabelStyle())
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings-search-results")
-            #else
-            List {
-                if isEmptyQuery {
-                    Text("Suggestions").font(.headline).foregroundStyle(.secondary)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
-                ForEach(results) { entry in
-                    Button { onSelect(entry, nil) } label: {
-                        resultLabel(entry)
-                    }
-                    .buttonStyle(.plain)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .accessibilityIdentifier("settings-search-result-\(entry.id)")
-                }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .contentMargins(.vertical, 0, for: .scrollContent)
-            .accessibilityIdentifier("settings-search-results")
-            #endif
         }
     }
 
@@ -90,11 +67,7 @@ public struct SettingsSearchResults: View {
                 Text(verbatim: entry.destinationPath(on: platform).map {
                     $0.resolved(locale: locale)
                 }.joined(separator: " › "))
-                #if os(tvOS)
                 .font(.caption)
-                #else
-                .font(.subheadline)
-                #endif
                 .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -113,7 +86,6 @@ public struct SettingsSearchResults: View {
     }
 }
 
-#if os(tvOS)
 struct SettingsSearchTelevisionView<Content: View>: View {
     var isKids = false
     var wetrakrConfigured: Bool
@@ -191,4 +163,3 @@ struct SettingsSearchTelevisionView<Content: View>: View {
         .accessibilityIdentifier("settings-search-card")
     }
 }
-#endif

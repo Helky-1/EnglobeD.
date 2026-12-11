@@ -2,7 +2,7 @@
 @preconcurrency import AVFoundation
 @testable import CoreModels
 import Foundation
-import TraktService
+
 import XCTest
 #if canImport(UIKit)
 import UIKit

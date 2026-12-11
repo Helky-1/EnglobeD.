@@ -7,26 +7,16 @@ final class ContentRefreshReturnInteractionTests: XCTestCase {
     }
 
     func testWatchlistCustomRowOpensWhileRecentlyAddedIsPending() {
-        #if os(tvOS)
         let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.FocusHost")
-        #else
-        let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.PresentationHost")
-        #endif
         app.launchArguments = ["--content-refresh-return-fixture", "--hold-recently-added"]
         app.launch()
         defer { app.terminate() }
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Refresh verification")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 12), app.debugDescription)
-        #if os(tvOS)
         for _ in 0..<3 where !card.hasFocus { XCUIRemote.shared.press(.down) }
         XCTAssertTrue(card.hasFocus, app.debugDescription)
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(app.staticTexts["Selected Refresh verification"].waitForExistence(timeout: 5))
-        #else
-        XCTAssertTrue(card.isHittable, app.debugDescription)
-        card.tap()
-        XCTAssertTrue(playButton(in: app).waitForExistence(timeout: 8), app.debugDescription)
-        #endif
     }
 
     func testMovieProgressUpdatesAfterRealBackgroundReturn() throws {
@@ -45,7 +35,6 @@ final class ContentRefreshReturnInteractionTests: XCTestCase {
         try exercise(series: true, navigation: true)
     }
 
-    #if os(tvOS)
     func testExplicitFourthEpisodeEntryPlaysFourthEpisodeDespiteFirstEpisodeResumePointer() {
         let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.FocusHost")
         app.launchArguments = ["--content-refresh-return-fixture", "--refresh-series", "--refresh-enter-fourth-episode"]
@@ -75,14 +64,9 @@ final class ContentRefreshReturnInteractionTests: XCTestCase {
             }
         }
     }
-    #endif
 
     private func exercise(series: Bool, navigation: Bool = false) throws {
-        #if os(tvOS)
         let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.FocusHost")
-        #else
-        let app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.PresentationHost")
-        #endif
         app.launchArguments = ["--content-refresh-return-fixture"]
         if series { app.launchArguments.append("--refresh-series") }
         app.launch()
@@ -93,20 +77,12 @@ final class ContentRefreshReturnInteractionTests: XCTestCase {
         let before = play.label
         capture(app, name: "refresh-before-\(series ? "series" : "movie")")
         if navigation {
-            #if os(tvOS)
             select(play)
-            #else
-            select(app.buttons["refresh-cover"])
-            #endif
             XCTAssertTrue(app.buttons["refresh-return"].waitForExistence(timeout: 10))
             awaitReturnDelay()
             select(app.buttons["refresh-return"])
         } else {
-            #if os(tvOS)
             XCUIRemote.shared.press(.home)
-            #else
-            XCUIDevice.shared.press(.home)
-            #endif
             XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
             // The fixture uses a one-second threshold, not a synthetic notification.
             awaitReturnDelay()
@@ -126,14 +102,10 @@ final class ContentRefreshReturnInteractionTests: XCTestCase {
     }
 
     private func select(_ button: XCUIElement) {
-        #if os(tvOS)
         for _ in 0..<5 where !button.hasFocus { XCUIRemote.shared.press(.up) }
         for _ in 0..<5 where !button.hasFocus { XCUIRemote.shared.press(.right) }
         XCTAssertTrue(button.hasFocus)
         XCUIRemote.shared.press(.select)
-        #else
-        button.tap()
-        #endif
     }
 
     private func awaitReturnDelay() {

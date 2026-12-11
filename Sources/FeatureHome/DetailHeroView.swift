@@ -93,9 +93,7 @@ struct DetailHeroView: View, Equatable {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.seasonRequestContextID) private var seasonRequestContextID
     @Environment(ProfilesModel.self) private var profiles: ProfilesModel?
-    #if os(tvOS)
     @Environment(\.detailEntranceSession) private var detailEntrance
-    #endif
     /// The item whose artwork fills the backdrop *and* supplies the branded title
     /// logo. Defaults to `item`. A series page pins this to the series itself so
     /// the background and logo retain the page's identity independently of Play.
@@ -1209,7 +1207,6 @@ struct DetailHeroView: View, Equatable {
         .onChange(of: seasonRequestAvailability) { _, _ in activatePendingPrimaryAction() }
         .onChange(of: seasonRequestAvailabilityResolved) { _, _ in activatePendingPrimaryAction() }
         .onChange(of: seasonRequestAvailabilityFailed) { _, _ in activatePendingPrimaryAction() }
-        #if os(tvOS)
         .onChange(of: detailEntrance?.primaryActionPressGeneration) { _, _ in
             if playButtonHasFocus || playButtonFocus?.wrappedValue == true || heroActionRowFocus == .play {
                 queuePrimaryAction(.play)
@@ -1222,7 +1219,6 @@ struct DetailHeroView: View, Equatable {
             }
         }
         .onChange(of: detailEntrance?.blocksNavigation) { _, _ in activatePendingPrimaryAction() }
-        #endif
         // Cross-fade the hero text as the focused context changes, while the
         // backdrop swaps underneath it.
         .onReceive(
@@ -1259,11 +1255,7 @@ struct DetailHeroView: View, Equatable {
     }
 
     private var canActivateDeferredAction: Bool {
-        #if os(tvOS)
         isVisible && allowsDeferredActivation && scenePhase == .active && detailEntrance?.isClosing != true
-        #else
-        isVisible && allowsDeferredActivation && scenePhase == .active
-        #endif
     }
 
     private func queuePrimaryAction(_ kind: PendingPrimaryAction.Kind) {
@@ -1279,9 +1271,7 @@ struct DetailHeroView: View, Equatable {
 
     private func preparePrimaryAction() {
         if pendingPrimaryAction != nil { pendingPrimaryAction = nil }
-        #if os(tvOS)
         detailEntrance?.finishOpeningForPrimaryAction()
-        #endif
     }
 
     private func activatePendingPrimaryAction() {
@@ -1317,11 +1307,7 @@ struct DetailHeroView: View, Equatable {
     }
 
     private var hasStagedEntrance: Bool {
-        #if os(tvOS)
         detailEntrance != nil
-        #else
-        false
-        #endif
     }
 
     /// The episode's own 16:9 still, inset opposite the text on an episode page.
@@ -2242,9 +2228,7 @@ private struct SeriesDetailHeroBackdrop: View {
     let trailerController: HeroTrailerController
     let showsTrailer: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #if os(tvOS)
     @Environment(\.detailEntranceSession) private var detailEntrance
-    #endif
 
     var body: some View {
         let receded = recedeModel?.isReceded == true
@@ -2281,11 +2265,9 @@ private struct SeriesDetailHeroBackdrop: View {
         // back through a freshly-pushed NavigationStack before the safe area
         // settles and temporarily center the whole page off-screen.
         .frame(width: width)
-        #if os(tvOS)
         .onChange(of: showsTrailer, initial: true) { _, showing in
             if showing { detailEntrance?.resolvedDestinationVideo() }
         }
-        #endif
         // Keep parallax on the browser's clock and transform the completed layer
         // so its mask/artwork do not re-render on every animation frame.
         .offset(y: receded ? -SeriesEpisodeBrowserLayout.heroBackdropRecedeLift : 0)

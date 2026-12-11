@@ -4,7 +4,6 @@ import CoreSecureStore
 import FeatureHomeCore
 import Foundation
 import MetadataKit
-import SeerService
 
 @MainActor
 public enum DiscoverRuntime {
@@ -13,16 +12,11 @@ public enum DiscoverRuntime {
         accounts: [ResolvedAccount],
         identitySources: @escaping @Sendable (MediaItem) -> [MediaSourceRef],
         visibility: HomeLibraryVisibility,
-        seer: SeerService,
         language: String,
         pendingWatchMutations: @escaping @Sendable () async -> [WatchMutation],
         isCurrent: @escaping @MainActor @Sendable () -> Bool
     ) -> DiscoverBrowseModel {
-        let revision = seer.connectionRevision
-        let configured = seer.isConfigured
-        let current: @MainActor @Sendable () -> Bool = {
-            isCurrent() && seer.connectionRevision == revision
-        }
+        let current: @MainActor @Sendable () -> Bool = { isCurrent() }
         let resolve: DiscoverBrowseModel.LibraryResolver = { items, lookup in
             await resolveLibrarySources(items, accounts: accounts, identitySources: identitySources,
                                         visibility: visibility, lookup: lookup, isCurrent: current)
@@ -30,7 +24,7 @@ public enum DiscoverRuntime {
         return DiscoverBrowseModel(
             store: DiscoverFiltersStore(namespace: namespace),
             isCurrent: current,
-            prioritizesOpeningCards: accounts.contains { $0.provider.kind == .jellyfin },
+            prioritizesOpeningCards: accounts.contains { $0.provider.kind == .stremio },
             pendingWatchedStates: {
                 await pendingWatchMutations()
                     .sorted { $0.capturedAt < $1.capturedAt }
@@ -40,20 +34,15 @@ public enum DiscoverRuntime {
         ) { feed, page in
             guard current() else { throw CancellationError() }
             let result: DiscoverPage
-            if configured {
-                result = try await seer.discover(feed, page: page, language: language)
-            } else {
-                do {
-                    result = try await publicPage(feed, page: page, language: language)
-                } catch let error as MetadataDiscoveryHTTPError {
-                    switch error {
-                    case .status(429, let delay): throw AppError.rateLimited(retryAfter: delay)
-                    case .status(401, _), .status(403, _): throw DiscoverFeedError.metadataUnavailable
-                    case .status: throw AppError.serverUnreachable
-                    case .invalidResponse, .responseTooLarge: throw AppError.invalidResponse
-                    }
+            do {
+                result = try await publicPage(feed, page: page, language: language)
+            } catch let error as MetadataDiscoveryHTTPError {
+                switch error {
+                case .status(429, let delay): throw AppError.rateLimited(retryAfter: delay)
+                case .status(401, _), .status(403, _): throw DiscoverFeedError.metadataUnavailable
+                case .status: throw AppError.serverUnreachable
+                case .invalidResponse, .responseTooLarge: throw AppError.invalidResponse
                 }
-
             }
             try Task.checkCancellation()
             guard current() else { throw CancellationError() }

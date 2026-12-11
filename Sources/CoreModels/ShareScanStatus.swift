@@ -193,7 +193,7 @@ public enum ScanProgressDetail: Equatable, Sendable {
 }
 
 /// App-level observable holding per-share scan status. The scanner (an actor in
-/// `ProviderShare`) reports into it via a `Sendable` ``ShareScanReporter`` that
+/// The share scanner) reports into it via a `Sendable` ``ShareScanReporter`` that
 /// hops to the main actor; SwiftUI views observe this model directly.
 @MainActor
 @Observable
@@ -622,7 +622,7 @@ public final class ShareScanStatusModel {
 }
 
 /// A `Sendable` sink the off-main scanner/enricher report progress through. Kept
-/// as plain closures so `ProviderShare` needn't know about the UI model; the
+/// as plain closures so the scanner needn't know about the UI model; the
 /// default is a no-op (tests / previews / no status model).
 public struct ShareScanReporter: Sendable {
     public var shareRegistered: @Sendable (_ shareID: String) -> Void

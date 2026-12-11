@@ -149,7 +149,7 @@ public final class LibraryInventoryStore: @unchecked Sendable {
         let account = resolved.account
         // A Plex Home token is reissued on profile activation. Its verified
         // viewer ID plus the persisted login revision is the reusable identity.
-        let revision = account.server.provider == .plex && resolved.plexHomeUserID != nil
+        let revision = account.server.provider == .stremio && resolved.plexHomeUserID != nil
             ? account.credentialRevision : resolved.credentialRevision
         let fields = [
             account.connectionScopeKey, account.server.provider.rawValue, account.server.id,

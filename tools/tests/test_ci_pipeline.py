@@ -57,7 +57,6 @@ class PrivacyManifestTests(unittest.TestCase):
         }
         for platform, disk_reasons in (
             ("tvOS", {"85F4.1"}),
-            ("iOS", {"85F4.1", "E174.1"}),
         ):
             with self.subTest(platform=platform):
                 path = ROOT / "App/Privacy" / platform / "PrivacyInfo.xcprivacy"
@@ -76,9 +75,8 @@ class PrivacyManifestTests(unittest.TestCase):
         project = (ROOT / "project.yml").read_text()
         targets = named_blocks(named_blocks(project, 0)["targets"], 2)
         for target, path in (
-            ("Plozz", "App/Privacy/tvOS/PrivacyInfo.xcprivacy"),
-            ("PlozziOS", "App/Privacy/iOS/PrivacyInfo.xcprivacy"),
-            ("PlozzTopShelf", "TopShelf/PrivacyInfo.xcprivacy"),
+            ("Englobed", "App/Privacy/tvOS/PrivacyInfo.xcprivacy"),
+            ("EnglobedTopShelf", "TopShelf/PrivacyInfo.xcprivacy"),
         ):
             with self.subTest(target=target):
                 self.assertIn(f"- path: {path}\n        buildPhase: resources", targets[target])
@@ -121,9 +119,11 @@ class AttributionTests(unittest.TestCase):
 
     def test_current_engine_components_replace_retired_stack_credits(self):
         attributions = (ROOT / "Sources/CoreModels/PlozzAttributions.swift").read_text()
-        for current in ("dav1d", "zimg", "WTFPL", "libzvbi", "SMBClient", "Sentry",
-                        "Swift Runtime Library Exception", "FreeType License", "libbluray", "OpenJDK", "DejaVu"):
+        for current in ("dav1d", "zimg", "WTFPL", "libzvbi",
+                        "Swift Runtime Library Exception", "FreeType License"):
             self.assertIn(current, attributions)
+        for removed in ("SMBClient", "Sentry"):
+            self.assertNotIn(removed, attributions)
         for retired in ("libavdevice", "libplacebo", "MoltenVK", "GnuTLS", "Nettle",
                         "GMP", "AMSMB2", "OpenSSL", "YouTubeKit", "LibDTSX"):
             self.assertNotIn(retired, attributions)
@@ -335,7 +335,7 @@ class WorkflowTests(unittest.TestCase):
             'configure_plozz_package_resolution "$PLOZZ_CLONED_SOURCE_PACKAGES"',
             '"${PACKAGE_RESOLUTION_ARGS[@]}"',
             '-derivedDataPath "$PLOZZ_DERIVED_DATA"',
-            "-scheme Plozz",
+            "-scheme Englobed",
             "'generic/platform=tvOS Simulator'",
             "ARCHS=arm64",
             "ONLY_ACTIVE_ARCH=YES",

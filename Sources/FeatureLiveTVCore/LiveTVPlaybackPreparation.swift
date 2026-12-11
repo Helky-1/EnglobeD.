@@ -571,7 +571,7 @@ public final class LiveTVPlaybackPreparation {
                 throw LiveTVPlaybackPreparationError.accountUnavailable
             }
             guard context.kind == channel.source,
-                  [.jellyfin, .emby, .plex, .iptv].contains(context.kind),
+                  [.stremio, .stremio, .stremio, .iptv].contains(context.kind),
                   !context.authorizationID.isEmpty,
                   reference.authorizationID == context.authorizationID else {
                 throw LiveTVPlaybackPreparationError.authorizationChanged
@@ -719,11 +719,8 @@ public final class LiveTVPlaybackPreparation {
 
     private static func source(for provider: ProviderKind) -> LiveTVPrototypeSource? {
         switch provider {
-        case .jellyfin: .jellyfin
-        case .emby: .emby
-        case .plex: .plex
         case .iptv: .iptv
-        default: nil
+        case .stremio, .twitch: nil
         }
     }
 

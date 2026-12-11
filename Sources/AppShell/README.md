@@ -112,7 +112,7 @@ registry.
   received changes; existing per-server manual setup remains available.
 
 - **Each root owns content-refresh coordination.** `RootView` and
-  `PlozziOSRootView` inject `ContentRefreshCoordinator`, reset it on profile
+  `EnglobedRootView` inject `ContentRefreshCoordinator`, reset it on profile
   changes, and mount
   `ContentRefreshLifecycleReader`; app shells do not decide refresh timing.
   Home/detail views register their visible surface and perform the typed action.

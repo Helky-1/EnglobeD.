@@ -61,7 +61,6 @@ public struct HomeLiveTVCard: View {
 
     @ViewBuilder
     private var control: some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect {
             Button { open(channel.route) } label: { label }
                 .buttonStyle(.card)
@@ -82,10 +81,6 @@ public struct HomeLiveTVCard: View {
                 .zIndex(isFocused ? 1 : 0)
                 .plozzCardFocusTransition(isFocused: isFocused, animates: !reduceMotion)
         }
-        #else
-        Button { open(channel.route) } label: { label }
-            .buttonStyle(.plain)
-        #endif
     }
 
     private var label: some View {
@@ -125,13 +120,9 @@ public struct HomeLiveTVCard: View {
         .frame(width: width, height: height, alignment: .leading)
         .foregroundStyle(palette.primaryText)
         .background {
-            #if os(tvOS)
             if !focusStyle.usesSystemEffect {
                 fallbackSurface
             }
-            #else
-            fallbackSurface
-            #endif
         }
     }
 

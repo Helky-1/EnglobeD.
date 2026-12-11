@@ -3,7 +3,7 @@ import CoreSecureStore
 import CoreUI
 import FeatureAuth
 import FeatureProfiles
-import FeatureSyncSetup
+
 import SwiftUI
 @testable import AppShell
 

@@ -24,7 +24,7 @@ public enum DeveloperInfo {
     /// The App Group the Top Shelf extension shares with the app. Absent in
     /// `--branded` builds (a fresh App ID can't auto-provision it), which is the
     /// single most common "why is this build behaving differently" cause.
-    public static let appGroupID = "group.com.thatcube.Plozz"
+    public static let appGroupID = "group.com.englobed.tv"
 
     public static func snapshot(
         bundle: Bundle = .main,
@@ -42,13 +42,9 @@ public enum DeveloperInfo {
         let versionIdentity = AppVersionIdentity(infoDictionary: bundle.infoDictionary ?? [:])
 
         // `--branded` side-by-side apps carry a suffixed bundle id; the canonical
-        // app is exactly `com.plozz.app`. Surfacing this removes all doubt about
+        // app is exactly `com.englobed.tv`. Surfacing this removes all doubt about
         // which of the two installed apps you're looking at.
-        let isBranded = bundleID != "com.plozz.app"
-
-        let dsn = (bundle.object(forInfoDictionaryKey: "PlozzSentryDSN") as? String) ?? ""
-        let trimmedDSN = dsn.trimmingCharacters(in: .whitespacesAndNewlines)
-        let crashConfigured = !trimmedDSN.isEmpty && !(trimmedDSN.hasPrefix("$(") && trimmedDSN.hasSuffix(")"))
+        let isBranded = bundleID != "com.englobed.tv"
 
         let appGroupAvailable =
             fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) != nil
@@ -68,7 +64,6 @@ public enum DeveloperInfo {
             DeveloperInfoItem(id: "build-number", label: "Build #", value: versionIdentity.displayBuild),
             DeveloperInfoItem(id: "channel", label: "Channel", value: channelLabel),
             DeveloperInfoItem(id: "app-group", label: "App Group", value: appGroupAvailable ? "Available" : "Unavailable (Top Shelf off)"),
-            DeveloperInfoItem(id: "crash-endpoint", label: "Crash Endpoint", value: crashConfigured ? "Configured" : "Not configured"),
         ]
         if let release = versionIdentity.releaseVersion {
             items.insert(DeveloperInfoItem(id: "release-version", label: "Release", value: release), at: 3)

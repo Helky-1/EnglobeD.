@@ -19,9 +19,7 @@ public struct PlozzGlassCardModifier: ViewModifier {
     @Environment(\.plozzNativeFocusSurface) private var nativeSurface
     @Environment(\.plozzRestingCardSurface) private var restingSurface
     @Environment(\.plozzGradientCardSurface) private var gradientSurface
-    #if os(tvOS)
     @Environment(\.gradientBackgroundsEnabled) private var gradientEnabled
-    #endif
 
     public init(cornerRadius: CGFloat, isFocused: Bool, glassAtRest: Bool = true) {
         self.cornerRadius = cornerRadius
@@ -62,11 +60,7 @@ public struct PlozzGlassCardModifier: ViewModifier {
         if nativeSurface {
             content
         } else if reduceTransparency {
-            #if os(tvOS)
             let idleSurface = gradientEnabled ? palette.opaqueGradientSurface : palette.raised
-            #else
-            let idleSurface = palette.raised
-            #endif
             content
                 .background {
                     if isFocused {
@@ -306,7 +300,6 @@ public struct PlozzFocusableCardModifier: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
-        #if os(tvOS)
         if focusStyle.usesSystemEffect {
             if informationFocus {
                 Button {} label: { content.padding(focusPadding) }
@@ -328,9 +321,6 @@ public struct PlozzFocusableCardModifier: ViewModifier {
                 .zIndex(focused ? 1 : 0)
                 .animation(.easeOut(duration: 0.18), value: focused)
         }
-        #else
-        content.background { surface }
-        #endif
     }
 
     @ViewBuilder

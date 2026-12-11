@@ -3,9 +3,8 @@ import CoreNetworking
 import FeatureHomeCore
 import FeatureWatchlistCore
 import Foundation
-import ProviderJellyfin
-import ProviderPlex
-import ProviderSilo
+
+
 
 private struct WatchlistArtworkRequest: Hashable {
     let url: URL
@@ -17,7 +16,7 @@ private struct WatchlistArtworkRequest: Hashable {
 /// The shell-side dependencies the universal watchlist needs.
 ///
 /// This exists because `AppState+UniversalWatchlist.swift` (tvOS) and
-/// `PlozziOSAppModel+UniversalWatchlist.swift` (iOS/iPadOS) had drifted into two
+/// `EnglobedAppModel+UniversalWatchlist.swift` (iOS/iPadOS) had drifted into two
 /// 560-line files that were identical line for line apart from one property being
 /// spelled `profilesModel` on one shell and `profiles` on the other. Two copies of
 /// the alias-resolution, fan-out, native-import and identity-reconciliation logic is
@@ -615,21 +614,7 @@ public extension UniversalWatchlistHost {
         let activeProfile = profiles.activeProfile
         let activeProviders = accountsProviders.homeAccounts
         let nativeAccounts = nativeWatchlistAccounts
-        let discoverSigners: [(
-            accountID: String,
-            provider: PlexProvider,
-            token: String?
-        )] = nativeAccounts.compactMap { resolved in
-            guard let provider = resolved.provider as? PlexProvider else {
-                return nil
-            }
-            let accountID = resolved.account.id
-            let token = plexDiscoverTokens.token(for: accountID)
-            let requiresHomeUserToken =
-                activeProfile.homeUserBinding(forPlexAccount: accountID) != nil
-            guard token != nil || !requiresHomeUserToken else { return nil }
-            return (accountID, provider, token)
-        }
+        let discoverSigners: [(accountID: String, provider: any MediaProvider, token: String?)] = []
         var providersByAccountID: [String: any MediaProvider] = [:]
         for resolved in activeProviders + nativeAccounts {
             providersByAccountID[resolved.account.id] = resolved.provider
@@ -827,7 +812,7 @@ public extension UniversalWatchlistHost {
                 maxWidth: Int
             ) -> URL? {
                 guard let playbackProvider,
-                      playbackProvider.kind == .plex,
+                      playbackProvider.kind == .stremio,
                       item.kind == .movie || item.kind == .series,
                       let signed = playbackProvider.imageURL(
                           itemID: item.id,
@@ -1820,7 +1805,7 @@ public extension UniversalWatchlistHost {
             )
             let bindings = Set(sources.compactMap {
                 source -> MediaAliasProviderBindingKey? in
-                guard let kind = source.providerKind, kind.usesMediaBrowserAPI || kind == .silo else {
+                guard let kind = source.providerKind, kind.usesMediaBrowserAPI || kind == .stremio else {
                     return nil
                 }
                 return MediaAliasProviderBindingKey(
@@ -2011,48 +1996,8 @@ public extension UniversalWatchlistHost {
             accountsKey: accountsKey,
             plexIdentityKey: plexIdentityKey
         )
-        for resolved in nativeWatchlistAccounts {
-            let previousCount = destinations.count
-            if let provider = resolved.provider as? PlexProvider,
-               let destination = PlexWatchlistDestination(provider: provider) {
-                // Talk to Discover as the person this profile plays as: their
-                // account-level plex.tv token, not the per-server one browsing
-                // uses (Discover rejects a server token with 401/403).
-                //
-                // Resolved per call rather than captured — the Home-user switch
-                // is a network round trip, so a token captured here is often
-                // still nil — and when the profile IS bound to a Home user the
-                // destination refuses to act until it arrives, instead of falling
-                // back to the account owner's list.
-                let accountID = resolved.account.id
-                let homeUserID = profile.homeUserBinding(
-                    forPlexAccount: accountID
-                )?.homeUserID
-                let playsAsHomeUser = homeUserID != nil
-                let destinationScope =
-                    "\(accountID)#\(homeUserID ?? "owner")"
-                destinations.append(
-                    PlexWatchlistDestination(
-                        provider: provider,
-                        requiresHomeUserToken: playsAsHomeUser,
-                        reconciliationScope: destinationScope,
-                        discoverToken: { [box = plexDiscoverTokens] in
-                            box.token(for: accountID)
-                        }
-                    ) ?? destination
-                )
-            } else if let provider = resolved.provider as? JellyfinProvider,
-                      let destination = MediaBrowserWatchlistDestination(
-                        provider: provider
-                      ) {
-                destinations.append(destination)
-            } else if let provider = resolved.provider as? SiloProvider,
-                      let destination = SiloWatchlistDestination(provider: provider) {
-                destinations.append(destination)
-            }
-            if destinations.count > previousCount, let destination = destinations.last {
-                providerChanges[destination.id] = watchlistProviderChange(for: resolved.account.id)
-            }
+        for resolved in nativeWatchlistAccounts where resolved.account.server.provider == .iptv {
+            _ = resolved
         }
         let legacyValidatedDestinationIDs = Set(destinations.map(\.id.rawValue))
         destinations.append(contentsOf: trackerWatchlistDestinations)
@@ -2198,7 +2143,7 @@ public extension UniversalWatchlistHost {
             ))
         }
         let bindings = refs.compactMap { ref -> MediaAliasProviderBindingKey? in
-            guard let kind = ref.providerKind, kind.usesMediaBrowserAPI || kind == .silo else { return nil }
+            guard let kind = ref.providerKind, kind.usesMediaBrowserAPI || kind == .stremio else { return nil }
             return MediaAliasProviderBindingKey(
                 providerKind: ref.providerKind!,
                 accountDescriptorID: ref.accountID,

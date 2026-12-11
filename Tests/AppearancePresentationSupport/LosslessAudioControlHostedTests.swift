@@ -20,18 +20,10 @@ final class LosslessAudioControlHostedTests: XCTestCase {
         let suite = "LosslessAudioControlHostedTests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        #if os(tvOS)
         let sizes: [(CGSize, DynamicTypeSize)] = [
             (.init(width: 1100, height: 400), .large),
             (.init(width: 760, height: 600), .accessibility3)
         ]
-        #else
-        let sizes: [(CGSize, DynamicTypeSize)] = [
-            (.init(width: 320, height: 320), .large),
-            (.init(width: 390, height: 440), .accessibility3),
-            (.init(width: 768, height: 320), .large)
-        ]
-        #endif
         for (size, typeSize) in sizes {
             let window = UIWindow(windowScene: scene)
             window.frame = CGRect(origin: .zero, size: size)
@@ -72,26 +64,7 @@ final class LosslessAudioControlHostedTests: XCTestCase {
             XCTAssertTrue(text.contains("which requires compressed audio"), text)
             XCTAssertFalse(text.contains("…"), text)
             XCTAssertTrue(LosslessAudioSettingsStore(defaults: defaults).load())
-            #if os(iOS)
-            let control = try XCTUnwrap(nativeSwitch(in: window))
-            let controlBounds = control.convert(control.bounds, to: window)
-            XCTAssertTrue(window.bounds.contains(controlBounds), "\(controlBounds)")
-            let hit = window.hitTest(CGPoint(x: controlBounds.midX, y: controlBounds.midY), with: nil)
-            XCTAssertTrue(hit === control || hit?.isDescendant(of: control) == true)
-            for enabled in [false, true] {
-                control.setOn(enabled, animated: false)
-                control.sendActions(for: .valueChanged)
-                try await Task.sleep(for: .milliseconds(100))
-                XCTAssertEqual(LosslessAudioSettingsStore(defaults: defaults).load(), enabled)
-            }
-            #endif
         }
     }
 
-    #if os(iOS)
-    private func nativeSwitch(in view: UIView) -> UISwitch? {
-        if let control = view as? UISwitch { return control }
-        return view.subviews.lazy.compactMap { self.nativeSwitch(in: $0) }.first
-    }
-    #endif
 }

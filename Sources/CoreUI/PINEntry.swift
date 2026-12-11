@@ -16,37 +16,18 @@ public enum PINLayout {
 }
 
 enum PINMetrics {
-    #if os(iOS)
-    static let identitySpacing: CGFloat = 16
-    #else
     static let identitySpacing: CGFloat = 14
-    #endif
 
-    #if os(tvOS)
     static let horizontalPadding: CGFloat = 110
     static let badgeSize: CGFloat = 72
     static let keyDiameter: CGFloat = 108
     static let keySpacing: CGFloat = 22
     static let dotSize: CGFloat = 30
-    #else
-    static let horizontalPadding: CGFloat = 24
-    static let badgeSize: CGFloat = 48
-    static let keyDiameter: CGFloat = 74
-    static let keySpacing: CGFloat = 16
-    static let dotSize: CGFloat = 24
-    #endif
 
-    #if os(tvOS)
     static let titleFont: Font = .system(size: 64, weight: .bold)
     static let subtitleFont: Font = .title3
     static let nameFont: Font = .title3.weight(.semibold)
     static let proseMaxWidth: CGFloat = 720
-    #else
-    static let titleFont: Font = .title2.weight(.bold)
-    static let subtitleFont: Font = .body
-    static let nameFont: Font = .headline
-    static let proseMaxWidth: CGFloat = .infinity
-    #endif
 
     /// Width of the delete key: it spans the two trailing columns of the bottom
     /// row, so it lines up with the grid rather than floating.
@@ -55,7 +36,6 @@ enum PINMetrics {
     /// Intrinsic width of the 3-column dial pad.
     static var padWidth: CGFloat { keyDiameter * 3 + keySpacing * 2 }
 
-    #if os(tvOS)
     /// Fixed width for the prose column, rather than letting it absorb every
     /// spare point. See the layout note in ``PINEntryScaffold``.
     static let proseColumnWidth: CGFloat = 720
@@ -63,7 +43,6 @@ enum PINMetrics {
     static let columnGap: CGFloat = 120
     /// Prose + gap + pad, centered on screen as one unit.
     static var compositionWidth: CGFloat { proseColumnWidth + columnGap + padWidth }
-    #endif
 }
 
 /// Position inside a chained PIN gate. Omitted for ordinary one-PIN flows.
@@ -215,7 +194,6 @@ public struct PINEntryScaffold<Badge: View>: View {
                     onRetry: onRetry, onCancel: cancelEntry
                 )
             } else {
-                #if os(tvOS)
                 // Prose on the left, pad on the right, and the PAIR centered on
                 // screen as one composition. The prose column is sized explicitly
                 // rather than absorbing the slack: when it was greedy the pad landed
@@ -247,45 +225,11 @@ public struct PINEntryScaffold<Badge: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.horizontal, PINMetrics.horizontalPadding)
                 }
-                #else
-                GeometryReader { proxy in
-                    if usesTwoColumnLayout(proxy.size) {
-                        HStack(alignment: .center, spacing: 56) {
-                            prose(centered: false)
-                                .frame(width: 360, alignment: .leading)
-                            VStack(spacing: 24) {
-                                padColumn
-                                Button("Cancel", action: cancelEntry)
-                                    .plozzActionButton(role: .secondary)
-                            }
-                        }
-                        // Centre the COMPOSITION, not each column independently.
-                        .frame(maxWidth: 780, maxHeight: .infinity)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(.horizontal, 40)
-                    } else {
-                        VStack(spacing: 32) {
-                            Spacer(minLength: 0)
-                            prose(centered: true)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                            padColumn
-                            Spacer(minLength: 0)
-                            Button("Cancel", action: cancelEntry)
-                                .plozzActionButton(role: .secondary)
-                                .padding(.bottom, 24)
-                        }
-                        .padding(.horizontal, PINMetrics.horizontalPadding)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                }
-                #endif
             }
         }
-        #if os(tvOS)
         // Menu on the Siri remote backs out. iOS has no equivalent command, so
         // the Cancel button is the way out there.
         .onExitCommand(perform: cancelEntry)
-        #endif
         .onDisappear(perform: entry.reset)
         .onChange(of: availability) { _, newValue in
             if newValue != .available { entry.reset() }
@@ -331,9 +275,6 @@ public struct PINEntryScaffold<Badge: View>: View {
                         .foregroundStyle(palette.primaryText)
                         .lineLimit(1)
                 }
-                #if os(iOS)
-                .modifier(PINInlineSubmission(isSubmitting, diameter: 12, relativeTo: .headline))
-                #endif
                 .padding(.top, 4)
             }
 
@@ -372,29 +313,17 @@ public struct PINEntryScaffold<Badge: View>: View {
     // MARK: Pad column
 
     private var animatesKeyEntrance: Bool {
-        #if os(tvOS)
         // Native focus must never land on a key that has not appeared yet.
         false
-        #else
-        profileTransition != nil
-        #endif
     }
 
     @ViewBuilder private var entryProgress: some View {
         let dots = PINProgressDots(filledCount: isSubmitting
             ? max(entry.pin.count, entry.submittedDigitCount) : entry.pin.count)
-        #if os(iOS)
-        if !showsIdentity, profileTransition == nil {
-            dots.modifier(PINInlineSubmission(isSubmitting, diameter: 12, relativeTo: .headline))
-        } else {
-            dots
-        }
-        #else
         HStack(spacing: 18) {
             dots
             if isSubmitting { ProgressView().controlSize(.large) }
         }
-        #endif
     }
 
     @ViewBuilder
@@ -409,11 +338,9 @@ public struct PINEntryScaffold<Badge: View>: View {
                 .disabled(isSubmitting || entry.isCommitting)
                 .opacity(isSubmitting ? 0.5 : 1.0)
         }
-        #if os(tvOS)
         // Keep the pad a single focus region so Left from any key returns to the
         // prose side rather than hunting between rows.
         .focusSection()
-        #endif
     }
 
     // MARK: Entry
@@ -434,65 +361,17 @@ public struct PINEntryScaffold<Badge: View>: View {
     }
 }
 
-#if os(iOS)
-struct PINInlineSubmission: ViewModifier {
-    let isSubmitting: Bool
-    @ScaledMetric private var diameter: CGFloat
-    @Environment(\.themePalette) private var palette
-
-    init(_ isSubmitting: Bool, diameter: CGFloat, relativeTo style: Font.TextStyle) {
-        self.isSubmitting = isSubmitting
-        _diameter = ScaledMetric(wrappedValue: diameter, relativeTo: style)
-    }
-
-    func body(content: Content) -> some View {
-        let side = diameter
-        HStack(spacing: side / 2) {
-            // Balance the reserved trailing slot so wrapped names stay centered.
-            Color.clear.frame(width: side, height: side).accessibilityHidden(true)
-            content
-            ZStack {
-                if isSubmitting {
-                    ProgressView()
-                        .controlSize(.regular)
-                        .fixedSize()
-                        .visualEffect { effect, geometry in
-                            effect.scaleEffect(side / max(geometry.size.width, 1))
-                        }
-                        .tint(palette.secondaryText)
-                        .accessibilityLabel("Loading")
-                }
-            }
-            .frame(width: side, height: side)
-        }
-    }
-}
-#endif
 
 struct PINIdentityName: View {
     let name: Text
     let showsLock: Bool
 
     var body: some View {
-        #if os(iOS)
-        HStack(spacing: 4) {
-            name
-            if showsLock {
-                Image(systemName: "lock.fill")
-                    .imageScale(.small)
-                    .fixedSize()
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name)
-        .accessibilityValue(showsLock ? Text(ProfileLockCopy.title) : Text(verbatim: ""))
-        #else
         (showsLock
             ? name + Text(verbatim: " ") + Text(Image(systemName: "lock.fill")).font(.caption2)
             : name)
             .accessibilityLabel(name)
             .accessibilityValue(showsLock ? Text(ProfileLockCopy.title) : Text(verbatim: ""))
-        #endif
     }
 }
 
@@ -651,10 +530,8 @@ public struct PINDialPad: View {
     public let onDigit: (String) -> Void
     public let onDelete: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #if os(tvOS)
     @Environment(\.pinProfileTransition) private var profileTransition
     @FocusState private var firstProfileKeyFocused: Bool
-    #endif
 
     public init(
         animatesEntrance: Bool = false,
@@ -677,7 +554,6 @@ public struct PINDialPad: View {
             Text(verbatim: digit).font(digitFont)
         }
         .buttonStyle(PINKeyStyle(width: PINMetrics.keyDiameter))
-        #if os(tvOS)
         if digit == "1", profileTransition?.isSource == true {
             // Plex can confirm the PIN after the picker has already relinquished focus.
             key.focused($firstProfileKeyFocused)
@@ -685,9 +561,6 @@ public struct PINDialPad: View {
         } else {
             key.settingsPageEntryFocus(enabled: digit == "1")
         }
-        #else
-        key
-        #endif
     }
 
     public var body: some View {
@@ -759,9 +632,6 @@ private struct PINNativeKeyBody: View {
         .buttonBorderShape(width == PINMetrics.keyDiameter ? .circle : .capsule)
         .buttonSizing(.flexible)
         .frame(width: width, height: PINMetrics.keyDiameter)
-        #if os(iOS)
-        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.7), trigger: activationCount)
-        #endif
     }
 }
 
@@ -854,17 +724,6 @@ private struct PINKeyBody: View {
                     releasePress()
                 }
             }
-            #if !os(tvOS)
-            .onHover { hovering in isHovering = hovering }
-            #endif
-            #if os(iOS)
-            // A glass key has no travel and no click, so touch is the only
-            // channel left to confirm a digit actually landed.
-            .sensoryFeedback(
-                .impact(flexibility: .soft, intensity: 0.7),
-                trigger: pressCount
-            )
-            #endif
     }
 
     private func releasePress() {

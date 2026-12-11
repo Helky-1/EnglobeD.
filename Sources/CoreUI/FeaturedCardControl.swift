@@ -14,15 +14,6 @@ public struct FeaturedCardControl<Video: View>: View {
     @PlozzCardFocus private var focused: Bool
     @Environment(\.plozzMetrics) private var metrics
     @Environment(\.plozzCardFocusStyle) private var focusStyle
-    #if os(iOS)
-    private var onArtworkSelect: ((MediaArtworkZoomSource) -> Void)?
-
-    public func artworkNavigation(_ action: @escaping (MediaArtworkZoomSource) -> Void) -> Self {
-        var copy = self
-        copy.onArtworkSelect = action
-        return copy
-    }
-    #endif
 
     public init(
         item: MediaItem, size: CGSize, spoilers: SpoilerSettings, subtitle: LocalizedStringResource? = nil, release: UpcomingRelease? = nil,
@@ -44,25 +35,11 @@ public struct FeaturedCardControl<Video: View>: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         televisionControl
             .mediaItemContextMenu(for: item)
             .onChange(of: focused) { _, value in onFocus(value) }
-        #else
-        MediaArtworkZoomButton(id: item.stablePresentationID) { source in
-            if let onArtworkSelect { onArtworkSelect(source) }
-            else { onSelect() }
-        } label: {
-            artwork
-                .contentShape(RoundedRectangle(cornerRadius: metrics.borderlessLandscapeCornerRadius, style: .continuous))
-                .mediaArtworkZoomSource(cornerRadius: metrics.borderlessLandscapeCornerRadius)
-                .mediaItemContextMenu(for: item)
-        }
-        .buttonStyle(.plain)
-        #endif
     }
 
-    #if os(tvOS)
     @ViewBuilder private var televisionControl: some View {
         if focusStyle.usesSystemEffect {
             artwork.nativeButton(focus: $focused, action: onSelect)
@@ -75,6 +52,5 @@ public struct FeaturedCardControl<Video: View>: View {
                 .plozzCardFocusTransition(isFocused: focused)
         }
     }
-    #endif
 }
 #endif

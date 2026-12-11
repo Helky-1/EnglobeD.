@@ -16,29 +16,8 @@ public struct HeroDiscoveryAttribution: View {
 
     public var body: some View {
         if !sources.isEmpty {
-            #if os(iOS)
-            if sources.contains(where: { links[$0.rawValue] != nil }) {
-                Menu {
-                    ForEach(sources) { source in
-                        if let destination = links[source.rawValue] {
-                            Link(destination: destination) {
-                                Text("View on \(source.displayName)")
-                            }
-                        }
-                    }
-                } label: {
-                    attributionLabel
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Open the original discovery source.")
-            } else {
-                attributionLabel
-                    .allowsHitTesting(false)
-            }
-            #else
             attributionLabel
                 .allowsHitTesting(false)
-            #endif
         }
     }
 

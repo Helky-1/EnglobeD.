@@ -6,20 +6,16 @@ import CoreNetworking
 import CoreUI
 import FeatureHome
 import FeatureHomeCore
-import FeatureMusic
+
 import FeaturePlayback
-import MediaTransportCore
+
 import MetadataKit
 import FeatureSearch
 import FeatureSettings
 import FeatureProfiles
 import RatingsService
-import TraktService
-import SeerService
-import SimklService
-import AniListService
-import MALService
-import LastFmService
+
+
 import TopShelfKit
 
 /// What a ``HomeTab`` stack is rooted at.
@@ -81,8 +77,6 @@ struct HomeTab: View {
     /// `MainTabView` so revisit paints never cross a profile/account/credential.
     let detailSnapshotCache: DetailSnapshotCache
     let authenticatedHTTPResolver: any AuthenticatedHTTPResourceResolving
-    /// Seerr discovery service backing the hero's featured content seam.
-    let seer: SeerService
     /// The active profile's complete Seerr request identity. A server-bound user
     /// stays distinct from both admin and a legacy/mismatched mapping.
     let activeSeerrIdentity: SeerRequestIdentity
@@ -109,8 +103,10 @@ struct HomeTab: View {
     let navigationStyle: NavigationStyle
 
     private var requestActingName: String? {
+        let profile = profilesModel?.activeProfile
         guard activeSeerrIdentity.userID != nil,
-              !activeSeerrIdentity.requiresRelink(to: seer.serverIdentity) else {
+              let profile,
+              !activeSeerrIdentity.requiresRelink(to: profile.seerrServerIdentity) else {
             return nil
         }
         return activeSeerrUserName
@@ -245,8 +241,8 @@ struct HomeTab: View {
     private var upcomingScopeKey: String {
         UpcomingFeedLoader.scopeKey(
             profileID: profilesModel?.activeProfileID ?? runtime.scopeKey,
-            accounts: upcomingAccounts(), requestIdentity: activeSeerrIdentity,
-            connectionRevision: seer.connectionRevision, language: locale.identifier,
+            accounts: upcomingAccounts(),             requestIdentity: activeSeerrIdentity,
+            connectionRevision: nil, language: locale.identifier,
             regionCode: Locale.current.region?.identifier
         )
     }
@@ -262,12 +258,11 @@ struct HomeTab: View {
         let cacheScope = UpcomingFeedLoader.scopeKey(
             profileID: profileID ?? runtime.scopeKey, accounts: accounts,
             requestIdentity: identity, connectionRevision: nil, language: language,
-            regionCode: region, requestServerURL: seer.savedBaseURLString
+            regionCode: region, requestServerURL: nil
         )
         let isCurrent: @MainActor @Sendable () -> Bool = {
             isProfileAuthorized() && profilesModel?.activeProfileID == profileID
                 && upcomingScopeKey == scope
-                && seer.requestIdentity == identity
         }
         await sharedHomeViewModel.upcoming.refresh(
             scope: scope, namespace: libraryPreferencesNamespace, cacheScope: cacheScope,
@@ -277,9 +272,7 @@ struct HomeTab: View {
             try await UpcomingFeedLoader.load(
                 accounts: accounts, watchlist: saved, regionCode: region,
                 interval: UpcomingFeedLoader.window(),
-                requestedTitles: {
-                    try await seer.personallyRequestedTitles(identity: identity, language: language)
-                },
+                requestedTitles: { [] },
                 isCurrent: isCurrent, onProgress: progress
             )
         }
@@ -364,10 +357,8 @@ struct HomeTab: View {
                     identitySources: identitySources
                 ),
                 heroIdentityRevision: identityRevision,
-                heroRequestIdentity: { seer.hasRequestIdentity(for: $0) },
-                heroFeaturedStatusProvider: makeHeroFeaturedStatusProvider(
-                    seer: seer
-                ),
+                heroRequestIdentity: { _ in false },
+                heroFeaturedStatusProvider: makeHeroFeaturedStatusProvider(),
                 heroRandomProvider: makeHeroRandomProvider(
                     accounts: accounts,
                     hideWatched: heroSettings.settings.hideWatched,
@@ -382,7 +373,6 @@ struct HomeTab: View {
                     accounts: accounts,
                     identitySources: identitySources,
                     ratingsProvider: ratingsProvider,
-                    seer: seer,
                     hideWatched: !heroSettings.effectiveSettings.followsFocus
                         && heroSettings.effectiveSettings.hideWatched,
                     visibility: { [homeVisibility] in await homeVisibility.visibility },
@@ -390,11 +380,11 @@ struct HomeTab: View {
                 ),
                 heroTrailerResolver: makeHeroTrailerResolver(),
                 homePerfOverlayEnabled: homePerfOverlayEnabled,
-                seerConnected: seer.isConfigured,
+                seerConnected: false,
                 onRequestItem: { item in
                     await requestFromHero(item)
                 },
-                onRequestAvailability: { await seer.requestAvailability(for: $0) },
+                onRequestAvailability: { _ in nil },
                 onRequestSeasonsItem: { item, seasons in
                     await requestFromHero(item, seasons: seasons)
                 },
@@ -424,12 +414,10 @@ struct HomeTab: View {
                     }
                     let handsOffTrailer = heroTrailerController.isClaimed(by: .detail, itemID: trailerItemID)
                         && heroTrailerController.isPlaying
-                    #if os(tvOS)
                     DetailTransitionNavigation.prepare(
                         for: item,
                         preservingVideo: handsOffTrailer
                     )
-                    #endif
                     if handsOffTrailer {
                         Task { @MainActor in
                             await heroTrailerController.captureHandoffFrame()
@@ -466,19 +454,9 @@ struct HomeTab: View {
         _ item: MediaItem,
         seasons: [Int]? = nil
     ) async -> MediaAvailabilityStatus? {
-        let outcome = await seer.request(item, seasons: seasons, identity: activeSeerrIdentity)
-        switch outcome {
-        case let .successElsewhere(message):
-            heroRequestConfirmation = message
-            return nil
-        case .failure(.cancelled):
-            return nil
-        case let .success(status):
-            return status
-        case let .failure(reason):
-            heroRequestFailure = reason
-            return nil
-        }
+        _ = item
+        _ = seasons
+        return nil
     }
 
     private var watchlistRoot: some View {
@@ -738,16 +716,9 @@ struct HomeTab: View {
                         stackDepth: detailStackDepth,
                         heroTrailerResolver: makeHeroTrailerResolver(),
                         preservesHeroTrailerOnDisappear: preservesHeroTrailerOnReturn,
-                        seerConnected: seer.isConfigured,
-                        requestAvailabilityRefresh: { await seer.requestAvailability(for: $0) },
-                        onRequestSeasons: { item, seasons in
-                            let outcome = await seer.request(
-                                item,
-                                seasons: seasons,
-                                identity: activeSeerrIdentity
-                            )
-                            return seerRequestResult(outcome, actingName: requestActingName)
-                        },
+                        seerConnected: false,
+                        requestAvailabilityRefresh: { _ in nil },
+                        onRequestSeasons: { _, _ in .init() },
                         requestActingName: requestActingName,
                         confirmAdminRequest: confirmAdminRequest
                     )
@@ -784,16 +755,9 @@ struct HomeTab: View {
                         heroTrailerResolver: makeHeroTrailerResolver(),
                         preservesHeroTrailerOnDisappear: preservesHeroTrailerOnReturn,
                         initialSeasonID: route.season.id,
-                        seerConnected: seer.isConfigured,
-                        requestAvailabilityRefresh: { await seer.requestAvailability(for: $0) },
-                        onRequestSeasons: { item, seasons in
-                            let outcome = await seer.request(
-                                item,
-                                seasons: seasons,
-                                identity: activeSeerrIdentity
-                            )
-                            return seerRequestResult(outcome, actingName: requestActingName)
-                        },
+                        seerConnected: false,
+                        requestAvailabilityRefresh: { _ in nil },
+                        onRequestSeasons: { _, _ in .init() },
                         requestActingName: requestActingName,
                         confirmAdminRequest: confirmAdminRequest
                     )
@@ -869,9 +833,7 @@ struct HomeTab: View {
                         navigate(item, libraryOrigin: item.sourceAccountID)
                         return
                     }
-                    #if os(tvOS)
                     DetailTransitionNavigation.suppressNextEntranceForPlayback()
-                    #endif
                     navigate(item)
                     // Next runloop turn, so the push is committed before the
                     // player is presented over it. Presenting into a navigation
@@ -1395,7 +1357,6 @@ struct HomeTab: View {
             guard isProfileAuthorized(), profilesModel?.activeProfileID == profileID else { return nil }
             return LibraryMatchScope(accountIDs: accountIDs, disabledKeys: homeVisibility.visibility.disabledKeys)
         }
-        let seer = self.seer
         let runtime = self.runtime
         let metadataLanguage = locale.identifier
         return DetailOpenEnvironment(
@@ -1414,8 +1375,8 @@ struct HomeTab: View {
             },
             onlineTrailerResolver: { await DetailMetadataResolver.household.trailers(for: $0) },
             trailerSettings: heroBackground,
-            discoveryStatusRefresh: { await seer.requestAvailability(for: $0) },
-            loadSeasonEpisodeRoster: { await seer.seasonEpisodeRoster(for: $0, seasonNumber: $1) },
+            discoveryStatusRefresh: { _ in nil },
+            loadSeasonEpisodeRoster: { _, _ in .unavailable },
             makeRelatedTitlesLoader: {
                 makeRelatedTitlesLoader(
                     in: accounts,
@@ -1516,20 +1477,10 @@ struct HomeTab: View {
                 initialSeasonID: detailSeed.seasonID,
                 initialEpisode: initialEpisode,
                 linkedPlaybackItem: mediaLinkScope != nil ? item : nil,
-                seerConnected: seer.isConfigured,
-                onRequest: { item in
-                    let outcome = await seer.request(item, identity: activeSeerrIdentity)
-                    return seerRequestResult(outcome, actingName: requestActingName)
-                },
-                requestAvailabilityRefresh: { await seer.requestAvailability(for: $0) },
-                onRequestSeasons: { item, seasons in
-                    let outcome = await seer.request(
-                        item,
-                        seasons: seasons,
-                        identity: activeSeerrIdentity
-                    )
-                    return seerRequestResult(outcome, actingName: requestActingName)
-                },
+                seerConnected: false,
+                onRequest: { _ in .init() },
+                requestAvailabilityRefresh: { _ in nil },
+                onRequestSeasons: { _, _ in .init() },
                 requestActingName: requestActingName,
                 confirmAdminRequest: confirmAdminRequest
             )

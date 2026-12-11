@@ -21,7 +21,7 @@ struct HeroActionButtonStyle: ViewModifier {
         // On tvOS, focus — not fill — determines the primary button, so we never
         // use the prominent (white/tinted) glass here; every hero button uses the
         // same clear glass and the focus engine highlights the active one. iOS /
-        // iPadOS keep a real filled primary via `PlozziOSHeroActionButtonStyle`,
+        // iPadOS keep a real filled primary via `EnglobedHeroActionButtonStyle`,
         // because those platforms can't focus a button.
         if #available(tvOS 26.0, *) {
             shaped(content.buttonStyle(.glass))

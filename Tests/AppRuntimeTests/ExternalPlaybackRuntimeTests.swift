@@ -1,7 +1,6 @@
 import CoreModels
 import CoreNetworking
-import MediaTransportCore
-import TraktService
+
 import XCTest
 @testable import AppRuntime
 
@@ -239,7 +238,6 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
         XCTAssertFalse(fixture.runtime.consumeForegroundDeparture(forProfile: fixture.profileID))
     }
 
-    #if os(tvOS)
     func testNativePlayerTitleUsesSelectedFileThenOriginalFilenameThenLibraryTitle() async throws {
         for (tag, filename, expected) in [
             ("Aurora & Observatory", "Camera-Reel-17.mkv", "Aurora & Observatory"),
@@ -299,7 +297,6 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
         XCTAssertTrue(fixture.opened.isEmpty)
         XCTAssertNil(fixture.runtime.receipt)
     }
-    #endif
 
     func testUnavailableAndOpenFailureFallBackWithoutChangingTheSelection() async throws {
         for installed in [false, true] {

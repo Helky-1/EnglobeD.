@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import SwiftUI
 import UIKit
@@ -124,4 +123,3 @@ struct MediaRowExposureDriver: UIViewRepresentable {
         }
     }
 }
-#endif

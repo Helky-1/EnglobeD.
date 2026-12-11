@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreUI
 import Observation
@@ -459,4 +458,3 @@ final class TopBarPresentationHostedTests: XCTestCase {
         }
     }
 }
-#endif

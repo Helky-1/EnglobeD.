@@ -32,7 +32,7 @@ public struct AutomaticSignInStore {
                 provider = account.server.provider
                 serverIdentity = account.server.identityKey
                 userID = account.userID
-                let binding = account.server.provider == .plex
+                let binding = account.server.provider == .stremio
                     ? profile.homeUserBinding(forPlexAccount: account.id) : nil
                 homeUserID = binding?.homeUserID
                 requiresPIN = binding?.requiresPIN

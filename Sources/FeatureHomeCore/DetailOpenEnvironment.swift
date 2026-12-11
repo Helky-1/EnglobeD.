@@ -11,7 +11,7 @@ public struct DetailOpeningResolution {
     let resumeEpisode: MediaItem?
 }
 
-/// The single place both platform shells (tvOS `AppShell`, iOS `AppShelliOS`)
+/// The single place both platform shells (tvOS `AppShell`, iOS `AppShell`)
 /// turn a tapped `MediaItem` into a fully-configured ``ItemDetailViewModel``.
 ///
 /// Historically each navigation destination hand-rolled `ItemDetailViewModel(...)`

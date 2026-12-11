@@ -52,12 +52,7 @@ public struct FeaturedMediaRowPresentation<Cards: View>: View {
     private let cards: (CGSize) -> Cards
     @Binding private var selectedID: String?
     @State private var viewportWidth: CGFloat = 390
-    #if os(tvOS)
     @Environment(\.mediaRowSizingViewportWidth) private var sizingViewportWidth
-    #else
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.plozziOSHomeViewportWidth) private var homeViewportWidth
-    #endif
     @Environment(\.plozzCardStyle) private var cardStyle
     @Environment(\.plozzNavigationContentInset) private var navigationInset
     @Environment(\.plozzPinnedSidebarActive) private var pinnedSidebarActive
@@ -86,17 +81,10 @@ public struct FeaturedMediaRowPresentation<Cards: View>: View {
     }
 
     private var television: Bool {
-        #if os(tvOS)
         true
-        #else
-        false
-        #endif
     }
 
     private var inset: CGFloat {
-        #if os(iOS)
-        if releaseCards { return PlozziOSMediaRailLayout.pageInset(for: sizeClass, usesDesktopSizing: metrics.usesDesktopSizing) }
-        #endif
         return metrics.usesDesktopSizing ? DesktopMediaRailLayout.pageInset
             : (television ? PlozzTheme.Metrics.screenPadding : 20)
     }
@@ -106,11 +94,7 @@ public struct FeaturedMediaRowPresentation<Cards: View>: View {
     }
 
     private var fittedViewportWidth: CGFloat {
-        #if os(tvOS)
         sizingViewportWidth ?? viewportWidth
-        #else
-        releaseCards && homeViewportWidth > 0 ? homeViewportWidth : viewportWidth
-        #endif
     }
 
     private var featuredGeometry: (size: CGSize, spacing: CGFloat) {
@@ -136,38 +120,16 @@ public struct FeaturedMediaRowPresentation<Cards: View>: View {
     }
 
     public var body: some View {
-        #if os(iOS)
-        if releaseCards {
-            PlozziOSMediaSection(title: title, reservesBrowseSpace: true, onBrowse: onBrowse) { railContent }
-        } else {
-            featuredSection
-        }
-        #else
         featuredSection
-        #endif
     }
 
     private var headingSpacing: CGFloat {
-        #if os(iOS)
-        PlozziOSMediaRailLayout.headingSpacing(metrics: metrics)
-        #else
         metrics.sectionTitleSpacing - titleTightening
-        #endif
     }
 
     private var featuredSection: some View {
         VStack(alignment: .leading, spacing: headingSpacing) {
-            #if os(tvOS)
             MediaRowHeader(title: title, onSeeAll: usesRowBrowsing ? nil : onSeeAll)
-            #else
-            HStack {
-                BrowseRowHeading(title: title, action: onBrowse)
-                    .font(metrics.usesDesktopSizing ? .title3.weight(.semibold) : .title2.bold())
-                Spacer()
-                if !usesRowBrowsing, let onSeeAll { Button("See all", action: onSeeAll) }
-            }
-            .padding(.horizontal, inset)
-            #endif
             railContent
         }
     }
@@ -191,10 +153,8 @@ public struct FeaturedMediaRowPresentation<Cards: View>: View {
                 .padding(television || metrics.usesDesktopSizing ? .vertical : .bottom, television ? metrics.railShadowClearance : 4)
             }
             .contentMargins(.horizontal, inset, for: .scrollContent)
-            #if os(tvOS)
             .safeAreaPadding(.leading, navigationInset)
             .ignoresSafeArea(.container, edges: .trailing)
-            #endif
             .mediaRailViewportWidth($viewportWidth, horizontalContentMargins: 2 * inset)
             .scrollDisabled(true)
             .shimmering()
@@ -205,42 +165,26 @@ public struct FeaturedMediaRowPresentation<Cards: View>: View {
     }
 
     @ViewBuilder private var rail: some View {
-        #if os(tvOS)
         PinnedSidebarLeadingFade(
             isActive: pinnedSidebarActive, inset: navigationInset,
             verticalOverhang: metrics.railShadowClearance, cardPitch: size.width + cardSpacing
         ) { scroll }
-        #else
-        scroll
-        #endif
     }
 
     private var scroll: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: cardSpacing) { cards(size) }
                 .scrollTargetLayout()
-                #if os(tvOS)
                 .padding(.leading, inset)
                 .padding(.trailing, max(inset + pageTrailingInset, metrics.railShadowClearance))
-                #endif
                 .padding(television || metrics.usesDesktopSizing ? .vertical : .bottom, television ? metrics.railShadowClearance : 4)
         }
-        #if os(iOS)
-        .contentMargins(.horizontal, inset, for: .scrollContent)
-        #endif
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
-        #if os(tvOS)
         .ignoresSafeArea(.container, edges: .trailing)
         .modifier(HomeRowPreviewScrollViewport())
         .padding(.vertical, metrics.railClearanceOffset(for: 24))
-        #endif
         .mediaRailViewportWidth($viewportWidth)
-        #if os(iOS)
-        .scrollTargetBehavior(.viewAligned)
-        .scrollPosition(id: $selectedID, anchor: .leading)
-        .onScrollPhaseChange { _, phase in onSettled(phase == .idle) }
-        #endif
     }
 }
 #endif

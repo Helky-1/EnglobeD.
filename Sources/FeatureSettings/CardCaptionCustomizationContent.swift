@@ -95,7 +95,6 @@ struct CardCaptionCustomizationContent: View {
     }
 
     var body: some View {
-        #if os(tvOS)
         ViewCustomizationList(
             title: title, initialRowID: initialRowID,
             focusedHelp: { id in
@@ -132,28 +131,6 @@ struct CardCaptionCustomizationContent: View {
             defaultSection
             overrideSection
         }
-        #else
-        ViewCustomizationList(title: title, initialRowID: "") {
-            if scope.pages.count > 1 {
-                SettingsSectionGroup {
-                    ViewCustomizationMenu(
-                        id: "card-label-page", title: "Page",
-                        value: selectedPage.title, selection: $selectedPage
-                    ) {
-                        ForEach(scope.pages, id: \.self) { page in
-                            Text(page.title).tag(page)
-                        }
-                    }
-                }
-            }
-            defaultSection
-            SettingsSectionGroup {
-                CardLabelScopePreview(preview: preview(editing: previewView), style: style)
-            }
-            overrideSection
-        }
-        .onChange(of: selectedPage) { _, page in previewView = page.firstControl }
-        #endif
     }
 
     @ViewBuilder
@@ -161,7 +138,6 @@ struct CardCaptionCustomizationContent: View {
         let defaultViews = views.filter { !$0.isRowOverride }
         let controls = ForEach(defaultViews, id: \.self) { view in
             labelControl(view)
-            #if os(tvOS)
             if view == .episodes {
                 ViewCustomizationRow(
                     id: "episode-descriptions-on-focus", title: "Only show descriptions on focus",
@@ -171,28 +147,10 @@ struct CardCaptionCustomizationContent: View {
                 }
                 .disabled(!settings.showsLabels(in: .episodes))
             }
-            #endif
         }
-        #if os(tvOS)
         Section {
             controls
         }
-        #else
-        SettingsSectionGroup {
-            controls
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                if selectedPage != .detail && !selectedPage.hasOverrides {
-                    Text(selectedPage.firstControl.cardLabelDetail)
-                }
-                if let explanation = settings.cardLabelMixedExplanation(in: selectedPage.firstControl) {
-                    Text(explanation)
-                        .accessibilityIdentifier("card-label-mixed-help")
-                }
-            }
-        }
-        .settingsSearchGroup(defaultViews.map { "card-label-view-\($0.rawValue)" })
-        #endif
     }
 
     @ViewBuilder
@@ -207,7 +165,6 @@ struct CardCaptionCustomizationContent: View {
                     Text(note)
                 }
             }
-            #if os(tvOS)
             Section {
                 controls
             } header: {
@@ -215,12 +172,6 @@ struct CardCaptionCustomizationContent: View {
             } footer: {
                 footer
             }
-            #else
-            SettingsSectionGroup(
-                "Overrides", content: { controls }, footer: { footer }
-            )
-            .settingsSearchGroup(overrideViews.map { "card-label-view-\($0.rawValue)" })
-            #endif
         }
     }
 
@@ -239,12 +190,8 @@ struct CardCaptionCustomizationContent: View {
     }
 
     private func preview(editing view: CardCaptionView) -> CardLabelScopePreview.Snapshot {
-        #if os(tvOS)
         let showcase = selectedPage == .recommended
             || (selectedPage == .home && (hero?.effectiveSettings.followsFocus ?? HeroSettings.default.followsFocus))
-        #else
-        let showcase = false
-        #endif
         return CardLabelScopePreview.snapshot(
             page: selectedPage, editing: views.contains(view) ? view : selectedPage.firstControl,
             settings: settings, isShowcase: showcase,
@@ -288,11 +235,7 @@ extension CardCaptionView {
 extension CardCaptionSettings {
     func cardLabelMixedExplanation(in view: CardCaptionView) -> LocalizedStringResource? {
         guard customization(in: view) == .mixed else { return nil }
-        #if os(tvOS)
         return "Mixed hides labels in Showcase and on series artwork; other cards keep their labels."
-        #else
-        return "Mixed hides labels on series artwork; other cards keep their labels."
-        #endif
     }
 
     func cardLabelHelp(in view: CardCaptionView) -> LocalizedStringResource {
@@ -368,9 +311,7 @@ struct CardLabelScopePreview: View {
         .accessibilityIdentifier("card-label-preview-\(preview.page.rawValue)")
     }
 
-    #if os(tvOS)
     static let illustrationWidth: CGFloat = 420
-    #endif
 
     static func snapshot(
         page: CardCaptionSettingsPage, editing view: CardCaptionView, settings: CardCaptionSettings,
@@ -413,11 +354,7 @@ struct HomeRowLayoutDiagram: View {
             style: surface, title: title, layout: style,
             showsLogo: releaseCards || (style == .landscape && logo == .on), releaseCards: releaseCards
         )
-        #if os(tvOS)
         .frame(maxWidth: CardLabelScopePreview.illustrationWidth, alignment: .leading)
-        #else
-        .frame(maxWidth: SettingsIllustrationCardGeometry.width, alignment: .leading)
-        #endif
         .accessibilityHidden(true)
     }
 }
@@ -434,16 +371,9 @@ private struct CardLabelPreviewRow: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.plozzMetrics) private var metrics
     @Environment(\.plozzContinueWatchingPlaybackDetails) private var playbackDetails
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
 
     private var viewportWidth: CGFloat {
-        #if os(tvOS)
         1920
-        #else
-        sizeClass == .regular ? 1024 : 390
-        #endif
     }
 
     var body: some View {
@@ -557,30 +487,17 @@ struct SettingsIllustrationCardGeometry {
         if row.isContinueWatching && !landscape {
             size.height = size.width / playbackDetails.cardAspectRatio
         }
-        #if os(tvOS)
         let isEpisode = row.view == .episodes
         if isEpisode { size = EpisodeColumnCard.artworkSize }
-        #else
-        let isEpisode = false
-        #endif
         var artworkGap = Self.visibleGap(metrics: metrics, style: style)
         var illustrationViewport = viewportWidth
         if releaseCards {
-            #if os(tvOS)
             let leading = PlozzTheme.Metrics.screenPadding
-            #else
-            let leading = PlozziOSMediaRailLayout.pageInset(for: viewportWidth < 600 ? .compact : .regular,
-                                                            usesDesktopSizing: metrics.usesDesktopSizing)
-            #endif
             (size, artworkGap) = FeaturedCardLayout.releaseRail(viewportWidth: viewportWidth, leadingInset: leading,
                                                                 metrics: metrics, cardStyle: style, isPhone: isPhone)
             illustrationViewport -= leading
         } else if layout == .featured {
-            #if os(tvOS)
             size = FeaturedCardLayout.size(viewportWidth: viewportWidth, television: true)
-            #else
-            size = FeaturedCardLayout.size(viewportWidth: viewportWidth, television: false)
-            #endif
         }
         let scale = Self.width / illustrationViewport
         let inset = style == .framed && !releaseCards ? metrics.cardInset * scale : 0

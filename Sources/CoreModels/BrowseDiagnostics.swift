@@ -206,7 +206,7 @@ public enum BrowseDiagnostics {
 /// Process-wide counters for **SMB background passes** (scan + enrichment), so the
 /// browse sampler can correlate scroll/navigation choppiness with an active
 /// catalog pass grinding on the cooperative pool. Incremented around each pass in
-/// `ProviderShare`; read via `snapshot()`. Cheap atomic-ish counters under a lock.
+/// Share scanning; read via `snapshot()`. Cheap atomic-ish counters under a lock.
 public enum ShareBackgroundActivity {
     public struct Snapshot: Sendable {
         public let scans: Int

@@ -426,19 +426,11 @@ public struct ResumeChipOverlay: View {
 
     private var prioritizesText: Bool {
         if playbackTextSize != nil { return true }
-        #if os(iOS)
-        return compactHorizontalLayout
-        #else
         return false
-        #endif
     }
 
     private var prioritizesProgress: Bool {
-        #if os(iOS)
-        return !compactHorizontalLayout && playbackTextSize == nil
-        #else
         return false
-        #endif
     }
 
     var artworkScrim: MediaArtworkChromeScrim? {

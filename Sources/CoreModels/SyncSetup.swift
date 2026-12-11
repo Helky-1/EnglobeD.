@@ -200,7 +200,7 @@ public struct SyncedAccountDescriptor: Codable, Hashable, Identifiable, Sendable
     }
 
     public var mediaShareTransportKind: MediaShareTransportKind? {
-        guard provider == .mediaShare else { return nil }
+        guard provider == .stremio else { return nil }
         return candidateBaseURLs.lazy.compactMap {
             MediaShareTransportKind(mediaShareScheme: $0.scheme)
         }.first

@@ -1609,7 +1609,7 @@ public final class ItemDetailViewModel {
     }
 
     public func episodeRailEvidence(for series: MediaItem, seasonID: String?) -> EpisodeRailDiagnostic.List? {
-        guard activeProvider?.kind == .jellyfin, state.value?.item.id == series.id,
+        guard activeProvider?.kind == .stremio, state.value?.item.id == series.id,
               series.sourceAccountID == activeSourceAccountID else { return nil }
         if let seasonID, seasonEpisodes[seasonID] != nil {
             return listEvidence.seasons[seasonID] ?? .unknown
@@ -1763,7 +1763,7 @@ public final class ItemDetailViewModel {
             )
             if item.id == rootID {
                 detail.item.versions = resolved.versions
-                if provider.kind == .jellyfin { detail.item.mediaInfo = resolved.mediaInfo }
+                if provider.kind == .stremio { detail.item.mediaInfo = resolved.mediaInfo }
                 detail.item.filePresentationEvidence = resolved.filePresentationEvidence
                 detail.item.sources = updatingInventories(in: detail.item.sources).map {
                     stampedPrimarySource($0, from: detail.item, preservingWatchState: true)
@@ -2947,7 +2947,7 @@ public final class ItemDetailViewModel {
                         self.seasonLoadFailures.remove(seasonID)
                         self.listEvidence.seasons[seasonID] = listing?.evidence ?? .unknown
                         self.seasonEpisodes[seasonID] = self.stampSeriesTMDb(into: episodes.map(self.tagged))
-                        if provider.kind == .mediaShare, self.seasonOverviewLoader != nil {
+                        if provider.kind == .stremio, self.seasonOverviewLoader != nil {
                             self.listEvidence.overviews[seasonID] = .init(revision: token)
                         }
                         self.snapshotSeasonIDs.remove(seasonID)
@@ -3581,12 +3581,12 @@ public final class ItemDetailViewModel {
         guard let provider = provider as? any SupplementalStreamFactsProviding else {
             return
         }
-        if providerKind == .mediaShare {
+        if providerKind == .stremio {
             guard !SupplementalStreamProbeRequirements.missingNetworkFileFacts(in: item.mediaInfo).isEmpty else {
                 return
             }
         } else if item.mediaInfo?.audio?.profile?.localizedCaseInsensitiveContains("atmos") == true,
-           !(providerKind == .emby
+           !(providerKind == .stremio
                 && SupplementalStreamProbeRequirements.missingEmbyFacts(in: item.mediaInfo).contains(.hdr10Plus)) {
             return
         }

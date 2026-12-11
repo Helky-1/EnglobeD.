@@ -1,6 +1,6 @@
 import CoreModels
 import FeatureAuth
-import FeatureSyncCloud
+
 import XCTest
 @testable import AppShell
 
@@ -49,53 +49,6 @@ final class MediaAliasShellIntegrationTests: XCTestCase {
             MediaStateRecordKey(profileID: profileID, aliasID: localID).recordName
         ])
         XCTAssertEqual(captured[key.recordName], bytes)
-    }
-
-    func testConfigAndMediaServicesUseDisjointSchemasAndStateFiles() {
-        let state = makeState()
-        let sync = state.cloudSync
-
-        // Config V3 remains the PRIMARY channel's defaults, unchanged by
-        // multiplexing.
-        XCTAssertEqual(sync?.schema, .configV3)
-        XCTAssertEqual(sync?.stateFileURL.lastPathComponent, "cloud-config-v3.json")
-
-        // One service multiplexes the channels onto the same CKSyncEngine —
-        // assert their schemas + state files are disjoint rather than reaching for
-        // a second service instance.
-        let schemas = sync?.channelSchemas ?? []
-        let stateFileURLs = sync?.channelStateFileURLs ?? []
-        var expectedSchemas: [CloudSyncSchemaDescriptor] = [
-            .configV3, .mediaStateV1, .trackerTokensV1, .providerCredentialsV1
-        ]
-        var expectedFiles = [
-            "cloud-config-v3.json",
-            "cloud-media-state-v1.json",
-            "cloud-tracker-tokens-v1.json",
-            "cloud-provider-credentials-v1.sealed"
-        ]
-        expectedSchemas.append(.liveTVStateV1)
-        expectedFiles.append("cloud-live-tv-state-v1.json")
-        expectedSchemas.append(.liveTVSourcesV1)
-        expectedFiles.append("cloud-live-tv-sources-v1.sealed")
-        XCTAssertEqual(schemas, expectedSchemas)
-        XCTAssertEqual(
-            stateFileURLs.map(\.lastPathComponent),
-            expectedFiles
-        )
-        XCTAssertEqual(Set(stateFileURLs).count, stateFileURLs.count, "channel state files must be disjoint")
-        XCTAssertEqual(
-            Set(schemas.map(\.zoneName)).count,
-            schemas.count,
-            "channel zones must be disjoint"
-        )
-
-        // Every credential-bearing channel must use encrypted payloads.
-        XCTAssertEqual(
-            schemas.filter(\.encryptsValue),
-            [.trackerTokensV1, .providerCredentialsV1, .liveTVSourcesV1],
-            "tracker tokens, server sign-ins and complete Live TV sources carry encrypted payloads"
-        )
     }
 
     func testMediaStateChannelCapturesAndAppliesWatchlistIntentExactly() async throws {

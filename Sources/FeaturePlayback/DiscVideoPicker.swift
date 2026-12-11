@@ -44,11 +44,9 @@ struct DiscVideoPicker: View {
                 ProgressView("Reading disc")
             }
         }
-        #if os(tvOS)
         .onChange(of: videos?.first?.playlist) { _, playlist in
             focusedPlaylist = playlist
         }
-        #endif
         .task(id: reloadID) {
             videos = nil
             failure = nil
@@ -70,7 +68,6 @@ struct DiscPlaybackDialog<Content: View>: View {
     @Environment(\.themePalette) private var palette
 
     var body: some View {
-        #if os(tvOS)
         VStack(alignment: .leading, spacing: 24) {
             Text(title)
                 .font(.title2.bold())
@@ -90,35 +87,13 @@ struct DiscPlaybackDialog<Content: View>: View {
         }
         .padding(32)
         .onExitCommand(perform: close)
-        #else
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16, content: content)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .navigationTitle(Text(title))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark", action: close)
-                        .labelStyle(.iconOnly)
-                }
-            }
-        }
-        .tint(palette.primaryText)
-        #endif
     }
 }
 
 extension View {
     @ViewBuilder
     func discPlaybackActionButton() -> some View {
-        #if os(tvOS)
         self.buttonStyle(.bordered)
-        #else
-        self.plozzActionButton(role: .secondary)
-        #endif
     }
 
     /// Keep the TV playback owner mounted, as with the shared version-choice dialog.
@@ -126,7 +101,6 @@ extension View {
         isPresented: Binding<Bool>, onDismiss: @escaping () -> Void = {},
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        #if os(tvOS)
         self
             .disabled(isPresented.wrappedValue)
             .accessibilityHidden(isPresented.wrappedValue)
@@ -148,9 +122,6 @@ extension View {
             .onChange(of: isPresented.wrappedValue) { old, new in
                 if old && !new { onDismiss() }
             }
-        #else
-        self.plozzSheet(isPresented: isPresented, onDismiss: onDismiss, content: content)
-        #endif
     }
 }
 #endif

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 import CoreModels
 @testable import AppShell
@@ -116,4 +115,3 @@ final class NavigationDestinationLayoutTests: XCTestCase {
         XCTAssertFalse(rail.contains("account:music"))
     }
 }
-#endif

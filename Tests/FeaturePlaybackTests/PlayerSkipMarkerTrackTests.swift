@@ -560,7 +560,6 @@ final class PlayerSkipMarkerTrackTests: XCTestCase {
     }
     #endif
 
-    #if os(tvOS)
     func testSkipLandingSuppressesTheFollowingMarkerForTheGraceWindow() {
         let model = PlayerControlsModel()
         model.duration = 2_400
@@ -634,7 +633,6 @@ final class PlayerSkipMarkerTrackTests: XCTestCase {
         XCTAssertEqual(model.currentSeconds, 40)
         XCTAssertFalse(model.isScrubbing)
     }
-    #endif
 
     private func track(
         segments: [MediaSegment], height: CGFloat = 20, played: Double = 0.4, buffered: Double = 0.6,

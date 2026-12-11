@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import SwiftUI
 
@@ -150,4 +149,3 @@ struct LiveTVPreviewIllustration: View {
         scene.fill(Path(CGRect(x: x - 5, y: y + 5.5, width: 10, height: 3)), with: .color(.white.opacity(0.85)))
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreUI
 import SwiftUI
 
@@ -130,4 +129,3 @@ struct UpcomingDateSelectionBackground: ViewModifier {
         )
     }
 }
-#endif

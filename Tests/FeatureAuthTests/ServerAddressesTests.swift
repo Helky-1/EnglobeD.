@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 import CoreModels
 import CoreNetworking
-import ProviderSilo
+
 @testable import FeatureAuthCore
 
 @MainActor

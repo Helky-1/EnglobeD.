@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreNetworking
 import CoreUI
@@ -235,4 +234,3 @@ final class PrototypeSearchController: UISearchController {
         return super.shouldUpdateFocus(in: context)
     }
 }
-#endif

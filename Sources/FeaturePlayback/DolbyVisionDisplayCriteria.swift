@@ -43,7 +43,6 @@ enum HDRDisplayMode: Equatable {
     var isHDR: Bool { self != .sdr }
 }
 
-#if os(tvOS)
 /// Bootstrap criteria for the native player while the asset's actual preferred
 /// criteria load. HLS may need an initial HDR request before loading its tracks.
 /// Returns nil for SDR; never substitutes for the asset-derived criteria.
@@ -101,5 +100,4 @@ func nativeBootstrapDisplayCriteria(metadata: MediaSourceMetadata?) -> AVDisplay
     guard SourceDynamicRange.providerHint(from: metadata) != .hdr10Plus else { return nil }
     return makeDisplayCriteria(mode: HDRDisplayMode(metadata), metadata: metadata)
 }
-#endif
 #endif

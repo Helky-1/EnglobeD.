@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import SwiftUI
 import UIKit
@@ -70,4 +69,3 @@ final class NativeCollectionCoverTests: XCTestCase {
         }
     }
 }
-#endif

@@ -31,11 +31,8 @@ struct DiscMenuPlayerContent: View {
                     Button("Try another region") { tryAnotherRegion() }.discPlaybackActionButton()
                     Button("Close", action: dismiss).discPlaybackActionButton()
                 }
-                #if os(tvOS)
                 .onExitCommand(perform: dismiss)
-                #endif
             } else {
-                #if os(tvOS)
                 if !showsActions && !model.showsDiscVideos {
                     Button { state.sendKey(16) } label: {
                         Color.clear.contentShape(Rectangle())
@@ -58,22 +55,8 @@ struct DiscMenuPlayerContent: View {
                     .onExitCommand { showsActions = true }
                     .onAppear { menuFocused = true }
                 }
-                #else
-                DiscMenuTouchControls(state: state) {
-                    Section {
-                        Button("Open disc menu", systemImage: "opticaldisc") { state.openMenu() }
-                        Button("Play video", systemImage: "play") { model.playVideoWithoutMenus() }
-                        Button("Disc videos", systemImage: "list.bullet", action: showVideos)
-                        Button("Try another region", systemImage: "globe", action: tryAnotherRegion)
-                    }
-                    Section {
-                        Button("Close player", systemImage: "xmark", action: dismiss)
-                    }
-                }
-                #endif
             }
         }
-        #if os(tvOS)
         .discPlaybackSheet(isPresented: $showsActions, onDismiss: performPendingAction) {
             DiscPlaybackDialog(title: "Disc menu", close: { showsActions = false }) {
                 actionButton("Open disc menu") { state.openMenu() }
@@ -85,16 +68,13 @@ struct DiscMenuPlayerContent: View {
             }
             .defaultFocus($actionFocused, true, priority: .userInitiated)
         }
-        #endif
     }
 
-    #if os(tvOS)
     private struct DiscMenuInputStyle: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
         }
     }
-    #endif
 
     private func tryAnotherRegion() {
         model.retryDiscMenu(region: state.region == 1 ? 2 : state.region == 2 ? 4 : 1)
@@ -133,101 +113,11 @@ struct DiscMenuArtwork: View {
                 Image(uiImage: image)
                     .resizable().scaledToFit()
                     .frame(width: geometry.size.width, height: geometry.size.height)
-                    #if os(iOS)
-                    .contentShape(Rectangle())
-                    .gesture(SpatialTapGesture().onEnded {
-                        state.activate(at: $0.location, in: CGRect(origin: .zero, size: geometry.size))
-                    })
-                    .accessibilityHidden(true)
-                    #else
                     .allowsHitTesting(false)
-                    #endif
             }
             .ignoresSafeArea()
         }
     }
 }
 
-#if os(iOS)
-struct DiscMenuTouchControls<Actions: View>: View {
-    let state: DiscMenuPlaybackState
-    @ViewBuilder let menuActions: () -> Actions
-    @State private var hasPresentedNavigation = false
-
-    var body: some View {
-        VStack {
-            if !state.showsLoadingIndicator {
-                Spacer()
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        Color.clear.frame(width: 44, height: 44)
-                        Spacer(minLength: 0)
-                        navigation
-                        Spacer(minLength: 0)
-                        actions
-                    }
-                    VStack {
-                        navigation
-                        HStack { Spacer(); actions }
-                    }
-                }
-            }
-        }
-        .modifier(PlayerTouchChromePadding())
-        .onChange(of: state.isMenuVisible, initial: true) { _, visible in
-            if visible { hasPresentedNavigation = true }
-        }
-    }
-
-    @ViewBuilder private var navigation: some View {
-        if hasPresentedNavigation {
-            PlayerGlassControlGroup {
-                HStack(spacing: 0) {
-                    DiscMenuTouchButton(title: "Up", symbol: "arrow.up") { state.sendKey(12) }
-                    DiscMenuTouchButton(title: "Down", symbol: "arrow.down") { state.sendKey(13) }
-                    DiscMenuTouchButton(title: "Left", symbol: "arrow.left") { state.sendKey(14) }
-                    DiscMenuTouchButton(title: "Right", symbol: "arrow.right") { state.sendKey(15) }
-                    DiscMenuTouchButton(title: "Select", symbol: "circle") { state.sendKey(16) }
-                }
-            }
-            .disabled(!state.isMenuVisible)
-        }
-    }
-
-    private var actions: some View {
-        PlayerGlassControlGroup {
-            Menu(content: menuActions) {
-                Image(systemName: "opticaldisc")
-                    .font(.title3)
-                    .imageScale(.large)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .menuOrder(.fixed)
-            .buttonStyle(PlayerGlassCircleButtonStyle(diameter: 44))
-            .accessibilityLabel("Disc menu")
-            .accessibilityIdentifier("disc-menu-control-opticaldisc")
-        }
-    }
-}
-
-private struct DiscMenuTouchButton: View {
-    let title: LocalizedStringResource
-    let symbol: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.title3)
-                .imageScale(.large)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlayerGlassCircleButtonStyle(diameter: 44))
-        .accessibilityLabel(Text(title))
-        .accessibilityIdentifier("disc-menu-control-\(symbol)")
-    }
-}
-#endif
 #endif

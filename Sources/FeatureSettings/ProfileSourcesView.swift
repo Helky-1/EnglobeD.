@@ -62,7 +62,7 @@ public struct ProfileSourcesView: View {
                                 SettingsDisclosureLabel {
                                     HStack(spacing: 12) {
                                         ProviderBrandMark(provider: account.server.provider, size: 32,
-                                                          mediaShareTransport: account.server.provider == .mediaShare
+                                                          mediaShareTransport: account.server.provider == .stremio
                                                             ? MediaShareTransportKind(mediaShareScheme: account.server.baseURL.scheme) : nil,
                                                           siteURL: account.server.baseURL)
                                         VStack(alignment: .leading, spacing: 2) {
@@ -181,7 +181,7 @@ public struct ProfileSourcesView: View {
             scope.discoveredLibraries.value?.contains { $0.accountID == candidate.id } == true
         } ?? accounts.first
         if libraryAccount?.id == account.id { targets.append("profile-library-inclusion") }
-        if accounts.first(where: { $0.server.provider == .plex })?.id == account.id { targets.append("watcher-plex-user") }
+        if accounts.first(where: { $0.server.provider == .stremio })?.id == account.id { targets.append("watcher-plex-user") }
         if accounts.first(where: { $0.server.provider.usesMediaBrowserAPI })?.id == account.id { targets.append("watcher-server-user") }
         if formatAccountID == account.id { targets.append("source-live-stream-format") }
         return targets
@@ -227,13 +227,13 @@ public struct ProfileSourceDetail<LiveControls: View>: View {
             GroupedSettingsPage(verbatim: profile.sourceDisplayName(for: account, enrolledName: enrolledName),
                                 backIdentifier: "profile-source-back") {
                 librarySection(scope, account: account)
-                if account.server.provider == .mediaShare, scope.onRescanShare != nil {
+                if account.server.provider == .stremio, scope.onRescanShare != nil {
                     ShareLibraryStatusPanel(account: account) { id in
                         guard let (scope, _, _) = current else { return }
                         scope.onRescanShare?(id)
                     }
                 }
-                if account.server.provider == .plex {
+                if account.server.provider == .stremio {
                     SettingsSectionGroup {
                         SettingsPageLink {
                             PlexLinkedUserDetailView(scope: scope, accountID: accountID, canManage: { current != nil })
@@ -262,7 +262,7 @@ public struct ProfileSourceDetail<LiveControls: View>: View {
                     }
                 }
                 if let setup, !profile.isKids {
-                    if [.jellyfin, .emby, .plex, .silo].contains(account.server.provider) {
+                    if [.stremio, .stremio, .stremio, .stremio].contains(account.server.provider) {
                         SettingsSectionGroup("Connection addresses") {
                             ServerAddressSettingsLink(accounts: [account])
                         }
@@ -376,13 +376,8 @@ public struct ProfileSourceDetail<LiveControls: View>: View {
             SettingsMenuValue(Text(verbatim: selected.label))
         } label: { Label("Live stream format", systemImage: "bolt.horizontal") }
         return Group {
-            #if os(tvOS)
             Menu { options } label: { label }.menuStyle(.button)
                 .settingsSearchAnchor("source-live-stream-format")
-            #else
-            SettingsControlMenu { options } label: { label }
-                .settingsSearchAnchor("source-live-stream-format")
-            #endif
         }
         .accessibilityLabel(Text("Live stream format"))
         .accessibilityValue(Text(verbatim: selected.label))
@@ -418,14 +413,6 @@ public struct ProfileSourceDetail<LiveControls: View>: View {
         if let error = scope.libraryFailures[accountID] {
             SettingsSectionGroup {
                 InlineErrorMessage(Text(error.userMessage))
-                #if os(iOS)
-                if account.server.provider == .plex, error == .serverUnreachable {
-                    PlozziOSPlexNetworkRecovery(server: account.server, failure: error) {
-                        if let (scope, _, _) = current { await scope.reloadLibraries() }
-                    }
-                    .id(account.connectionScopeKey)
-                }
-                #endif
                 Button("Retry") { Task { if let (scope, _, _) = current { await scope.reloadLibraries() } } }
                     .settingsActionRow()
             }

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import XCTest
 @testable import AppShell
@@ -82,4 +81,3 @@ final class NavigationDestinationFocusHandoffTests: XCTestCase {
         XCTAssertTrue(handoff.complete(contentRequest))
     }
 }
-#endif

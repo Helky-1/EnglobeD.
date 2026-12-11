@@ -7,11 +7,7 @@ final class IPTVOrganizationInteractionTests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
-        #if os(tvOS)
         app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.FocusHost")
-        #else
-        app = XCUIApplication(bundleIdentifier: "com.thatcube.Plozz.PresentationHost")
-        #endif
     }
 
     override func tearDown() {
@@ -36,11 +32,6 @@ final class IPTVOrganizationInteractionTests: XCTestCase {
         let favorite = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "live-tv-category-favorite-")
         ).firstMatch
-        #if os(iOS)
-        let visibilityTitle = visibility.staticTexts["Visibility"]
-        let favoriteTitle = favorite.staticTexts["Favorite category"]
-        XCTAssertEqual(visibilityTitle.frame.minX, favoriteTitle.frame.minX, accuracy: 2)
-        #endif
         capture("categories")
         activate(visibility)
         XCTAssertTrue(app.buttons["Show"].waitForExistence(timeout: 5), app.debugDescription)
@@ -48,15 +39,8 @@ final class IPTVOrganizationInteractionTests: XCTestCase {
         activate(app.buttons["Show"])
         XCTAssertTrue(visibility.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(visibility.label.contains("Show"), app.debugDescription)
-        #if os(iOS)
-        XCTAssertEqual(favorite.value as? String, "0")
-        #endif
         activate(favorite)
-        #if os(iOS)
-        XCTAssertEqual(favorite.value as? String, "1")
-        #else
         XCTAssertTrue(favorite.label.contains("On") || (favorite.value as? String) == "1", app.debugDescription)
-        #endif
         XCTAssertTrue(visibility.label.contains("Show"), app.debugDescription)
         back()
         activate(app.buttons["live-tv-manage-hidden"])
@@ -107,7 +91,6 @@ final class IPTVOrganizationInteractionTests: XCTestCase {
                       "An explicitly hidden category must not be restored by a matching region.")
     }
 
-    #if os(tvOS)
     func testRestoringLastChannelRetainsFocusOnPreviousChannelThenReset() {
         launch(["--organization-hidden"])
         activate(app.buttons["live-tv-show-events"])
@@ -118,7 +101,6 @@ final class IPTVOrganizationInteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["live-tv-reset-visibility"].hasFocus, app.debugDescription)
         XCTAssertTrue(app.staticTexts["No hidden channels"].exists)
     }
-    #endif
 
     func testReadOnlyRecoveryCannotMutate() {
         launch(["--organization-hidden", "--organization-read-only"])
@@ -141,20 +123,6 @@ final class IPTVOrganizationInteractionTests: XCTestCase {
         XCTAssertFalse(action.exists)
     }
 
-    #if os(iOS)
-    func testLargeTextStacksRecoveryActionBelowItsDescription() {
-        launch(["--organization-hidden", "--organization-long-name", "--organization-large-text"])
-        let action = app.buttons["live-tv-show-community"]
-        reveal(action)
-        let label = element("live-tv-hidden-label-community")
-        XCTAssertGreaterThanOrEqual(action.frame.minY, label.frame.maxY)
-        XCTAssertGreaterThanOrEqual(action.frame.height, 44)
-        XCTAssertLessThanOrEqual(action.frame.maxX, app.windows.firstMatch.frame.maxX)
-        capture("hidden-large-text")
-        action.tap()
-        XCTAssertFalse(action.exists)
-    }
-    #endif
 
     private func launch(_ arguments: [String] = []) {
         app.launchArguments = [
@@ -171,21 +139,12 @@ final class IPTVOrganizationInteractionTests: XCTestCase {
     private func activate(_ target: XCUIElement) {
         XCTAssertTrue(target.waitForExistence(timeout: 5), app.debugDescription)
         reveal(target)
-        #if os(tvOS)
         XCTAssertTrue(target.hasFocus || target.descendants(matching: .any)
             .matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists, app.debugDescription)
         XCUIRemote.shared.press(.select)
-        #else
-        if target.elementType == .switch, target.switches.firstMatch.exists {
-            target.switches.firstMatch.tap()
-        } else {
-            target.tap()
-        }
-        #endif
     }
 
     private func reveal(_ target: XCUIElement) {
-        #if os(tvOS)
         for _ in 0..<24 {
             if target.hasFocus || target.descendants(matching: .any)
                 .matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists { return }
@@ -197,26 +156,11 @@ final class IPTVOrganizationInteractionTests: XCTestCase {
             else { direction = target.frame.midX < focused.frame.midX ? .left : .right }
             XCUIRemote.shared.press(direction)
         }
-        #else
-        for _ in 0..<16 {
-            let safeFrame = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 100)
-            if target.exists && target.isHittable && safeFrame.contains(target.frame) { return }
-            if target.exists && target.frame.midY < app.windows.firstMatch.frame.midY {
-                app.scrollViews.firstMatch.swipeDown()
-            } else {
-                app.scrollViews.firstMatch.swipeUp()
-            }
-        }
-        #endif
         XCTFail("Could not reach control: \(target.identifier)\n\(app.debugDescription)")
     }
 
     private func back() {
-        #if os(tvOS)
         XCUIRemote.shared.press(.menu)
-        #else
-        app.navigationBars.buttons.firstMatch.tap()
-        #endif
     }
 
     private func capture(_ name: String) {

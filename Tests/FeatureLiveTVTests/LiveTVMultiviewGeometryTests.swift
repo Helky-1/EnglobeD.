@@ -12,11 +12,7 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
     ]
 
     private func expectedViewingBounds(in size: CGSize) -> CGRect {
-        #if os(tvOS)
         CGRect(origin: .zero, size: size).insetBy(dx: 12, dy: 12)
-        #else
-        CGRect(origin: .zero, size: size)
-        #endif
     }
 
     func testFocusPresentationInsetsEveryPictureWithoutChangingAspectOrSlots() {
@@ -32,13 +28,9 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
                         let full = LiveTVMultiviewGeometry.contentFrame(in: slot, aspectRatio: ratio)
                         let focused = LiveTVMultiviewGeometry.presentationFrame(
                             in: slot, aspectRatio: ratio, focusActive: true)
-                        #if os(tvOS)
                         let inset = LiveTVMultiviewGeometry.focusInset(for: full.width)
                         XCTAssertEqual(focused.width, full.width - inset * 2, accuracy: 0.001)
                         XCTAssertEqual(focused.height, focused.width / ratio, accuracy: 0.001)
-                        #else
-                        XCTAssertEqual(focused, full)
-                        #endif
                         XCTAssertEqual(focused.midX, full.midX, accuracy: 0.001)
                         XCTAssertEqual(focused.midY, full.midY, accuracy: 0.001)
                         XCTAssertEqual(focused.width / focused.height, ratio, accuracy: 0.001)
@@ -52,11 +44,7 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
 
     func testSideBySideAndPortraitPicturesUseTheAvailableCanvas() {
         let panes = [UUID(), UUID()]
-        #if os(tvOS)
         let gap: CGFloat = 8
-        #else
-        let gap: CGFloat = 0
-        #endif
         for size in sizes {
             let pictures = panes.map {
                 LiveTVMultiviewGeometry.frame(
@@ -65,7 +53,6 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
                 )
             }
             XCTAssertTrue(pictures[0].intersection(pictures[1]).isEmpty)
-            #if os(tvOS)
             let bounds = pictures[0].union(pictures[1])
             let canvas = expectedViewingBounds(in: size)
             XCTAssertEqual(bounds.midX, size.width / 2, accuracy: 0.001)
@@ -78,36 +65,9 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
             for picture in pictures {
                 XCTAssertEqual(picture.width / picture.height, 16 / 9, accuracy: 0.001)
             }
-            #else
-            XCTAssertEqual(pictures[0].union(pictures[1]), CGRect(origin: .zero, size: size))
-            for (id, picture) in zip(panes, pictures) {
-                XCTAssertTrue(CGRect(origin: .zero, size: size).contains(picture))
-                XCTAssertEqual(picture.width, size.width >= size.height ? (size.width - gap) / 2 : size.width, accuracy: 0.001)
-                XCTAssertEqual(picture.height, size.width >= size.height ? size.height : (size.height - gap) / 2, accuracy: 0.001)
-                XCTAssertEqual(LiveTVMultiviewGeometry.focusFrame(
-                    for: id, panes: panes, primary: panes[0], layout: .sideBySide,
-                    corner: .bottomTrailing, insetSize: .medium, expanded: nil, size: size,
-                    chromeVisible: false
-                ), LiveTVMultiviewGeometry.contentFrame(in: picture, aspectRatio: nil))
-            }
-            if size.width >= size.height {
-                XCTAssertEqual(pictures[0].minX, 0, accuracy: 0.001)
-                XCTAssertEqual(pictures[1].minX - pictures[0].maxX, gap, accuracy: 0.001)
-                XCTAssertEqual(pictures[1].maxX, size.width, accuracy: 0.001)
-                XCTAssertEqual(pictures[0].minY, 0)
-                XCTAssertEqual(pictures[1].maxY, size.height)
-            } else {
-                XCTAssertEqual(pictures[0].minY, 0, accuracy: 0.001)
-                XCTAssertEqual(pictures[1].minY - pictures[0].maxY, gap, accuracy: 0.001)
-                XCTAssertEqual(pictures[1].maxY, size.height, accuracy: 0.001)
-                XCTAssertEqual(pictures[0].minX, 0)
-                XCTAssertEqual(pictures[1].maxX, size.width)
-            }
-            #endif
         }
     }
 
-    #if os(tvOS)
     func testNativeFocusClearancePreservesPackedRestingPictureSizeAndPosition() {
         let widths: [CGFloat] = [80, 441, 924, 1407]
         let ratios: [CGFloat] = [4 / 3, 16 / 9, 21 / 9]
@@ -245,7 +205,6 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
             }
         }
     }
-    #endif
 
     func testCornerPrimaryUsesPaddedCanvasWhileInsetKeepsPresentationAspect() {
         let panes = [UUID(), UUID()]
@@ -302,14 +261,12 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
             XCTAssertEqual(focusArea.maxX, canvas.maxX)
             XCTAssertGreaterThan(focusArea.minY, canvas.minY)
             XCTAssertLessThan(focusArea.maxY, canvas.maxY)
-            #if os(tvOS)
             if size.height >= 960 {
                 let header = CGRect(x: 80, y: 60, width: size.width - 160, height: 74)
                 let toolbar = CGRect(x: 80, y: size.height - 142, width: size.width - 160, height: 90)
                 XCTAssertFalse(focusArea.intersects(header))
                 XCTAssertFalse(focusArea.intersects(toolbar))
             }
-            #endif
         }
     }
 
@@ -399,11 +356,7 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
         chrome.activity(at: 20)
         XCTAssertTrue(chrome.isVisible)
         XCTAssertTrue(chrome.isEditing)
-        #if os(tvOS)
         XCTAssertTrue(chrome.canAutoHide(blocked: false))
-        #else
-        XCTAssertFalse(chrome.canAutoHide(blocked: false))
-        #endif
         chrome.watching(at: 21)
         XCTAssertFalse(chrome.isEditing)
         XCTAssertTrue(chrome.canAutoHide(blocked: false))
@@ -423,11 +376,7 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
         XCTAssertTrue(chrome.canAutoHide(blocked: false))
         chrome.editing(at: 2)
         XCTAssertFalse(chrome.canAutoHide(blocked: true))
-        #if os(tvOS)
         XCTAssertTrue(chrome.canAutoHide(blocked: false))
-        #else
-        XCTAssertFalse(chrome.canAutoHide(blocked: false))
-        #endif
     }
 
     func testNativeMenuFocusActivityDoesNotPublishAnyStateChangesWhileEditing() {
@@ -455,11 +404,7 @@ final class LiveTVMultiviewGeometryTests: XCTestCase {
                 }
                 let canvas = CGRect(origin: .zero, size: size)
                 let bounds = frames.reduce(CGRect.null) { $0.union($1) }
-                #if os(tvOS)
                 XCTAssertTrue(canvas.insetBy(dx: -0.001, dy: -0.001).contains(bounds))
-                #else
-                XCTAssertEqual(bounds, canvas)
-                #endif
                 for index in frames.indices {
                     XCTAssertGreaterThan(frames[index].width, 0)
                     for other in frames.indices where other > index {

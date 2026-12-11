@@ -1,4 +1,3 @@
-#if os(tvOS)
 import SwiftUI
 import XCTest
 @testable import AppShell
@@ -112,4 +111,3 @@ final class TVProfileForegroundStateTests: XCTestCase {
         XCTAssertTrue(state.shouldLock(after: .background))
     }
 }
-#endif

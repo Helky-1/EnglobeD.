@@ -90,15 +90,11 @@ public struct PosterCardView: View {
     }
 
     @PlozzCardFocus private var isFocused: Bool
-    #if os(tvOS)
     @State private var detailTransitionSource = DetailTransitionSourceReference()
-    #endif
     /// Source-role hint used by Continue Watching's duplicate-title protection.
     @State private var artworkAlreadyCarriesTitle = false
     @State private var resolvedLogoArtworkIdentity: String?
-    #if os(tvOS)
     @State private var nativeArtworkDimming = ContinueWatchingCardShape.artworkDim(logo: nil, background: nil)
-    #endif
     /// The source policy whose textless lookup settled or reached its deadline.
     @State private var settledTextlessIdentity: String?
     @Environment(\.plozzReduceTransparency) private var reduceTransparency
@@ -225,11 +221,7 @@ public struct PosterCardView: View {
     private var surfaceFocused: Bool { isFocused && focusStyle.drawsFocusOutline }
 
     private var cardAccessibilityTitle: String? {
-        #if os(tvOS)
         nativePosterTitle.resolve(locale: locale)
-        #else
-        nil
-        #endif
     }
 
     private var cardAccessibilityValue: String? {
@@ -321,7 +313,6 @@ public struct PosterCardView: View {
                 item: item, focus: $isFocused,
                 request: focusRequest, onRequestHandled: onFocusRequestHandled
             ))
-            #if os(tvOS)
             .coordinateSpace(name: detailTransitionSource.coordinateSpace)
             .background {
                 PosterFocusReader(focus: $isFocused) { focused in
@@ -334,31 +325,19 @@ public struct PosterCardView: View {
                     )
                 }
             }
-            #endif
-            #if os(iOS)
-            .mediaArtworkZoomOrigin(id: item.stablePresentationID)
-            #endif
     }
 
     private var usesNativePoster: Bool {
-        #if os(tvOS)
         focusStyle.usesSystemEffect && cardStyle == .borderless
-        #else
-        false
-        #endif
     }
 
     @ViewBuilder
     private var cardBody: some View {
-        #if os(tvOS)
         if usesNativePoster {
             nativePosterCard
         } else {
             styledCardBody
         }
-        #else
-        styledCardBody
-        #endif
     }
 
     @ViewBuilder
@@ -376,7 +355,6 @@ public struct PosterCardView: View {
         }
     }
 
-    #if os(tvOS)
     private var nativePosterTitle: NativePosterText {
         item.posterCaptionTitle(spoilerSettings: spoilerSettings)
     }
@@ -507,7 +485,6 @@ public struct PosterCardView: View {
             artworkCornerRadius: PlozzTheme.Metrics.nativePosterArtworkCornerRadius
         )
     }
-    #endif
 
     // MARK: Poster
 
@@ -548,11 +525,7 @@ public struct PosterCardView: View {
                 .overlay {
                     artworkSurface(cornerRadius: metrics.posterArtworkCornerRadius, badgeInset: 8, progressInset: 16)
                 }
-                #if os(tvOS)
                 .recordDetailTransitionArtwork(detailTransitionSource)
-                #elseif os(iOS)
-                .mediaArtworkZoomSource(cornerRadius: metrics.posterArtworkCornerRadius)
-                #endif
 
             if !captionsHidden {
                 captionBlock(inset: captionHorizontalInset ?? metrics.posterCaptionHorizontalInset, spacing: 2)
@@ -620,11 +593,7 @@ public struct PosterCardView: View {
                 .overlay {
                     artworkSurface(cornerRadius: metrics.landscapeArtworkCornerRadius, badgeInset: 8, progressInset: 16)
                 }
-                #if os(tvOS)
                 .recordDetailTransitionArtwork(detailTransitionSource)
-                #elseif os(iOS)
-                .mediaArtworkZoomSource(cornerRadius: metrics.landscapeArtworkCornerRadius)
-                #endif
 
             if showsCaption {
                 captionBlock(inset: metrics.landscapeCaptionHorizontalInset, spacing: 4)
@@ -684,10 +653,8 @@ public struct PosterCardView: View {
             }
         }
         .padding(.horizontal, metrics.borderlessCardSideMargin)
-        #if os(tvOS)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: nativePosterTitle.resolve(locale: locale)))
-        #endif
         .focusableCard(
             isFocused: $isFocused, cornerRadius: borderlessCornerRadius,
             accessibilityValue: cardAccessibilityValue, action: selectCard)
@@ -727,11 +694,7 @@ public struct PosterCardView: View {
                 cornerRadius: borderlessCornerRadius,
                 isEnabled: MediaArtworkPlaceholder.Symbol(for: item) == .playback
             )
-            #if os(tvOS)
             .recordDetailTransitionArtwork(detailTransitionSource)
-            #elseif os(iOS)
-            .mediaArtworkZoomSource(cornerRadius: borderlessCornerRadius)
-            #endif
             .plozzFocusHalo(
                 cornerRadius: borderlessCornerRadius,
                 focusScale: borderlessFocusScale,
@@ -816,9 +779,7 @@ public struct PosterCardView: View {
         } else if reservesSubtitleSpace {
             Text(verbatim: " ")
                 .font(.system(size: captionSubtitleFontSize))
-                #if os(tvOS)
                 .fixedSize(horizontal: false, vertical: true)
-                #endif
                 .hidden()
         }
     }
@@ -1012,9 +973,7 @@ public struct PosterCardView: View {
     }
 
     private func selectCard() {
-        #if os(tvOS)
         if !playsOnSelect { detailTransitionSource.prepare(for: item) }
-        #endif
         action()
     }
 
@@ -1713,7 +1672,6 @@ public extension View {
         isEnabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
-        #if os(tvOS)
         contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .focusable(isEnabled)
             .focused(isFocused)
@@ -1721,9 +1679,6 @@ public extension View {
             .onTapGesture(perform: action)
             .disabled(!isEnabled)
             .accessibilityAddTraits(.isButton)
-        #else
-        contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        #endif
     }
 
     /// Media-card focus with separate native observations and explicit requests.
@@ -1736,22 +1691,15 @@ public extension View {
         accessibilityValue: String? = nil,
         action: @escaping () -> Void
     ) -> some View {
-        #if os(tvOS)
         modifier(CardFocusOwner(
             isFocused: isFocused, cornerRadius: cornerRadius, isEnabled: isEnabled,
             nativeFocusInContent: nativeFocusInContent,
             accessibilityLabel: accessibilityLabel, accessibilityValue: accessibilityValue,
             action: action
         ))
-        #else
-        contentShape(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        )
-        #endif
     }
 }
 
-#if os(tvOS)
 private struct CardFocusOwner: ViewModifier {
     let isFocused: PlozzCardFocus.Binding
     let cornerRadius: CGFloat
@@ -1806,7 +1754,6 @@ private struct CardAccessibilityMetadata: ViewModifier {
         }
     }
 }
-#endif
 
 public extension MediaItem {
     func posterCaptionText(spoilerSettings: SpoilerSettings) -> Text {

@@ -25,13 +25,8 @@ public struct PlozzEmptyStateView: View {
     }
 
     public var body: some View {
-        #if os(iOS)
-        let spacing: CGFloat = 12
-        let font = Font.body
-        #else
         let spacing: CGFloat = 28
         let font = Font.system(size: 27)
-        #endif
         VStack(spacing: spacing) {
             Group {
                 if let imageName {
@@ -40,11 +35,7 @@ public struct PlozzEmptyStateView: View {
                     PlozzBrandArtwork(.sad)
                 }
             }
-            #if os(iOS)
-            .frame(maxWidth: imageSize, maxHeight: imageSize)
-            #else
             .frame(width: imageSize, height: imageSize)
-            #endif
             .accessibilityHidden(true)
             Text(message)
                 .font(font)

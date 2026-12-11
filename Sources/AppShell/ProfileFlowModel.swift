@@ -4,7 +4,7 @@ import AppRuntime
 import CoreModels
 import CoreNetworking
 import CoreUI
-import FeatureMusic
+
 import FeatureProfiles
 
 /// The profile-flow + household facet, extracted from `AppState`.
@@ -20,8 +20,7 @@ import FeatureProfiles
 /// other facets/models via their typed interfaces — `ProfilesModel`,
 /// `AccountsProvidersModel` (reload + active set), `PlexHomeUsersModel` (identity
 /// re-apply), `ProfileSettingsModel` (per-profile settings rebuild), and the
-/// app-scoped `AudioPlaybackController` (stop on switch) — plus two injected
-/// closures for the domains still owned by `AppState`: re-scoping the tracker
+/// plus two injected closures for the domains still owned by `AppState`: re-scoping the tracker
 /// services and discarding a removed profile's watch reconciler. It never reaches
 /// back into `AppState`. Kept `@MainActor @Observable` so the picker-state
 /// observation is identical to before.
@@ -77,7 +76,6 @@ public final class ProfileFlowModel {
     @ObservationIgnored private let accountsProviders: AccountsProvidersModel
     @ObservationIgnored private let plexHomeUsers: PlexHomeUsersModel
     @ObservationIgnored private let profileSettings: ProfileSettingsModel
-    @ObservationIgnored private let audioController: AudioPlaybackController
     @ObservationIgnored private let appearanceSetupStore:
         any ProfileAppearanceSetupStoring
     @ObservationIgnored private let setupCheckpoints: ProfileSetupCheckpointStore
@@ -98,7 +96,6 @@ public final class ProfileFlowModel {
         accountsProviders: AccountsProvidersModel,
         plexHomeUsers: PlexHomeUsersModel,
         profileSettings: ProfileSettingsModel,
-        audioController: AudioPlaybackController,
         appearanceSetupStore: any ProfileAppearanceSetupStoring =
             ProfileAppearanceSetupStore(),
         setupCheckpoints: ProfileSetupCheckpointStore = .init(),
@@ -111,7 +108,6 @@ public final class ProfileFlowModel {
         self.accountsProviders = accountsProviders
         self.plexHomeUsers = plexHomeUsers
         self.profileSettings = profileSettings
-        self.audioController = audioController
         self.appearanceSetupStore = appearanceSetupStore
         self.setupCheckpoints = setupCheckpoints
         self.updateTrackersForActiveProfile = updateTrackersForActiveProfile
@@ -478,7 +474,6 @@ public final class ProfileFlowModel {
         }
         if let lock, profilesModel.activeProfile.lock == lock { profilesModel.noteProfileUnlocked(id) }
         plexHomeUsers.beginExplicitProfileActivation()
-        audioController.stop()
         // Past both gates, so the hold has done its job — released here rather
         // than in `submitParentalPIN` so that switching into ANOTHER Kids
         // Profile (which needs no PIN) also releases it.
@@ -630,7 +625,6 @@ public final class ProfileFlowModel {
             // `switchProfile(to:)` minus the Plex identity check, which is
             // deferred until appearance setup completes so any PIN prompt surfaces
             // as the new profile enters the app, not over a picker.
-            audioController.stop()
             appearanceSetupStore.markPending(profileID: created.id)
             profilesModel.select(created.id)
             rebuildSettingsModels()
@@ -805,7 +799,7 @@ public final class ProfileFlowModel {
             return
         }
         if profilesModel.finishSetup(for: id) { activateUniversalWatchlist() }
-        showSetupStep(.seerr, for: id)
+        showSetupStep(.theme, for: id)
     }
 
     /// Dismisses the one persistent added-profile setup cover.

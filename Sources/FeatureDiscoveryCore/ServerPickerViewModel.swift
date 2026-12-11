@@ -62,7 +62,7 @@ public final class ServerPickerViewModel {
 
     #if canImport(Network)
     public init(
-        provider: ProviderKind = .jellyfin,
+        provider: ProviderKind = .stremio,
         discovery: ServerDiscovering? = nil,
         validator: ServerValidator? = nil,
         store: LastServerStoring = UserDefaultsLastServerStore()
@@ -70,18 +70,15 @@ public final class ServerPickerViewModel {
         self.provider = provider
         if let discovery { self.discovery = discovery }
         else {
-            switch provider {
-            case .silo: self.discovery = SiloServerDiscovery()
-            case .emby: self.discovery = EmbyServerDiscovery()
-            default: self.discovery = UDPServerDiscovery(provider: provider)
-            }
+            _ = provider
+            self.discovery = UDPServerDiscovery(provider: .iptv)
         }
         self.validator = validator ?? ServerValidator(provider: provider)
         self.store = store
     }
     #else
     public init(
-        provider: ProviderKind = .jellyfin,
+        provider: ProviderKind = .stremio,
         discovery: ServerDiscovering,
         validator: ServerValidator? = nil,
         store: LastServerStoring = UserDefaultsLastServerStore()
@@ -167,7 +164,7 @@ public final class ServerPickerViewModel {
 
         scanTask = Task { [weak self] in
             guard let self else { return }
-            for await server in discovery.discover(timeout: timeout ?? (provider == .silo ? 12 : 6)) {
+            for await server in discovery.discover(timeout: timeout ?? (provider == .stremio ? 12 : 6)) {
                 if Task.isCancelled { break }
                 self.merge(server)
             }
@@ -248,7 +245,7 @@ public final class ServerPickerViewModel {
         stopScan()
         let generation = validationGeneration
         phase = .validating
-        let reportFailure = provider == .silo ? SiloSetupDiagnostics.shared.begin() : nil
+        let reportFailure = provider == .stremio ? SiloSetupDiagnostics.shared.begin() : nil
         defer {
             if generation == validationGeneration, phase == .validating { phase = .idle }
         }

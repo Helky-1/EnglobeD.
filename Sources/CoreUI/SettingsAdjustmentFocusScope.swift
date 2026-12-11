@@ -5,7 +5,6 @@ public enum SettingsMoveCommandDirection {
     case up, down, left, right
 }
 
-#if os(tvOS)
 import UIKit
 
 public enum SettingsAdjustmentRepeatSpeed: Sendable {
@@ -431,5 +430,4 @@ public struct SettingsAdjustmentFocusScope<Content: View, Screen: Equatable>: UI
         }
     }
 }
-#endif
 #endif

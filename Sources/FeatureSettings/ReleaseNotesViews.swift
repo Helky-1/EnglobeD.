@@ -11,7 +11,6 @@ public struct ReleaseNotesSettingsView: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
                 SettingsPageHeader("Release Notes")
@@ -26,19 +25,6 @@ public struct ReleaseNotesSettingsView: View {
             .padding(.vertical, 40)
         }
         .scrollClipDisabled()
-        #else
-        List {
-            ReleaseNotesStartupPreferenceView(model: model)
-
-            ForEach(model.allVersionGroups) { group in
-                SettingsSectionGroup(verbatim: group.version) {
-                    ReleaseNotesSectionsView(sections: group.sections)
-                }
-            }
-        }
-        .settingsPageSurface()
-        .navigationTitle("Release Notes")
-        #endif
     }
 }
 
@@ -56,7 +42,6 @@ public struct ReleaseNotesStartupView: View {
     }
 
     public var body: some View {
-        #if os(tvOS)
         ZStack {
             PlozzDialogBackdrop(minimumOpacity: 0.72)
 
@@ -112,74 +97,16 @@ public struct ReleaseNotesStartupView: View {
         } message: {
             Text("You can still view every release in Settings.")
         }
-        #else
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 32) {
-                    featuredContent
-                    ReleaseNotesVersionList(groups: model.pendingVersionGroups)
-
-                    Button("Don’t Show Again", role: .destructive) {
-                        confirmsDisable = true
-                    }
-                    .buttonStyle(.bordered)
-                    .padding(.bottom, 24)
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-            }
-            .navigationTitle("What’s New in Plozz")
-            #if os(iOS)
-            .toolbarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        model.dismissStartupNotes()
-                    }
-                }
-            }
-        }
-        .alert("Don’t show release notes again?", isPresented: $confirmsDisable) {
-            Button("Don’t Show Again", role: .destructive) {
-                model.setShowsOnStartup(false)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("You can still view every release in Settings.")
-        }
-        #endif
     }
 
     @ViewBuilder
     private var featuredContent: some View {
         switch model.pendingFeaturedContent {
         case .discord:
-            #if os(tvOS)
             SettingsCommunityCard.discord(caption: "Join the new Discord community")
                 .focusable()
                 .focusEffectDisabled()
                 .accessibilityIdentifier("ReleaseNotes.DiscordCard")
-            #else
-            SettingsPanel {
-                VStack(alignment: .leading, spacing: 16) {
-                    SettingsCommunityLogo(brand: .discord, height: 32)
-                    Text("Join the new Discord community")
-                        .font(.subheadline)
-                        .plozzForeground(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Link(destination: AppLinks.discord) {
-                        Text("Join Discord")
-                            .lineLimit(2)
-                            .multilineTextAlignment(.center)
-                    }
-                    .plozzActionButton()
-                    .accessibilityIdentifier("ReleaseNotes.DiscordButton")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .accessibilityIdentifier("ReleaseNotes.DiscordCard")
-            #endif
         case nil:
             EmptyView()
         }
@@ -190,16 +117,10 @@ private struct ReleaseNotesStartupPreferenceView: View {
     let model: ReleaseNotesModel
 
     var body: some View {
-        #if os(tvOS)
         SettingsPanel(title: "Startup") {
             ReleaseNotesPreferenceToggle(model: model)
                 .toggleStyle(SettingsSwitchToggleStyle())
         }
-        #else
-        SettingsSectionGroup("Startup") {
-            ReleaseNotesPreferenceToggle(model: model)
-        }
-        #endif
     }
 }
 
@@ -272,7 +193,6 @@ private struct ReleaseNotesSectionView: View {
     let section: ReleaseNotesSection
 
     var body: some View {
-        #if os(tvOS)
         VStack(alignment: .leading, spacing: 10) {
             ForEach(chunks) { chunk in
                 VStack(alignment: .leading, spacing: 10) {
@@ -291,18 +211,8 @@ private struct ReleaseNotesSectionView: View {
                 .focusEffectDisabled()
             }
         }
-        #else
-        VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: section.category.rawValue)
-                .font(.headline)
-            ForEach(section.items) { item in
-                ReleaseNotesBullet(item: item.text)
-            }
-        }
-        #endif
     }
 
-    #if os(tvOS)
     private var chunks: [ReleaseNotesSectionChunk] {
         stride(from: 0, to: section.items.count, by: 3).map { start in
             let end = min(start + 3, section.items.count)
@@ -313,7 +223,6 @@ private struct ReleaseNotesSectionView: View {
             )
         }
     }
-    #endif
 }
 
 private struct ReleaseNotesBullet: View {
@@ -329,11 +238,9 @@ private struct ReleaseNotesBullet: View {
     }
 }
 
-#if os(tvOS)
 private struct ReleaseNotesSectionChunk: Identifiable {
     let id: String
     let items: [ReleaseNotesItem]
     let showsHeading: Bool
 }
-#endif
 #endif

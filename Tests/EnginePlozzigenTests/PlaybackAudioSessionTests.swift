@@ -1,4 +1,3 @@
-#if os(tvOS) || os(iOS)
 import AVFoundation
 import CoreModels
 import FeaturePlayback
@@ -159,4 +158,3 @@ final class PlaybackAudioSessionTests: XCTestCase {
         }
     }
 }
-#endif

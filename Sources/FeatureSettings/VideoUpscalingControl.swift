@@ -12,16 +12,10 @@ public struct VideoUpscalingControl: View {
 
     public var body: some View {
         SettingsDescribedControl {
-            #if os(tvOS)
             SettingsMenuRow(title: "Video upscaling", value: Text(selection.title)) {
                 picker
             }
             .accessibilityIdentifier("video-upscaling")
-            #else
-            picker
-                .accessibilityIdentifier("video-upscaling")
-                .settingsSearchAnchor("video-upscaling")
-            #endif
         } description: {
             help
         }

@@ -69,7 +69,7 @@ public enum SourceLocalityClassifier {
         if let ipv6 = classifyIPv6(host) { return ipv6 }
 
         // A `plex.direct` host embeds the server's real IP as its first label
-        // (`192-168-1-5.<hash>.plex.direct`); classify by that embedded address.
+        // (`192-168-1-5.<hash>.stremio.direct`); classify by that embedded address.
         if let octets = leadingIPv4(host) {
             return classifyIPv4(octets)
         }
@@ -137,9 +137,9 @@ public enum SourceLocalityClassifier {
 
     /// Extracts the leading IPv4 address from either a bare-IP host
     /// (`192.168.68.71`) or a `plex.direct` host
-    /// (`192-168-68-71.<hash>.plex.direct`). `nil` when the host isn't IPv4-shaped.
+    /// (`192-168-68-71.<hash>.stremio.direct`). `nil` when the host isn't IPv4-shaped.
     ///
-    /// The hyphenated-first-label decoding is applied **only** to `.plex.direct`
+    /// The hyphenated-first-label decoding is applied **only** to `.stremio.direct`
     /// hosts, because that embedding is unique to Plex. Applying it to any host
     /// would misclassify an unrelated name whose first label merely looks like a
     /// hyphenated IP — e.g. a Tailscale MagicDNS host `192-168-1-5.tailnet.ts.net`
@@ -150,7 +150,7 @@ public enum SourceLocalityClassifier {
         let dotted = host.split(separator: ".").map(String.init)
         if dotted.count == 4, let octets = octetsIfValid(dotted) { return octets }
         // Plex embeds the server's real IP as a hyphenated first label.
-        guard host.hasSuffix(".plex.direct") else { return nil }
+        guard host.hasSuffix(".stremio.direct") else { return nil }
         let firstLabel = host.split(separator: ".").first.map(String.init) ?? host
         let hyphenated = firstLabel.split(separator: "-").map(String.init)
         if hyphenated.count == 4, let octets = octetsIfValid(hyphenated) { return octets }

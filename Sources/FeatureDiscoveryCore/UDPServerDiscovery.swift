@@ -36,7 +36,7 @@ public final class UDPServerDiscovery: ServerDiscovering, @unchecked Sendable {
     private let provider: ProviderKind
 
     public init(
-        provider: ProviderKind = .jellyfin,
+        provider: ProviderKind = .stremio,
         maxSweepHosts: UInt32 = 1024,
         validator: ServerValidator? = nil
     ) {

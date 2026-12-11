@@ -37,24 +37,6 @@ public struct DiscoverBrowseView<RowContent: View, PageActions: View, ScrollHead
     public var body: some View {
         let model = modelState.value(makeModel)
         ScrollView {
-            #if os(iOS)
-            // Only five feeds. Keep their horizontal scroll positions when they leave the
-            // screen; the unbounded lists of posters inside each rail are still lazy.
-            VStack(spacing: 0) {
-                scrollHeader
-                VStack(alignment: .leading, spacing: metrics.rowSpacing) {
-                    if !embeddedInSearch {
-                        @Bindable var browse = model
-                        PlozziOSPageHeader(navigationTitles(NavigationLibraryLayout.discoverKey, default: Text("Discover"))) {
-                            DiscoverFilterMenu(filters: $browse.filters).plozziOSPageAction()
-                            pageActions
-                        }
-                    }
-                    feedRows(model)
-                }
-            }
-            .padding(.bottom, 24)
-            #else
             LazyVStack(alignment: .leading, spacing: metrics.rowSpacing) {
                 if !embeddedInSearch {
                     @Bindable var browse = model
@@ -70,13 +52,9 @@ public struct DiscoverBrowseView<RowContent: View, PageActions: View, ScrollHead
                 feedRows(model)
             }
             .padding(.vertical, 24)
-            #endif
         }
         .scrollClipDisabled()
         .scrollsTopNavigation()
-        #if os(iOS)
-        .modifier(DiscoverPageChrome(embeddedInSearch: embeddedInSearch))
-        #endif
         .task(id: isActive ? model.filters.availableNow : nil) {
             guard isActive else { return }
             // A rapid clear can reopen Browse before cancelled rows release their loading flags.
@@ -134,11 +112,9 @@ public struct DiscoverBrowseView<RowContent: View, PageActions: View, ScrollHead
                 .padding(.leading, horizontalInset + navigationInset)
                 .padding(.trailing, horizontalInset)
             }
-            #if os(tvOS)
             .environment(\.mediaRowHeaderAccessory,
                 embeddedInSearch && isActive && row.id == model.visibleRows.first?.id
                     ? AnyView(BrowseQueryControls { DiscoverFilterMenu(filters: Bindable(model).filters) }) : nil)
-            #endif
             .modifier(EmptyDiscoverPagination(
                 nextPage: isActive && items.isEmpty && row.error == nil && row.nextPage != 1 ? row.nextPage : nil,
                 load: { await model.loadMoreVisibleItems(row.feed) }
@@ -149,23 +125,9 @@ public struct DiscoverBrowseView<RowContent: View, PageActions: View, ScrollHead
     }
 
     private var horizontalInset: CGFloat {
-        #if os(tvOS)
         PlozzTheme.Metrics.screenPadding
-        #else
-        20
-        #endif
     }
 
-    #if os(iOS)
-    private struct DiscoverPageChrome: ViewModifier {
-        let embeddedInSearch: Bool
-
-        func body(content: Content) -> some View {
-            if embeddedInSearch { content }
-            else { content.navigationTitle(Text(verbatim: "")).toolbarTitleDisplayMode(.inline) }
-        }
-    }
-    #endif
 
     /// Keep the same scrolling rail when Search covers it, but cancel its pending page.
     private struct DiscoverRailPagination<Content: View>: View {

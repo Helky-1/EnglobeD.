@@ -10,13 +10,8 @@ public struct WatchlistBrowseControls: View {
 
     public var body: some View {
         BrowseQueryControls {
-            #if os(tvOS)
             WatchlistFilterMenu(filter: $preferences.filter)
             WatchlistSortMenu(sort: $preferences.sort)
-            #else
-            WatchlistSortMenu(sort: $preferences.sort)
-            WatchlistFilterMenu(filter: $preferences.filter)
-            #endif
         }
     }
 }
@@ -55,9 +50,6 @@ public struct WatchlistFilterMenu: View {
                 Button("Clear Filters") { filter = .all }
             }
         }
-        #if os(iOS)
-        .frame(minWidth: 44, minHeight: 44)
-        #endif
         .accessibilityIdentifier("watchlist-filter-menu")
     }
 

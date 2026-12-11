@@ -10,11 +10,7 @@ public struct ConnectionCodeView: View {
 
     public init(_ code: String, size: CGFloat? = nil) {
         self.code = code
-        #if os(tvOS)
         baseSize = size ?? 88
-        #else
-        baseSize = size ?? 44
-        #endif
         _size = ScaledMetric(wrappedValue: baseSize, relativeTo: .largeTitle)
     }
 
@@ -27,9 +23,6 @@ public struct ConnectionCodeView: View {
             .foregroundStyle(palette.primaryText)
             .padding(.horizontal, baseSize / 2)
             .padding(.vertical, baseSize / 4)
-            #if os(iOS)
-            .settingsGroupSurface(cornerRadius: PlozzTheme.Metrics.Radius.panel)
-            #else
             .background {
                 RoundedRectangle(cornerRadius: PlozzTheme.Metrics.Radius.panel)
                     .fill(palette.cardSurface)
@@ -38,7 +31,6 @@ public struct ConnectionCodeView: View {
                             .fill(.black.opacity(palette.isLight ? 0.06 : 0.26))
                     }
             }
-            #endif
             .accessibilityIdentifier("connection-code")
     }
 }
@@ -64,11 +56,7 @@ public struct SetupCodeComparisonView: View {
             )
             ConnectionCodeView(code)
             if let onResult {
-                #if os(tvOS)
                 let layout = AnyLayout(HStackLayout(spacing: 24))
-                #else
-                let layout = AnyLayout(VStackLayout(spacing: 16))
-                #endif
                 layout {
                     Button("Yes, they match") { onResult(true) }
                         .plozzActionButton()

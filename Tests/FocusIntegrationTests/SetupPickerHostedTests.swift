@@ -3,7 +3,7 @@ import CoreModels
 import CoreSecureStore
 import CoreUI
 import FeatureAuth
-import FeatureSyncSetup
+
 import Observation
 import SwiftUI
 import UIKit

@@ -46,14 +46,12 @@ private struct MyLibrariesContentView: View {
     /// snapshot value here (a copied `Set`) went stale for the same reason — hence
     /// a local revision counter driving live re-reads instead.
     @State private var revision = 0
-    #if os(tvOS)
     @Environment(\.settingsInWorkspace) private var inWorkspace
-    #endif
 
     private func searchGroup(for target: String) -> ServerAccountGroup? {
         let candidates = allGroups.filter {
-            target == "watcher-plex-user" ? $0.providerKind == .plex
-                : target == "watcher-server-user" ? $0.providerKind != .mediaShare : true
+            target == "watcher-plex-user" ? $0.providerKind == .stremio
+                : target == "watcher-server-user" ? $0.providerKind != .stremio : true
         }
         return candidates.first(where: isWatching) ?? candidates.first
     }
@@ -130,7 +128,6 @@ private struct MyLibrariesContentView: View {
     // MARK: - Empty state
 
     @ViewBuilder private var emptyInventoryState: some View {
-        #if os(tvOS)
         if inWorkspace {
             FocusableSettingsPanel {
                 Text("No sources yet").font(.headline)
@@ -138,9 +135,6 @@ private struct MyLibrariesContentView: View {
         } else {
             emptyInventoryPanel
         }
-        #else
-        emptyInventoryPanel
-        #endif
     }
 
     private var emptyInventoryPanel: some View {
@@ -191,7 +185,7 @@ private struct MyLibrariesContentView: View {
                 if isWatching(group) {
                     // A media share has no watcher identity, so it skips "Watching
                     // as" (and the divider that would head it) and shows libraries.
-                    if group.providerKind != .mediaShare && group.providerKind != .iptv {
+                    if group.providerKind != .stremio && group.providerKind != .iptv {
                         PlozzDivider()
                         watchingAs(group)
                             .settingsSearchAnchor(
@@ -206,13 +200,11 @@ private struct MyLibrariesContentView: View {
                         Text("Libraries")
                             .font(.caption.weight(.semibold))
                             .plozzForeground(.secondary)
-                        #if os(tvOS)
-                        if scope.presentation == .settings, group.providerKind == .mediaShare {
+                        if scope.presentation == .settings, group.providerKind == .stremio {
                             SettingsLibraryUpdateStatus(shareIDs: Set(
                                 group.accounts.filter { scope.isAccountIncludedInActiveProfile($0.id) }.map(\.id)
                             ))
                         }
-                        #endif
                         librarySection(for: group)
                     }
 
@@ -251,7 +243,7 @@ private struct MyLibrariesContentView: View {
             Text("Watching as")
                 .font(.caption.weight(.semibold))
                 .plozzForeground(.secondary)
-            if group.providerKind == .plex {
+            if group.providerKind == .stremio {
                 ForEach(group.accounts) { account in
                     plexIdentityLink(account)
                         .settingsSearchAnchor(
@@ -537,18 +529,18 @@ private struct MyLibrariesContentView: View {
     private func plexAvatar(for binding: PlexHomeUserBinding?, account: Account, size: CGFloat) -> some View {
         let url = binding.flatMap { account.homePhotoURL(userID: $0.homeUserID, fallback: $0.avatarURL.flatMap(URL.init(string:))) }
         return ZStack {
-            Circle().fill(ProviderIcon.tint(.plex).opacity(0.18))
+            Circle().fill(ProviderIcon.tint(.stremio).opacity(0.18))
             if let url {
                 FallbackAsyncImage(urls: [url], variant: .musicThumbnail) {
-                    ProviderIcon(provider: .plex, size: size * 0.55)
+                    ProviderIcon(provider: .stremio, size: size * 0.55)
                 }
             } else {
-                ProviderIcon(provider: .plex, size: size * 0.55)
+                ProviderIcon(provider: .stremio, size: size * 0.55)
             }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(Circle().strokeBorder(ProviderIcon.tint(.plex).opacity(0.45), lineWidth: 1.5))
+        .overlay(Circle().strokeBorder(ProviderIcon.tint(.stremio).opacity(0.45), lineWidth: 1.5))
     }
 
     private func identityName(for binding: PlexHomeUserBinding?) -> String {   // l10n:content — Plex user name
@@ -557,7 +549,6 @@ private struct MyLibrariesContentView: View {
     }
 }
 
-#if os(tvOS)
 /// Observe scan ticks here, not in the surrounding library list.
 struct SettingsLibraryUpdateStatus: View {
     let shareIDs: Set<String>
@@ -583,5 +574,4 @@ struct SettingsLibraryUpdateStatus: View {
         }
     }
 }
-#endif
 #endif

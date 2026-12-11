@@ -22,11 +22,7 @@ public struct LinkCodeExpiryCountdown: View {
             let remaining = max(0, expiresAt.timeIntervalSince(context.date))
             let fraction = lifetime > 0 ? min(1, remaining / lifetime) : 0
             let tint: Color = remaining <= 30 ? .orange : self.tint
-            #if os(iOS)
-            let lineWidth = min(8, size / 13)
-            #else
             let lineWidth: CGFloat = 8
-            #endif
             ZStack {
                 Circle().stroke(tint.opacity(0.18), lineWidth: lineWidth)
                 Circle()
@@ -42,17 +38,8 @@ public struct LinkCodeExpiryCountdown: View {
                 }
                 .font(.system(size: size * 0.327, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                #if os(iOS)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(size / 8)
-                #endif
                 .foregroundStyle(tint)
-                #if os(iOS)
-                .transaction { $0.animation = nil }
-                #else
                 .contentTransition(.numericText())
-                #endif
             }
             .frame(width: size, height: size)
             .animation(.linear(duration: 1), value: fraction)

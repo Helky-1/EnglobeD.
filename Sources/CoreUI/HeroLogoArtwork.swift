@@ -485,12 +485,10 @@ private struct LoadedLogo<TextFallback: View>: View {
     @Environment(\.heroArtworkDisplayState) private var displayedArtwork
     @Environment(\.heroArtworkDisplayReporter) private var artworkReporter
     @Environment(\.detailLogoVisit) private var detailVisit
-    #if os(tvOS)
     @Environment(\.themePalette) private var palette
     @Environment(\.gradientBackgroundsEnabled) private var gradientEnabled
     @Environment(\.artworkGradientTintSaturation) private var tintSaturation
     @Environment(\.ambientBackdropModel) private var ambient
-    #endif
 
     @State private var image: ProcessedLogo?
     /// The completed request, including a confirmed miss. A different subject
@@ -634,7 +632,6 @@ private struct LoadedLogo<TextFallback: View>: View {
     }
 
     private func coloredImage(for logo: ProcessedLogo) -> UIImage {
-        #if os(tvOS)
         guard haloStyle == .showcase, colorScheme == .dark,
               let contrast = logo.showcaseContrast else { return logo.image }
         // The Showcase logo sits to the left of the backdrop, on the page's
@@ -651,7 +648,6 @@ private struct LoadedLogo<TextFallback: View>: View {
         if contrast.improvesContrast(on: SIMD3(Double(red), Double(green), Double(blue))) {
             return contrast.image
         }
-        #endif
         return logo.image
     }
 
@@ -1556,7 +1552,6 @@ private extension UIImage {
         }
         let cropRect = CGRect(x: stats.minX, y: stats.minY, width: stats.maxX - stats.minX + 1, height: stats.maxY - stats.minY + 1)
         var showcaseContrast: ShowcaseLogoContrast?
-        #if os(tvOS)
         let chroma = max(meanR, meanG, meanB) - min(meanR, meanG, meanB)
         if backgroundPlate == nil, coverage < 0.98,
            !HeroLogoAnalysis.isMonochrome(luminance: luminance, chroma: chroma, coverage: coverage),
@@ -1589,7 +1584,6 @@ private extension UIImage {
                 PlozzLog.networking.error("Could not prepare Showcase logo contrast variant")
             }
         }
-        #endif
         guard let cropped = processedFull.cropping(to: cropRect) else {
             return PreparedLogo(
                 image: UIImage(cgImage: processedFull, scale: scale, orientation: imageOrientation),
@@ -1790,13 +1784,11 @@ private extension UIImage {
                     // be left alone rather than treated as the mid-tone its mean
                     // claims it is.
                     if luma > PreparedLogo.brightInkLuminance { stats.brightWeight += af }
-                    #if os(tvOS)
                     let rgb = SIMD3(r, g, b)
                     if ShowcaseLogoContrast.isDarkInk(rgb) {
                         stats.darkWeight += af
                         stats.darkColorSum += rgb * af
                     }
-                    #endif
                 }
             }
         }

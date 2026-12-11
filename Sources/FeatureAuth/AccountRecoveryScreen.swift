@@ -17,11 +17,7 @@ struct AccountRecoveryScreen: View {
         RecoveryScreen {
             AccountRecoveryHeading(provider: provider, name: name, message: message)
         } actions: { axis in
-            #if os(iOS)
-            let actionWidth: CGFloat? = axis == .vertical ? .infinity : nil
-            #else
             let actionWidth: CGFloat? = nil
-            #endif
             if let onSignIn {
                 Button(action: onSignIn) {
                     Text("Sign In Again").fixedSize(horizontal: false, vertical: true)
@@ -47,10 +43,8 @@ struct AccountRecoveryScreen: View {
             .accessibilityIdentifier("account-recovery-cancel")
         }
         .controlSize(.large)
-        #if os(tvOS)
         .defaultFocus($focused, onSignIn == nil ? .retry : .signIn)
         .onExitCommand(perform: onCancel)
-        #endif
     }
 }
 

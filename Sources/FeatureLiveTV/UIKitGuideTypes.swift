@@ -29,11 +29,7 @@ struct UIKitGuideEnvironment: Equatable {
     var isRTL: Bool { direction == .rightToLeft }
 
     var usesSystemFocus: Bool {
-        #if os(tvOS)
         cardFocusStyle.usesSystemEffect
-        #else
-        false
-        #endif
     }
 
     init(
@@ -101,18 +97,9 @@ struct UIKitGuideMetrics: Equatable {
         rowContentHeight = PrototypeLayout.rowHeight(for: safeWidth, scaledHeight: environment.scaledRowHeight)
         rowGap = PrototypeLayout.rowGap
         viewportSeconds = PrototypeLayout.viewportSeconds(for: safeWidth)
-        #if os(tvOS)
         sectionHeaderHeight = PrototypeLayout.guideSectionLabelHeight(fontSize: environment.scaledSectionFontSize)
         sectionHeaderTopPadding = PrototypeLayout.smallGap
         sectionHeaderBottomGap = PrototypeLayout.sectionLabelGap
-        #else
-        sectionHeaderHeight = max(
-            PrototypeLayout.sectionLabelHeight,
-            ceil(UIFont.systemFont(ofSize: environment.scaledSectionFontSize, weight: .medium).lineHeight)
-        )
-        sectionHeaderTopPadding = 0
-        sectionHeaderBottomGap = PrototypeLayout.sectionLabelGap
-        #endif
     }
 
     func timelineX(for seconds: TimeInterval) -> CGFloat {
@@ -181,12 +168,8 @@ struct UIKitGuideRowSnapshot: Equatable {
     }
 
     func isFocusGated(for target: LiveTVGuideFocusTarget) -> Bool {
-        #if os(iOS)
-        return false
-        #else
         if gatesFocus { return returnTarget != target }
         return !focusPolicy.allows(target)
-        #endif
     }
 }
 

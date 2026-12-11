@@ -122,11 +122,7 @@ final class PlozzigenLiveOutputTests: XCTestCase {
                     to: &options)
                 XCTAssertFalse(options.panelIsInHDRMode)
                 XCTAssertTrue(options.attemptsHDRMasterOnUnprovenPanel)
-                #if os(tvOS)
                 XCTAssertEqual(options.displayCriteriaOwner, suppressesDisplayMatching ? .host : .engine)
-                #else
-                XCTAssertEqual(options.displayCriteriaOwner, .engine)
-                #endif
                 XCTAssertEqual(options.suppressDisplayCriteria, suppressesDisplayMatching)
                 XCTAssertEqual(options.matchContentEnabled, !suppressesDisplayMatching)
             }
@@ -173,11 +169,7 @@ final class PlozzigenLiveOutputTests: XCTestCase {
         )
         XCTAssertTrue(singleTS.liveFastJoin)
         XCTAssertEqual(singleTS.preferredDecodePath, .automatic)
-        #if os(tvOS)
         XCTAssertTrue(singleTS.prefersDirectLiveH264)
-        #else
-        XCTAssertFalse(singleTS.prefersDirectLiveH264)
-        #endif
         XCTAssertNil(singleTS.liveStartupSingleSegmentMinimumSeconds)
 
         let multiviewTS = PlozzigenVideoEngine.liveLoadOptions(

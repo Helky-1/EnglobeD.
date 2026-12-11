@@ -25,9 +25,6 @@ public struct LiveTVLoadingSkeleton: View {
                 AppBackground(palette: palette)
                 PrototypeGuidePlacement(frame: layout.browseFrame, canvasWidth: geometry.size.width) {
                     PrototypeBrowseLayout(layout: layout) {
-                        #if os(iOS)
-                        PrototypeLoadingToolbar().frame(height: 44)
-                        #endif
                         PrototypePreviewHeroSkeleton(layout: layout)
                             .frame(height: layout.heroHeight, alignment: layout.heroAlignment)
                             #if DEBUG
@@ -37,12 +34,10 @@ public struct LiveTVLoadingSkeleton: View {
                         PrototypeLoadingSidebar()
                     } guide: {
                         VStack(spacing: PrototypeLayout.toolbarGuideGap) {
-                            #if os(tvOS)
                                 if layout.sidebarWidth == 0 {
                                     PrototypeLoadingToolbar().frame(
                                         height: PrototypeLayout.controlHeight + 2 * PrototypeLayout.controlInset)
                                 }
-                            #endif
                             PrototypeGuideSkeleton()
                         }
                     }
@@ -80,25 +75,16 @@ struct PrototypePreviewHeroSkeleton: View {
                     PrototypeSkeletonArtwork(size: layout.heroArtworkSize)
                     PrototypeSkeletonHeroDetails()
                         .frame(maxWidth: layout.metadataWidth, maxHeight: layout.heroArtworkSize.height, alignment: .leading)
-                    #if os(iOS)
-                    PrototypeSkeletonWatchButton().fixedSize()
-                    #endif
                     Spacer(minLength: 0)
                 }
                 .frame(height: layout.heroHeight)
             } else {
                 VStack(alignment: .leading, spacing: PrototypeLayout.smallGap) {
                     HStack(alignment: .top, spacing: PrototypeLayout.sectionGap) {
-                        #if !os(tvOS)
-                        PrototypeSkeletonArtwork(size: layout.heroArtworkSize)
-                        #endif
                         PrototypeSkeletonHeroDetails()
                             .frame(maxWidth: .infinity, maxHeight: layout.heroArtworkSize.height, alignment: .topLeading)
                     }
                     .frame(height: layout.heroArtworkSize.height)
-                    #if os(iOS)
-                    PrototypeSkeletonWatchButton()
-                    #endif
                 }
             }
         }
@@ -233,14 +219,7 @@ struct PrototypeGuideSkeleton: View {
                 PrototypeGuideSkeletonRows(width: geometry.size.width)
             }
         }
-        #if os(tvOS)
         .padding([.horizontal, .top], PrototypeLayout.sectionGap)
-        #else
-        .padding([.leading, .top], PrototypeLayout.guideInset)
-        .padding(.trailing, PrototypeLayout.guideTrailingInset)
-        .background { PrototypeGuideSurface() }
-        .clipShape(PrototypeLayout.guideShape)
-        #endif
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -280,11 +259,7 @@ struct PrototypeGuideSkeletonRows: View {
                     .frame(height: height)
                 }
             }
-            #if os(tvOS)
             .padding(.top, PrototypeLayout.smallGap)
-            #else
-            .padding(.top, PrototypeLayout.sectionLabelGap)
-            #endif
             .frame(width: width, alignment: .topLeading)
         }
         .clipped()

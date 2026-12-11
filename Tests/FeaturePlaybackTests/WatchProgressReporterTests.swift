@@ -1,6 +1,6 @@
 #if canImport(AVFoundation)
 import CoreModels
-import TraktService
+
 import XCTest
 
 @testable import FeaturePlayback

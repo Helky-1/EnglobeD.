@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreNetworking
 import CoreUI
@@ -617,4 +616,3 @@ private final class EpisodeCollectionLayout: UICollectionViewFlowLayout {
         return CGPoint(x: target, y: proposed.y)
     }
 }
-#endif

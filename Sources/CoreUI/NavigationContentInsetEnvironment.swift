@@ -1,9 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import Observation
-#if os(tvOS)
 import UIKit
-#endif
 
 /// How far the page's content has been pushed in from the leading edge to make
 /// room for the custom navigation rail, in points. `0` under horizontal navigation
@@ -52,11 +50,9 @@ public final class TopNavigationScroll {
     public private(set) var stageTransition: StageTransition?
     @ObservationIgnored private var source: UUID?
     @ObservationIgnored private var reset: (() -> Void)?
-    #if os(tvOS)
     @ObservationIgnored private weak var motionView: UIView?
     @ObservationIgnored private var maximumMotionOffset: CGFloat = 0
     @ObservationIgnored private var motionKeys: [String] = []
-    #endif
 
     public init() {}
 
@@ -101,7 +97,6 @@ public final class TopNavigationScroll {
         return true
     }
 
-    #if os(tvOS)
     public func bindMotionView(_ view: UIView, maximumOffset: CGFloat) {
         if let previous = motionView, previous !== view { unbindMotionView(previous) }
         motionView = view
@@ -138,10 +133,8 @@ public final class TopNavigationScroll {
         guard self.source == source else { return }
         applyMotion(resetAnimations: true)
     }
-    #endif
 
     private func applyMotion(resetAnimations: Bool = false) {
-        #if os(tvOS)
         guard let layer = motionView?.layer else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -151,7 +144,6 @@ public final class TopNavigationScroll {
             motionKeys.removeAll()
         }
         CATransaction.commit()
-        #endif
     }
 }
 
@@ -185,9 +177,7 @@ public final class PlozzPinnedSidebarInteraction: ObservableObject {
 
     @MainActor
     public func requestOpen() {
-        #if os(tvOS)
         guard !DetailTransitionNavigation.isNavigationInputSuppressed else { return }
-        #endif
         openRequest &+= 1
     }
 }

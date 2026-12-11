@@ -92,31 +92,26 @@ public enum NavigationDestinationDefaults {
     }
 
     public static func compact(hasMusic: Bool) -> [String] {
-        var keys = [
+        englobedTabBar()
+    }
+
+    /// Englobed shell: Accueil, Live TV, Réglages only.
+    public static func englobedTabBar() -> [String] {
+        [
             NavigationLibraryLayout.homeKey,
-            NavigationLibraryLayout.watchlistKey, NavigationLibraryLayout.upcomingKey
+            NavigationLibraryLayout.liveTVKey,
+            NavigationLibraryLayout.settingsKey,
         ]
-        keys.append(NavigationLibraryLayout.liveTVKey)
-        keys.append(NavigationLibraryLayout.searchKey)
-        if hasMusic { keys.append(NavigationLibraryLayout.musicKey) }
-        keys.append(NavigationLibraryLayout.settingsKey)
-        return keys
     }
 
     public static func sidebar(visibleLibraries: [AggregatedLibrary], hasMusic: Bool) -> [String] {
-        var keys = compact(hasMusic: hasMusic)
-        keys.insert(
-            contentsOf: NavigationRailPlan.availableKeys(visibleLibraries: visibleLibraries),
-            at: keys.count - 1
-        )
-        return keys
+        _ = visibleLibraries
+        _ = hasMusic
+        return englobedTabBar()
     }
 
     public static func rail(visibleLibraries: [AggregatedLibrary], hasMusic: Bool) -> [String] {
-        var keys = sidebar(visibleLibraries: visibleLibraries, hasMusic: hasMusic)
-        keys.removeAll { $0 == NavigationLibraryLayout.searchKey }
-        keys.insert(NavigationLibraryLayout.searchKey, at: 0)
-        return keys
+        sidebar(visibleLibraries: visibleLibraries, hasMusic: hasMusic)
     }
 
     public static let iOSDefaultVisibleKeys = [

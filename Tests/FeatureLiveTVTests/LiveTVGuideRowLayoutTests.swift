@@ -75,7 +75,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         XCTAssertEqual(withoutGuide, regular, accuracy: 0.5)
     }
 
-    #if os(tvOS)
     func testNativeSectionRowMetricsMatchRenderedContentAtEveryTextSize() {
         for width: CGFloat in [320, 1_400] {
             for typeSize in [DynamicTypeSize.large, .accessibility3, .accessibility5] {
@@ -94,7 +93,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
             }
         }
     }
-    #endif
 
     func testPreviewExtendsToTheScreenEdgeInsteadOfStackingSafeAreaMargins() {
         let layout = PrototypePreviewLayout(
@@ -103,7 +101,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         )
         XCTAssertEqual(layout.bounds, CGRect(x: -90, y: -60, width: 1_920, height: 1_080))
         XCTAssertEqual(layout.videoFrame.maxX, layout.bounds.maxX, accuracy: 0.5)
-        #if os(tvOS)
         XCTAssertEqual(layout.videoFrame.minX, layout.bounds.minX, accuracy: 0.5)
         XCTAssertEqual(layout.videoFrame.minY, layout.bounds.minY, accuracy: 0.5)
         XCTAssertEqual(layout.videoFrame.width / layout.videoFrame.height, 16.0 / 9.0, accuracy: 0.001)
@@ -111,14 +108,9 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         XCTAssertEqual(layout.bounds.maxX - layout.contentFrame.maxX, 32, accuracy: 0.5)
         XCTAssertEqual(layout.bounds.maxY - layout.contentFrame.maxY, 32, accuracy: 0.5)
         XCTAssertEqual(layout.browseFrame.maxY, layout.bounds.maxY, accuracy: 0.5)
-        #else
-        XCTAssertGreaterThan(layout.videoFrame.minX, layout.contentFrame.minX + layout.sidebarWidth)
-        XCTAssertEqual(layout.videoFrame.minY, layout.contentFrame.minY + 8, accuracy: 0.5)
-        #endif
     }
 
     func testWiderCategoriesKeepEnoughRoomForTheTVGuide() {
-        #if os(tvOS)
         for navigationInset: CGFloat in [0, 112] {
             let layout = PrototypePreviewLayout(
                 size: CGSize(width: 1_740, height: 960),
@@ -141,16 +133,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         XCTAssertEqual(collapsed.heroWidth, smaller.heroWidth)
         XCTAssertEqual(collapsed.heroHeight, smaller.heroHeight)
         XCTAssertEqual(collapsed.contentFrame, smaller.contentFrame)
-        #else
-        XCTAssertEqual(
-            PrototypePreviewLayout(size: CGSize(width: 1_920, height: 1_080)).sidebarWidth, 272
-        )
-        XCTAssertEqual(
-            PrototypePreviewLayout(size: CGSize(width: 1_920, height: 1_080), hidesSidebar: true).sidebarWidth, 272
-        )
-        let mobile = PrototypePreviewLayout(size: CGSize(width: 1_920, height: 1_080))
-        XCTAssertEqual(mobile.heroWidth, mobile.contentFrame.width)
-        #endif
         XCTAssertEqual(PrototypePreviewLayout(size: CGSize(width: 390, height: 844)).sidebarWidth, 0)
         XCTAssertEqual(PrototypePreviewLayout(size: CGSize(width: 844, height: 390)).sidebarWidth, 0)
     }
@@ -170,74 +152,12 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         }
     }
 
-    #if os(iOS)
-    func testMobileSearchPlaceholderUpdatesWithTheAppLocale() async throws {
-        let header = NavigationStack {
-            Color.clear.modifier(PrototypeToolbarSearch(
-                query: .constant("Arena"), isPresented: .constant(true),
-                focusRequest: 0, submit: {}, focusChanged: { _ in }
-            ))
-        }
-        let host = UIHostingController(rootView: header.environment(\.locale, Locale(identifier: "en")))
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let previous = scene.windows.first(where: \.isKeyWindow)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        defer {
-            window.isHidden = true
-            window.rootViewController = nil
-            previous?.makeKeyAndVisible()
-        }
-        func searchField(in controller: UIViewController) -> UISearchTextField? {
-            controller.navigationItem.searchController?.searchBar.searchTextField
-                ?? controller.children.lazy.compactMap { searchField(in: $0) }.first
-        }
-        func waitForPlaceholder(_ expected: String) async throws -> UISearchTextField {
-            for _ in 0..<100 {
-                window.layoutIfNeeded()
-                if let field = searchField(in: host), field.placeholder == expected { return field }
-                try await Task.sleep(for: .milliseconds(20))
-            }
-            let field = try XCTUnwrap(searchField(in: host))
-            XCTAssertEqual(field.placeholder, expected)
-            return field
-        }
-        let field = try await waitForPlaceholder("Search")
-        host.rootView = header.environment(\.locale, Locale(identifier: "nl"))
-        let translated = try await waitForPlaceholder("Zoeken")
-        XCTAssertTrue(translated === field, "Changing language must update the existing native field")
-        XCTAssertEqual(translated.text, "Arena")
-        host.rootView = header.environment(\.locale, Locale(identifier: "en"))
-        let restored = try await waitForPlaceholder("Search")
-        XCTAssertTrue(restored === field)
-    }
-
-    func testCategoriesUseAvailableSpaceInsteadOfDeviceFamily() {
-        for size in [CGSize(width: 732, height: 600), CGSize(width: 820, height: 1_180)] {
-            let layout = PrototypePreviewLayout(size: size, showsCategories: true, showsVideoPreview: true)
-            XCTAssertEqual(layout.sidebarWidth, 200)
-            XCTAssertGreaterThan(layout.guideWidth, 450)
-            XCTAssertGreaterThan(layout.heroHeight, 0)
-        }
-        for size in [
-            CGSize(width: 731, height: 600), CGSize(width: 430, height: 932),
-            CGSize(width: 932, height: 430), CGSize(width: 640, height: 1_000)
-        ] {
-            let layout = PrototypePreviewLayout(size: size, showsCategories: true)
-            XCTAssertEqual(layout.sidebarWidth, 0)
-            XCTAssertEqual(layout.heroHeight, 0)
-            XCTAssertEqual(layout.sectionGap, PrototypeLayout.smallGap)
-        }
-    }
-    #endif
 
     func testBrowseViewportReachesTVBottomWithoutChangingSetupMargins() {
         let layout = PrototypePreviewLayout(
             size: CGSize(width: 1_740, height: 960),
             safeAreaInsets: EdgeInsets(top: 60, leading: 90, bottom: 60, trailing: 90)
         )
-        #if os(tvOS)
         XCTAssertEqual(layout.browseFrame.maxY, layout.bounds.maxY)
         XCTAssertGreaterThan(layout.browseFrame.maxY, layout.contentFrame.maxY)
         for collapsed in [false, true] {
@@ -247,10 +167,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
             XCTAssertEqual(tab.browseFrame.minY, tab.contentFrame.minY)
             XCTAssertEqual(tab.heroWidth, tab.contentFrame.width)
         }
-        #else
-        XCTAssertEqual(layout.browseFrame, layout.contentFrame)
-        XCTAssertLessThan(layout.contentFrame.maxY, layout.bounds.maxY)
-        #endif
     }
 
     func testGuideRespectsTheTrailingPanelMarginWithoutMovingItsLeadingControls() {
@@ -261,7 +177,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
                     safeAreaInsets: EdgeInsets(top: 60, leading: 90, bottom: 60, trailing: 90),
                     navigationInset: navigationInset, isSearching: searching
                 )
-                #if os(tvOS)
                 XCTAssertEqual(layout.bounds.maxX - layout.contentFrame.maxX - layout.guideTrailingExtension, 32)
                 XCTAssertEqual(
                     layout.contentFrame.minX - layout.bounds.minX,
@@ -269,10 +184,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
                 )
                 XCTAssertEqual(PrototypeLayout.guideTrailingInset, PrototypeLayout.guideInset)
                 XCTAssertEqual(PrototypeLayout.guideShape.cornerRadii.topTrailing, 0)
-                #else
-                XCTAssertEqual(layout.guideTrailingExtension, 0)
-                XCTAssertEqual(PrototypeLayout.guideTrailingInset, PrototypeLayout.guideInset)
-                #endif
             }
         }
     }
@@ -282,7 +193,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
             .sizeThatFits(in: CGSize(width: 500, height: 500))
         XCTAssertEqual(size.height, PrototypeLayout.stationSize, accuracy: 0.5)
         XCTAssertEqual(size.width, PrototypeLayout.stationSize * 1.75, accuracy: 0.5)
-        #if os(tvOS)
         XCTAssertGreaterThan(size.width, 126)
         XCTAssertGreaterThan(size.height, 72)
         let station = PrototypeGuideStation(
@@ -292,9 +202,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         let stationSize = UIHostingController(rootView: station).sizeThatFits(in: CGSize(width: 500, height: 500))
         XCTAssertEqual(stationSize.width, 140, accuracy: 0.5)
         XCTAssertEqual(stationSize.height, PrototypeLayout.rowHeight, accuracy: 0.5)
-        #else
-        XCTAssertEqual(PrototypeLayout.stationColumnWidth - size.width, PrototypeLayout.rowInset * 2, accuracy: 0.5)
-        #endif
     }
 
     func testSectionLabelsFitTheStationColumnInBothReadingDirections() {
@@ -363,7 +270,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(size.width, 500.5)
     }
 
-    #if os(tvOS)
     func testTVPreviewFitsTheTrailingHeaderWithoutMovingTheGuide() {
         let size = CGSize(width: 1920, height: 1080)
         let empty = PrototypePreviewLayout(size: size)
@@ -391,7 +297,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
             }
         }
     }
-    #endif
 
     func testGuideSurfaceNeverDisappearsBehindTheTimeHeader() throws {
         let samples = try alphaSamples(
@@ -756,16 +661,11 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         let rail = PrototypePreviewLayout(size: size, safeAreaInsets: insets, navigationInset: 112)
         XCTAssertEqual(rail.bounds, plain.bounds)
         XCTAssertEqual(rail.videoFrame, plain.videoFrame)
-        #if os(tvOS)
         XCTAssertEqual(rail.contentFrame.minX - plain.contentFrame.minX, 112 + PrototypeLayout.inset, accuracy: 0.5)
-        #else
-        XCTAssertEqual(rail.contentFrame.minX - plain.contentFrame.minX, 112, accuracy: 0.5)
-        #endif
         XCTAssertEqual(rail.contentFrame.maxX, plain.contentFrame.maxX, accuracy: 0.5)
     }
 
     func testExtraLeadingClearanceOnlyAppliesToVisiblePinnedNavigation() {
-        #if os(tvOS)
         for safeLeading: CGFloat in [0, 90] {
             let insets = EdgeInsets(top: 60, leading: safeLeading, bottom: 60, trailing: safeLeading)
             let normal = PrototypePreviewLayout(size: CGSize(width: 1_740, height: 960), safeAreaInsets: insets)
@@ -785,7 +685,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
             XCTAssertEqual(pinned.videoFrame, normal.videoFrame)
             XCTAssertEqual(hiddenForSearch.contentFrame, normal.contentFrame)
         }
-        #endif
     }
 
     func testNativeSidebarClearsTheCollapsedTabEvenWithoutHostSafeInsets() {
@@ -795,12 +694,8 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
             let native = PrototypePreviewLayout(
                 size: CGSize(width: 1_760, height: 900), safeAreaInsets: insets, nativeNavigation: true
             )
-            #if os(tvOS)
             XCTAssertGreaterThanOrEqual(native.contentFrame.minY - native.bounds.minY, 136)
             XCTAssertGreaterThan(native.contentFrame.minY, plain.contentFrame.minY)
-            #else
-            XCTAssertEqual(native.contentFrame, plain.contentFrame)
-            #endif
             XCTAssertEqual(native.contentFrame.maxY, plain.contentFrame.maxY)
             XCTAssertEqual(native.contentFrame.minX, plain.contentFrame.minX)
             XCTAssertEqual(native.contentFrame.width, plain.contentFrame.width)
@@ -810,7 +705,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
     }
 
     func testTVLayoutLeavesRoomForSevenCompactRows() {
-        #if os(tvOS)
         let layout = PrototypePreviewLayout(
             size: CGSize(width: 1_740, height: 960),
             safeAreaInsets: EdgeInsets(top: 60, leading: 90, bottom: 60, trailing: 90)
@@ -823,7 +717,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(visibleRows, 7)
         XCTAssertLessThan(visibleRows, 8)
         XCTAssertLessThanOrEqual(PrototypeLayout.rowHeight, 128 * 0.7)
-        #endif
     }
 
     func testWideGuideReservesSpaceForPinnedControlsWithoutShrinkingVideo() {
@@ -835,13 +728,7 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
                 layout.contentFrame.width, accuracy: 0.01
             )
             XCTAssertGreaterThanOrEqual(layout.guideWidth - PrototypeLayout.guideInset * 2, 650)
-            #if os(tvOS)
             XCTAssertEqual(layout.videoFrame.width, layout.bounds.width)
-            #else
-            XCTAssertLessThan(layout.videoFrame.width, layout.bounds.width)
-            XCTAssertGreaterThan(layout.videoFrame.minX, layout.contentFrame.minX + layout.sidebarWidth)
-            XCTAssertEqual(layout.videoFrame.maxX, layout.bounds.maxX)
-            #endif
         }
     }
 
@@ -865,15 +752,7 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
             XCTAssertEqual(searching.contentFrame, browsing.contentFrame)
             XCTAssertEqual(searching.fadeEnd, browsing.fadeEnd)
             XCTAssertLessThanOrEqual(searching.heroHeight, browsing.heroHeight)
-            #if os(tvOS)
             XCTAssertGreaterThan(searching.heroHeight, 0)
-            #else
-            XCTAssertEqual(searching.heroHeight, 0)
-            XCTAssertEqual(searching.heroArtworkSize, .zero)
-            XCTAssertEqual(searching.sectionGap, PrototypeLayout.smallGap)
-            XCTAssertEqual(searching.sidebarWidth, 0)
-            XCTAssertEqual(searching.guideWidth, searching.contentFrame.width)
-            #endif
         }
     }
 
@@ -895,17 +774,7 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
 
     func testGuideCornersMatchTheRowAndPlatformDensity() {
         XCTAssertEqual(PrototypeLayout.guideRadius, PrototypeLayout.rowRadius + PrototypeLayout.guideInset)
-        #if os(iOS)
-        // A phone's short rows take a squarer, TV-proportioned radius instead.
-        if UIDevice.current.userInterfaceIdiom != .phone {
-            XCTAssertEqual(PrototypeLayout.rowRadius, PrototypeLayout.logoRadius + PrototypeLayout.rowInset)
-        }
-        #else
         XCTAssertEqual(PrototypeLayout.rowRadius, PlozzTheme.Metrics.Radius.content)
-        #endif
-        #if os(iOS)
-        XCTAssertEqual(PrototypeLayout.rowHeight, PrototypeLayout.stationSize + PrototypeLayout.rowInset * 2)
-        #endif
         XCTAssertEqual(PrototypeLayout.stationArtworkInset, PrototypeLayout.guideInset + 8)
         XCTAssertEqual(
             PrototypeLayout.controlGroupRadius,
@@ -931,13 +800,9 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
                 .dynamicTypeSize(.large)
             let size = UIHostingController(rootView: fixture)
                 .sizeThatFits(in: CGSize(width: width, height: 300))
-            #if os(tvOS)
             if width < 650 || width >= 1_400 {
                 XCTAssertLessThanOrEqual(size.width, width + 0.5)
             }
-            #else
-            XCTAssertLessThanOrEqual(size.width, width + 0.5)
-            #endif
             XCTAssertGreaterThanOrEqual(size.height, PrototypeBrowseToolbar.controlHeight)
         }
     }
@@ -1030,7 +895,6 @@ final class LiveTVGuideRowLayoutTests: XCTestCase {
     }
 }
 
-#if os(tvOS)
 private struct NativeGuideMetricsFixture: View {
     let width: CGFloat
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight = PrototypeLayout.rowHeight
@@ -1043,7 +907,6 @@ private struct NativeGuideMetricsFixture: View {
                 + PrototypeLayout.smallGap + PrototypeLayout.sectionLabelGap)
     }
 }
-#endif
 
 private struct GuideRowFixture: View {
     let programs: [LiveTVPrototypeProgram]

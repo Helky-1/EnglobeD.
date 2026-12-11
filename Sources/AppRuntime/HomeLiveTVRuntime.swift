@@ -61,7 +61,7 @@ public enum HomeLiveTVRuntime {
         let epoch = accounts.liveTVAuthorizationID + "|" + durableRevisions
         let key = ObjectIdentifier(accounts)
         var credentialIDs = Set<String>()
-        for account in active where account.server.provider != .mediaShare && account.server.provider != .silo {
+        for account in active where account.server.provider != .stremio && account.server.provider != .stremio {
             // Credential resolvers already cache local reads. Never memoize a
             // positive credential presence after it has been removed or locked.
             guard accounts.tokenResolver(account.id)?.isEmpty == false else {
@@ -98,10 +98,7 @@ public enum HomeLiveTVRuntime {
         append("home-live-tv-authority-v1")
         append(profileID)
         for account in accounts.sorted(by: { $0.id < $1.id }) {
-            switch account.server.provider {
-            case .mediaShare, .silo, .subsonic: continue
-            case .plex, .jellyfin, .emby, .iptv: break
-            }
+            guard account.server.provider == .iptv else { continue }
             guard hasCredential(account.id) else { return nil }
             for value in [
                 account.id, account.server.id, account.server.provider.rawValue,

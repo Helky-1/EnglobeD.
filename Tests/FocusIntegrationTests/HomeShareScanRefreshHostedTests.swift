@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 @testable import FeatureHome
 import Observation
@@ -145,4 +144,3 @@ final class HomeShareScanRefreshHostedTests: XCTestCase {
         }
     }
 }
-#endif

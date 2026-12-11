@@ -182,7 +182,7 @@ public struct MediaAliasProviderBindingKey: Codable, Hashable, Sendable, Compara
         )
         let accountIsStableProviderID = accountParts.count == 3
             && ProviderKind(rawValue: String(accountParts[0])) != nil
-            && accountParts[0] != Substring(ProviderKind.mediaShare.rawValue)
+            && accountParts[0] != Substring(ProviderKind.stremio.rawValue)
             && Self.isOpaqueSyncIdentifier(String(accountParts[1]))
             && Self.isOpaqueSyncIdentifier(String(accountParts[2]))
         return (accountIsOpaqueUUID || accountIsStableProviderID)

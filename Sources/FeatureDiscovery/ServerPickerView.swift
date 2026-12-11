@@ -14,7 +14,7 @@ public struct ServerPickerView: View {
     private let provider: ProviderKind
     private let isPageReady: Bool
     private let onSelect: (MediaServer) -> Void
-    private let onEmbyConnect: (() -> Void)?
+    private let onAlternateSignIn: (() -> Void)?
     /// Invoked when the user backs out — the in-bounds Back button or the Siri
     /// Remote's Menu button. `nil` hides the Back button and lets Menu fall
     /// through. Onboarding passes a closure that returns to the provider
@@ -27,16 +27,16 @@ public struct ServerPickerView: View {
         case server(String)
         case manualField
         case connect
-        case embyConnect
+        case alternateSignIn
     }
 
     @MainActor
     public init(
         viewModel: ServerPickerViewModel? = nil,
-        provider: ProviderKind = .jellyfin,
+        provider: ProviderKind = .stremio,
         isPageReady: Bool = true,
         onBack: (() -> Void)? = nil,
-        onEmbyConnect: (() -> Void)? = nil,
+        onAlternateSignIn: (() -> Void)? = nil,
         onSelect: @escaping (MediaServer) -> Void
     ) {
         let vm = viewModel ?? ServerPickerViewModel(provider: provider, store: DiscoveryOnlyServerStore())
@@ -45,7 +45,7 @@ public struct ServerPickerView: View {
         self.isPageReady = isPageReady
         self.onBack = onBack
         self.onSelect = onSelect
-        self.onEmbyConnect = onEmbyConnect
+        self.onAlternateSignIn = onAlternateSignIn
     }
 
 
@@ -53,15 +53,15 @@ public struct ServerPickerView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 header
-                if let onEmbyConnect {
-                    Button("Sign in with Emby Connect", action: onEmbyConnect)
-                        .focused($focusedControl, equals: .embyConnect)
+                if let onAlternateSignIn {
+                    Button("Alternate sign-in", action: onAlternateSignIn)
+                        .focused($focusedControl, equals: .alternateSignIn)
                         .disabled(viewModel.phase == .validating)
-                        .accessibilityIdentifier("emby-connect-sign-in")
+                        .accessibilityIdentifier("alternate-sign-in")
                 }
-                if provider == .silo {
+                if provider == .stremio {
                     HStack(spacing: 18) {
-                        ProviderBrandMark(provider: .silo, size: 60)
+                        ProviderBrandMark(provider: .stremio, size: 60)
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Choose your Silo server").font(.title2.bold())
                             Text("Select a server below. You'll approve Plozz in your browser, then choose a profile.")
@@ -169,10 +169,10 @@ public struct ServerPickerView: View {
     // MARK: - Header (in-bounds Back + Rescan)
 
     private var manualEntryFooter: LocalizedStringResource {
-        if provider == .silo {
+        if provider == .stremio {
             return "Use the address you open Silo with in a browser. An IP address alone uses port 8090; include a different port or path if your server needs it."
         }
-        return "Enter an IP address or full URL, e.g. 192.168.1.10 or \(provider == .emby ? "emby.example.com" : "jelly.example.com")"
+        return "Enter an IP address or full URL, e.g. 192.168.1.10 or \(provider == .stremio ? "emby.example.com" : "jelly.example.com")"
     }
 
     private var header: some View {
@@ -196,7 +196,7 @@ public struct ServerPickerView: View {
     }
 
     private var preferredInitialFocus: FocusTarget {
-        onEmbyConnect != nil ? .embyConnect : (onBack == nil ? .rescan : .back)
+        onAlternateSignIn != nil ? .alternateSignIn : (onBack == nil ? .rescan : .back)
     }
 
     /// Small trailing spinner shown beside the "Servers" card header while a

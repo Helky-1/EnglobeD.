@@ -131,11 +131,7 @@ public struct ExpandableOverviewText: View {
     public var body: some View {
         preview
             // Avoid the tvOS sheet-relayout watchdog on pages containing media rails.
-            #if os(tvOS)
             .plozzSheet(isPresented: $isExpanded, style: .floatingCard) { expandedCard }
-            #else
-            .plozzSheet(isPresented: $isExpanded) { expandedCard }
-            #endif
             .onChange(of: text) { _, _ in isExpanded = false }
     }
 
@@ -241,13 +237,7 @@ public struct ExpandableOverviewText: View {
 
     private var overviewText: Text {
         if style == .inline {
-            #if os(tvOS)
             Text(verbatim: text.overviewPlainText)
-            #else
-            Text(text.overviewMarkdownWithLegibleLinks(
-                textColor: palette.primaryText, accent: palette.accent
-            ))
-            #endif
         } else {
             Text(verbatim: text)
         }
@@ -255,7 +245,6 @@ public struct ExpandableOverviewText: View {
 
     @ViewBuilder
     private var expandedCard: some View {
-        #if os(tvOS)
         ZStack {
             PlozzDialogBackdrop()
 
@@ -301,31 +290,6 @@ public struct ExpandableOverviewText: View {
         // Menu closes the card. Without it the only way out was the system's own
         // sheet dismissal, which cannot fire while the focus engine is stuck.
         .onExitCommand { isExpanded = false }
-        #else
-        NavigationStack {
-            ScrollView {
-                overviewText
-                    .font(font)
-                    .foregroundStyle(palette.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(24)
-            }
-            .background { SettingsPageBackground() }
-            .navigationTitle(title)
-            #if os(iOS)
-            .toolbarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                if style == .inline {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { isExpanded = false }
-                    }
-                }
-            }
-        }
-
-        #endif
     }
 
     /// The expanded card's content, shared by the real one and the hidden copy
@@ -400,43 +364,23 @@ public struct ExpandableOverviewText: View {
 
     /// Matched to the About card so the two are the same control.
     private static var cardPadding: CGFloat {
-        #if os(tvOS)
         22
-        #else
-        16
-        #endif
     }
 
     private static var cardCornerRadius: CGFloat {
-        #if os(tvOS)
         20
-        #else
-        16
-        #endif
     }
 
     private static var moreLabelFont: Font {
-        #if os(tvOS)
         .system(size: 20, weight: .semibold)
-        #else
-        .footnote.weight(.semibold)
-        #endif
     }
 
     private static var fadeHeight: CGFloat {
-        #if os(tvOS)
         34
-        #else
-        22
-        #endif
     }
 
     private static var fadeWidth: CGFloat {
-        #if os(tvOS)
         220
-        #else
-        150
-        #endif
     }
 }
 #endif

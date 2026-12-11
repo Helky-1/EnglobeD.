@@ -1,10 +1,5 @@
 import XCTest
 @testable import CoreUI
-#if os(iOS)
-import Observation
-import SwiftUI
-import UIKit
-#endif
 @testable import FeaturePlayback
 
 final class MobilePlaybackDisplaySleepPolicyTests: XCTestCase {
@@ -49,66 +44,5 @@ final class MobilePlaybackDisplaySleepPolicyTests: XCTestCase {
     }
     #endif
 
-    #if os(iOS)
-    @MainActor
-    func testHostedLoadingPresentationUpdatesAndReleasesItsWakeLease() async throws {
-        var requests: [Bool] = []
-        let group = DisplayWakeGroup { requests.append($0) }
-        let lease = DisplayWakeLease(group: group)
-        let state = WakePresentationState()
-        let host = UIHostingController(rootView: WakePresentationFixture(state: state, lease: lease))
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = host
-        window.isHidden = false
-        defer {
-            window.isHidden = true
-            window.rootViewController = nil
-            lease.allowSleep()
-        }
-        host.view.frame = window.bounds
-        host.view.layoutIfNeeded()
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(requests.last, true, "Visible startup must acquire the lease before frames exist")
-        state.playbackActive = false
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(requests.last, false, "Pause/failure must release while the player remains visible")
-        state.playbackActive = true
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(requests.last, true)
-        state.scene = .background
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(requests.last, false)
-        state.scene = .active
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(requests.last, true)
-        state.visible = false
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(requests.last, false, "Dismissal must release even if playback intent stays active")
-    }
-    #endif
 }
 
-#if os(iOS)
-@MainActor @Observable
-private final class WakePresentationState {
-    var visible = true
-    var playbackActive = true
-    var scene = ScenePhase.active
-}
-
-private struct WakePresentationFixture: View {
-    let state: WakePresentationState
-    let lease: DisplayWakeLease
-
-    var body: some View {
-        Group {
-            if state.visible {
-                Color.black.modifier(MobilePlaybackDisplaySleepModifier(
-                    playbackActive: state.playbackActive, wakeLease: lease
-                ))
-            }
-        }
-        .environment(\.scenePhase, state.scene)
-    }
-}
-#endif

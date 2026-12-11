@@ -29,21 +29,7 @@ public extension View {
         anchorID: String? = "play",
         onChoose: @escaping (Request, TimeInterval) -> Void
     ) -> some View {
-        #if os(iOS)
-        overlayPreferenceValue(PlaybackResumePromptAnchorKey.self) { anchors in
-            GeometryReader { proxy in
-                let anchor = anchorID.flatMap { anchors[$0] }
-                let bounds = anchor.map { proxy[$0] } ?? CGRect(origin: .zero, size: proxy.size)
-                Color.clear
-                    .frame(width: bounds.width, height: bounds.height)
-                    .allowsHitTesting(false)
-                    .resumePromptDialog(request: request, mediaItem: mediaItem, onChoose: onChoose)
-                    .position(x: bounds.midX, y: bounds.midY)
-            }
-        }
-        #else
         resumePromptDialog(request: request, mediaItem: mediaItem, onChoose: onChoose)
-        #endif
     }
 
     private func resumePromptDialog<Request>(

@@ -33,12 +33,12 @@ public struct LiveTVGuideSource: Identifiable, Equatable, Sendable {
         ),
         LiveTVGuideSource(
             id: "plex-us", name: "Plex US", url: URL(string: "https://i.mjh.nz/Plex/us.xml.gz")!,
-            provider: .plex
+            provider: .stremio
         ),
         .us2,
         LiveTVGuideSource(
             id: "plex-share", name: "EPGShare Plex",
-            url: URL(string: "https://epgshare01.online/epgshare01/epg_ripper_PLEX1.xml.gz")!, provider: .plex
+            url: URL(string: "https://epgshare01.online/epgshare01/epg_ripper_PLEX1.xml.gz")!, provider: .stremio
         )
     ]
 
@@ -82,7 +82,7 @@ struct LiveTVStreamIdentity {
         } else {
             let locator = "\(host)\(path)".lowercased()
             let knownDistributor = host.hasSuffix(".amagi.tv") || host.hasSuffix(".wurl.tv")
-                || host.hasSuffix(".frequency.stream") || host == "plex.tv" || host.hasSuffix(".plex.tv")
+                || host.hasSuffix(".frequency.stream") || host == "plex.tv" || host.hasSuffix(".stremio.tv")
             if knownDistributor, locator.contains("samsung") {
                 provider = .samsung
                 nativeID = nil
@@ -90,7 +90,7 @@ struct LiveTVStreamIdentity {
                     ?? Self.capture(#"[-.]([a-z]{2})\.samsung\.wurl\.tv"#, in: host)
                 region = code == "uk" ? "gb" : code
             } else if knownDistributor, locator.range(of: #"(^|[^a-z])plex([^a-z]|$)"#, options: .regularExpression) != nil {
-                provider = .plex
+                provider = .stremio
                 nativeID = nil
                 region = Self.capture(#"plex[-_]([a-z]{2})(?:[^a-z]|$)"#, in: locator)
             } else {

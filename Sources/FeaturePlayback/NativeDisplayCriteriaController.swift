@@ -1,4 +1,3 @@
-#if os(tvOS)
 import AVFoundation
 import AVKit
 import CoreNetworking
@@ -128,4 +127,3 @@ final class NativeDisplayCriteriaController {
         appliedCriteria = nil
     }
 }
-#endif

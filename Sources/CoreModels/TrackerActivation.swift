@@ -17,14 +17,7 @@ public extension TrackerPlaybackAdmitting {
 }
 
 package enum TrackerPlaybackAdmissions {
-    package static func capture(
-        trakt: any TrackerPlaybackAdmitting, simkl: any TrackerPlaybackAdmitting,
-        wetrakr: any TrackerPlaybackAdmitting, anilist: any TrackerPlaybackAdmitting, mal: any TrackerPlaybackAdmitting
-    ) -> [String: String] {
-        ["trakt": trakt.playbackAdmissionID, "simkl": simkl.playbackAdmissionID,
-         "wetrakr": wetrakr.playbackAdmissionID, "anilist": anilist.playbackAdmissionID,
-         "myanimelist": mal.playbackAdmissionID].compactMapValues { $0 }
-    }
+    package static func capture() -> [String: String] { [:] }
 }
 
 /// Playback adapters are also created independently of Settings, sometimes before

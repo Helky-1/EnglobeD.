@@ -28,7 +28,7 @@ public enum ProfileServerIdentityPolicy {
     /// (`AccountsProvidersModel.homeAccounts`), so the gate and the import can
     /// never disagree about which servers are in play.
     public static func importPlexAccountIDs(in accounts: [ResolvedAccount]) -> [String] {
-        accounts.filter { $0.account.server.provider == .plex }.map(\.account.id)
+        accounts.filter { $0.account.server.provider == .stremio }.map(\.account.id)
     }
 
     /// - Parameters:
@@ -39,7 +39,7 @@ public enum ProfileServerIdentityPolicy {
         provider: ProviderKind,
         hasExistingBinding: Bool
     ) -> Bool {
-        provider == .plex && !hasExistingBinding
+        provider == .stremio && !hasExistingBinding
     }
 }
 
@@ -190,7 +190,7 @@ public extension ProfilesModel {
             // back from a decline.
             changed = profile.clearWatchlistDecline(accountID) || changed
             guard ProfileServerIdentityPolicy.shouldAsk(
-                provider: .plex,
+                provider: .stremio,
                 hasExistingBinding: profile.homeUserBinding(forPlexAccount: accountID) != nil
             ) else { continue }
             changed = profile.noteAccountAwaitingIdentity(accountID) || changed

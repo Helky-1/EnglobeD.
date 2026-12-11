@@ -5,9 +5,6 @@ import Foundation
 #if canImport(UIKit)
 import UIKit
 #endif
-#if os(iOS)
-import AVKit
-#endif
 
 /// One retained decoder for both server streams and scheduled library programmes.
 @MainActor
@@ -38,14 +35,12 @@ public final class LibraryLiveChannelEngine: LiveChannelEngine {
         hasSource && !isLoading && decoderGeneration == generation
             && status == .ready && underlyingEngine.hasPresentedVideoFrame
     }
-    #if os(iOS) || os(tvOS)
     public func previewVideoFrame() -> CVPixelBuffer? {
         hasPresentedVideoFrame ? underlyingEngine.previewVideoFrame() : nil
     }
     public var previewFrameGeneration: UInt64? {
         hasPresentedVideoFrame ? underlyingEngine.previewFrameGeneration : nil
     }
-    #endif
     public var subtitlePresentationTime: TimeInterval { underlyingEngine.subtitlePresentationTime }
     public var supportsActivePictureAnalysis: Bool { underlyingEngine.supportsActivePictureAnalysis }
     public var activePictureSourceID: UUID? {
@@ -102,11 +97,6 @@ public final class LibraryLiveChannelEngine: LiveChannelEngine {
     /// Invalidates programme-local tracks, subtitle cues and presentation timing.
     /// Unlike onLiveSourceReset, this must not request a channel retune.
     public var onProgrammeChanged: (@MainActor () -> Void)?
-    #if os(iOS)
-    public var onPresentationLayerChanged: (() -> Void)? {
-        didSet { installPresentationCallback(stamp: generation) }
-    }
-    #endif
 
     public func loadChannel(_ input: LiveChannelInput) async throws {
         try await loadChannel(input, localRewind: false)
@@ -524,9 +514,6 @@ public final class LibraryLiveChannelEngine: LiveChannelEngine {
             guard let self, self.generation == stamp, self.callbackGeneration == callbackStamp else { return }
             self.applyOutputPolicy()
         }
-        #if os(iOS)
-        installPresentationCallback(stamp: stamp)
-        #endif
         underlyingEngine.onProgress = { [weak self] in
             guard let self, self.generation == stamp, self.callbackGeneration == callbackStamp else { return }
             self.applyOutputPolicy()
@@ -576,9 +563,6 @@ public final class LibraryLiveChannelEngine: LiveChannelEngine {
         underlyingEngine.onSubtitleCues = nil
         underlyingEngine.onSecondarySubtitleCues = nil
         underlyingEngine.onLiveSourceReset = nil
-        #if os(iOS)
-        presentationEngine?.onPresentationLayerChanged = nil
-        #endif
     }
 
     public var displayName: String { underlyingEngine.displayName }
@@ -629,35 +613,4 @@ public final class LibraryLiveChannelEngine: LiveChannelEngine {
     #endif
 }
 
-#if os(iOS)
-extension LibraryLiveChannelEngine: PictureInPicturePresentingEngine {
-    private var presentationEngine: (any PictureInPicturePresentingEngine)? {
-        underlyingEngine as? any PictureInPicturePresentingEngine
-    }
-    public func pictureInPicturePlayerLayer() -> AVPlayerLayer? {
-        presentationEngine?.pictureInPicturePlayerLayer()
-    }
-    public func setPictureInPictureActive(_ active: Bool) {
-        presentationEngine?.setPictureInPictureActive(active)
-    }
-    public var continuesPlaybackInBackground: Bool {
-        presentationEngine?.continuesPlaybackInBackground ?? false
-    }
-    public var externalPlaybackRouteName: String? { presentationEngine?.externalPlaybackRouteName }
-    private func installPresentationCallback(stamp: UUID) {
-        guard onPresentationLayerChanged != nil else {
-            presentationEngine?.onPresentationLayerChanged = nil
-            return
-        }
-        let callbackStamp = callbackGeneration
-        presentationEngine?.onPresentationLayerChanged = { [weak self] in
-            guard let self, self.generation == stamp, self.callbackGeneration == callbackStamp else { return }
-            self.onPresentationLayerChanged?()
-        }
-    }
-    public func setNativeSubtitlesActive(_ active: Bool) {
-        presentationEngine?.setNativeSubtitlesActive(active)
-    }
-}
-#endif
 #endif

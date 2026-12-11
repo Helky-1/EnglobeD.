@@ -10,7 +10,6 @@ import UIKit
 /// while the adaptive grids naturally collapse on iPhone.
 enum DetailInformationLayout {
     static let labelSpacing = PlozzTheme.Spacing.xSmall
-    #if os(tvOS)
     static let cellPadding = PlozzTheme.Spacing.large
     static let gutter = PlozzTheme.Spacing.large
     static let focusPadding: CGFloat = 22
@@ -20,16 +19,6 @@ enum DetailInformationLayout {
     static let sectionSpacing = factColumnSpacing
     static let headingSpacing = PlozzTheme.Spacing.medium
     static let cornerRadius: CGFloat = 20
-    #else
-    static let cellPadding = PlozzTheme.Spacing.medium
-    static let gutter = PlozzTheme.Spacing.medium
-    static let factSpacing = gutter
-    static let factColumnSpacing = gutter
-    static let sectionSpacing = PlozzTheme.Spacing.xLarge
-    static let headingSpacing = PlozzTheme.Spacing.small
-    static let cornerRadius: CGFloat = 16
-    static let maximumMobileContentWidth: CGFloat = 1120
-    #endif
 }
 
 public struct DetailInformationSections: View {
@@ -110,27 +99,19 @@ public struct DetailInformationSections: View {
                         ForEach(current.facts) { fact in
                             VStack(alignment: .leading, spacing: 12) {
                                 Text(fact.label)
-                                    #if os(tvOS)
                                     .font(.system(size: 26))
-                                    #else
-                                    .font(.subheadline.weight(.semibold))
-                                    #endif
                                     .plozzForeground(.secondary)
                                     .accessibilityAddTraits(.isHeader)
                                 if let values = fact.listValues {
                                     ForEach(values, id: \.self) { value in
                                         Text(value).fixedSize(horizontal: false, vertical: true)
                                             .plozzForeground(.primary)
-                                            #if os(tvOS)
                                             .focusable()
-                                            #endif
                                     }
                                 } else {
                                     Text(fact.value).fixedSize(horizontal: false, vertical: true)
                                         .plozzForeground(.primary)
-                                        #if os(tvOS)
                                         .focusable()
-                                        #endif
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,11 +141,7 @@ public struct DetailInformationSections: View {
     private static let backgroundBleed: CGFloat = 400
 
     private var maximumContentWidth: CGFloat {
-        #if os(tvOS)
         .infinity
-        #else
-        horizontalSizeClass == .regular ? DetailInformationLayout.maximumMobileContentWidth : .infinity
-        #endif
     }
 
     @ViewBuilder
@@ -231,9 +208,7 @@ public struct DetailInformationSections: View {
                         ratingsSection
                     }
                 }
-                #if os(tvOS)
                 .background(NativeInformationFocusScrollGuard())
-                #endif
             }
             if !informationGroups.isEmpty {
                 DetailSectionLayout(
@@ -264,9 +239,7 @@ public struct DetailInformationSections: View {
 
     private var ratingColumns: Int {
         let count = sortedRatings.count
-        #if os(tvOS)
         if count == 4, familyGuidanceSummary == nil { return 4 }
-        #endif
         let columns = familyGuidanceSummary != nil ? max(2, count + 1) : (count > 3 ? (count + 1) / 2 : count)
         return max(1, min(4, columns))
     }
@@ -277,11 +250,7 @@ public struct DetailInformationSections: View {
     }
 
     private var ratingMinimumWidth: CGFloat {
-        #if os(tvOS)
         220
-        #else
-        mobileRatingMinimumWidth
-        #endif
     }
 
     private var ratingsContent: some View {
@@ -312,27 +281,15 @@ public struct DetailInformationSections: View {
     }
 
     private var expandsRatingsToAvailableWidth: Bool {
-        #if os(tvOS)
         true
-        #else
-        horizontalSizeClass == .regular || sortedRatings.count > 1 || familyGuidanceSummary != nil
-        #endif
     }
 
     private var maximumRatingsColumnSpan: Int {
-        #if os(tvOS)
         sortedRatings.count + (familyGuidanceSummary == nil ? 0 : 1) > 1 ? 2 : 1
-        #else
-        1
-        #endif
     }
 
     private var maximumGuidanceSpan: Int? {
-        #if os(tvOS)
         2
-        #else
-        nil
-        #endif
     }
 
     var sectionIDs: [String] {
@@ -345,26 +302,13 @@ public struct DetailInformationSections: View {
     }
 
     private var bandTopPadding: CGFloat {
-        #if os(tvOS)
         44
-        #else
-        horizontalSizeClass == .regular ? 32 : 24
-        #endif
     }
 
     private var bandBottomPadding: CGFloat {
-        #if os(tvOS)
         60
-        #else
-        horizontalSizeClass == .regular ? 44 : 32
-        #endif
     }
 
-    #if !os(tvOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @ScaledMetric(relativeTo: .body) private var mobileColumnMinimumWidth: CGFloat = 200
-    @ScaledMetric(relativeTo: .body) private var mobileRatingMinimumWidth: CGFloat = 160
-    #endif
 
     private func protectedRating<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         SpoilerRevealBox(
@@ -499,18 +443,13 @@ public struct DetailInformationSections: View {
 
     @ViewBuilder
     private var overviewSheet: some View {
-        #if os(tvOS)
         tvOverviewCard
-        #else
-        overviewSheetForms
-        #endif
     }
 
     private var overviewPresentationStyle: PlozzSheetStyle {
         .detailReader
     }
 
-    #if os(tvOS)
     private var tvOverviewCard: some View {
         DetailReaderCard {
             PlozzDialogHeading(Text(item.title))
@@ -530,7 +469,6 @@ public struct DetailInformationSections: View {
             }
         }
     }
-    #endif
 
     private var overviewSheetForms: some View {
         NavigationStack {
@@ -546,74 +484,11 @@ public struct DetailInformationSections: View {
                 .padding(sheetPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            #if !os(tvOS)
-            .scrollContentBackground(.hidden)
-            #endif
             .background { SettingsPageBackground() }
             .navigationTitle(item.title)
-            #if !os(tvOS)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { showsFullOverview = false }
-                        .labelStyle(.iconOnly)
-                        .foregroundStyle(palette.secondaryText)
-                }
-            }
-            #endif
-        }
-        #if !os(tvOS)
-        .presentationCornerRadius(overviewSheetCornerRadius)
-        .preferredColorScheme(palette.isLight ? .light : .dark)
-        // Elevation edge for dark themes, reusing the Settings sheet treatment:
-        // Compact layouts show only the floating top rim (sides/bottom sit at the
-        // edge); a regular-width card floats on all sides, so it gets a full
-        // border. Light themes already separate from the page behind them.
-        .overlay {
-            if !palette.isLight {
-                overviewSheetElevationBorder
-            }
-        }
-        #endif
-    }
-
-    #if !os(tvOS)
-    /// Corner radius pinned on the overview sheet so the elevation border traces
-    /// the card's rounded edge exactly. Matches the Settings sheet.
-    private var overviewSheetCornerRadius: CGFloat { 20 }
-
-    @ViewBuilder
-    private var overviewSheetElevationBorder: some View {
-        let stroke = RoundedRectangle(
-            cornerRadius: overviewSheetCornerRadius,
-            style: .continuous
-        )
-        .strokeBorder(palette.overlay.border ?? .clear, lineWidth: palette.overlay.borderWidth)
-
-        if horizontalSizeClass == .regular {
-            // Full border: the whole card floats.
-            stroke
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-        } else {
-            // Top rim only: mask so just the floating top edge shows.
-            stroke
-                .mask {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .white, location: 0),
-                            .init(color: .white, location: 0.04),
-                            .init(color: .clear, location: 0.12)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
         }
     }
-    #endif
+
 
     /// Whether the synopsis is actually clipped — the full text wants more height
     /// than the line-limited (visible) copy. Measured, so it's exact at any width
@@ -627,14 +502,7 @@ public struct DetailInformationSections: View {
     /// pointer to tap them); iOS/iPadOS renders them as tappable links.
     @ViewBuilder
     private func overviewText(_ overview: String) -> some View {
-        #if os(tvOS)
         Text(verbatim: overview.overviewPlainText)
-        #else
-        Text(overview.overviewMarkdownWithLegibleLinks(
-            textColor: palette.primaryText,
-            accent: palette.accent
-        ))
-        #endif
     }
 
     private func detailSection<Content: View>(
@@ -926,91 +794,47 @@ public struct DetailInformationSections: View {
     }
 
     private var sectionTitleFont: Font {
-        #if os(tvOS)
         .system(size: 34, weight: .bold)
-        #else
-        .title2.bold()
-        #endif
     }
 
     private var bodyFont: Font {
-        #if os(tvOS)
         .system(size: 24)
-        #else
-        .body
-        #endif
     }
 
     private var aboutTitleFont: Font {
-        #if os(tvOS)
         .system(size: 28, weight: .semibold)
-        #else
-        .title3.weight(.semibold)
-        #endif
     }
 
     private var aboutContentSpacing: CGFloat {
-        #if os(tvOS)
         12
-        #else
-        10
-        #endif
     }
 
     private var aboutLineLimit: Int {
-        #if os(tvOS)
         return 6
-        #else
-        return horizontalSizeClass == .regular ? 6 : 7
-        #endif
     }
 
     private var moreFadeWidth: CGFloat {
-        #if os(tvOS)
         220
-        #else
-        150
-        #endif
     }
 
     private var sheetPadding: CGFloat {
-        #if os(tvOS)
         60
-        #else
-        24
-        #endif
     }
 
     private var factLabelFont: Font {
-        #if os(tvOS)
         .system(size: 18, weight: .semibold)
-        #else
-        .caption.weight(.semibold)
-        #endif
     }
 
     private var factValueFont: Font {
-        #if os(tvOS)
         .system(size: 23, weight: .medium)
-        #else
-        .body.weight(.medium)
-        #endif
     }
 
     private var technicalTitleFont: Font {
-        #if os(tvOS)
         .system(size: 28, weight: .semibold)
-        #else
-        .title3.weight(.semibold)
-        #endif
     }
 
     private var technicalValueFont: Font {
-        #if os(tvOS)
         .system(size: 20)
-        #else
-        .subheadline
-        #endif
     }
 
     private var sectionSpacing: CGFloat {
@@ -1018,12 +842,10 @@ public struct DetailInformationSections: View {
     }
 
     private var informationColumnSpacing: CGFloat {
-        #if os(tvOS)
         if cardFocusStyle.usesSystemEffect {
             // Both neighboring native cards can remain enlarged during a focus handoff.
             return DetailInformationLayout.factColumnSpacing
         }
-        #endif
         return DetailInformationLayout.gutter
     }
 
@@ -1044,11 +866,7 @@ public struct DetailInformationSections: View {
     }
 
     private var informationColumnMinimumWidth: CGFloat {
-        #if os(tvOS)
         320
-        #else
-        mobileColumnMinimumWidth
-        #endif
     }
 
     private var informationSectionMinimumWidth: CGFloat {
@@ -1056,11 +874,7 @@ public struct DetailInformationSections: View {
     }
 
     private var informationSectionColumns: Int {
-        #if os(tvOS)
         3
-        #else
-        horizontalSizeClass == .regular ? 2 : 1
-        #endif
     }
 }
 
@@ -1073,11 +887,7 @@ private struct DetailInformationGroup: View {
     let onExpand: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    #if os(tvOS)
     private let minimumFactWidth: CGFloat = 220
-    #else
-    @ScaledMetric(relativeTo: .body) private var minimumFactWidth: CGFloat = 160
-    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: DetailInformationLayout.headingSpacing) {
@@ -1106,11 +916,7 @@ private struct DetailInformationGroup: View {
                 Button(action: onExpand) {
                     DetailMoreLabel()
                 }
-                    #if os(tvOS)
                     .modifier(DetailInformationFocus())
-                    #else
-                    .buttonStyle(.plain)
-                    #endif
                     .frame(minHeight: 44, alignment: .leading)
                     .accessibilityIdentifier("detail-\(group.id)-more")
             }
@@ -1184,7 +990,6 @@ private struct DetailFactLayout: Layout {
     }
 }
 
-#if os(tvOS)
 private struct DetailInformationFocus: ViewModifier {
     @FocusState private var isFocused: Bool
     @Environment(\.plozzReduceTransparency) private var reduceTransparency
@@ -1211,7 +1016,6 @@ private struct DetailInformationFocus: ViewModifier {
             }
     }
 }
-#endif
 
 /// Whole sections occupy readable columns; subsequent sections use the shortest
 /// column without stretching their neighbors or reserving missing content.
@@ -1405,11 +1209,7 @@ private struct WatchProviderLogoRow: View {
     /// screen reader should hear "Starz, Philo, YouTube TV", not twelve images.
     let names: String
 
-    #if os(tvOS)
     private static let side: CGFloat = 64
-    #else
-    private static let side: CGFloat = 46
-    #endif
 
     var body: some View {
         WrappingHStackLayout(spacing: 10, lineSpacing: 10) {
@@ -1507,18 +1307,10 @@ private struct InformationFactCell: View {
 
     @ViewBuilder
     var body: some View {
-        #if os(tvOS)
         // A stable borderless control preserves remote scrolling and inline expansion
         // without turning metadata into a permanently filled card.
         cardButton
             .accessibilityRemoveTraits(hasMore ? [] : .isButton)
-        #else
-        if hasMore {
-            cardButton
-        } else {
-            label
-        }
-        #endif
     }
 
     private var cardButton: some View {
@@ -1527,11 +1319,7 @@ private struct InformationFactCell: View {
         } label: {
             label
         }
-        #if os(tvOS)
         .modifier(DetailInformationFocus())
-        #else
-        .buttonStyle(.plain)
-        #endif
         .accessibilityIdentifier(accessibilityID)
     }
 
@@ -1595,11 +1383,7 @@ private struct InformationValuePreview: View {
     }
 
     private var fadeWidth: CGFloat {
-        #if os(tvOS)
         120
-        #else
-        90
-        #endif
     }
 }
 

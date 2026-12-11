@@ -21,9 +21,6 @@ public struct CrashReportingConsentView: View {
                         CrashReportingConsentPrompt(onChoice: onChoice)
                             .frame(maxWidth: .infinity)
                     }
-                    #if os(iOS)
-                    .accessibilityElement(children: .contain)
-                    #endif
                     .accessibilityIdentifier("diagnostics-consent-card")
                     .overlay(alignment: .topTrailing) {
                         DiagnosticsInfoButton()
@@ -44,20 +41,12 @@ public struct CrashReportingConsentView: View {
     }
 
     private var contentWidth: CGFloat {
-        #if os(tvOS)
         900
-        #else
-        480
-        #endif
     }
 
     private var cardPadding: EdgeInsets {
-        #if os(tvOS)
         let inset = PlozzTheme.Spacing.xxxLarge
         return EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset)
-        #else
-        return .settingsPanelDefault
-        #endif
     }
 }
 
@@ -89,19 +78,13 @@ private struct CrashReportingConsentChoices: View {
     let onChoice: (Bool) -> Void
 
     var body: some View {
-        #if os(iOS)
-        VStack(spacing: 16) { buttons }
-        #else
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 24) { buttons }
                 .fixedSize(horizontal: true, vertical: false)
             VStack(spacing: 16) { buttons }
         }
         .controlSize(.large)
-        #if os(tvOS)
         .focusSection()
-        #endif
-        #endif
     }
 
     @ViewBuilder private var buttons: some View {
@@ -122,37 +105,23 @@ private struct CrashReportingConsentChoices: View {
 }
 
 private struct CrashReportingConsentFooter: View {
-    #if os(tvOS)
     @State private var showingRepository = false
-    #endif
     @ScaledMetric(relativeTo: .body) private var iconSize = 20
 
     var body: some View {
         Group {
-            #if os(tvOS)
             Button {
                 showingRepository = true
             } label: {
                 repositoryLabel
             }
-            #else
-            Link(destination: AppLinks.repository) {
-                repositoryLabel
-            }
-            #endif
         }
-        #if os(iOS)
-        .plozzInlineActionButton()
-        #else
         .plozzActionButton(role: .secondary)
         .controlSize(.small)
-        #endif
         .accessibilityIdentifier("diagnostics-consent-repository")
-        #if os(tvOS)
         .plozzSheet(isPresented: $showingRepository) {
             CrashReportingConsentRepositoryView()
         }
-        #endif
     }
 
     private var repositoryLabel: some View {
@@ -168,7 +137,6 @@ private struct CrashReportingConsentFooter: View {
     }
 }
 
-#if os(tvOS)
 private struct CrashReportingConsentRepositoryView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -199,5 +167,4 @@ private struct CrashReportingConsentRepositoryView: View {
         }
     }
 }
-#endif
 #endif

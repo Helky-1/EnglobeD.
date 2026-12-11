@@ -6,13 +6,9 @@ public struct SettingsPageBackground: View {
     @Environment(\.themePalette) private var palette
     @Environment(\.gradientBackgroundsEnabled) private var gradientEnabled
     @Environment(\.plozzDialogBackgroundOwned) private var dialogBackgroundOwned
-    #if os(tvOS) || os(iOS)
     @Environment(\.settingsGradientCardSurface) private var cardSurface
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #endif
-    #if os(tvOS)
     @Environment(\.settingsInWorkspace) private var inWorkspace
-    #endif
 
     public init() {}
 
@@ -25,7 +21,6 @@ public struct SettingsPageBackground: View {
             Color.clear
         } else if gradientEnabled {
             AmbientGradientBackground(palette: palette)
-                #if os(tvOS) || os(iOS)
                 .background {
                     if let cardSurface {
                         NativeGradientViewport(
@@ -40,22 +35,16 @@ public struct SettingsPageBackground: View {
                         .ignoresSafeArea()
                     }
                 }
-                #endif
         } else {
             (inheritsBackground ? palette.overlay.fill : palette.settingsBackground).ignoresSafeArea()
         }
     }
 
     private var inheritsBackground: Bool {
-        #if os(tvOS)
         dialogBackgroundOwned || inWorkspace
-        #else
-        dialogBackgroundOwned
-        #endif
     }
 }
 
-#if os(tvOS)
 private struct SettingsWorkspaceKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -77,9 +66,7 @@ public extension EnvironmentValues {
     }
 }
 
-#endif
 
-#if os(tvOS) || os(iOS)
 private struct SettingsGradientCardSurfaceKey: EnvironmentKey {
     static let defaultValue: NativeGradientCardSurface? = nil
 }
@@ -90,49 +77,29 @@ extension EnvironmentValues {
         set { self[SettingsGradientCardSurfaceKey.self] = newValue }
     }
 }
-#endif
 
 public struct SettingsPageBackButton: View {
-    #if os(tvOS)
     @Environment(\.settingsPageBackButton) private var backButton
-    #endif
 
     public init() {}
 
     public var body: some View {
-        #if os(tvOS)
         if let backButton {
             backButton
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .focusSection()
         }
-        #else
-        EmptyView()
-        #endif
     }
 }
 
 private struct SettingsPageBackgroundModifier: ViewModifier {
     var paintsDialogBackground = false
-    #if os(tvOS) || os(iOS)
     @State private var cardSurface = NativeGradientCardSurface()
-    #endif
-    #if os(iOS)
-    @Environment(\.settingsGradientCardSurface) private var inheritedSurface
-    @Environment(\.plozzDialogBackgroundOwned) private var dialogBackgroundOwned
-    #endif
 
     func body(content: Content) -> some View {
         content
             .background { SettingsPageBackground(paintsDialogBackground: paintsDialogBackground) }
-            #if os(tvOS)
             .environment(\.settingsGradientCardSurface, cardSurface)
-            #elseif os(iOS)
-            .environment(
-                \.settingsGradientCardSurface,
-                dialogBackgroundOwned && !paintsDialogBackground ? inheritedSurface : cardSurface
-            )
-            #endif
     }
 }
 
@@ -179,9 +146,6 @@ public struct PlozzDivider: View {
 /// groups, detail cards and dialogs so both platforms resolve the same theme.
 private struct PlozzSurfaceModifier<SurfaceShape: InsettableShape>: ViewModifier {
     @Environment(\.themePalette) private var palette
-    #if os(iOS)
-    @Environment(\.settingsGradientCardSurface) private var cardSurface
-    #endif
     let level: SurfaceLevel
     let shape: SurfaceShape
     var surfaceOverride: SurfaceStyle? = nil
@@ -195,17 +159,7 @@ private struct PlozzSurfaceModifier<SurfaceShape: InsettableShape>: ViewModifier
                     if level == .overlay {
                         PlozzDialogBackground().clipShape(shape)
                     } else {
-                        #if os(iOS)
-                        if opaqueGradient {
-                            NativeGradientCardFill(surface: cardSurface, fill: style.fill)
-                                .background(palette.raised.fill)
-                                .clipShape(shape)
-                        } else {
-                            shape.fill(style.fill)
-                        }
-                        #else
                         shape.fill(style.fill)
-                        #endif
                     }
                 }
                     .overlay {
@@ -241,18 +195,10 @@ private struct SettingsGroupSurface<SurfaceShape: InsettableShape>: ViewModifier
     @Environment(\.plozzReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        #if os(iOS)
-        content.modifier(PlozzSurfaceModifier(
-            level: .raised, shape: shape,
-            surfaceOverride: gradientEnabled ? palette.gradientSurface : nil,
-            opaqueGradient: gradientEnabled && reduceTransparency
-        ))
-        #else
         content.modifier(PlozzSurfaceModifier(
             level: .raised, shape: shape,
             surfaceOverride: gradientEnabled ? (reduceTransparency ? palette.opaqueGradientSurface : palette.gradientSurface) : nil
         ))
-        #endif
     }
 }
 

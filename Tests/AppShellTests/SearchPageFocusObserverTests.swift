@@ -1,4 +1,3 @@
-#if os(tvOS)
 import XCTest
 import UIKit
 @testable import AppShell
@@ -138,4 +137,3 @@ private final class VirtualFocusItem: NSObject, UIFocusItem {
     func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool { true }
     func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {}
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(tvOS)
 import CoreModels
 import CoreNetworking
 import CoreUI
@@ -672,4 +671,3 @@ final class NativeLibraryGridController: UIViewController, UICollectionViewDataS
         }
     }
 }
-#endif

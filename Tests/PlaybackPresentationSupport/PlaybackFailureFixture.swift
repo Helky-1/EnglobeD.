@@ -48,8 +48,5 @@ struct PlaybackFailureFixture: View {
         .environment(\.layoutDirection, arguments.contains("--failure-rtl") ? .rightToLeft : .leftToRight)
         .environment(\.plozzReducePanelGlass, arguments.contains("--failure-reduced"))
         .environment(\.plozzReduceTransparency, arguments.contains("--failure-reduced"))
-        #if os(iOS)
-        .dynamicTypeSize(arguments.contains("--failure-large") ? .accessibility3 : .large)
-        #endif
     }
 }

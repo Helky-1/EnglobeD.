@@ -2186,13 +2186,8 @@ final class PlayerViewModelEOFTests: XCTestCase {
         await viewModel.load()
         XCTAssertTrue(engine.backgroundAudioEnabled)
         viewModel.didEnterBackground()
-        #if os(iOS)
-        XCTAssertFalse(engine.isPaused)
-        XCTAssertTrue(publisher.transport.canPlay)
-        #else
         XCTAssertTrue(engine.isPaused, "tvOS never opts into audio-only background video")
         XCTAssertFalse(publisher.transport.canPlay)
-        #endif
         await viewModel.stop()
     }
 
@@ -2273,24 +2268,6 @@ final class PlayerViewModelEOFTests: XCTestCase {
         XCTAssertEqual(reveals, 0)
     }
 
-    #if os(iOS)
-    func testSystemResumeRebuildsThePausedBackgroundPipelineWhenEnabled() async {
-        let publisher = VideoNowPlayingPublisherSpy()
-        let (viewModel, engine, _) = makeViewModel(
-            playbackSettings: .init(backgroundAudio: true), nowPlayingPublisher: publisher
-        )
-        await viewModel.load()
-        viewModel.didEnterBackground()
-        publisher.command?(.pause)
-        XCTAssertTrue(engine.isPaused)
-        XCTAssertFalse(publisher.transport.canSeek, "A torn-down pipeline cannot accept a seek")
-        publisher.command?(.play)
-        for _ in 0..<20 { await Task.yield() }
-        XCTAssertEqual(engine.reloadAfterForegroundCount, 1)
-        XCTAssertFalse(engine.isPaused)
-        await viewModel.stop()
-    }
-    #endif
 
     func testCommittedNextEpisodeHandoffCompletesLongFinalCreditsButAnOrdinaryExitDoesNot() async throws {
         let first = MediaItem(id: "first", title: "First", kind: .episode, runtime: 900.75)
@@ -2398,27 +2375,18 @@ final class PlayerViewModelEOFTests: XCTestCase {
         await viewModel.load()
 
         viewModel.didBecomeInactive()
-        #if os(tvOS)
         XCTAssertFalse(engine.isPaused)
         XCTAssertFalse(viewModel.controls.intendsPause)
-        #else
-        XCTAssertTrue(engine.isPaused)
-        #endif
         await viewModel.resumeAfterBackground()
 
         XCTAssertEqual(engine.reloadAfterForegroundCount, 0)
-        #if os(tvOS)
         XCTAssertFalse(engine.isPaused)
         for _ in 0..<10 { await Task.yield() }
         let reports = await provider.reports
         XCTAssertEqual(reports.map(\.event.rawValue), ["start"])
-        #else
-        XCTAssertTrue(engine.isPaused)
-        #endif
         await viewModel.stop()
     }
 
-    #if os(tvOS)
     func testCoalescedBackgroundAfterInactivityRestoresPositionAndStaysPaused() async {
         let (viewModel, engine, _) = makeViewModel()
         await viewModel.load()
@@ -2451,7 +2419,6 @@ final class PlayerViewModelEOFTests: XCTestCase {
         XCTAssertTrue(engine.isPaused)
         await viewModel.stop()
     }
-    #endif
 
     func testTransientInactivityDoesNotResumeAnExplicitPause() async {
         let (viewModel, engine, _) = makeViewModel()
@@ -2472,9 +2439,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         await viewModel.load()
         engine.currentTime = 30
         viewModel.didBecomeInactive()
-        #if os(tvOS)
         engine.currentTime = 45
-        #endif
 
         viewModel.didEnterBackground()
         XCTAssertTrue(engine.isPaused)
@@ -2482,11 +2447,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         await viewModel.resumeAfterBackground()
 
         XCTAssertEqual(engine.reloadAfterForegroundCount, 1)
-        #if os(tvOS)
         XCTAssertEqual(engine.currentTime, 45, "Keep progress made while the system overlay was open")
-        #else
-        XCTAssertEqual(engine.currentTime, 30)
-        #endif
         XCTAssertTrue(engine.isPaused)
         await viewModel.stop()
     }
@@ -2846,7 +2807,6 @@ final class PlayerViewModelEOFTests: XCTestCase {
         await frameRateOnly.stop()
     }
 
-    #if os(tvOS)
     func testEngineLoadWaitsForOnDemandFadeWithAndWithoutMatching() async throws {
         let request = try makeNetworkFileRequest(metadata: .init(video: .init(videoRangeType: "HDR10")))
         for match in [false, true] {
@@ -2899,7 +2859,6 @@ final class PlayerViewModelEOFTests: XCTestCase {
         XCTAssertFalse(model.fadesOnFrameRateChange)
         await model.stop()
     }
-    #endif
 
     func testUnavailablePlozzigenFallsBackToNativeRangeTruth() async throws {
         let request = try makeNetworkFileRequest()

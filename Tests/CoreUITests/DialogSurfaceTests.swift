@@ -25,11 +25,7 @@ final class DialogSurfaceTests: XCTestCase {
     }
 
     func testSolidSettingsFallbackRetainsItsOriginalBorderAndFill() throws {
-        #if os(tvOS)
         let preferences = [(false, false), (false, true)]
-        #else
-        let preferences = [(false, false), (false, true), (true, true)]
-        #endif
         for palette in [ThemePalette.dark, .pureBlack, .light] {
             let original = try render(
                 Color.clear.frame(width: 120, height: 80)
@@ -51,7 +47,6 @@ final class DialogSurfaceTests: XCTestCase {
         }
     }
 
-    #if os(tvOS)
     func testSolidSettingsStandOutEvenWhenThePageMatchesTheirFill() throws {
         for palette in [ThemePalette.dark, .pureBlack, .light] {
             let pixels = try render(
@@ -67,18 +62,13 @@ final class DialogSurfaceTests: XCTestCase {
             XCTAssertGreaterThan(abs(Int(rim[0]) - Int(page[0])), 12)
         }
     }
-    #endif
 
     func testSettingsGroupsBlendOnlyTheirFillWhenGradientsAllowTransparency() throws {
         let backdrop = Color(red: 0.7, green: 0.3, blue: 0.1)
         for palette in [ThemePalette.dark, .pureBlack, .light] {
             for gradient in [false, true] {
                 for reduced in [false, true] {
-                    #if os(tvOS)
                     let solid = gradient && reduced ? palette.opaqueGradientSurface : palette.raised
-                    #else
-                    let solid = palette.raised
-                    #endif
                     var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
                     XCTAssertTrue(UIColor(solid.fill).getRed(&r, green: &g, blue: &b, alpha: &a))
                     let fill = [Double(r), Double(g), Double(b)]

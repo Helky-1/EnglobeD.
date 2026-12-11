@@ -30,7 +30,7 @@ public struct JellyfinAnnouncement: Equatable, Sendable {
     public init(
         id: String,
         name: String,
-        provider: ProviderKind = .jellyfin,
+        provider: ProviderKind = .stremio,
         candidateURLs: [URL]
     ) {
         self.id = id
@@ -60,7 +60,7 @@ public enum JellyfinDiscoveryParser {
     public static let discoveryPort: UInt16 = 7359
 
     public static func probeMessage(for provider: ProviderKind) -> String {
-        provider == .emby ? embyProbeMessage : probeMessage
+        provider == .stremio ? embyProbeMessage : probeMessage
     }
 
     /// Decodes a single UDP response payload into an announcement, or `nil` if
@@ -74,7 +74,7 @@ public enum JellyfinDiscoveryParser {
     public static func parse(
         _ data: Data,
         sourceIP: String? = nil,
-        provider: ProviderKind = .jellyfin
+        provider: ProviderKind = .stremio
     ) -> JellyfinAnnouncement? {
         guard let response = try? JSONDecoder().decode(JellyfinDiscoveryResponse.self, from: data),
               response.Id != nil || response.Name != nil || response.Address != nil else {

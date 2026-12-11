@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Plozz</string>
+	<string>Englobed</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIcons</key>
@@ -34,7 +34,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.thatcube.Plozz.deeplink</string>
+			<string>com.englobed.tv.deeplink</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>plozz</string>
@@ -93,14 +93,6 @@
 	<string>$(OMDB_API_KEY)</string>
 	<key>PlozzDevelopmentFeature</key>
 	<string>$(PLOZZ_DEV_FEATURE)</string>
-	<key>PlozzReleaseChannel</key>
-	<string>$(PLOZZ_RELEASE_CHANNEL)</string>
-	<key>PlozzReleaseID</key>
-	<string>$(PLOZZ_RELEASE_ID)</string>
-	<key>PlozzReleaseVersion</key>
-	<string>$(PLOZZ_RELEASE_VERSION)</string>
-	<key>PlozzSentryDSN</key>
-	<string>$(PLOZZ_SENTRY_DSN)</string>
 	<key>SimklClientID</key>
 	<string>$(SIMKL_CLIENT_ID)</string>
 	<key>TMDBBearerToken</key>

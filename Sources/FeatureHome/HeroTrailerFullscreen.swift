@@ -1,4 +1,3 @@
-#if os(tvOS)
 import AVKit
 import CoreModels
 import CoreNetworking
@@ -238,4 +237,3 @@ struct TrailerFullscreenPresentation: UIViewControllerRepresentable {
         }
     }
 }
-#endif

@@ -8,14 +8,10 @@ struct ViewPreferenceChoiceGroup<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        #if os(tvOS)
         SettingsCheckGroup(rowSize: rowSize) {
             SettingsControlRows(content: content)
         }
         .environment(\.settingsFormRowsFlushLeading, false)
-        #else
-        SettingsSectionGroup(content: content)
-        #endif
     }
 }
 
@@ -27,7 +23,6 @@ struct ViewPreferenceChoiceRow: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        #if os(tvOS)
         SettingsCheckableRow(
             title: Text(title),
             subtitle: isFocused ? detail.map { Text($0) } : nil,
@@ -36,27 +31,6 @@ struct ViewPreferenceChoiceRow: View {
             flushLeading: false, action: action
         )
         .focused($isFocused)
-        #else
-        Button(action: action) {
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(.body.weight(.medium))
-                        .multilineTextAlignment(.leading)
-                    if isSelected, let detail {
-                        Text(detail).font(SettingsRowMetrics.descriptionFont).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "checkmark")
-                    .opacity(isSelected ? 1 : 0)
-                    .accessibilityHidden(true)
-            }
-            .settingsControlTarget()
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        #endif
     }
 }
 
@@ -70,9 +44,7 @@ struct ViewCustomizationLink<Destination: View>: View {
             ViewCustomizationLinkLabel(isCustomized: isCustomized, title: title)
                 .settingsControlTarget()
         }
-        #if os(tvOS)
         .buttonStyle(SettingsFocusButtonStyle(size: .contained))
-        #endif
     }
 }
 
@@ -100,9 +72,7 @@ private struct ViewCustomizationLinkLabel: View {
             }
             Image(systemName: "chevron.right").accessibilityHidden(true)
         }
-        #if os(tvOS)
         .settingsFormRowLayout()
-        #endif
     }
 }
 
@@ -125,7 +95,6 @@ struct ViewCustomizationList<Content: View>: View {
     @Namespace private var focusScope
 
     var body: some View {
-        #if os(tvOS)
         let help = focusedHelp(focusedRow ?? initialRowID)
         VStack(spacing: 20) {
             ScrollView {
@@ -218,87 +187,9 @@ struct ViewCustomizationList<Content: View>: View {
         }
         .buttonStyle(SettingsFocusButtonStyle(size: .contained))
         .navigationTitle(Text(verbatim: ""))
-        #else
-        SettingsPageList {
-            content()
-        }
-        .navigationTitle(Text(title))
-        #endif
     }
 }
 
-#if os(iOS)
-struct ViewCustomizationMenu<Selection: Hashable, Options: View>: View {
-    let id: String
-    let title: LocalizedStringResource
-    let value: LocalizedStringResource
-    var detail: LocalizedStringResource? = nil
-    @Binding var selection: Selection
-    @ViewBuilder var options: () -> Options
-
-    var body: some View {
-        HStack {
-            SettingsControlMenu {
-                Picker(selection: $selection) {
-                    options()
-                } label: {
-                    EmptyView()
-                }
-                .pickerStyle(.inline)
-            } label: {
-                ViewCustomizationMenuLabel(id: id, title: title) {
-                    SettingsMenuValue(Text(value))
-                }
-            }
-            .accessibilityLabel(Text(title))
-            .accessibilityValue(Text(value))
-            .accessibilityHint(Text(detail ?? "Select to change."))
-            .accessibilityIdentifier(id)
-        }
-        .accessibilityElement(children: .contain)
-    }
-}
-
-private struct ViewCustomizationMenuLabel<Control: View>: View {
-    let id: String
-    let title: LocalizedStringResource
-    @ViewBuilder var control: () -> Control
-    @Environment(\.themePalette) private var palette
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                stackedLabel
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 16) {
-                        Text(title)
-                            .accessibilityIdentifier("\(id)-title")
-                            .fixedSize()
-                        Spacer(minLength: 8)
-                        control().fixedSize()
-                    }
-                    stackedLabel
-                }
-            }
-        }
-        .font(.body)
-        .foregroundStyle(palette.primaryText)
-        .multilineTextAlignment(.leading)
-    }
-
-    private var stackedLabel: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .accessibilityIdentifier("\(id)-title")
-            control()
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-#endif
 
 struct ViewCustomizationRow: View {
     let id: String
@@ -311,11 +202,7 @@ struct ViewCustomizationRow: View {
         Button(action: cycle) {
             ViewCustomizationRowLabel(title: title, value: value)
         }
-        #if os(tvOS)
         .buttonStyle(SettingsFocusButtonStyle(size: .contained))
-        #else
-        .buttonStyle(.plain)
-        #endif
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(value))
         .accessibilityHint(Text(detail ?? "Select to change."))
@@ -370,9 +257,7 @@ private struct ViewCustomizationRowLabel: View {
             }
         }
         .frame(minHeight: 44)
-        #if os(tvOS)
         .settingsFormRowLayout()
-        #endif
         .contentShape(Rectangle())
     }
 
@@ -387,11 +272,7 @@ private struct ViewCustomizationRowLabel: View {
 
     private var titleText: some View {
         Text(title)
-            #if os(tvOS)
             .font(SettingsRowMetrics.titleFont)
-            #else
-            .font(.body.weight(.medium))
-            #endif
             .multilineTextAlignment(.leading)
     }
 

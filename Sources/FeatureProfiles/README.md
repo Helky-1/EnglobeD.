@@ -22,7 +22,7 @@ household multi-user UI on top of `CoreModels.ProfileStore`.
   profile receives native focus. They cannot win entry, but normal navigation
   is available afterward, including Up to Settings. An empty picker leaves its
   available actions enabled.
-  Mobile uses `AppShelliOS.PlozziOSProfileSelectionView` and its touch picker.
+  Mobile uses `AppShell.EnglobedProfileSelectionView` and its touch picker.
 - `ProfileEditorView` — create / rename / restyle a profile (name,
   `avatarSymbol` SF Symbol, color from `ProfileTileColor` palette,
   account subset, Plex Home-user mapping).

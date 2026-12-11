@@ -4,7 +4,6 @@ import CoreModels
 import CoreNetworking
 import MetadataKit
 
-#if os(tvOS)
 @MainActor
 struct DetailBackdropArtworkSource {
     let references: [ArtworkReference]
@@ -190,16 +189,11 @@ private enum DetailBackdropCompositing {
     static let usesCachedScrim =
         ProcessInfo.processInfo.environment["PLZDETAIL_CACHED_SCRIM"] != "0"
 }
-#endif
 
 public extension View {
     @ViewBuilder
     func preloadDetailBackdropOnFocus(for item: MediaItem?, isFocused: Bool) -> some View {
-        #if os(tvOS)
         modifier(DetailBackdropFocusWarmup(item: item, isFocused: isFocused))
-        #else
-        self
-        #endif
     }
 }
 
@@ -221,11 +215,9 @@ public extension View {
 /// same as the detail hero's original backdrop.
 public struct HeroBackdropLayer<Video: View>: View {
     @Environment(\.plozzArtworkPolicy) private var artworkPolicy
-    #if os(tvOS)
     @Environment(\.detailEntranceSession) private var detailEntrance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var artworkResolution = ArtworkResolutionState()
-    #endif
     /// Ordered candidate backdrop URLs (first that loads and is wide enough wins).
     private let references: [ArtworkReference]
     /// Last-resort async art lookup (e.g. TMDb fanart) when none of `urls` load.
@@ -339,7 +331,6 @@ public struct HeroBackdropLayer<Video: View>: View {
             placeholder: { ambientPlaceholder }
         )
         .reportingHeroArtwork(id: pinIdentity)
-        #if os(tvOS)
         .environment(\.artworkResolutionState, artworkResolution)
         .onChange(of: artworkResolution.image, initial: true) { _, image in
             if stillImageOpacity > 0, let image { detailEntrance?.resolvedDestinationArtwork(image) }
@@ -349,7 +340,6 @@ public struct HeroBackdropLayer<Video: View>: View {
                 detailEntrance?.destinationArtworkUnavailable()
             }
         }
-        #endif
         .opacity(stillImageOpacity)
         .frame(height: height)
         .frame(maxWidth: .infinity)
@@ -372,7 +362,6 @@ public struct HeroBackdropLayer<Video: View>: View {
     /// style, and reveal the shading before the foreground without moving it.
     private var scrim: some View {
         scrimContent
-            #if os(tvOS)
             .opacity(isScrimVisible ? 1 : 0)
             .animation(
                 reduceMotion ? nil : detailEntrance.map {
@@ -380,14 +369,11 @@ public struct HeroBackdropLayer<Video: View>: View {
                 },
                 value: isScrimVisible
             )
-            #endif
     }
 
-    #if os(tvOS)
     private var isScrimVisible: Bool {
         reduceMotion || (detailEntrance?.isBackdropShadingVisible ?? true)
     }
-    #endif
 
     @ViewBuilder
     private var scrimContent: some View {
@@ -400,11 +386,7 @@ public struct HeroBackdropLayer<Video: View>: View {
 
     private var usesCachedScrim: Bool {
         if let prefersCachedScrim { return prefersCachedScrim }
-        #if os(tvOS)
         return DetailBackdropCompositing.usesCachedScrim
-        #else
-        return false
-        #endif
     }
 
     private var analyticScrim: some View {

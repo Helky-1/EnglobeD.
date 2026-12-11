@@ -74,7 +74,6 @@ struct SkipSegmentButton: View {
         .onChange(of: model.skipSegments.presentation, initial: true) { _, presentation in
             focused = presentation == .focused
         }
-        #if os(tvOS)
         button
             .onExitCommand { onDismiss(.surface) }
         // Play/Pause works while the button holds focus: toggle playback in place
@@ -90,9 +89,6 @@ struct SkipSegmentButton: View {
                 default: break
                 }
             }
-        #else
-        button
-        #endif
     }
 
     /// The countdown ring's remaining fraction. In Auto (delay) it depletes over

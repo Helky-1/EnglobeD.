@@ -1,20 +1,18 @@
-name: Plozz
+name: Englobed
 options:
-  bundleIdPrefix: com.thatcube
+  bundleIdPrefix: com.englobed
   # English is the source language for App/Resources/Localizable.xcstrings.
   developmentLanguage: en
   deploymentTarget:
-    iOS: "18.0"
     tvOS: "18.0"
   createIntermediateGroups: true
 
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    DEVELOPMENT_TEAM: N8Z5T4AK3X
-    CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "3" # Apple TV
     SWIFT_STRICT_CONCURRENCY: complete
+    # Sideload / Codemagic unsigned archive: no Apple team. Signulous resigns later.
     LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
     # Build number (CFBundleVersion) fallback. tools/generate-project.sh bakes the
     # real value into the generated project on every regenerate — from the git
@@ -28,26 +26,6 @@ settings:
     # reads the stable Apple version from the release catalog, or an explicitly
     # validated PLOZZ_MARKETING_VERSION override. Never derive it from today's date.
     MARKETING_VERSION: "0.1"
-    # Opt-in crash reporting endpoint (Sentry DSN). Empty by default so the app
-    # is a true no-op unless a real DSN is provided. tools/generate-project.sh
-    # bakes the value of the PLOZZ_SENTRY_DSN env var into the generated project
-    # when set (mirrors the CURRENT_PROJECT_VERSION bake). Kept OUT of git — the
-    # DSN is supplied via the untracked .env.fastlane / environment, never here.
-    PLOZZ_SENTRY_DSN: ""
-    # Release channel this binary was built for ("testflight" / "production").
-    # Empty for local/device builds, which fall back to runtime detection.
-    # tools/generate-project.sh bakes the PLOZZ_RELEASE_CHANNEL env var here; the
-    # fastlane `beta` and `release` lanes set it. This exists because the runtime
-    # fallback sniffs `Bundle.main.appStoreReceiptURL`, which on tvOS can be nil
-    # (a receipt is only written after a purchase) — so a TestFlight build could
-    # read as production and silently default crash reporting OFF.
-    PLOZZ_RELEASE_CHANNEL: ""
-    # Stable id of the release-notes catalog entry shipped in a TestFlight/App
-    # Store binary. Local builds leave it empty and never show update notes.
-    PLOZZ_RELEASE_ID: ""
-    # Display-only date/revision version from the selected catalog entry.
-    # Empty for local builds; never written to CFBundleShortVersionString.
-    PLOZZ_RELEASE_VERSION: ""
     PLOZZ_DEV_FEATURE_LABEL: ""
   configs:
     Debug:
@@ -61,17 +39,9 @@ packages:
     path: .
 
 targets:
-  Plozz:
+  Englobed:
     type: application
     platform: tvOS
-    preBuildScripts:
-      - name: Verify prepared subtitle engine
-        script: '"$SRCROOT/tools/prepare-frame-ass-engine.sh" --verify-only'
-        basedOnDependencyAnalysis: false
-    postBuildScripts:
-      - name: Embed disc runtime
-        script: python3 "$SRCROOT/tools/embed-disc-runtime.py"
-        basedOnDependencyAnalysis: false
     deploymentTarget: "18.0"
     sources:
       - path: App/Plozz
@@ -93,7 +63,6 @@ targets:
       - path: App/Resources/InfoPlist.xcstrings
       - path: App/Resources/ReleaseNotes.json
       - path: App/Resources/LibassNotices.txt
-      - path: App/Resources/LibblurayNotices.txt
       - path: App/Resources/LibTrueHDNotices.txt
       - path: App/Resources/LibTrueHDLicense.txt
       - path: App/Resources/LibTrueHDApacheLicense.txt
@@ -103,7 +72,7 @@ targets:
         # Home-screen name. Empty ${PLOZZ_NAME_SUFFIX} → "Plozz" (canonical); an
         # opt-in per-branch build sets it to " <slug>" so the separate app reads
         # "Plozz <slug>" and is distinguishable on the Apple TV home screen.
-        CFBundleDisplayName: Plozz${PLOZZ_NAME_SUFFIX}
+        CFBundleDisplayName: Englobed
         # tvOS expects image-stack names here. actool's alternate-icon setting
         # emits the dictionary used by iOS, which Apple rejects on tvOS.
         CFBundleIcons:
@@ -128,24 +97,10 @@ targets:
         # Plozz only uses standard/exempt encryption (HTTPS/TLS, SMB) and no
         # custom cryptography, so it qualifies for the exemption (value NO).
         ITSAppUsesNonExemptEncryption: false
-        # Opt-in crash-reporting DSN, read at runtime by CrashReporting. Resolves
-        # from the PLOZZ_SENTRY_DSN build setting (empty unless baked in), so
-        # builds without a DSN never send anything.
-        PlozzSentryDSN: "$(PLOZZ_SENTRY_DSN)"
-        # Build-time release channel, authoritative over receipt sniffing. Empty
-        # for local builds, which fall back to runtime detection.
-        PlozzReleaseChannel: "$(PLOZZ_RELEASE_CHANNEL)"
-        PlozzReleaseID: "$(PLOZZ_RELEASE_ID)"
-        PlozzReleaseVersion: "$(PLOZZ_RELEASE_VERSION)"
         PlozzDevelopmentFeature: "$(PLOZZ_DEV_FEATURE)"
-        # Background audio keeps music playing while the user browses other
-        # screens or the tvOS screensaver starts. Required for the music MVP's
-        # background/Now-Playing behaviour (AVAudioSession .playback).
-        # remote-notification lets CloudKit (CKSyncEngine) wake the app to pull
-        # config changes pushed from another device on the same Apple ID.
+        # Background audio for continuous playback / screensaver.
         UIBackgroundModes:
           - audio
-          - remote-notification
         UIAppFonts:
           - "Bungee-Regular.ttf"
           # Atkinson Hyperlegible (SIL OFL) — the default subtitle font. Designed
@@ -267,7 +222,7 @@ targets:
         # Deep links that launch the app straight into playback, used by the
         # Top Shelf extension's cards (e.g. plozz://item/<id>).
         CFBundleURLTypes:
-          - CFBundleURLName: com.thatcube.Plozz.deeplink
+          - CFBundleURLName: com.englobed.tv.deeplink
             CFBundleURLSchemes:
               - ${PLOZZ_URL_SCHEME}
               - "$(PRODUCT_BUNDLE_IDENTIFIER).external-player"
@@ -280,10 +235,10 @@ targets:
         # ${PLOZZ_ID_SUFFIX} is EMPTY for a normal (canonical) build → the real
         # `com.thatcube.Plozz`. An opt-in per-branch build (tools/deploy-*.sh
         # --branded) sets it to ".<slug>" so that branch installs a SEPARATE app
-        # (`com.thatcube.Plozz.<slug>`) side-by-side, never touching the canonical.
+        # (`com.englobed.<slug>`) side-by-side, never touching the canonical.
         # generate-project.sh always exports a default so the token expands cleanly.
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz${PLOZZ_ID_SUFFIX}
-        PRODUCT_NAME: Plozz
+        PRODUCT_BUNDLE_IDENTIFIER: ${BUNDLE_ID}
+        PRODUCT_NAME: Englobed
         # Default (empty) OMDb API key so plain builds work with external-ratings
         # enrichment disabled. A real key is supplied via the gitignored
         # Config/Secrets.local.xcconfig (see Config/Secrets.xcconfig).
@@ -318,10 +273,10 @@ targets:
         product: FeaturePlayback
       - package: Plozz
         product: EnginePlozzigen
-      - target: PlozzTopShelf
+      - target: EnglobedTopShelf
         embed: true
 
-  PlozzTopShelf:
+  EnglobedTopShelf:
     type: com.apple.product-type.tv-app-extension
     platform: tvOS
     deploymentTarget: "18.0"
@@ -336,8 +291,8 @@ targets:
       - path: Sources/TopShelfKit/TopShelfContentBuilder.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz${PLOZZ_ID_SUFFIX}.TopShelf
-        PRODUCT_NAME: PlozzTopShelf
+        PRODUCT_BUNDLE_IDENTIFIER: ${BUNDLE_ID}.TopShelf
+        PRODUCT_NAME: EnglobedTopShelf
         INFOPLIST_FILE: TopShelf/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: ${PLOZZ_TV_TOPSHELF_ENTITLEMENTS}
@@ -350,170 +305,15 @@ targets:
         # instantiates ContentProvider.
         LD_ENTRY_POINT: _NSExtensionMain
 
-  PlozziOS:
-    type: application
-    platform: iOS
-    postBuildScripts:
-      - name: Embed disc runtime
-        script: python3 "$SRCROOT/tools/embed-disc-runtime.py"
-        basedOnDependencyAnalysis: false
-    deploymentTarget: "18.0"
-    sources:
-      - path: App/PlozziOS
-      - path: App/Shared
-      - path: App/Privacy/iOS/PrivacyInfo.xcprivacy
-        buildPhase: resources
-      - path: App/Resources/CommunityAssets.xcassets
-      - path: App/Resources/Fonts
-      # Same shared catalog as the tvOS target — see the note there.
-      - path: App/Resources/Localizable.xcstrings
-      - path: App/Resources/ReleaseNotes.json
-      - path: App/Resources/LibassNotices.txt
-      - path: App/Resources/LibblurayNotices.txt
-      - path: App/Resources/LibTrueHDNotices.txt
-      - path: App/Resources/LibTrueHDLicense.txt
-      - path: App/Resources/LibTrueHDApacheLicense.txt
-    info:
-      path: App/PlozziOS/Info.plist
-      properties:
-        CFBundleDisplayName: Plozz${PLOZZ_NAME_SUFFIX}
-        CFBundleShortVersionString: "$(MARKETING_VERSION)"
-        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        ITSAppUsesNonExemptEncryption: false
-        PlozzSentryDSN: "$(PLOZZ_SENTRY_DSN)"
-        PlozzReleaseChannel: "$(PLOZZ_RELEASE_CHANNEL)"
-        PlozzReleaseID: "$(PLOZZ_RELEASE_ID)"
-        PlozzReleaseVersion: "$(PLOZZ_RELEASE_VERSION)"
-        PlozzDevelopmentFeature: "$(PLOZZ_DEV_FEATURE)"
-        UILaunchScreen: {}
-        UIRequiresFullScreen: false
-        BGTaskSchedulerPermittedIdentifiers:
-          - "$(PRODUCT_BUNDLE_IDENTIFIER).downloads.*"
-          - "$(PRODUCT_BUNDLE_IDENTIFIER).external-stream.*"
-        # remote-notification lets CloudKit (CKSyncEngine) wake the app to pull
-        # config changes pushed from another device on the same Apple ID.
-        UIBackgroundModes:
-          # `audio` keeps playback running once the app leaves the foreground,
-          # which is what both Picture in Picture and AirPlay need. The tvOS
-          # target has always declared it; this one did not, so a PiP window or
-          # an AirPlay hand-off would have been silenced the moment the app
-          # backgrounded.
-          - audio
-          - remote-notification
-          - processing
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        UISupportedInterfaceOrientations~ipad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        UIAppFonts:
-          - "Bungee-Regular.ttf"
-          - "AtkinsonHyperlegible-Regular.ttf"
-          - "AtkinsonHyperlegible-Italic.ttf"
-          - "AtkinsonHyperlegible-Bold.ttf"
-          - "AtkinsonHyperlegible-BoldItalic.ttf"
-          - "Lexend-Regular.ttf"
-          - "Lexend-Medium.ttf"
-          - "Lexend-SemiBold.ttf"
-          - "Lexend-Bold.ttf"
-          - "Roboto-Regular.ttf"
-          - "Roboto-Medium.ttf"
-          - "Roboto-SemiBold.ttf"
-          - "Roboto-Italic.ttf"
-          - "Roboto-Bold.ttf"
-          - "Roboto-BoldItalic.ttf"
-          - "Fredoka-Regular.ttf"
-          - "Fredoka-Medium.ttf"
-          - "Fredoka-SemiBold.ttf"
-          - "Fredoka-Bold.ttf"
-          - "OpenDyslexic-Regular.otf"
-          - "OpenDyslexic-Italic.otf"
-          - "OpenDyslexic-Bold.otf"
-          - "OpenDyslexic-BoldItalic.otf"
-        NSLocalNetworkUsageDescription: "Plozz uses your local network to connect to your media server or network shares and to find nearby devices for setup."
-        NSMotionUsageDescription: "Plozz uses device motion to follow your phone's landscape direction during playback."
-        NSBonjourServices:
-          - _jellyfin._tcp
-          - _emby._tcp
-          - _smb._tcp
-          # Sync & Setup device pairing ("set up another device") over the LAN.
-          - ${PLOZZ_PAIRING_SERVICE_TYPE}
-        NSCameraUsageDescription: "Plozz uses the camera to scan the setup code shown on your other device."
-        OMDBAPIKey: "$(OMDB_API_KEY)"
-        TMDBBearerToken: "$(TMDB_BEARER_TOKEN)"
-        TMDBProxyBaseURL: "$(TMDB_PROXY_BASE_URL)"
-        # TheTVDB v4 API key. This MUST stay in step with the tvOS target: TheTVDB
-        # is the only bundled provider that covers MOVIES (the keyless sources are
-        # anime- or TV-only, leaving Wikidata/Wikipedia as a patchy fallback), so
-        # omitting it here silently disabled movie posters on iPhone and iPad while
-        # the Apple TV looked fine — roughly half of a mainstream library rendered
-        # blank with no error anywhere.
-        TVDBAPIKey: "$(TVDB_API_KEY)"
-        OpenSubtitlesAPIKey: "$(OPENSUBTITLES_API_KEY)"
-        LastFmAPIKey: "$(LASTFM_API_KEY)"
-        LastFmSharedSecret: "$(LASTFM_SHARED_SECRET)"
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
-        CFBundleURLTypes:
-          - CFBundleURLName: com.thatcube.Plozz.deeplink
-            CFBundleURLSchemes:
-              - ${PLOZZ_URL_SCHEME}
-              - "$(PRODUCT_BUNDLE_IDENTIFIER).external-player"
-        LSApplicationQueriesSchemes:
-          - infuse
-          - vlc-x-callback
-        TraktClientID: "$(TRAKT_CLIENT_ID)"
-        WetrakrClientID: "$(WETRAKR_CLIENT_ID)"
-        SimklClientID: "$(SIMKL_CLIENT_ID)"
-        AniListClientID: "$(ANILIST_CLIENT_ID)"
-        AniListClientSecret: "$(ANILIST_CLIENT_SECRET)"
-        MALClientID: "$(MAL_CLIENT_ID)"
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz${PLOZZ_ID_SUFFIX}
-        PRODUCT_NAME: Plozz
-        TARGETED_DEVICE_FAMILY: "1,2"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Mascot Classic"
-        # Canonical uses the full entitlements; a --branded per-branch build swaps
-        # in the stripped variant (the empty ${PLOZZ_IOS_APP_ENTITLEMENTS} default
-        # keeps the canonical path). Mirrors the tvOS target above.
-        CODE_SIGN_ENTITLEMENTS: ${PLOZZ_IOS_APP_ENTITLEMENTS}
-        GENERATE_INFOPLIST_FILE: NO
-        SUPPORTS_MACCATALYST: NO
-        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
-    configFiles:
-      Debug: Config/Secrets.xcconfig
-      Release: Config/Secrets.xcconfig
-    dependencies:
-      - package: Plozz
-        product: AppShelliOS
-      - package: Plozz
-        product: FeatureLiveTV
-      - package: Plozz
-        product: FeaturePlayback
-      - package: Plozz
-        product: EnginePlozzigen
-
   PlozzFocusHost:
     type: application
     platform: tvOS
-    postBuildScripts:
-      - name: Embed disc runtime
-        script: python3 "$SRCROOT/tools/embed-disc-runtime.py"
-        basedOnDependencyAnalysis: false
     sources:
       - path: Tests/FocusHost
       - path: Tests/TrackingPresentationSupport/TrackerHistoryImportFixture.swift
       - path: Tests/HomePresentationSupport/UpcomingCaptureFixture.swift
       - path: Tests/HomePresentationSupport/DetailSelectionFixture.swift
       - path: Tests/HomePresentationSupport/ContentRefreshReturnFixture.swift
-      - path: Tests/iOSPresentationHost/DetailInformationFixture.swift
       - path: Tests/DiscoverPresentationSupport/DiscoverBrowseFixture.swift
       - path: Tests/DiscoverPresentationSupport/SearchFixtureCatalog.swift
       - path: Tests/PlaybackPresentationSupport/PlaybackFailureFixture.swift
@@ -534,7 +334,7 @@ targets:
       - path: App/Resources/ReleaseNotes.json
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.FocusHost
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.FocusHost
         # Match the bundle suffix used by XCTest hitch collection; validate with the fixture's positive control.
         EXECUTABLE_NAME: FocusHost
         GENERATE_INFOPLIST_FILE: YES
@@ -545,173 +345,6 @@ targets:
       - package: Plozz
         product: AppShell
 
-  PlozziOSPresentationHost:
-    type: application
-    platform: iOS
-    postBuildScripts:
-      - name: Embed disc runtime
-        script: python3 "$SRCROOT/tools/embed-disc-runtime.py"
-        basedOnDependencyAnalysis: false
-    sources:
-      - path: Tests/iOSPresentationHost
-      - path: Tests/DiscoverPresentationSupport/SearchStudioFixture.swift
-      - path: Tests/TrackingPresentationSupport/TrackerHistoryImportFixture.swift
-      - path: Tests/HomePresentationSupport/UpcomingCaptureFixture.swift
-      - path: Tests/HomePresentationSupport/DetailSelectionFixture.swift
-      - path: Tests/HomePresentationSupport/ContentRefreshReturnFixture.swift
-      - path: Tests/DiscoverPresentationSupport/DiscoverBrowseFixture.swift
-      - path: Tests/AuthPresentationSupport/MobileServerOnboardingFixture.swift
-      - path: Tests/DiscoverPresentationSupport/SearchFixtureCatalog.swift
-      - path: Tests/AuthPresentationSupport/OnboardingPreviewHTTP.swift
-      - path: Tests/FeatureLiveTVRemoteTests/SourceOnboardingFixture.swift
-      - path: Tests/PlaybackPresentationSupport/PlaybackFailureFixture.swift
-      - path: Tests/PlaybackPresentationSupport/DiscReviewFixture.swift
-      - path: Tests/LiveTVPresentationSupport/IPTVOrganizationFixture.swift
-      - path: Tests/LiveTVPresentationSupport/LiveTVCategorySearchFixture.swift
-      - path: Tests/ProviderIPTVTests/IPTVTestHTTPServer.swift
-      - path: Tests/SubtitlePresentationSupport/Fixtures/four-three.mp4
-        buildPhase: resources
-      - path: Tests/SubtitlePresentationSupport/Fixtures/live-continuity.mp4
-        buildPhase: resources
-      - path: Tests/SubtitlePresentationSupport/Fixtures/live-continuity-dim.mp4
-        buildPhase: resources
-      - path: Tests/AuthPresentationSupport/IPTVSetupFixture.swift
-      - path: App/Resources/Localizable.xcstrings
-      - path: Tests/AuthPresentationSupport/ServerAddressNavigationFixture.swift
-      - path: Tests/AuthPresentationSupport/PlexHomeOnboardingFixture.swift
-      - path: App/PlozziOS/Assets.xcassets
-      - path: App/Resources/CommunityAssets.xcassets
-      - path: App/Resources/ReleaseNotes.json
-    info:
-      path: Tests/iOSPresentationHost/Info.plist
-      properties:
-        NSLocalNetworkUsageDescription: "The live onboarding test discovers the selected media server on your local network."
-        NSBonjourServices:
-          - _emby._tcp
-          - ${PLOZZ_PAIRING_SERVICE_TYPE}
-        NSMotionUsageDescription: "Plozz uses device motion to follow your phone's landscape direction during playback."
-        BGTaskSchedulerPermittedIdentifiers:
-          - "$(PRODUCT_BUNDLE_IDENTIFIER).downloads.*"
-          - "$(PRODUCT_BUNDLE_IDENTIFIER).external-stream.*"
-        UIBackgroundModes:
-          - audio
-          - processing
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        UISupportedInterfaceOrientations~ipad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        UIRequiresFullScreen: false
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.PresentationHost
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Mascot Classic"
-        TARGETED_DEVICE_FAMILY: "1,2"
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-    dependencies:
-      - package: Plozz
-        product: AppShelliOS
-
-  PlozziOSPresentationTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - path: Tests/iOSPresentationTests
-      - path: Tests/FocusIntegrationTests/PublicMetaDBCatalogHostedTests.swift
-      - path: Tests/AppShellTests/WatchlistCloudApplyTests.swift
-      - path: Tests/FocusIntegrationTests/ContentRefreshSurfaceHostedTests.swift
-      - path: Tests/PlaybackPresentationSupport/PlayerSongLayoutPreviewTests.swift
-      - path: Tests/PlaybackPresentationSupport/PlayerContinueWatchingPresentationTests.swift
-      - path: Tests/CoreModelsTests/ContinueWatchingInPlayerSettingsTests.swift
-      - path: Tests/FeaturePlaybackTests/ContinueWatchingSelectionTests.swift
-      - path: Tests/CoreUITests/DetailInformationPreviewTests.swift
-      - path: Tests/CoreUITests/AmbientGradientTests.swift
-      - path: Tests/CoreUITests/DetailHeaderMetadataRowTests.swift
-      - path: Tests/CoreUITests/PlozzStartupLogoTests.swift
-      - path: Tests/EnginePlozzigenTests/SpatialAudioLayoutPreferenceTests.swift
-      - path: Tests/FeaturePlaybackTests/NativePlaybackLifecycleTests.swift
-      - path: Tests/FeaturePlaybackTests/PlayerVideoZoomTests.swift
-      - path: Tests/FeaturePlaybackTests/PlayerViewModelEOFTests.swift
-      - path: Tests/FeaturePlaybackTests/VideoNowPlayingCoordinatorTests.swift
-      - path: Tests/FeaturePlaybackTests/SystemPlaybackAudioTests.swift
-      - path: Tests/FeaturePlaybackTests/SeriesTrackMemoryTests.swift
-      - path: Tests/FeaturePlaybackTests/StreamingPlaybackTests.swift
-      - path: Tests/FeaturePlaybackTests/SubtitleTrackControllerTests.swift
-      - path: Tests/CoreModelsTests/SeriesTrackPreferenceStoreTests.swift
-      - path: Tests/FeatureLiveTVCoreTests/LiveTVPlaybackCoordinatorTests.swift
-      - path: Tests/FeatureLiveTVTests/LiveTVGuideRowLayoutTests.swift
-      - path: Tests/CoreModelsTests/SettingsHydrationTests.swift
-      - path: Tests/CoreModelsTests/DiscPlaybackTests.swift
-      - path: Tests/CoreModelsTests/PlaybackOrientationSettingsTests.swift
-      - path: Tests/CoreModelsTests/ResumeRewindSettingsTests.swift
-      - path: Tests/CoreModelsTests/SubtitleStylePreferencesTests.swift
-      - path: Tests/CoreModelsTests/SettingsSearchTests.swift
-      - path: Tests/CoreModelsTests/ProfileLockPresentationTests.swift
-      - path: Tests/FeaturePlaybackTests/SubtitleOverlayGeometryTests.swift
-      - path: Tests/FocusIntegrationTests/LiveTVSourcesRuntimeHostedTests.swift
-      - path: Tests/FocusIntegrationTests/DiagnosticRecordingStatusHostedTests.swift
-      - path: Tests/FocusIntegrationTests/PINRequirementPresentationTests.swift
-      - path: Tests/HomePresentationSupport
-        excludes: ["ContentRefreshReturnFixture.swift", "ContentRefreshReturnInteractionTests.swift", "DetailSelectionFixture.swift", "DetailSelectionInteractionTests.swift"]
-      - path: Tests/TestSupportPerformance
-      - path: Tests/PerformancePresentationSupport
-      - path: Tests/ProviderIPTVTests/IPTVTestHTTPServer.swift
-      - path: Tests/AppearancePresentationSupport
-      - path: Tests/CoreUITests/DialogSurfaceTests.swift
-      - path: Tests/AuthPresentationSupport
-      - path: Tests/SubtitlePresentationSupport
-        excludes: ["Fixtures"]
-      - path: Tests/SubtitlePresentationSupport/Fixtures
-        type: folder
-        buildPhase: resources
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.PresentationTests
-        TARGETED_DEVICE_FAMILY: "1,2"
-        GENERATE_INFOPLIST_FILE: YES
-        # Spatial layout tests call the dynamic engine directly, not only through the app umbrella.
-        OTHER_LDFLAGS: "$(inherited) -framework AetherEngine"
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/PlozziOSPresentationHost.app/PlozziOSPresentationHost"
-        BUNDLE_LOADER: "$(TEST_HOST)"
-    dependencies:
-      - target: PlozziOSPresentationHost
-      - package: Plozz
-        product: AppShelliOS
-        link: false
-
-  PlozziOSInteractionTests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources:
-      - path: Tests/iOSInteractionTests
-      - path: Tests/TrackingPresentationSupport/TrackerHistoryImportInteractionTests.swift
-      - path: Tests/HomePresentationSupport/DetailSelectionInteractionTests.swift
-      - path: Tests/HomePresentationSupport/ContentRefreshReturnInteractionTests.swift
-      - path: Tests/PlaybackPresentationSupport/PlaybackFailureInteractionTests.swift
-      - path: Tests/PlaybackPresentationSupport/DiscReviewScreenshotTests.swift
-      - path: Tests/LiveTVPresentationSupport/IPTVOrganizationInteractionTests.swift
-      - path: Tests/LiveTVPresentationSupport/LiveTVCategorySearchInteractionTests.swift
-      - path: Tests/HomeRemoteTests/ServerAddressNavigationInteractionTests.swift
-      - path: Tests/HomeRemoteTests/PlexHomeOnboardingInteractionTests.swift
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.InteractionTests
-        TARGETED_DEVICE_FAMILY: "1,2"
-        GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: PlozziOSPresentationHost
-    dependencies:
-      - target: PlozziOSPresentationHost
-
   PlozzTrackerConnectionTests:
     type: bundle.ui-testing
     platform: tvOS
@@ -719,18 +352,7 @@ targets:
       - path: Tests/TrackerAcceptanceUITests
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.TrackerConnectionTests
-        GENERATE_INFOPLIST_FILE: YES
-
-  PlozziOSTrackerConnectionTests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources:
-      - path: Tests/TrackerAcceptanceUITests
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.iOSTrackerConnectionTests
-        TARGETED_DEVICE_FAMILY: "1,2"
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.TrackerConnectionTests
         GENERATE_INFOPLIST_FILE: YES
 
   PlozzTrackerStateTests:
@@ -740,27 +362,12 @@ targets:
       - path: Tests/TrackerAcceptanceHostedTests
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.TrackerStateTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.TrackerStateTests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Plozz.app/Plozz"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Englobed.app/Englobed"
         BUNDLE_LOADER: "$(TEST_HOST)"
     dependencies:
-      - target: Plozz
-
-  PlozziOSTrackerStateTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - path: Tests/TrackerAcceptanceHostedTests
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.TrackerStateTests
-        TARGETED_DEVICE_FAMILY: "1,2"
-        GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Plozz.app/Plozz"
-        BUNDLE_LOADER: "$(TEST_HOST)"
-    dependencies:
-      - target: PlozziOS
+      - target: Englobed
 
   PlozzHomeRemoteTests:
     type: bundle.ui-testing
@@ -778,7 +385,7 @@ targets:
       - path: Sources/FeatureHomeCore/LibraryTraversalEvidence.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.HomeRemoteTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.HomeRemoteTests
         GENERATE_INFOPLIST_FILE: YES
 
   PlozzFocusTests:
@@ -814,7 +421,7 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.thatcube.Plozz.FocusTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.FocusTests
         GENERATE_INFOPLIST_FILE: YES
         OTHER_LDFLAGS: "$(inherited) -framework AetherEngine"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/PlozzFocusHost.app/FocusHost"
@@ -838,56 +445,15 @@ schemes:
       targets:
         - PlozzTrackerConnectionTests
 
-  PlozziOSTrackerConnectionTests:
-    build:
-      targets:
-        PlozziOSTrackerConnectionTests: [test]
-    test:
-      config: Debug
-      captureScreenshotsAutomatically: false
-      preferredScreenCaptureFormat: screenshots
-      targets:
-        - PlozziOSTrackerConnectionTests
-
   PlozzTrackerStateTests:
     build:
       targets:
-        Plozz: all
+        Englobed: all
         PlozzTrackerStateTests: [test]
     test:
       config: Debug
       targets:
         - PlozzTrackerStateTests
-
-  PlozziOSTrackerStateTests:
-    build:
-      targets:
-        PlozziOS: all
-        PlozziOSTrackerStateTests: [test]
-    test:
-      config: Debug
-      targets:
-        - PlozziOSTrackerStateTests
-
-  PlozziOSInteractionTests:
-    build:
-      targets:
-        PlozziOSPresentationHost: all
-        PlozziOSInteractionTests: [test]
-    test:
-      config: Debug
-      targets:
-        - PlozziOSInteractionTests
-
-  PlozziOSPresentationTests:
-    build:
-      targets:
-        PlozziOSPresentationHost: all
-        PlozziOSPresentationTests: [test]
-    test:
-      config: Debug
-      targets:
-        - PlozziOSPresentationTests
 
   PlozzHomeFixtureTests:
     build:
@@ -928,10 +494,10 @@ schemes:
       targets:
         - PlozzFocusTests
 
-  Plozz:
+  Englobed:
     build:
       targets:
-        Plozz: all
+        Englobed: all
       preActions:
         - script: |
             # Auto-link local secrets if missing (worktrees don't inherit gitignored files).
@@ -941,7 +507,7 @@ schemes:
               ln -s "$CANONICAL" "$SECRETS_FILE"
             fi
           name: Link secrets from ~/.config/plozz
-          settingsTarget: Plozz
+          settingsTarget: Englobed
     run:
       config: Debug
     test:
@@ -952,24 +518,10 @@ schemes:
       # wraps `xcodebuild test ... -destination 'platform=tvOS Simulator,...'`
       # for the full set. `swift test` is unusable on macOS because
       # AetherEngine's FFmpeg xcframeworks are tvOS-only.
-  PlozziOS:
+  Englobed Live TV Prototype:
     build:
       targets:
-        PlozziOS: all
-    run:
-      config: Debug
-  Plozz Live TV Prototype:
-    build:
-      targets:
-        Plozz: all
-    run:
-      config: Debug
-      commandLineArguments:
-        --live-tv-prototype: true
-  PlozziOS Live TV Prototype:
-    build:
-      targets:
-        PlozziOS: all
+        Englobed: all
     run:
       config: Debug
       commandLineArguments:

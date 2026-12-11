@@ -8,50 +8,6 @@ import XCTest
 
 @MainActor
 final class DialogPresentationHostedTests: XCTestCase {
-    #if os(iOS)
-    func testSettingsNavigationKeepsThePageBackgroundInsideASheet() async throws {
-        for palette in [ThemePalette.pureBlack, .dark, .light] {
-            for gradient in [false, true] {
-                try await withFixture(palette: palette, gradient: gradient) { window, host, probe in
-                    probe.showSettings = true
-                    try await waitUntil { host.presentedViewController != nil }
-                    let sheet = try XCTUnwrap(host.presentedViewController)
-                    try await waitForPresentation(sheet)
-                    try await Task.sleep(for: .milliseconds(300))
-                    let frame = sheet.view.convert(sheet.view.bounds, to: window)
-                    let root = try XCTUnwrap(snapshot(window, name: "settings-root").cgImage)
-                    let rootPixels = try rgba(root)
-                    for depth in [1, 2, 0] {
-                        probe.settingsPath = Array(0..<depth)
-                        try await Task.sleep(for: .milliseconds(600))
-                        let image = try XCTUnwrap(snapshot(window, name: "settings-depth-\(depth)").cgImage)
-                        let pixels = try rgba(image)
-                        for point in [
-                            CGPoint(x: frame.minX + 8, y: frame.midY),
-                            CGPoint(x: frame.midX, y: frame.maxY - 60),
-                            CGPoint(x: frame.midX, y: frame.minY + 70)
-                        ] {
-                            let offset = (Int(point.y) * image.width + Int(point.x)) * 4
-                            for channel in 0..<3 {
-                                XCTAssertEqual(
-                                    Double(pixels[offset + channel]), Double(rootPixels[offset + channel]), accuracy: 3,
-                                    "Depth \(depth), gradient \(gradient): pushed Settings must match its root at \(point)"
-                                )
-                                if palette == .pureBlack, !gradient {
-                                    XCTAssertLessThanOrEqual(
-                                        pixels[offset + channel], 8, "Black must retain the shared near-black palette"
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    probe.showSettings = false
-                    try await waitUntil { host.presentedViewController == nil }
-                }
-            }
-        }
-    }
-    #endif
 
     func testProfileActionsSheetOwnsItsWholeBackgroundAcrossThemes() async throws {
         for palette in [ThemePalette.pureBlack, .dark, .light] {
@@ -62,9 +18,7 @@ final class DialogPresentationHostedTests: XCTestCase {
                         try await waitUntil { host.presentedViewController != nil && probe.sheetOwnsBackground == true }
                         let controller = try XCTUnwrap(host.presentedViewController)
                         try await waitForPresentation(controller)
-                        #if os(tvOS)
                         XCTAssertNotNil(UIFocusSystem.focusSystem(for: window)?.focusedItem)
-                        #endif
                         let frame = panelFrame(controller, in: window, probe: probe)
                         let theme = palette.isLight ? "light" : (palette == .pureBlack ? "black" : "dark")
                         let image = snapshot(window, name: "profile-dialog-\(theme)-gradient-\(gradient)-reduced-\(reduced)")
@@ -80,7 +34,6 @@ final class DialogPresentationHostedTests: XCTestCase {
         }
     }
 
-    #if os(tvOS)
     func testFloatingCardsKeepTheirOwnSurfaceAndDimming() async throws {
         try await withFixture(palette: .pureBlack, gradient: true) { window, host, probe in
             probe.showFloating = true
@@ -103,7 +56,6 @@ final class DialogPresentationHostedTests: XCTestCase {
             try await waitUntil { host.presentedViewController == nil && probe.dismissals == 1 }
         }
     }
-    #endif
 
     func testBooleanSheetAndNestedCoverKeepTheirOwnBackgroundScope() async throws {
         try await withFixture(palette: .pureBlack, gradient: true) { window, host, probe in
@@ -220,11 +172,7 @@ final class DialogPresentationHostedTests: XCTestCase {
     private func panelFrame(
         _ controller: UIViewController, in window: UIWindow, probe: DialogPresentationProbe
     ) -> CGRect {
-        #if os(tvOS)
         probe.contentFrame
-        #else
-        controller.view.convert(controller.view.bounds, to: window)
-        #endif
     }
 
     private func snapshot(_ window: UIWindow, name: String) -> UIImage {
@@ -289,9 +237,6 @@ private struct DialogPresentationFixture: View {
                 )
                 .background(DialogOwnershipProbe { probe.sheetOwnsBackground = $0 })
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.contentFrame = $0 }
-                #if os(iOS)
-                .presentationDragIndicator(.hidden)
-                #endif
             }
             .plozzSheet(isPresented: $probe.showPlain, onDismiss: { probe.dismissals += 1 }) {
                 VStack(spacing: 20) {
@@ -307,9 +252,6 @@ private struct DialogPresentationFixture: View {
                     AppBackground(palette: .pureBlack)
                         .background(DialogOwnershipProbe { probe.coverOwnsBackground = $0 })
                 }
-                #if os(iOS)
-                .presentationDragIndicator(.hidden)
-                #endif
             }
             .plozzSheet(isPresented: $probe.showFloating, onDismiss: { probe.dismissals += 1 }, style: .floatingCard) {
                 ZStack {
@@ -321,29 +263,8 @@ private struct DialogPresentationFixture: View {
                 }
                 .background(DialogOwnershipProbe { probe.sheetOwnsBackground = $0 })
             }
-            #if os(iOS)
-            .plozzSheet(isPresented: $probe.showSettings) {
-                NavigationStack(path: $probe.settingsPath) {
-                    settingsPage
-                        .navigationDestination(for: Int.self) { _ in settingsPage }
-                }
-                .environment(\.colorScheme, palette.isLight ? .light : .dark)
-                .presentationDragIndicator(.hidden)
-            }
-            #endif
     }
 
-    #if os(iOS)
-    private var settingsPage: some View {
-        List {
-            SettingsSectionGroup {
-                Text("Settings content")
-            }
-        }
-        .settingsPageSurface()
-        .navigationTitle("Settings")
-    }
-    #endif
 }
 
 private struct DialogOwnershipProbe: View {

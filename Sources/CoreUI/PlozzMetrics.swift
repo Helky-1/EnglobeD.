@@ -116,7 +116,6 @@ public struct PlozzMetrics: Equatable, Sendable {
     private var railCardHeightLimit: CGFloat?
     private var railCaptionHeight: CGFloat = 0
 
-    #if os(tvOS)
     /// Resolve the vertical budget once at the page, not in each scrolling card.
     public func fittingRailHeight(_ height: CGFloat, focusStyle: CardFocusStyle) -> Self {
         var result = self
@@ -128,7 +127,6 @@ public struct PlozzMetrics: Equatable, Sendable {
             + (focusStyle.usesSystemEffect ? nativePosterCaptionFocusTravel : focusCaptionPush(for: focusStyle))
         return result
     }
-    #endif
 
     func maximumRailArtworkWidth(aspect: CGFloat, cardStyle: CardStyle, showsCaption: Bool) -> CGFloat? {
         railCardHeightLimit.map { limit in
@@ -698,11 +696,7 @@ public struct PlozzMetrics: Equatable, Sendable {
         // whole; growing the card is what stops that being necessary for the
         // ordinary large sizes people actually use.
         let cardTypeGrowth = min(1.6, max(1, 1 + (chipTypeGrowth - 1) * 0.75))
-        #if os(tvOS)
         self.railTextWidthScale = geometryScale == 1 ? cardTypeGrowth : 1
-        #else
-        self.railTextWidthScale = 1
-        #endif
         self.continueWatchingWidth = (
             (usesDesktopSizing ? self.landscapeWidth : self.landscapeWidth * ContinueWatchingCardShape.widthScale)
                 * cardTypeGrowth
@@ -757,33 +751,14 @@ public struct PlozzMetrics: Equatable, Sendable {
         // unchanged, so standard density on both platforms is byte-identical, and
         // it grows on the `.subheadline` curve from there — the same curve the
         // title already follows.
-        #if os(tvOS)
         let baseTitleFontSize = preferred(.subheadline)
         // tvOS keeps its own tuned constant (20 against a 29pt title), scaled on
         // the same curve as the title so it tracks the reader's text size.
         let baseSubtitleFontSize = scaled(.subheadline, PlozzTheme.Metrics.cardSubtitleFontSize)
-        #elseif canImport(UIKit)
-        let baseTitleFontSize = preferred(.subheadline)
-        // iOS/iPadOS: one step BELOW the title. `cardSubtitleFontSize` is a tvOS
-        // value (20 reads as secondary against a 29pt title) and applying it here
-        // made the metadata line 20pt against a 15pt title — the caption was
-        // literally larger than the title it described. `.footnote` sits directly
-        // under `.subheadline`, restoring the hierarchy, and being a real text
-        // style it tracks Dynamic Type natively.
-        let baseSubtitleFontSize = preferred(.footnote)
-        #else
-        let baseTitleFontSize = PlozzTheme.Metrics.cardTitleFontSizeFallback
-        let baseSubtitleFontSize = PlozzTheme.Metrics.cardSubtitleFontSize
-        #endif
         self.cardTitleFontSize = (baseTitleFontSize * densityScale).rounded()
         self.cardSubtitleFontSize = (baseSubtitleFontSize * densityScale).rounded()
-        #if os(iOS)
-        self.posterTitleFontSize = (preferred(.footnote) * max(1, densityScale)).rounded()
-        self.posterSubtitleFontSize = (preferred(.caption1) * max(1, densityScale)).rounded()
-        #else
         self.posterTitleFontSize = self.cardTitleFontSize
         self.posterSubtitleFontSize = self.cardSubtitleFontSize
-        #endif
 
         // Resume chip. iOS/iPadOS derives from `.subheadline` so the chip sits with
         // the card's own typography, rather than inheriting tvOS point sizes (which
@@ -797,29 +772,12 @@ public struct PlozzMetrics: Equatable, Sendable {
         // The bar is the exception on BOTH platforms: its tuned size is kept at
         // the default text size and only ever scaled UP from there — see
         // `barTypeScale`.
-        #if os(tvOS)
         let baseChipFont = scaled(.subheadline, PlozzTheme.Metrics.resumeChipFontSize)
         let baseChipInset = scaled(.subheadline, PlozzTheme.Metrics.resumeChipInset)
         let barScale = barTypeScale(scaled(.subheadline, 100) / 100)
         let baseChipBarWidth = PlozzTheme.Metrics.resumeChipBarWidth * barScale
         let baseChipBarHeight = PlozzTheme.Metrics.resumeChipBarHeight * barScale
         let baseChipAccessory = scaled(.subheadline, PlozzTheme.Metrics.resumeChipAccessorySize)
-        #elseif canImport(UIKit)
-        let baseChipFont = preferred(.subheadline)
-        let baseChipInset: CGFloat = 12
-        let barScale = barTypeScale(scaled(.subheadline, 100) / 100)
-        // 38 × 6 at the default text size, exactly as they were tuned.
-        let baseChipBarWidth = 38 * barScale
-        let baseChipBarHeight = 6 * barScale
-        // Matches the chip's cap height closely enough to sit on the same baseline.
-        let baseChipAccessory = preferred(.subheadline) + 6
-        #else
-        let baseChipFont = PlozzTheme.Metrics.resumeChipFontSize
-        let baseChipInset = PlozzTheme.Metrics.resumeChipInset
-        let baseChipBarWidth = PlozzTheme.Metrics.resumeChipBarWidth
-        let baseChipBarHeight = PlozzTheme.Metrics.resumeChipBarHeight
-        let baseChipAccessory = PlozzTheme.Metrics.resumeChipAccessorySize
-        #endif
         self.resumeChipFontSize = (baseChipFont * densityScale).rounded()
         self.resumeChipInset = (baseChipInset * densityScale).rounded()
         self.resumeChipBarWidth = (baseChipBarWidth * densityScale).rounded()
@@ -828,11 +786,7 @@ public struct PlozzMetrics: Equatable, Sendable {
         self.resumeChipAccessorySize = (baseChipAccessory * densityScale).rounded()
         // Hero Play button bar. Same rule: the tuned height at the default text
         // size, scaled up only as the reader's text grows.
-        #if os(tvOS)
         let heroBarBase: CGFloat = 10
-        #else
-        let heroBarBase: CGFloat = 6
-        #endif
         #if canImport(UIKit)
         let heroBarScale = barTypeScale(scaled(.subheadline, 100) / 100)
         #else
@@ -845,54 +799,19 @@ public struct PlozzMetrics: Equatable, Sendable {
 
         // Same treatment for the artwork "…" affordance: tuned tvOS constants as the
         // base, scaled on the `.headline` curve the iOS branch below already uses.
-        #if os(tvOS)
         let baseMenuGlyph = scaled(.headline, PlozzTheme.Metrics.artworkMenuGlyphSize)
         let baseMenuTarget = scaled(.headline, PlozzTheme.Metrics.artworkMenuTargetSize)
-        #elseif canImport(UIKit)
-        // Match the episode rows' existing, proven affordance: a bold `.headline`
-        // glyph in a 44pt target.
-        let baseMenuGlyph = preferred(.headline)
-        let baseMenuTarget: CGFloat = 44
-        #else
-        let baseMenuGlyph = PlozzTheme.Metrics.artworkMenuGlyphSize
-        let baseMenuTarget = PlozzTheme.Metrics.artworkMenuTargetSize
-        #endif
         self.artworkMenuGlyphSize = (baseMenuGlyph * densityScale).rounded()
         // Floored at 44: density must never shrink a control below the comfortable
         // touch minimum.
         self.artworkMenuTargetSize = max((baseMenuTarget * densityScale).rounded(), 44)
         self.artworkMenuInset = (PlozzTheme.Metrics.artworkMenuInset * densityScale).rounded()
-        #if os(tvOS)
         let statusCueFont = scaled(.caption2, PlozzTheme.Metrics.cardStatusCueFontSize)
         let statusCueMinFont = scaled(.caption2, PlozzTheme.Metrics.cardStatusCueMinFontSize)
         let statusCueHorizontalPadding = scaled(.caption2, PlozzTheme.Metrics.cardStatusCueHorizontalPadding)
         let statusCueMinHorizontalPadding = scaled(.caption2, PlozzTheme.Metrics.cardStatusCueMinHorizontalPadding)
         let statusCueVerticalPadding = scaled(.caption2, PlozzTheme.Metrics.cardStatusCueVerticalPadding)
         let statusCueMinVerticalPadding = scaled(.caption2, PlozzTheme.Metrics.cardStatusCueMinVerticalPadding)
-        #elseif canImport(UIKit)
-        let statusCueFont = preferred(.caption2)
-        let statusCueMinFont = PlozzTheme.Metrics.cardStatusCueTouchMinFontSize
-        let statusCueHorizontalPadding = scaled(
-            .caption2,
-            PlozzTheme.Metrics.cardStatusCueTouchHorizontalPadding
-        )
-        let statusCueMinHorizontalPadding =
-            PlozzTheme.Metrics.cardStatusCueTouchMinHorizontalPadding
-        let statusCueVerticalPadding = scaled(
-            .caption2,
-            PlozzTheme.Metrics.cardStatusCueTouchVerticalPadding
-        )
-        let statusCueMinVerticalPadding =
-            PlozzTheme.Metrics.cardStatusCueTouchMinVerticalPadding
-        #else
-        let statusCueFont = PlozzTheme.Metrics.cardStatusCueFontSize
-        let statusCueMinFont = PlozzTheme.Metrics.cardStatusCueMinFontSize
-        let statusCueHorizontalPadding = PlozzTheme.Metrics.cardStatusCueHorizontalPadding
-        let statusCueMinHorizontalPadding =
-            PlozzTheme.Metrics.cardStatusCueMinHorizontalPadding
-        let statusCueVerticalPadding = PlozzTheme.Metrics.cardStatusCueVerticalPadding
-        let statusCueMinVerticalPadding = PlozzTheme.Metrics.cardStatusCueMinVerticalPadding
-        #endif
         self.cardStatusCueFontSize = max(
             (statusCueFont * densityScale).rounded(),
             statusCueMinFont
@@ -908,11 +827,7 @@ public struct PlozzMetrics: Equatable, Sendable {
         // Section headers scale with density but dampened, so they anchor the page
         // hierarchy instead of ballooning/shrinking 1:1 with the cards.
         let headerBase = damped(PlozzTheme.Metrics.sectionHeaderFontSize, PlozzTheme.Metrics.headerScaleDamping)
-        #if os(tvOS)
         self.sectionHeaderFontSize = scaled(.headline, headerBase)
-        #else
-        self.sectionHeaderFontSize = headerBase
-        #endif
     }
 
     /// The standard-density snapshot, used as the environment default so any view
