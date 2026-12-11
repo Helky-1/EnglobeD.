@@ -258,6 +258,7 @@ public final class StremioProvider: MediaProvider, CapabilityReporting, Watchlis
     public func item(id: String) async throws -> MediaItem {
         let detail = try await metaDetail(for: id)
         var media = StremioMapping.item(from: detail, accountID: accountID)
+        StremioMetadataEnrichment.seedingProviderIDs(on: &media)
         if let library = try await libraryItems(force: false).first(where: {
             $0.id == id || $0.state.videoId == id
         }) {
