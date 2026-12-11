@@ -232,9 +232,8 @@ public final class ExternalPlaybackRuntime {
               item.discMenuAvailability == nil,
               let account = context.accounts.first(where: { $0.account.id == item.sourceAccountID })
                 ?? (item.sourceAccountID == nil ? context.accounts.first : nil),
-              [.stremio, .stremio, .stremio].contains(account.provider.kind)
-                || (Self.supportsIndependentHandoff(account.provider)
-                    && account.provider is any ExternalPlaybackProviding) else { return [] }
+              Self.supportsIndependentHandoff(account.provider),
+              account.provider is any ExternalPlaybackProviding else { return [] }
         guard ExternalPlayer.supported.contains(where: {
             $0 != .builtIn && supportsShareHandoff(account.provider, player: $0, context: context)
         }) else { return [] }

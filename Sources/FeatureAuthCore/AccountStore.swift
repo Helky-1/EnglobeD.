@@ -615,19 +615,9 @@ public final class AccountStore: AccountPersisting, RotatingCredentialStoring, @
     }
 
     public func updateServerAddresses(expected: Account, alternatives: [URL]) throws {
-        guard [.stremio, .stremio, .stremio, .stremio].contains(expected.server.provider) else {
-            throw AccountStoreError.metadataUpdatesUnavailable
-        }
-        Self.processMutationLock.lock()
-        defer { Self.processMutationLock.unlock() }
-        lock.lock()
-        defer { lock.unlock() }
-        var accounts = try persistedAccountsLockedThrowing()
-        guard let index = accounts.firstIndex(where: { $0.id == expected.id }),
-              accounts[index].withoutCachedPhotos == expected.withoutCachedPhotos else { throw AppError.conflict }
-        accounts[index].server.alternateConnectionURLs = alternatives.isEmpty ? nil : alternatives
-        try saveAccountsLocked(accounts)
-        invalidateCredentialCacheAfterMutationLocked()
+        // Englobed providers use a fixed account/base URL; alternate routes are unused.
+        _ = (expected, alternatives)
+        throw AccountStoreError.metadataUpdatesUnavailable
     }
 
     public func updateServerMetadata(expected: Account, server: MediaServer) throws {

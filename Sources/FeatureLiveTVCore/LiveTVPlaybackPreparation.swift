@@ -571,7 +571,7 @@ public final class LiveTVPlaybackPreparation {
                 throw LiveTVPlaybackPreparationError.accountUnavailable
             }
             guard context.kind == channel.source,
-                  [.stremio, .stremio, .stremio, .iptv].contains(context.kind),
+                  context.kind == .iptv,
                   !context.authorizationID.isEmpty,
                   reference.authorizationID == context.authorizationID else {
                 throw LiveTVPlaybackPreparationError.authorizationChanged

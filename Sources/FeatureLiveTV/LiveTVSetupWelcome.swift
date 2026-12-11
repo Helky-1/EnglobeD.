@@ -151,22 +151,18 @@ private struct LiveTVSetupRow<Title: View>: View {
 }
 
 private struct LiveTVSetupProviderNames: View {
-    @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .headline) private var markSize: CGFloat = {
         32
     }()
 
     var body: some View {
         let spacing = PlozzTheme.Spacing.small
-        let list = String(localized: LocalizedStringResource("Jellyfin, Emby, Plex", locale: locale)) // l10n:content - Keep each localized separator with its brand mark when the row wraps.
         WrappingHStackLayout(spacing: spacing, lineSpacing: PlozzTheme.Spacing.xxSmall) {
-            ForEach([ProviderKind.stremio, .stremio, .stremio], id: \.self) { provider in
-                let name = provider.displayName
-                let punctuation = list.range(of: name).map { list[$0.upperBound...].prefix(while: \.isPunctuation) } ?? ""
+            ForEach([ProviderKind.iptv], id: \.self) { provider in
                 HStack(spacing: PlozzTheme.Spacing.xxSmall) {
                     ProviderBrandMark(provider: provider, size: markSize, showsBackground: false)
                         .accessibilityHidden(true)
-                    Text(verbatim: name + punctuation)
+                    Text(verbatim: provider.displayName)
                 }
             }
         }

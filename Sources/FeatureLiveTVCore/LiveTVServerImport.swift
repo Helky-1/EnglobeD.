@@ -369,7 +369,7 @@ extension LiveTVPrototypeImportModel {
 
     func authorizedContext(for source: LiveTVServerSource) -> LiveTVAuthorizedServerProvider? {
         guard let context = serverProviderResolver(source.accountID), context.accountID == source.accountID,
-              !context.authorizationID.isEmpty, [.stremio, .stremio, .stremio, .iptv].contains(context.kind)
+              !context.authorizationID.isEmpty, context.kind == .iptv
         else { return nil }
         return context
     }
