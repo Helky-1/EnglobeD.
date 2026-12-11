@@ -2,14 +2,6 @@
 import PackageDescription
 import Foundation
 
-// Until the pre-enqueue API has a fetchable upstream revision, a local build
-// can consume a separately prepared checkout without changing either lockfile.
-let frameEnginePath = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    .appendingPathComponent(".build/normal-ass/AetherEngine").path
-let localASSEngine = FileManager.default.fileExists(atPath: frameEnginePath + "/.plozz-frame-ass")
-    ? frameEnginePath : nil
-let assEngineSettings: [SwiftSetting] = localASSEngine == nil ? [] : [.define("PLOZZ_FRAME_ASS", .when(platforms: [.tvOS]))]
-
 // Experimental Java menus are local-only. Native compilation also rejects
 // this opt-in in Release, including a cached experimental package graph.
 let experimentalDiscJava = ProcessInfo.processInfo.environment["PLOZZ_EXPERIMENTAL_BDJ"] == "1"
@@ -268,7 +260,7 @@ let package = Package(
         // Selective P7 conversion requires positive MEL/FEL evidence; unknown P7 keeps HDR10.
         // Buffered direct-rendering PCM supports audio-only sync correction without seeking.
         // 7.78.0 keeps Plozz's bounded native subtitle reads and gates MetalFX at tvOS 27.2.
-        localASSEngine.map { .package(path: $0, traits: ["DolbyVisionFelCurves"]) } ?? .package(
+        .package(
             url: "https://github.com/brandomoore/AetherEngine",
             revision: "83952cfc9c29a3ef4812a290e46f81526cb986bc",
             traits: ["DolbyVisionFelCurves"]
@@ -829,8 +821,7 @@ let package = Package(
                 .product(name: "AetherEngine", package: "AetherEngine"),
                 "Libass",
                 .target(name: "DiscNavigation", condition: .when(platforms: [.tvOS])),
-            ],
-            swiftSettings: assEngineSettings
+            ]
         ),
 
         .target(
@@ -1212,8 +1203,7 @@ let package = Package(
             ],
             resources: [.copy("Fixtures"),
                         .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-init.mp4"),
-                        .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-0.m4s")],
-            swiftSettings: assEngineSettings
+                        .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-0.m4s")]
         ),
     ],
     // Pin Swift 5 language mode: bumping tools-version to 6.0 (required for the
