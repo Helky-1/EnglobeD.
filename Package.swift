@@ -6,8 +6,9 @@ let package = Package(
     // `xcodebuild -exportLocalizations` silently produces an EMPTY catalog even
     // when `.stringsdata` files are being written. See docs/localization.md.
     defaultLocalization: "en",
+    // Floor must match Config/version.xcconfig → TVOS_DEPLOYMENT_TARGET (26.0).
     platforms: [
-        .tvOS(.v18)
+        .tvOS(.v26)
     ],
     products: [
         .library(name: "CoreModels", targets: ["CoreModels"]),
@@ -809,10 +810,9 @@ let package = Package(
                         .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-init.mp4"),
                         .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-0.m4s")]
         )],
-    // Pin Swift 5 language mode: bumping tools-version to 6.0 (required for the
-    // tvOS 18 `.tvOS(.v18)` platform) would otherwise default every module to
-    // the Swift 6 language mode and its stricter concurrency migration. The app
-    // target (project.yml) still builds SWIFT_VERSION 5.9; keep the SPM modules
-    // in lockstep so behaviour is unchanged.
+    // Pin Swift 5 language mode: the tools-version needed for `.tvOS(.v26)`
+    // would otherwise default every module to Swift 6 language mode. The app
+    // target (project.yml) still builds SWIFT_VERSION 5.9; keep SPM in lockstep.
+    // Do not change SWIFT_STRICT_CONCURRENCY / language mode in phase 5.
     swiftLanguageModes: [.v5]
 )

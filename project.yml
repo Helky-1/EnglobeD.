@@ -3,8 +3,9 @@ options:
   bundleIdPrefix: com.englobed
   # English is the source language for App/Resources/Localizable.xcstrings.
   developmentLanguage: en
+  # Must match Config/version.xcconfig → TVOS_DEPLOYMENT_TARGET (single source).
   deploymentTarget:
-    tvOS: "18.0"
+    tvOS: "26.0"
   createIntermediateGroups: true
 
 settings:
@@ -14,18 +15,13 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     # Sideload / Codemagic unsigned archive: no Apple team. Signulous resigns later.
     LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
-    # Build number (CFBundleVersion) fallback. tools/generate-project.sh bakes the
-    # real value into the generated project on every regenerate — from the git
-    # commit count (local/device/simulator builds) or PLOZZ_BUILD_NUMBER (the
-    # fastlane `build` lane passes latest TestFlight build + 1). This literal only
-    # survives if the project is generated with a bare `xcodegen generate`.
+    # Version / platform floor: Config/version.xcconfig is the source of truth.
+    # tools/generate-project.sh may bake CURRENT_PROJECT_VERSION from $BUILD_NUMBER
+    # (Codemagic) or git commit count; MARKETING_VERSION stays in lockstep for the
+    # app and Top Shelf extension.
     CURRENT_PROJECT_VERSION: 1
-    # Marketing version (CFBundleShortVersionString) fallback. Defined once here so
-    # the app and Top Shelf extension share the same value (the extension's
-    # CFBundleShortVersionString must match the parent app's). tools/generate-project.sh
-    # reads the stable Apple version from the release catalog, or an explicitly
-    # validated PLOZZ_MARKETING_VERSION override. Never derive it from today's date.
     MARKETING_VERSION: "0.1"
+    TVOS_DEPLOYMENT_TARGET: "26.0"
     PLOZZ_DEV_FEATURE_LABEL: ""
   configs:
     Debug:
@@ -46,7 +42,7 @@ targets:
   Englobed:
     type: application
     platform: tvOS
-    deploymentTarget: "18.0"
+    deploymentTarget: "26.0"
     sources:
       - path: App/Plozz
       - path: App/Shared
@@ -272,6 +268,8 @@ targets:
     configFiles:
       Debug: Config/Secrets.xcconfig
       Release: Config/Secrets.xcconfig
+      # Version floor + marketing version (shared with Top Shelf via bake).
+      # Secrets.xcconfig remains the per-config overlay for API keys.
     dependencies:
       - package: Plozz
         product: AppShell
@@ -287,7 +285,7 @@ targets:
   EnglobedTopShelf:
     type: com.apple.product-type.tv-app-extension
     platform: tvOS
-    deploymentTarget: "18.0"
+    deploymentTarget: "26.0"
     sources:
       - path: TopShelf/ContentProvider.swift
       - path: TopShelf/PrivacyInfo.xcprivacy

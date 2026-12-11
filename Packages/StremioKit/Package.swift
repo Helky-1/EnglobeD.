@@ -3,8 +3,9 @@ import PackageDescription
 
 let package = Package(
     name: "StremioKit",
+    // Match Config/version.xcconfig → TVOS_DEPLOYMENT_TARGET.
     platforms: [
-        .tvOS(.v18),
+        .tvOS(.v26),
         .macOS(.v14),
     ],
     products: [
