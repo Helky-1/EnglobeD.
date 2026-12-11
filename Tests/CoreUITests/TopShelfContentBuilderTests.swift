@@ -251,6 +251,14 @@ final class TopShelfContentBuilderTests: XCTestCase {
         XCTAssertEqual(roundTrip, item)
     }
 
+    func testMissingAppGroupFallsBackToStaticShelfWithoutContent() {
+        let response = TopShelfContentBuilder.read { nil }
+        XCTAssertEqual(response.status, .noContainer)
+        XCTAssertNil(response.content)
+        XCTAssertNil(response.directory)
+        XCTAssertTrue(response.logReason.contains("static Top Shelf"))
+    }
+
     func testNativeReleaseDateRetainsCalendarDayAcrossTimeZones() throws {
         let date = try XCTUnwrap(MediaItem.calendarDayReleaseDate(from: "2022-01-01"))
         for offset in [-12 * 3600, 0, 14 * 3600] {
