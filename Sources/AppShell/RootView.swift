@@ -15,7 +15,7 @@ import FeatureDiscoveryCore
 import FeatureHome
 import FeaturePlayback
 import FeatureSettings
-import FeatureSyncCloud
+
 import MetadataKit
 
 extension AppState: SiriVideoCatalogSource {
@@ -319,20 +319,8 @@ public struct RootView: View {
         if flow.isPickingAppearanceForNewProfile { requests.append(.profileAppearance) }
         if pendingFeatureIntroduction != nil { requests.append(.introduction) }
         if releaseNotes.hasPendingStartupNotes { requests.append(.releaseNotes) }
-        if showSyncSend || rootPresentation.active == .sendSetup
-            || (startupPresentationReady && nextFeatureIntroduction == nil && startupNotesPrepared
-                && appState.cloudSyncUI.pendingSyncSetupOffer != nil) {
-            requests.append(.sendSetup)
-        }
-        if showSyncReceive || showSyncReceiveFromSettings { requests.append(.receiveSetup) }
-        if showSyncErasure { requests.append(.syncErasure) }
-        if providerSetupRouter.addressAccount != nil { requests.append(.serverAddresses) }
+        if showSyncErasure        if providerSetupRouter.addressAccount != nil { requests.append(.serverAddresses) }
         if providerSetupRouter.reauthenticationAccount != nil { requests.append(.accountRecovery) }
-        if startupPresentationReady && nextFeatureIntroduction == nil && startupNotesPrepared,
-           let descriptor = appState.cloudSyncUI.pendingServerPrompt,
-           !appState.accountsProviders.scopedSetupDescriptors([descriptor]).isEmpty {
-            requests.append(.newServer)
-        }
         return requests
     }
 
@@ -362,14 +350,9 @@ public struct RootView: View {
             appState.finishNewProfileAppearanceSelection()
             appState.profileFlow.presentPostAppearanceStep()
         case .sendSetup:
-            showSyncSend = false
-            if let offer = presentedSetupOffer { appState.declineSyncSetupOffer(offer) }
-            presentedSetupOffer = nil
-            appState.isPresentingSyncSetup = false
+            EmptyView()
         case .receiveSetup:
-            showSyncReceive = false
-            showSyncReceiveFromSettings = false
-            appState.refreshPendingSyncedServers()
+            EmptyView()
         case .syncErasure:
             showSyncErasure = false
         case .serverAddresses:
@@ -377,7 +360,7 @@ public struct RootView: View {
         case .accountRecovery:
             providerSetupRouter.reauthenticationAccount = nil
         case .newServer:
-            if rootPresentation.wasDismissedByUser { appState.clearPendingServerPrompt() }
+            EmptyView()
         case nil:
             break
         }
@@ -388,10 +371,6 @@ public struct RootView: View {
 
     private func updateRootPresentation() {
         let requests = presentationRequests
-        if rootPresentation.active == nil, requests.first == .sendSetup {
-            presentedSetupOffer = showSyncSend ? nil : appState.cloudSyncUI.pendingSyncSetupOffer
-            appState.isPresentingSyncSetup = true
-        }
         rootPresentation.update(requests)
     }
 
@@ -439,20 +418,16 @@ public struct RootView: View {
                 }
             )
         case .sendSetup:
-            SyncSetupSendView(
-                appState: appState,
-                offer: presentedSetupOffer,
-                onClose: rootPresentation.dismiss
-            )
+            EmptyView()
         case .receiveSetup:
-            SyncSetupReceiveView(appState: appState, onClose: rootPresentation.dismiss)
+            EmptyView()
         case .syncErasure:
             AppLanguageScope(model: appState.profileSettings.appLanguageModel) {
                 SyncEraseDataView(
                     profileID: appState.profilesModel.activeProfileID,
                     isAllowed: !appState.profilesModel.activeProfile.isKids
                         && !appState.profileFlow.managementRequiresParentalPIN,
-                    status: SyncStatusProvider { Self.syncStatusPresentation(appState.cloudSyncStatus) },
+                    status: SyncStatusProvider { SyncStatusPresentation(summary: "Unavailable", isSyncing: false) },
                     erase: { appState.eraseCloudSyncData() }
                 )
             }
@@ -499,24 +474,7 @@ public struct RootView: View {
                 }
             }
         case .newServer:
-            if let raw = appState.cloudSyncUI.pendingServerPrompt,
-               let descriptor = appState.accountsProviders.scopedSetupDescriptors([raw]).first {
-                VStack(spacing: 24) {
-                    Text("New server from your other device").font(.title2.bold())
-                    Text("“\(descriptor.serverName)” is set up on another device. Sign in to watch it here — your login stays private to each device. You can also find it later under Settings ▸ iCloud Sync.")
-                        .multilineTextAlignment(.center)
-                    HStack(spacing: 24) {
-                        Button("Set Up") {
-                            appState.clearPendingServerPrompt()
-                            setUpPendingServer(descriptor)
-                        }
-                        Button("Ignore", role: .destructive) { appState.ignorePendingSyncedServer(descriptor.id) }
-                        Button("Not Now", role: .cancel) { appState.clearPendingServerPrompt() }
-                    }
-                }
-                .padding(60).frame(maxWidth: 1100)
-                .plozzDialogSurface()
-            }
+            EmptyView()
         case nil:
             EmptyView()
         }
@@ -568,8 +526,7 @@ public struct RootView: View {
 
     public var body: some View {
         Group {
-            if needsDiagnosticConsent || appState.syncSetup.needsOnboardingChoice
-                || appState.initialSetupRestoration.phase != .hidden {
+            if needsDiagnosticConsent                 || appState.initialSetupRestoration.phase != .hidden {
                 Group {
                     if !startupLogoIntroCompleted {
                         launchView
@@ -578,9 +535,7 @@ public struct RootView: View {
                         CrashReportingConsentView { enabled in
                             appState.crashReportingModel.isEnabled = enabled
                         }
-                    } else if appState.syncSetup.needsOnboardingChoice {
-                        ICloudOnboardingView(onChoice: appState.completeICloudOnboarding)
-                    } else {
+                    } else if appState.initialSetupRestoration.phase != .hidden {
                         ICloudRestorationView(
                             phase: appState.initialSetupRestoration.phase,
                             activity: appState.initialSetupRestoration.activity
@@ -588,6 +543,8 @@ public struct RootView: View {
                             onRetry: appState.restoreInitialICloudSetup,
                             onSetUpManually: appState.setUpManuallyAfterICloudRestore
                         )
+                    } else {
+                        EmptyView()
                     }
                 }
                 .environment(\.themePalette, resolvedPalette)
@@ -644,8 +601,7 @@ public struct RootView: View {
             if ready { appState.continueManualICloudSetupIfReady() }
         }
         .onOpenURL { url in
-            if needsDiagnosticConsent || appState.syncSetup.needsOnboardingChoice
-                || appState.initialSetupRestoration.phase != .hidden || showsStartupLogo {
+            if needsDiagnosticConsent                 || appState.initialSetupRestoration.phase != .hidden || showsStartupLogo {
                 deferredStartupURL = url
             } else {
                 appState.handle(url: url)
@@ -653,8 +609,7 @@ public struct RootView: View {
         }
     }
 
-    private var needsDiagnosticConsent: Bool {
-    }
+    private var needsDiagnosticConsent: Bool { false }
 
     private var showsStartupLogo: Bool {
         !startupLogoIntroCompleted || appState.rootPresentationState == .launching
@@ -769,7 +724,7 @@ public struct RootView: View {
                         currentAccounts: { appState.accountsProviders.homeAccounts },
                         networkFileResolver: UnavailableNetworkFileResolver(),
                         authenticatedHTTPResolver: appState.authenticatedHTTPResolver,
-                        offlinePlaybackResolver: appState.offlinePlaybackResolver,
+                        offlinePlaybackResolver: nil,
                         profileSettings: appState.profileSettings,
                         syncServices: SyncServices(
                             ratingsProvider: appState.ratingsProvider
@@ -778,8 +733,7 @@ public struct RootView: View {
                         crashReportingModel: appState.crashReportingModel,
                         crashReportingConfigured: false,
                         shareScanStatusModel: ShareScanStatusModel(),
-                        audioController: appState.audioController,
-                        homeLayoutStore: HomeLayoutStore(namespace: appState.profilesModel.activeNamespace),
+                                                homeLayoutStore: HomeLayoutStore(namespace: appState.profilesModel.activeNamespace),
                         homeContentStore: HomeContentStore(namespace: appState.profilesModel.activeNamespace),
                         watchlistHasItems: { appState.navigationWatchlistHasItems },
                         mediaItemActionHandler: appState.mediaItemActionHandler,
@@ -866,23 +820,17 @@ public struct RootView: View {
                         searchTitleIndex: appState.identityIndex.identitySnapshotStore,
                         identityRevision: appState.identityIndex.identityRevisionProvider,
                         onWarmIdentityIndex: { appState.identityIndex.warmIdentityIndex() },
-                        onSetUpAnotherDevice: { showSyncSend = true },
-                        syncEnabled: appState.syncSetup.isEnabled,
-                        onSetSyncEnabled: { appState.setSyncSetupEnabled($0) },
-                        // A closure, so the CloudSyncStatus properties are read
+                                                syncEnabled: false,
+                                                // A closure, so the CloudSyncStatus properties are read
                         // in the Settings row that shows them. Reading them here
                         // subscribed the ROOT of the app to a model that ticks
                         // through every sync, and a root re-render dirties every
                         // view below it — the widest possible invalidation.
-                        syncStatusSummary: SyncStatusProvider(inventory: {
-                            guard let sync = appState.cloudSync else { throw CocoaError(.featureUnsupported) }
-                            return try await sync.dataInventory()
-                        }) {
-                            Self.syncStatusPresentation(appState.cloudSyncStatus)
+                        syncStatusSummary: SyncStatusProvider {
+                            SyncStatusPresentation(summary: "Unavailable", isSyncing: false)
                         },
-                        onSyncNow: { appState.syncCloudNow() },
-                        syncRepair: syncRepairActions,
-                        pendingSyncedServers: appState.accountsProviders.scopedSetupDescriptors(appState.cloudSyncUI.pendingSyncedServers),
+                                                syncRepair: syncRepairActions,
+                        pendingSyncedServers: [],
                         onIgnorePendingServer: { appState.ignorePendingSyncedServer($0) },
                         onSetUpPendingServer: setUpPendingServer,
                         admissionContext: appState.admissionContext,
@@ -1239,18 +1187,7 @@ public struct RootView: View {
 
     /// Keeps status reads inside the leaf view that renders them. Reading the
     /// observable phase at the app root would invalidate the entire app per tick.
-    private static func syncStatusPresentation(
-        _ status: CloudSyncStatus
-    ) -> SyncStatusPresentation {
-        SyncStatusPresentation(
-            summary: status.summary,
-            isSyncing: status.phase == .syncing,
-            itemCount: status.syncedRecordCount,
-            accountTag: status.accountTag,
-            isRecovering: status.isRecovering
-        )
     }
-}
 
 private enum OnboardingPage: Equatable {
     case selectingServer(canReturnToApp: Bool)

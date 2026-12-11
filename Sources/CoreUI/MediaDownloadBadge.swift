@@ -2,10 +2,10 @@
 import SwiftUI
 
 /// Download state as the *view layer* needs it, deliberately independent of
-/// `MediaDownloads.DownloadedMediaRecord`.
+/// downloaded-media records from the offline layer.
 ///
 /// CoreUI sits below the download stack (it depends only on CoreModels and
-/// MetadataKit), so importing `MediaDownloads` here would invert the module
+/// MetadataKit), so importing the offline module here would invert the module
 /// graph and trip the architecture guard. Each shell maps its own record into
 /// this, which also keeps the badge usable from previews and tests with no
 /// download machinery at all.

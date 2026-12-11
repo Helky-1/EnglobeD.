@@ -41,7 +41,7 @@ public enum AppInstallation: Equatable, Sendable {
 
     public var cloudContainerIdentifier: String {
         // iCloud entitlements removed for Englobed sideload; identifier kept for
-        // any residual callers until FeatureSyncCloud is gutted.
+        // any residual callers until cloud sync is fully removed.
         firstRunCaseID == nil ? "iCloud.com.englobed.tv" : "iCloud.com.englobed.tv.FirstRun"
     }
 

@@ -1,7 +1,7 @@
 import XCTest
 import CoreModels
 import FeatureAuth
-import FeatureMusic
+
 import FeatureProfiles
 import FeatureSettings
 @testable import AppRuntime
@@ -71,7 +71,6 @@ final class AutomaticSignInTests: XCTestCase {
         let flow = ProfileFlowModel(
             profilesModel: profiles, accountsProviders: hub, plexHomeUsers: plex,
             profileSettings: ProfileSettingsModel(namespace: profiles.activeNamespace),
-            audioController: AudioPlaybackController(),
             updateTrackersForActiveProfile: {}, discardWatchReconciler: { _ in }
         )
         return Launch(profiles: profiles, hub: hub, plex: plex, flow: flow, switchCache: cache)

@@ -1,7 +1,7 @@
 import XCTest
 import CoreModels
 import FeatureAuth
-import FeatureMusic
+
 @testable import AppRuntime
 @testable import AppShell
 
@@ -41,7 +41,6 @@ final class ProfileFlowModelTests: XCTestCase {
             accountsProviders: hub,
             plexHomeUsers: plex,
             profileSettings: settings,
-            audioController: AudioPlaybackController(),
             appearanceSetupStore: ProfileAppearanceSetupStore(defaults: defaults),
             setupCheckpoints: .init(defaults: defaults),
             updateTrackersForActiveProfile: {},
@@ -403,7 +402,6 @@ final class ProfileFlowModelTests: XCTestCase {
             accountsProviders: hub,
             plexHomeUsers: plex,
             profileSettings: ProfileSettingsModel(namespace: profiles.activeNamespace),
-            audioController: AudioPlaybackController(),
             updateTrackersForActiveProfile: {},
             discardWatchReconciler: { _ in },
             removeMediaAliases: { removedAliasProfileID = $0 }
@@ -506,7 +504,6 @@ final class ProfileFlowModelTests: XCTestCase {
             accountsProviders: hub,
             plexHomeUsers: plex,
             profileSettings: settings,
-            audioController: AudioPlaybackController(),
             updateTrackersForActiveProfile: updateTrackers,
             discardWatchReconciler: discardReconciler,
             activateUniversalWatchlist: activateWatchlist

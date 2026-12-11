@@ -22,7 +22,7 @@ final class DiscReviewScreenshotTests: XCTestCase {
         add(screenshot)
     }
 
-    func testCaptureDiscNavigationAndActions() {
+    func testCaptureDiscReviewAndActions() {
         let app = launch("menu")
         XCTAssertTrue(app.buttons["disc-menu-select"].waitForExistence(timeout: 10))
         capture(app, "Navigation")

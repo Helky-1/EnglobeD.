@@ -44,7 +44,7 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
     private let seedLegacyUniversalWatchlist: ([MediaItem]) async -> Void
     /// Current offline state for an item, or `nil` on a surface without download
     /// capability. Injected as a closure so AppRuntime needn't depend on
-    /// MediaDownloads — and so tvOS, which has no downloads, simply omits it.
+    /// Offline downloads — and so tvOS, which has no downloads, simply omits it.
     /// Cached provider CAPABILITIES per account id.
     ///
     /// Building a menu needs only three `is` checks, but `providerResolver`

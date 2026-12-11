@@ -14,13 +14,13 @@ public struct OfflinePlaybackAsset: Sendable {
 
 /// Leaf seam that lets the playback layer ask "is there a completed offline
 /// download for this item, and if so where is its local file?" WITHOUT taking a
-/// dependency on the `MediaDownloads` module.
+/// dependency on the offline-download module.
 ///
 /// It lives in `CoreModels` (the graph leaf) on purpose: `FeaturePlayback`
 /// already imports `CoreModels`, so injecting a resolver adds **no** new module
 /// edge and keeps the layering clean (arch-guard green). The concrete
 /// implementation (backed by the download registry) is provided by
-/// `MediaDownloads` and wired in at the app layer.
+/// the offline layer and wired in at the app layer.
 ///
 /// The contract is deliberately tiny and additive: a `nil` return means "no
 /// usable local copy" and the caller must behave exactly as if no resolver were

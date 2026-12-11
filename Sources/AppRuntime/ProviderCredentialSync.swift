@@ -5,7 +5,6 @@ import CoreModels
 import CoreNetworking
 import CoreSecureStore
 import FeatureAuthCore
-import FeatureSyncCloud
 
 /// This value belongs only in encrypted CloudKit fields or the local Keychain.
 struct ProviderCredentialRecord: Codable, Sendable, Equatable {
@@ -113,25 +112,6 @@ public final class ProviderCredentialSync {
         self.canRestore = canRestore
         self.didRestore = didRestore
         self.onProgress = onProgress
-    }
-
-    public func channel(stateFileURL: URL) -> CloudConfigSyncService.ChannelConfiguration {
-        .init(
-            schema: .providerCredentialsV1, stateFileURL: stateFileURL,
-            captureRecords: { fallback in fallback },
-            applyRecords: { _ in },
-            onAccountSwitch: { [weak self] in await self?.accountChanged() },
-            captureSnapshot: { [weak self] snapshot in
-                guard let self else { return snapshot.records }
-                return try await self.capture(snapshot)
-            },
-            applySnapshot: { [weak self] snapshot in await self?.apply(snapshot) },
-            snapshotAuthority: { [authority] in authority.value },
-            onAccountVerified: { [weak self] identity, verification in
-                try await self?.admitVerifiedAccount(identity, verification: verification)
-            },
-            accountVerificationAuthority: { [verificationFence] in verificationFence.value }
-        )
     }
 
     var snapshotAuthority: String { authority.value }

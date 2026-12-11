@@ -8,7 +8,7 @@ import CoreUI
 import FeatureHomeCore
 import FeatureHome
 import FeatureLiveTV
-import FeatureMusic
+
 import FeaturePlayback
 
 import MetadataKit
@@ -182,14 +182,6 @@ struct MainTabView: View {
         )
     }
 
-    private var musicTabLabel: some View {
-        RootNavigationTabLabel(
-            title: navigationTitles(NavigationLibraryLayout.musicKey, default: Text("Music")),
-            systemImage: "music.note",
-            usesCompactSidebarText: navigationStyle == .sidebar
-        )
-    }
-
     private var liveTVTabLabel: some View {
         RootNavigationTabLabel(
             title: navigationTitles(NavigationLibraryLayout.liveTVKey, default: Text("Live TV")),
@@ -359,7 +351,6 @@ struct MainTabView: View {
     private var nightShiftModel: NightShiftSettingsModel { profileSettings.nightShiftModel }
     /// App-scoped audio engine, owned by `AppState` so it survives the per-profile
     /// subtree rebuild (this view is re-created with a new `.id` on profile switch).
-    let audioController: AudioPlaybackController
     private var homeVisibility: HomeLibraryVisibilityModel { profileSettings.homeLibraryVisibilityModel }
     /// Per-profile store for the last-rendered Home row structure, used to seed
     /// the loading skeleton so it matches the user's real Home before content
@@ -488,8 +479,7 @@ struct MainTabView: View {
     /// ROOT list. Threading the raw `LoadState` value through `SettingsView`
     /// instead rebuilt the root rows mid-flip → `setToViewXFlippedScreenShot:` UAF.
     @State private var librariesStore = DiscoveredLibrariesStore()
-    @State private var musicAvailability = MusicAvailabilityModel()
-    @State private var themeMusicController = ThemeMusicController()
+        @State private var themeMusicController = ThemeMusicController()
     /// One app-level trailer player shared by the Home and detail heroes so
     /// hero→detail navigation can keep the same trailer rolling.
     @State private var heroTrailerController = HeroTrailerController()
@@ -975,7 +965,7 @@ struct MainTabView: View {
     private var showsMusicDestination: Bool {
         navigationStyleModel.libraryLayout.isVisible(
             NavigationLibraryLayout.musicKey
-        ) && musicAvailability.hasMusic
+        ) && false
     }
 
     private var topBarDestinations: [NavigationRailDestination] {
@@ -1013,14 +1003,14 @@ struct MainTabView: View {
     private var sidebarDestinationKeys: [String] {
         navigationStyleModel.availableNavigationKeys(NavigationDestinationDefaults.sidebar(
             visibleLibraries: availableRailLibraries,
-            hasMusic: musicAvailability.hasMusic
+            hasMusic: false
         ))
     }
 
     private var customRailDestinationKeys: [String] {
         navigationStyleModel.availableNavigationKeys(NavigationDestinationDefaults.rail(
             visibleLibraries: availableRailLibraries,
-            hasMusic: musicAvailability.hasMusic
+            hasMusic: false
         ))
     }
 
@@ -1317,19 +1307,6 @@ struct MainTabView: View {
     /// this body made the whole tab tree a subscriber of them, so the first cache
     /// seed after launch re-ran the body and took the Home tab's `@State` — and its
     /// entire in-flight four-account load — down with it.
-    private var musicTabContent: some View {
-        MusicAvailabilityScope(
-            availability: musicAvailability,
-            accounts: accounts,
-            profileID: activeProfile.id,
-            controller: audioController,
-            authenticatedHTTPResolver: authenticatedHTTPResolver,
-            appTheme: themeModel.theme,
-            musicPlayer: musicPlayerModel,
-            showNowPlaying: $showNowPlaying
-        )
-    }
-
     /// Extracted for the same reason as ``homeTabContent`` — see there.
     private func searchTabContent(isActive: Bool? = nil) -> some View {
             let runtime = homeRuntime
@@ -1477,7 +1454,7 @@ struct MainTabView: View {
         case .search:
             return AnyView(searchTabContent(isActive: isActive))
         case .music:
-            return AnyView(musicTabContent)
+            return AnyView(EmptyView())
         case .settings:
             // Give this native tab its own navigation root, independent of a
             // detail pushed in the previous tab. Settings still owns its subpages.
@@ -1511,7 +1488,7 @@ struct MainTabView: View {
         case .liveTV:
             return AnyView(liveTVTabLabel)
         case .music:
-            return AnyView(musicTabLabel)
+            return AnyView(EmptyView())
         case .settings:
             return AnyView(settingsTabLabel)
         case .allLibraries, .library:
@@ -1580,7 +1557,7 @@ struct MainTabView: View {
             libraryEntries: entries,
             layout: layout,
             availableKeys: NavigationDestinationDefaults.sidebar(
-                visibleLibraries: libraries, hasMusic: musicAvailability.hasMusic
+                visibleLibraries: libraries, hasMusic: false
             )
         ))
         let selection = activeLibraryNavigationDestination(in: destinations)
@@ -1714,7 +1691,7 @@ struct MainTabView: View {
             // switch exhaustive avoids creating a second player tree.
             return AnyView(Color.clear)
         case .music:
-            return AnyView(musicTabContent)
+            return AnyView(EmptyView())
         case .settings:
             return AnyView(settingsTabContent)
         case .allLibraries, .library:
@@ -1968,14 +1945,7 @@ struct MainTabView: View {
         // the sidebar style (only appearing after a stray Back press).
         routedShell
         .environment(\.detailPlaybackPreparationAllowed, playRequest == nil && resumePrompt == nil && !showNowPlaying)
-        .plozzFullScreenCover(isPresented: $showNowPlaying) {
-            NowPlayingView(
-                controller: audioController,
-                appTheme: themeModel.theme,
-                musicPlayer: musicPlayerModel
-            )
-        }
-        // The VIDEO player is hosted here on the root TabView too, for the same
+                // The VIDEO player is hosted here on the root TabView too, for the same
         // first-trigger reliability reason as the music player above. HomeTab and
         // SearchTab set `playRequest` / `resumePrompt`; this presents over the
         // whole shell no matter how deep the active tab's navigation stack is.
@@ -2034,7 +2004,7 @@ struct MainTabView: View {
         .environment(\.profileSourcePlaylists, { AnyView(profileLiveSection(.profilePlaylists)) })
         .background(
             TVProfilePlaybackPresence(
-                isActive: playRequest != nil || showNowPlaying || audioController.isPlaying
+                isActive: playRequest != nil 
             )
             .frame(width: 0, height: 0)
         )
@@ -2042,7 +2012,7 @@ struct MainTabView: View {
             controller: themeMusicController,
             model: themeMusicModel,
             background: heroBackgroundModel.settings,
-            isBlocked: audioController.hasActivePlayback || heroTrailerController.isPlaying
+            isBlocked: heroTrailerController.isPlaying
                 || heroTrailerController.isPlaybackSuppressed || playRequest != nil
                 || isLiveTVDestinationActive,
             authorization: themeMusicAuthorization,
@@ -2073,10 +2043,7 @@ struct MainTabView: View {
             }
         }
         .environment(heroBackgroundModel)
-        .onChange(of: artworkPolicy.forArea(.music), initial: true) { _, policy in
-            audioController.updateArtworkPolicy(policy)
-        }
-        .onChange(of: playRequest != nil) { _, videoStarting in
+                .onChange(of: playRequest != nil) { _, videoStarting in
             // Full-screen playback suspends the ambient hero in place; dismissing
             // the player resumes the same trailer/timeline instead of restarting.
             heroTrailerController.setPaused(videoStarting)
@@ -2103,44 +2070,8 @@ struct MainTabView: View {
         .environment(transparencyModel)
         .environment(heroSettingsModel)
         .environment(shareScanStatusModel)
-        .onChange(of: showsMusicDestination, initial: true) { _, available in
-            guard available, !hasChosenNavigationDestination, !settingsEntryRequested,
-                  navigationAvailability.prefersMusic else { return }
-            recordedProcessLaunch = Self.processLaunch
-            selectedTabRaw = NavigationRailDestination.music.storageValue
-            railSelectionRaw = NavigationRailDestination.music.storageValue
-            libraryNavigationEntryOverride = .music
-        }
-        .task(id: accounts.map(\.account.id)) {
+                .task(id: accounts.map(\.account.id)) {
             onWarmIdentityIndex()
-        }
-        .task(id: musicProbeKey) {
-            // Paint the Music tab on the first frame from the last persisted
-            // result (synchronous, no network) so tab visibility never waits on
-            // a probe. Re-runs when accounts or the per-profile library toggles
-            // change, so hiding/showing a music library live re-evaluates the tab.
-            musicAvailability.seedFromCache(accounts: accounts, visibility: homeVisibility.visibility)
-        }
-        .task(id: musicProbeKey, priority: .utility) {
-            guard scenePhase == .active else { return }
-            // Everything network-bound runs at LOW priority and out of the
-            // critical launch window so the Home page (movies/TV) — the first
-            // thing the user sees — always wins the launch network/CPU. The
-            // synchronous seed above already shows the tab; the probe only
-            // refreshes its presence, so it can afford to yield.
-            await musicAvailability.probe(accounts: accounts, visibility: homeVisibility.visibility)
-            guard showsMusicDestination else { return }
-            // Defer the heavy multi-account landing prefetch until after Home has
-            // had the launch window. The Music tab still opens instantly from this
-            // warm cache once the user gets there; if they open it sooner,
-            // MusicLandingView's own load() fetches on demand (and caches) anyway.
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled, showsMusicDestination else { return }
-            await MusicLandingPrefetch.warm(
-                accounts: musicAvailability.currentDetectedAccounts(in: accounts),
-                visibleLibraryIDs: musicAvailability.visibleLibraryIDs,
-                profileID: activeProfile.id
-            )
         }
         .mediaItemActionHandler(mediaItemActionHandler)
         .liveTVGuideAutoUpdate(
@@ -2177,14 +2108,5 @@ struct MainTabView: View {
         }
     }
 
-    /// Restarts the music probe whenever the signed-in accounts or the per-profile
-    /// **app-wide disabled** libraries change. Music availability keys off the
-    /// enabled (disabled) state, not the Home-only "Show on Home" bit, so hiding a
-    /// library from Home no longer re-probes Music while disabling it does.
-    private var musicProbeKey: [[String]] {
-        [[activeProfile.id, scenePhase == .active ? "active" : "inactive"],
-         accounts.map(MusicContext.viewerKey), accounts.map(\.account.connectionScopeKey),
-         homeVisibility.visibility.disabledKeys.sorted()]
-    }
 }
 #endif

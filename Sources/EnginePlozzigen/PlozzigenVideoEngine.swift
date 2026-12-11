@@ -838,10 +838,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
                     stage == "resolve" ? nil : engine.errorInfo, fallbackError: error
                 )
             let err: AppError = error as? AppError ?? .unknown(detail)
-            #if canImport(DiscNavigation) && canImport(UIKit)
-            if request.discPlayback == .openMenu {
-            }
-            #endif
             status = .failed(err)
             onFailure?(err)
         }
@@ -1532,16 +1528,12 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
 
     public func play() {
         intendsPause = false
-        #if canImport(DiscNavigation) && canImport(UIKit)
-        #endif
         engine.play()
         isPaused = false
     }
 
     public func pause() {
         intendsPause = true
-        #if canImport(DiscNavigation) && canImport(UIKit)
-        #endif
         engine.pause()
         isPaused = true
     }
@@ -1633,12 +1625,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
 
     public func seek(to seconds: TimeInterval) async {
         resetASSFrameForSeek()
-        #if canImport(DiscNavigation) && canImport(UIKit)
-        let seekGeneration = seekingDisc?.beginSeek()
-        defer {
-            if let seekGeneration { seekingDisc?.endSeek(generation: seekGeneration) }
-        }
-        #endif
         await engine.seek(to: seconds)
     }
 
@@ -1666,8 +1652,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         resetVolumeBoost()
         allowsFELConversionOverride = false
         allowsVideoUpscalingOverride = false
-        #if canImport(DiscNavigation) && canImport(UIKit)
-        #endif
         chapters = []
         serverRenditionAudio = nil
         liveScrubThumbnails = nil
@@ -1705,8 +1689,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
     /// deinit release. No-op for URL-backed loads (nothing leased). Call after
     /// `stop()`.
     public func drainTransport() async {
-        #if canImport(DiscNavigation) && canImport(UIKit)
-        #endif
         let source = activeResolvedSource
         activeResolvedSource = nil
         await disc?.waitForFinalShutdown()
@@ -1785,15 +1767,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
 
     public func selectAudioTrack(_ track: MediaTrack?) {
         guard let track else { return }
-        #if canImport(DiscNavigation) && canImport(UIKit)
-            guard let pid = engine.audioTracks.first(where: { $0.id == track.id })?.mpegTSPID else {
-                return
-            }
-                self?.engine.selectAudioTrack(index: track.id)
-            }
-            return
-        }
-        #endif
         if let serverRenditionAudio {
             if track.id != serverRenditionAudio.selectedID {
                 PlozzLog.playback.error("Server audio selection requires a new provider rendition.")
@@ -1941,26 +1914,10 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
     }
 
     public func selectSubtitleTrack(_ track: MediaTrack?) {
-        #if canImport(DiscNavigation) && canImport(UIKit)
-                return
-            }
-            let sourceTrack = engine.subtitleTracks.first { $0.id == track?.id }
-            guard track == nil || sourceTrack?.mpegTSPID != nil || sourceTrack?.isExternal == true else {
-                return
-            }
-                self?.applySubtitleTrack(track)
-            }
-            return
-        }
-        #endif
         applySubtitleTrack(track)
     }
 
     private func applySubtitleTrack(_ track: MediaTrack?) {
-        #if canImport(DiscNavigation) && canImport(UIKit)
-        )
-        }
-        #endif
         clearASS()
         synchronizeNativeSubtitleOutput()
         if nativeSubtitleOutput != nil {
@@ -1973,9 +1930,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         } else {
             engine.clearSubtitle()
         }
-        #if canImport(DiscNavigation) && canImport(UIKit)
-        if discSelectionChanged { onTracksChanged?() }
-        #endif
     }
 
     public func supportsSubtitleTimingAdjustments(for track: MediaTrack) -> Bool {
@@ -2509,17 +2463,8 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
                 case .seeking:
                     break
                 case .ended:
-                    #if canImport(DiscNavigation) && canImport(UIKit)
-                    #endif
                     if !self.suppressFailureCallbackForForegroundReload { self.onEnded?() }
                 case .error(let msg):
-                    #if canImport(DiscNavigation) && canImport(UIKit)
-                        HandoffDiagnostics.emit("aether DISC_STATE_ERROR detail=" + HandoffDiagnostics.redactedDetail(msg))
-                            unsupportedInterval: self.engine.errorInfo?.kind == .authoredPlaybackIntervalUnsupported
-                        )
-                        return
-                    }
-                    #endif
                     if self.suppressFailureCallbackForForegroundReload { return }
                     if let generation = self.liveAttemptGate.activeGeneration {
                         self.reportLiveFailure(
@@ -2555,9 +2500,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] time in
                 guard let self else { return }
-                #if canImport(DiscNavigation) && canImport(UIKit)
-                                            hasPresentedFrame: self.engine.hasFirstFrameReadyForDisplay)
-                #endif
                 guard self.liveAttemptGate.activeGeneration == nil else { return }
                 if time > self.furthestObservedPosition {
                     self.furthestObservedPosition = time
@@ -2598,8 +2540,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
                             + " delivery=\(self.engine.audioDelivery.rawValue)"
                     )
                 }
-                #if canImport(DiscNavigation) && canImport(UIKit)
-                #endif
                 self.restoreVolumeBoostIfReady()
                 self.onTracksChanged?()
             }
@@ -2806,20 +2746,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         return matches.count == 1 ? matches.first?.id : nil
     }
 
-    #if canImport(DiscNavigation) && canImport(UIKit)
-    static func discAudioSelectionResult(
-        pid: Int, tracks: [TrackInfo], activeTrackID: Int?, hasPresentedFrame: Bool
-    ) -> DiscAudioSelectionResult {
-        guard hasPresentedFrame, (0x20..<0x1fff).contains(pid),
-              let activeTrackID, tracks.contains(where: { $0.id == activeTrackID }) else { return .pending }
-        if tracks.contains(where: { $0.id == activeTrackID && $0.mpegTSPID == pid }) { return .selected }
-        // Missing identity and an unfinished representation switch are not proof
-        // that the disc's requested audio is unavailable.
-        guard tracks.allSatisfy({ $0.mpegTSPID != nil }),
-              !tracks.contains(where: { $0.mpegTSPID == pid }) else { return .pending }
-        return .unavailable
-    }
-    #endif
 
     private func syncTracks() {
         audioTracks = serverRenditionAudio?.tracks
@@ -2840,8 +2766,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         // already run once at playResolved, so tell the VM to rebuild the menu now
         // that the lists are populated — otherwise the subtitle/audio menu is
         // empty for the whole session.
-        #if canImport(DiscNavigation) && canImport(UIKit)
-        #endif
         restoreVolumeBoostIfReady()
         onTracksChanged?()
     }

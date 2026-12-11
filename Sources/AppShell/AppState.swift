@@ -9,14 +9,9 @@ import CoreUI
 import FeatureAuth
 import FeatureDiscovery
 import FeatureDiscoveryCore
-import FeatureMusic
 import FeatureLiveTVCore
 import FeatureProfiles
-import FeatureSyncSetup
-import FeatureSyncCloud
 import FeatureWatchlistCore
-
-import MediaDownloads
 
 
 
@@ -318,13 +313,6 @@ public final class AppState {
     @ObservationIgnored
     public var universalWatchlistIdentityUpdateTask: Task<Void, Never>?
 
-    /// The app-scoped audio playback engine. Created **once** and shared across
-    /// profile switches so there's only ever a single `AVQueuePlayer` — otherwise
-    /// switching profiles (which rebuilds the tab subtree) would spin up a second
-    /// controller and leave the previous profile's track audibly playing. Stopped
-    /// on profile switch so a new profile starts silent.
-    public let audioController = AudioPlaybackController()
-
     /// Accounts just added in the current add flow whose libraries the
     /// "choose your libraries" step should offer. `RootView` renders that step
     /// from this; empty when none is pending.
@@ -453,51 +441,6 @@ public final class AppState {
         let created = makeWatchReconciler(profileID: profileID)
         watchReconcilers[profileID] = created
         return created
-    }
-
-    /// Per-profile offline-download registries (durable, non-evictable), created
-    /// lazily and kept per profile so switching profiles never crosses catalogs —
-    /// the same isolation discipline as `watchReconcilers`.
-    @ObservationIgnored
-    private var offlineDownloadRegistries: [String: DownloadedMediaRegistry] = [:]
-    @ObservationIgnored
-    private let downloadStorageLocator: any DownloadStorageLocating =
-        PlatformDownloadStorageLocator()
-
-    /// The offline-playback resolver for the active profile, injected into the
-    /// player so a completed download plays from disk. `nil` when durable state is
-    /// unavailable (the player then behaves exactly as if offline never existed).
-    public var offlinePlaybackResolver: (any OfflinePlaybackResolving)? {
-        guard let durableLocalStateStore else { return nil }
-        let profileID = profilesModel.activeProfileID
-        let registry: DownloadedMediaRegistry
-        if let existing = offlineDownloadRegistries[profileID] {
-            registry = existing
-        } else {
-            let store: any DownloadedMediaStoring
-            do {
-                store = try DurableDownloadedMediaStore(
-                    store: durableLocalStateStore,
-                    profileID: profileID,
-                    onLoadFailure: {
-                        PlozzLog.app.error(
-                            "Durable download catalog unavailable; preserving corrupt state"
-                        )
-                    }
-                )
-            } catch {
-                PlozzLog.app.error(
-                    "Durable download catalog address invalid; using memory only"
-                )
-                store = InMemoryDownloadedMediaStore()
-            }
-            registry = DownloadedMediaRegistry(store: store)
-            offlineDownloadRegistries[profileID] = registry
-        }
-        return RegistryOfflinePlaybackResolver(
-            registry: registry,
-            storage: downloadStorageLocator
-        )
     }
 
     /// Builds the reconciler with profile-scoped durable state and an applier that
@@ -849,20 +792,6 @@ public final class AppState {
     /// seams and media-share preferred-keys hook are wired in `init`.
     public let accountsProviders: AccountsProvidersModel
 
-    /// Cross-device Sync & Setup (feature-flagged; OFF by default).
-    public let syncSetup: SyncSetupService
-
-    /// CloudKit "Stage 1" auto-sync of the NON-SECRET household config (server
-    /// descriptors, profiles, per-profile settings + membership) across one Apple
-    /// ID's devices, multiplexed with the durable media identity/state channel onto
-    /// the SAME `CKSyncEngine` (Apple permits exactly one active engine per private
-    /// database — see `CloudConfigSyncService`'s multiplexing doc comment). Lazily
-    /// built so its config<->apply closures can capture `self`. Gated at runtime on
-    /// `SyncSetupFeatureFlag`; a no-op until enabled. `nil` only if no writable
-    /// state location can be resolved. See `AppState+CloudSync`.
-    @ObservationIgnored
-    public private(set) lazy var cloudSync: CloudConfigSyncService? = Self.makeCloudSync(for: self)
-
     @ObservationIgnored
     lazy var providerCredentialSync = ProviderCredentialSync(
         accounts: accountsProviders.accountStore,
@@ -884,124 +813,7 @@ public final class AppState {
     @ObservationIgnored
     var liveTVPortableSyncLifecycle: LiveTVPortableSyncLifecycle?
 
-    /// Debounces bursts of local config edits into a single cloud publish.
-    @ObservationIgnored
-    var cloudPublishTask: Task<Void, Never>?
-
-    /// Suppresses automatic offers while the user owns a device-setup flow.
-    @ObservationIgnored
-    var isPresentingSyncSetup = false
-
-    /// Rendezvous offers the user declined this session, so they aren't re-prompted.
-    @ObservationIgnored
-    var dismissedSyncSetupOfferKeys: Set<String> = []
-
-    /// Repeating check that surfaces a same-Apple-ID device asking to be set up, so the
-    /// TV prompts promptly while it's open (iCloud rendezvous delivery is best-effort).
-    @ObservationIgnored
-    var syncSetupOfferPollTask: Task<Void, Never>?
-
-    /// Observable CloudKit sync status for the iCloud Sync settings page.
-    public let cloudSyncStatus = CloudSyncStatus()
     public let initialSetupRestoration = InitialSetupRestoration()
-
-    /// Observable facet for the CloudKit "needs sign-in" server UI, kept off
-    /// `AppState` itself so its @Observable mutable-property budget stays flat.
-    public let cloudSyncUI = CloudSyncUIModel()
-
-    /// Persist a setup received over pairing: import profiles, create accounts from
-    /// the descriptors, store their transferred tokens in the Keychain, refresh
-    /// providers, and enter the app — so the device is fully set up and signed in
-    /// with no typing.
-    @MainActor
-    @discardableResult
-    public func applyReceivedSetup(_ received: SyncSetupService.ReceivedSetup) -> SyncSetupService.ApplyOutcome {
-        let store = accountsProviders.accountStore
-        // Captured BEFORE markFirstRunProfileSetupComplete: guards the receiver's
-        // own default-profile membership from being clobbered by the incoming one.
-        let receiverWasConfigured = profilesModel.firstRunProfileSetupComplete
-        var pendingStore = PendingSyncedServersStore()
-        received.retainPendingServers(in: &pendingStore)
-
-        // 1. Import profiles (merge by id; existing ids preserved).
-        let incomingProfiles = received.config.profiles.map(\.profile)
-        if !incomingProfiles.isEmpty {
-            profilesModel.importProfiles(incomingProfiles)
-        }
-        // Reinstall each transferred profile's per-profile settings under the
-        // matching namespace on this device (default profile → nil namespace).
-        for snap in received.config.profileSettings {
-            guard let profile = profilesModel.profiles.first(where: { $0.id == snap.profileID }) else { continue }
-            ProfileSettingsTransfer.apply(
-                snap.entries,
-                namespace: profile.settingsNamespace(isDefault: profilesModel.isDefault(profile))
-            )
-        }
-
-        // 2. Create accounts from descriptors + transferred credentials. Managed
-        // accounts (Jellyfin/Plex/Emby) restore from a bearer token; media shares
-        // (WebDAV/SMB/NFS/SFTP/FTP) restore from their credential envelope. Track
-        // attempted-vs-persisted so we can gate completion and report failures.
-        let descByID = Dictionary(received.config.accounts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let secretByID = Dictionary((received.secrets?.accounts ?? []).map { ($0.accountID, $0) }, uniquingKeysWith: { a, _ in a })
-        var expected = 0, added = 0
-        var failedAccountIDs: [String] = []
-        for auth in received.application.authorizedAuthorizations {
-            guard let desc = descByID[auth.id] else { continue }
-            if let secret = secretByID[auth.id], secret.provider.permitsCredentialTransfer {
-                expected += 1
-                let baseURL = desc.candidateBaseURLs.first ?? URL(string: secret.trustedOrigin) ?? URL(string: "https://localhost")!
-                let server = MediaServer(id: desc.serverID, name: desc.serverName, baseURL: baseURL,
-                                         provider: desc.provider,
-                                         connectionURLs: desc.candidateBaseURLs.isEmpty ? nil : desc.candidateBaseURLs)
-                let account = Account(id: desc.id, server: server, userID: desc.userID, userName: desc.userName,
-                                      avatarURL: desc.avatarURL, deviceID: secret.deviceID)
-                do {
-                    try accountsProviders.prepareSourceRegistration()
-                    try store.add(account, token: secret.token)
-                    added += 1
-                }
-                catch {
-                    failedAccountIDs.append(desc.id)
-                    PlozzLog.auth.error("Sync setup: failed to add transferred account \(desc.id): \(error.localizedDescription)")
-                }
-        }
-        let outcome = SyncSetupService.ApplyOutcome(
-            expectedCredentialed: expected, addedCredentialed: added,
-            failedAccountIDs: failedAccountIDs, importedProfiles: incomingProfiles.count
-        )
-        accountsProviders.reloadAccounts()
-        // Transactional gate: if credentialed accounts were expected but NONE stuck,
-        // don't complete setup — surface the failure and let the user retry.
-        if outcome.isTotalCredentialFailure {
-            apply(.accountsChanged(accountsProviders.accounts))
-            PlozzLog.auth.error("Sync setup: all \(expected) credentialed account(s) failed to persist — not completing setup")
-            return outcome
-        }
-
-        // 3. Apply each transferred profile's explicit server membership (filter to
-        // accounts present in the transfer; don't clobber a configured receiver's
-        // own default-profile choice).
-        let receivedAccountIDs = Set(received.config.accounts.map(\.id))
-        for (pid, ids) in received.config.profileMemberships {
-            guard profilesModel.profiles.contains(where: { $0.id == pid }) else { continue }
-            if pid == ProfileStore.defaultProfileID, receiverWasConfigured { continue }
-            let usable = ids.filter { receivedAccountIDs.contains($0) }
-            profilesModel.setActiveAccountIDs(usable, for: pid)
-        }
-
-        // 4. Complete first-run and enter the app.
-        profilesModel.markFirstRunProfileSetupComplete()
-        accountsProviders.refreshActiveAccountSelection()
-        rebuildSettingsModels()
-        apply(.accountsChanged(accountsProviders.accounts))
-        // Pairing is an explicit consent to share this household, so turn on
-        // cross-device CloudKit sync (idempotent; a no-op if already on).
-        setSyncSetupEnabled(true)
-        // Signing in via pairing may clear some pending "needs sign-in" servers.
-        refreshPendingSyncedServers()
-        return outcome
-    }
 
     /// The Plex Home users ("Who's watching?") facet — owns per-account Plex
     /// token overrides, the PIN-prompt state, `plexIdentityGeneration`, and the
@@ -1031,7 +843,6 @@ public final class AppState {
         accountsProviders: accountsProviders,
         plexHomeUsers: plexHomeUsers,
         profileSettings: profileSettings,
-        audioController: audioController,
         setupCheckpoints: setupCheckpoints,
         updateTrackersForActiveProfile: { [weak self] in await self?.updateTraktForActiveProfile() },
         discardWatchReconciler: { [weak self] id in self?.watchReconcilers[id] = nil },
@@ -1142,51 +953,6 @@ public final class AppState {
             onCredentialSuperseded: { _ in }
         )
         self.systemBridge = systemBridge ?? Self.makeDefaultSystemBridge()
-
-        // Cross-device Sync & Setup facade. Captures locals (not self) so it can be
-        // initialized here in phase 1, before any self-capturing closures.
-        let syncAccounts = self.accountsProviders
-        let syncProfiles = resolvedProfilesModel
-        let syncStore = resolvedAccountStore
-        self.syncSetup = SyncSetupService(
-            deviceID: { syncStore.deviceID() },
-            deviceName: {
-                // UIDevice.name is a generic model name on tvOS 16+ without a special
-                // entitlement, so recover the owner-given name from the host name
-                // ("Brando TV" → host "brando-tv") — shared with iOS. Non-blocking:
-                // never reads ProcessInfo.hostName on the main thread (see
-                // DeviceDisplayName — that reverse-DNS call hangs launch + prompts LAN).
-                DeviceDisplayName.current(
-                    fallback: UIDevice.current.name.isEmpty ? "Apple TV" : UIDevice.current.name
-                )
-            },
-            isConfigured: { !syncAccounts.accounts.isEmpty },
-            configProvider: {
-                let memberships = try syncProfiles.confirmedAccountMemberships()
-                return .init(
-                    accounts: syncAccounts.accounts,
-                    profiles: syncProfiles.profiles,
-                    profileSettings: syncProfiles.profiles.map { p in
-                        ProfileSettingsSnapshot(
-                            profileID: p.id,
-                            entries: ProfileSettingsTransfer.capture(
-                                namespace: p.settingsNamespace(isDefault: syncProfiles.isDefault(p))
-                            )
-                        )
-                    },
-                    // Carry each profile's EXPLICIT server-membership choice (absent
-                    // when a profile never chose — preserves the tri-state).
-                    profileMemberships: memberships
-                )
-            },
-            secretsProvider: {
-                var accts: [AccountSecret] = []
-                return SyncSecretsBundle(
-                    accounts: accts,
-                    shares: []
-                )
-            }
-        )
 
         // If the caller supplied any settings model, treat them all as injected
         // (test path) and don't rebuild them on profile switch. Otherwise build

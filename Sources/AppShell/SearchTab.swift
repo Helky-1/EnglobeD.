@@ -6,7 +6,7 @@ import CoreNetworking
 import CoreUI
 import FeatureHome
 import FeatureHomeCore
-import FeatureMusic
+
 import FeaturePlayback
 
 import MetadataKit
