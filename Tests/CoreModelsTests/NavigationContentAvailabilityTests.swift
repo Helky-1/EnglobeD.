@@ -3,11 +3,17 @@ import XCTest
 @testable import CoreModels
 
 final class NavigationContentAvailabilityTests: XCTestCase {
+    /// Englobed always hides legacy destinations; Home + Search stay visible for empty states.
     private let automaticKeys: Set<String> = [
-        NavigationLibraryLayout.homeKey,
-        NavigationLibraryLayout.searchKey,
         NavigationLibraryLayout.watchlistKey,
         NavigationLibraryLayout.upcomingKey,
+        NavigationLibraryLayout.musicKey,
+        NavigationLibraryLayout.downloadsKey,
+        NavigationLibraryLayout.discoverKey,
+    ]
+
+    private let englobedTabs: [NavigationRailDestination] = [
+        .home, .liveTV, .twitch, .search, .settings,
     ]
 
     func testLiveOnlySourcesHideUpcomingWithoutChangingOtherMobileDefaults() {
@@ -16,7 +22,7 @@ final class NavigationContentAvailabilityTests: XCTestCase {
             XCTAssertEqual(facts.automaticallyHiddenKeys, automaticKeys)
             XCTAssertTrue(facts.prefersLiveTV)
             let layout = NavigationLibraryLayout.default.resolvingAutomaticVisibility(
-                hidden: facts.automaticallyHiddenKeys.union([NavigationLibraryLayout.discoverKey])
+                hidden: facts.automaticallyHiddenKeys
             )
             for keys in [
                 NavigationDestinationDefaults.compact(hasMusic: false),
@@ -25,7 +31,7 @@ final class NavigationContentAvailabilityTests: XCTestCase {
             ] {
                 XCTAssertEqual(NavigationRailPlan.destinations(
                     visibleLibraries: [], layout: layout, availableKeys: keys
-                ), [.liveTV, .settings])
+                ), englobedTabs)
             }
             XCTAssertEqual(NavigationLibraryLayout.default.resolvingAutomaticVisibility(
                 hidden: NavigationDestinationDefaults.iOSAutomaticallyHiddenKeys(
@@ -40,13 +46,37 @@ final class NavigationContentAvailabilityTests: XCTestCase {
         }
     }
 
+    func testEnglobedTabBarExposesFiveEntriesIncludingSearch() {
+        XCTAssertEqual(
+            NavigationDestinationDefaults.englobedTabBar(),
+            [
+                NavigationLibraryLayout.homeKey,
+                NavigationLibraryLayout.liveTVKey,
+                NavigationLibraryLayout.twitchKey,
+                NavigationLibraryLayout.searchKey,
+                NavigationLibraryLayout.settingsKey,
+            ]
+        )
+        let layout = NavigationLibraryLayout.default.resolvingAutomaticVisibility(
+            hidden: availability().automaticallyHiddenKeys
+        )
+        XCTAssertEqual(
+            NavigationRailPlan.destinations(
+                visibleLibraries: [],
+                layout: layout,
+                availableKeys: NavigationDestinationDefaults.englobedTabBar()
+            ),
+            englobedTabs
+        )
+    }
+
     func testIPTVMoviesOrSeriesEnableHomeAndSearch() {
         for kind in [MediaItemKind.movie, .series] {
             let facts = availability(
                 accounts: [account("iptv", provider: .iptv)],
                 libraries: [library("iptv", kind: kind)]
             )
-            XCTAssertEqual(facts.automaticallyHiddenKeys, [NavigationLibraryLayout.watchlistKey])
+            XCTAssertEqual(facts.automaticallyHiddenKeys, automaticKeys)
             XCTAssertFalse(facts.prefersLiveTV)
         }
     }
@@ -111,7 +141,8 @@ final class NavigationContentAvailabilityTests: XCTestCase {
             library: MediaLibrary(id: "mixed", title: "Mixed", kind: .mixedLibrary)
         )
         let facts = availability(accounts: [emby], libraries: [mixed], known: [emby.id])
-        XCTAssertFalse(facts.automaticallyHiddenKeys.contains(NavigationLibraryLayout.upcomingKey))
+        // Englobed keeps Upcoming out of the five-tab shell even when content exists.
+        XCTAssertTrue(facts.automaticallyHiddenKeys.contains(NavigationLibraryLayout.upcomingKey))
         XCTAssertFalse(availability(accounts: [emby], libraries: [mixed], known: [emby.id],
                                     disabled: [mixed.key]).hasUpcomingContent)
     }

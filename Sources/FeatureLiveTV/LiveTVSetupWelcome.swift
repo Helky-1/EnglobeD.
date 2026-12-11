@@ -3,8 +3,10 @@ import CoreUI
 import FeatureLiveTVCore
 import SwiftUI
 
+/// Empty Live TV state: one primary action — add an M3U / Xtream playlist.
 struct LiveTVSetupWelcome: View {
     let addPlaylist: () -> Void
+    /// Retained for call-site compatibility; Englobed does not offer media servers.
     let useServer: () -> Void
     var issue: LocalizedStringResource? = nil
     var serverStatuses: [LiveTVServerEnrollmentStatus] = []
@@ -16,6 +18,7 @@ struct LiveTVSetupWelcome: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.plozzReduceTransparency) private var reduceTransparency
     @Environment(\.plozzReducePanelGlass) private var reducePanelGlass
+    @FocusState private var playlistFocused: Bool
 
     var body: some View {
         GeometryReader { geometry in
@@ -32,7 +35,10 @@ struct LiveTVSetupWelcome: View {
                     }
                     .padding(wide ? PlozzTheme.Spacing.xxxLarge : PlozzTheme.Spacing.large)
                     .background { panel }
-                    Text("Connect channels you are authorized to access. Plozz does not provide TV content or channel subscriptions.")
+                    Text(
+                        "Connect playlists you are authorized to access. Englobed does not provide TV content or channel subscriptions.",
+                        comment: "Legal/help footer on the Live TV empty setup screen."
+                    )
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryText)
                         .multilineTextAlignment(.center)
@@ -47,6 +53,8 @@ struct LiveTVSetupWelcome: View {
             .scrollIndicators(.hidden)
         }
         .tint(palette.accent)
+        .defaultFocus($playlistFocused, true)
+        .onAppear { playlistFocused = true }
         .accessibilityIdentifier("live-tv-source-welcome")
     }
 
@@ -70,37 +78,20 @@ struct LiveTVSetupWelcome: View {
             .accessibilityHidden(true)
     }
 
-    private var choiceDivider: some View {
-        Divider()
-            .padding(.horizontal, PlozzTheme.Spacing.medium)
-            .accessibilityHidden(true)
-    }
-
     private var choices: some View {
-        let gap = PlozzTheme.Spacing.large
-        return VStack(spacing: gap / 2) {
+        VStack(spacing: PlozzTheme.Spacing.large / 2) {
             LiveTVSetupRow(action: addPlaylist) {
-                Text("M3U playlist or Xtream")
+                Text("Add a playlist", comment: "Primary Live TV empty-state action for M3U/Xtream.")
             }
+            .focused($playlistFocused)
             .accessibilityIdentifier("live-tv-setup-playlist")
-            choiceDivider
-            LiveTVSetupRow(action: useServer) {
-                LiveTVSetupProviderNames()
-            }
-            .accessibilityLabel(Text("Jellyfin, Emby, Plex"))
-            .accessibilityHint(Text("Use your server’s live channels."))
-            .accessibilityIdentifier("live-tv-setup-server")
-            if let createChannel {
-                choiceDivider
-                LiveTVSetupRow(action: createChannel) {
-                    if automaticChannels?.enabled == true {
-                        Text("Manage Plozz channels")
-                    } else {
-                        Text("Automatically generate channels from your libraries")
-                    }
-                }
-                .accessibilityIdentifier("live-tv-setup-library")
-            }
+            Text(
+                "Paste an M3U URL or Xtream Codes credentials. Channels appear in the guide after the playlist loads.",
+                comment: "Helper under the Add a playlist button on Live TV empty state."
+            )
+            .font(.callout)
+            .foregroundStyle(palette.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(SettingsFocusButtonStyle(size: .contained))
     }
@@ -112,7 +103,7 @@ struct LiveTVSetupWelcome: View {
         if let issue {
             Label { Text(issue) } icon: { Image(systemName: "exclamationmark.triangle") }
             if let retryLibrary {
-                Button("Retry Plozz channels", action: retryLibrary)
+                Button("Retry library channels", action: retryLibrary)
                     .plozzActionButton(role: .secondary)
             }
         }
@@ -147,25 +138,6 @@ private struct LiveTVSetupRow<Title: View>: View {
             .contentShape(.rect(cornerRadius: PlozzTheme.Metrics.Radius.panel))
         }
         .clipShape(.rect(cornerRadius: PlozzTheme.Metrics.Radius.panel))
-    }
-}
-
-private struct LiveTVSetupProviderNames: View {
-    @ScaledMetric(relativeTo: .headline) private var markSize: CGFloat = {
-        32
-    }()
-
-    var body: some View {
-        let spacing = PlozzTheme.Spacing.small
-        WrappingHStackLayout(spacing: spacing, lineSpacing: PlozzTheme.Spacing.xxSmall) {
-            ForEach([ProviderKind.iptv], id: \.self) { provider in
-                HStack(spacing: PlozzTheme.Spacing.xxSmall) {
-                    ProviderBrandMark(provider: provider, size: markSize, showsBackground: false)
-                        .accessibilityHidden(true)
-                    Text(verbatim: provider.displayName)
-                }
-            }
-        }
     }
 }
 

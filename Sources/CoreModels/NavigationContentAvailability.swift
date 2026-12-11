@@ -43,16 +43,17 @@ public struct NavigationContentAvailability: Equatable, Sendable {
 
     public var automaticallyHiddenKeys: Set<String> {
         var hidden: Set<String> = []
-        if !hasHomeContent { hidden.insert(NavigationLibraryLayout.homeKey) }
-        if !hasSearchContent { hidden.insert(NavigationLibraryLayout.searchKey) }
+        // Home stays visible even when empty so the "Connect Stremio" empty state
+        // remains reachable. Search is a first-class Englobed tab (phase 5).
         if !hasWatchlistItems { hidden.insert(NavigationLibraryLayout.watchlistKey) }
         if !hasUpcomingContent { hidden.insert(NavigationLibraryLayout.upcomingKey) }
-        // Englobed tab bar only exposes Home, Live TV, and Settings.
+        // Destinations outside Englobed's five-tab shell.
         hidden.formUnion([
-            NavigationLibraryLayout.searchKey,
             NavigationLibraryLayout.watchlistKey,
             NavigationLibraryLayout.upcomingKey,
             NavigationLibraryLayout.musicKey,
+            NavigationLibraryLayout.downloadsKey,
+            NavigationLibraryLayout.discoverKey,
         ])
         return hidden
     }
