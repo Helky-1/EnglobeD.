@@ -72,3 +72,32 @@ Removed modules no longer appear in `Package.swift` (providers except IPTV, all 
 | Commit | Summary |
 | --- | --- |
 | `2 Simplify ProviderKind Auth Home Shell Settings` | IPTV-only provider enum + shell/settings/home/auth simplifications; gutting report updated |
+
+
+## Phase 1 commits
+
+| Commit | Summary |
+| --- | --- |
+| `1.1` | Remove iOS/iPadOS targets, AppShelliOS, flatten platform `#if` |
+| `1.2` | Product Englobed, `BUNDLE_ID`/`com.englobed.tv`, Top Shelf `<bundle>.TopShelf` |
+| `1.3` | Drop DEVELOPMENT_TEAM / Automatic signing; App Group only for Top Shelf |
+| `1.4` | Remove fastlane, Sentry/CrashReporting, pairing-links, TestFlight bake |
+| `1.5` | `scripts/make-ipa.sh` + `codemagic.yaml` workflow `englobed-tvos` |
+| `1.6` | Remove local AetherEngine ASS frame patch (`PLOZZ_FRAME_ASS`) |
+
+## Phase 2 module commits
+
+| Commit | Summary |
+| --- | --- |
+| `2a` | Trackers (+ `TrackerHistorySyncController`) |
+| `2b` | `SeerService`, `PublicMetaDBService` |
+| `2c` | Shares + media transports (+ SMBClient dep) |
+| `2d` | `ProviderPlex` / Jellyfin / Silo / Subsonic |
+| `2e` | Music, downloads, sync, disc / Libbluray |
+| `2f` | AppShelliOS remnant comment scrub |
+| `2 simplify` | ProviderKind / Auth / Home / Shell / Settings |
+
+## Signulous / Top Shelf risk
+
+App Group `group.com.englobed.tv` is required for Top Shelf snapshot handoff. Enterprise/wildcard profiles often omit App Groups → empty Top Shelf; playback unaffected. No Team-ID Keychain access groups remain in CoreSecureStore.
+
