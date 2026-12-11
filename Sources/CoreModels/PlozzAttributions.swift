@@ -148,15 +148,6 @@ public enum PlozzAttributions {
                 .init("MIT", family: .mit),
             ]
         ),
-        PlozzAttribution(
-            title: "libbluray",
-            detail:
-                "Disc navigation uses libbluray 1.5.0 and its bundled libudfread. "
-                + "This build does not include decryption libraries. "
-                + "Source: https://download.videolan.org/pub/videolan/libbluray/1.5.0/. "
-                + "Complete license texts are bundled in LibblurayNotices.txt.",
-            licenses: [.init("LGPL-2.1-or-later", family: .lgpl)]
-        ),
     ] + experimentalJavaEntries + [
         PlozzAttribution(
             title: "dav1d",
@@ -196,15 +187,6 @@ public enum PlozzAttributions {
                 + "https://github.com/apple/swift-atomics/tree/1.3.1 and "
                 + "https://github.com/apple/swift-system/tree/1.8.1.",
             licenses: [.init("Apache-2.0", family: .apache)]
-        ),
-        PlozzAttribution(
-            title: "Sentry",
-            detail:
-                "Optional crash reporting and diagnostics use Sentry's Apple SDK "
-                + "9.27.0. Copyright Sentry and contributors. "
-                + "SDK source: https://github.com/getsentry/sentry-cocoa/tree/9.27.0. "
-                + "Binary package: https://github.com/getsentry/sentry-apple-binaries/tree/9.27.0.",
-            licenses: [.init("MIT", family: .mit)]
         ),
         PlozzAttribution(
             title: "TMDB",
