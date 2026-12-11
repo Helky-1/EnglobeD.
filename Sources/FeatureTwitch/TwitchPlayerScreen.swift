@@ -1,3 +1,4 @@
+import CoreModels
 import FeatureTwitchCore
 import SwiftUI
 import TwitchKit
@@ -8,6 +9,7 @@ public struct TwitchPlayerScreen<Player: View>: View {
     let makePlayer: (TwitchPlaybackSessionModel) -> Player
 
     @State private var session: TwitchPlaybackSessionModel
+    @State private var playbackSignpost: EnglobedSignposts.Token?
     @StateObject private var chat = TwitchChatClient()
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: FocusTarget?
@@ -43,9 +45,27 @@ public struct TwitchPlayerScreen<Player: View>: View {
         }
         .navigationBarBackButtonHidden(true)
         .task(id: stream.id) {
+            if let playbackSignpost {
+                EnglobedSignposts.end(playbackSignpost)
+            }
+            playbackSignpost = EnglobedSignposts.begin(.startPlaybackTwitch)
             session.start()
         }
+        .onChange(of: session.phase) { _, phase in
+            guard let playbackSignpost else { return }
+            switch phase {
+            case .ready, .failed, .ended:
+                EnglobedSignposts.end(playbackSignpost)
+                self.playbackSignpost = nil
+            default:
+                break
+            }
+        }
         .onDisappear {
+            if let playbackSignpost {
+                EnglobedSignposts.end(playbackSignpost)
+                self.playbackSignpost = nil
+            }
             chat.disconnect()
             session.cancel()
         }
