@@ -2,6 +2,7 @@
 import SwiftUI
 import CoreModels
 import CoreUI
+import FeatureStremio
 
 /// Settings → Everyone → Servers → <Server> detail.
 ///
@@ -19,6 +20,8 @@ struct ServerDetailView: View {
     let serverKey: String
     @SettingsPageDismiss private var dismiss
     @Environment(\.managedProviderSetupRouter) private var providerSetupRouter
+    @Environment(\.accountAccessToken) private var accountAccessToken
+    @Environment(\.onReconnectStremioAccount) private var onReconnectStremioAccount
 
     /// Account the user has asked to sign out, captured at button-tap so the
     /// confirmation alert can show its name + recompute "is this the last
@@ -57,16 +60,14 @@ struct ServerDetailView: View {
                     // tvOS otherwise can't connect (a diagonal move it won't make).
                     accountsPanel(group)
                         .tvOSFocusSection()
-                    if [.stremio, .stremio, .stremio, .stremio].contains(group.providerKind),
-                       providerSetupRouter != nil {
-                        SettingsPanel(title: "Connection addresses") {
-                            ServerAddressSettingsLink(accounts: group.accounts)
-                        }
+                    if group.providerKind == .stremio, let account = group.accounts.first,
+                       let authKey = accountAccessToken?(account.id), !authKey.isEmpty {
+                        stremioSettingsPanel(
+                            account: account,
+                            authKey: authKey,
+                            sessionExpired: context.libraryFailures[account.id] == .unauthorized
+                        )
                         .tvOSFocusSection()
-                    }
-                    if group.providerKind == .stremio {
-                        shareLibraryPanel(group)
-                            .tvOSFocusSection()
                     }
                     if group.accounts.count > 1 {
                         removeServerPanel(group)
@@ -165,8 +166,8 @@ struct ServerDetailView: View {
         }
         if provider == .stremio {
             return isLast
-                ? "This removes the Plex sign-in for \(trimmedUser) on this Apple TV. No one else in your household is signed in, so \(server) will be removed from your servers until someone signs in again."
-                : "This removes the Plex sign-in for \(trimmedUser) on this Apple TV."
+                ? "This removes the Stremio sign-in for \(trimmedUser) on this Apple TV. No one else in your household is signed in, so \(server) will be removed from your servers until someone signs in again."
+                : "This removes the Stremio sign-in for \(trimmedUser) on this Apple TV."
         }
         if trimmedUser.isEmpty {
             return isLast
@@ -188,7 +189,9 @@ struct ServerDetailView: View {
         switch provider {
         case .iptv:
             return "Your provider supplies channels, movies, and series. Watch history stays separate for each profile on this device."
-        case .stremio, .twitch:
+        case .stremio:
+            return "Your Stremio account supplies catalogs, streams, and library state for profiles that include this source."
+        case .twitch:
             return "TODO(Englobed): this provider is not available yet."
         }
     }
@@ -219,14 +222,30 @@ struct ServerDetailView: View {
 
     // MARK: - Media-share library status
 
-    /// For a media share: last-scanned time / live scan status + a "Scan now"
-    /// control. A share has no server to index it, so the library is built by an
-    /// on-device scan — surfacing its status makes that legible.
-    private func shareLibraryPanel(_ group: ServerAccountGroup) -> some View {
-        ShareLibraryStatusPanel(
-            account: group.accounts.first,
-            onRescanShare: context.onRescanShare
+    private func stremioSettingsPanel(account: Account, authKey: String, sessionExpired: Bool) -> some View {
+        StremioServerSettingsEmbed(
+            account: account,
+            authKey: authKey,
+            sessionExpired: sessionExpired,
+            playback: context.playback,
+            onReconnect: { reconnectStremio(account) },
+            onSignOut: {
+                pendingSignOut = PendingSignOut(
+                    id: account.id,
+                    account: account,
+                    serverName: account.server.name,
+                    isLastAccount: (currentGroup?.accounts.count ?? 1) <= 1
+                )
+            }
         )
+    }
+
+    private func reconnectStremio(_ account: Account) {
+        if let onReconnectStremioAccount {
+            onReconnectStremioAccount(account)
+        } else {
+            providerSetupRouter?.reauthenticationAccount = account
+        }
     }
 
     // MARK: - Accounts

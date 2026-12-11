@@ -475,11 +475,13 @@ struct PlaybackSourceMenuPanel: View {
                     MediaVersionChoiceButton(
                         presentation: .init(version, locale: locale),
                         isSelected: version.id == selectedVersionID,
-                        isFocused: focusedRowID == rowID
+                        isFocused: focusedRowID == rowID,
+                        blockReason: version.selectionBlockReason
                     ) {
                         onSelectVersion(version.id)
                     }
                     .focused($focusedRowID, equals: rowID)
+                    .disabled(version.selectionBlockReason != nil)
                     .accessibilityIdentifier(rowID)
                     .prefersDefaultFocus(rowID == initialRowID, in: panelFocusScope)
                 }

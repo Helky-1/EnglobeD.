@@ -6,6 +6,7 @@ import CoreUI
 import FeatureAuth
 import FeatureDiscovery
 import FeatureDiscoveryCore
+import FeatureStremio
 
 /// Chooses a provider and opens its connection flow before adding the account.
 struct AddAccountView: View {
@@ -14,6 +15,7 @@ struct AddAccountView: View {
     let onMediaBrowserServerSelected: (MediaServer) -> Void
     let onAuthenticated: (UserSession) throws -> Void
     let onIPTVAuthenticated: (UserSession) throws -> Void
+    let onStremioAuthenticated: (UserSession) throws -> Void
     let onCancel: () -> Void
     var onSetUpFromAnotherDevice: (() -> Void)?
     let onSkipSource: (() -> Void)?
@@ -21,6 +23,7 @@ struct AddAccountView: View {
     let onLeaveProvider: (() -> Void)?
     let initialIPTVPlaylist: LiveTVPlaylistSource?
     let reconnectingIPTV: UserSession?
+    let reconnectingStremio: UserSession?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var choice: ProviderKind?
@@ -34,9 +37,11 @@ struct AddAccountView: View {
         initialProvider: ProviderKind? = nil,
         initialIPTVPlaylist: LiveTVPlaylistSource? = nil,
         reconnectingIPTV: UserSession? = nil,
+        reconnectingStremio: UserSession? = nil,
         onMediaBrowserServerSelected: @escaping (MediaServer) -> Void,
         onSignedInSession: @escaping (UserSession) throws -> Void,
         onIPTVAuthenticated: ((UserSession) throws -> Void)? = nil,
+        onStremioAuthenticated: ((UserSession) throws -> Void)? = nil,
         onCancel: @escaping () -> Void,
         onSetUpFromAnotherDevice: (() -> Void)? = nil,
         onSkipSource: (() -> Void)? = nil,
@@ -46,16 +51,18 @@ struct AddAccountView: View {
         self.deviceID = deviceID
         self.initialIPTVPlaylist = initialIPTVPlaylist
         self.reconnectingIPTV = reconnectingIPTV
+        self.reconnectingStremio = reconnectingStremio
         self.canReturnToApp = canReturnToApp
         self.onMediaBrowserServerSelected = onMediaBrowserServerSelected
         self.onAuthenticated = onSignedInSession
         self.onIPTVAuthenticated = onIPTVAuthenticated ?? onSignedInSession
+        self.onStremioAuthenticated = onStremioAuthenticated ?? onSignedInSession
         self.onCancel = onCancel
         self.onSetUpFromAnotherDevice = onSetUpFromAnotherDevice
         self.onSkipSource = onSkipSource
         self.onCloseSetup = onCloseSetup
         self.onLeaveProvider = onLeaveProvider
-        _choice = State(initialValue: initialProvider == .iptv ? .iptv : nil)
+        _choice = State(initialValue: initialProvider == .iptv ? .iptv : initialProvider == .stremio ? .stremio : nil)
     }
 
     var body: some View {
@@ -84,6 +91,13 @@ struct AddAccountView: View {
                 reconnecting: reconnectingIPTV,
                 onAuthenticated: onIPTVAuthenticated, onCancel: navigateBackToChooser
             )
+        case .stremio:
+            StremioSignInView(
+                deviceID: deviceID,
+                reconnecting: reconnectingStremio,
+                onAuthenticated: onStremioAuthenticated,
+                onCancel: navigateBackToChooser
+            )
         default:
             VStack(spacing: 16) {
                 Text("This source is not available in this build.")
@@ -98,6 +112,7 @@ struct AddAccountView: View {
             showsBackButton: canReturnToApp,
             onBack: onCancel,
             onSelectIPTV: { transition(to: .iptv, direction: .forward) },
+            onSelectStremio: { transition(to: .stremio, direction: .forward) },
             onSetUpFromAnotherDevice: onSetUpFromAnotherDevice, onSkipSource: onSkipSource,
             onCloseSetup: onCloseSetup
         )
@@ -114,6 +129,7 @@ struct AddAccountView: View {
         switch choice {
         case .none: "providerChooser"
         case .iptv: "iptv"
+        case .stremio: "stremio"
         default: "unavailable"
         }
     }
@@ -145,28 +161,24 @@ private struct ProviderChooserView: View {
     let showsBackButton: Bool
     let onBack: () -> Void
     let onSelectIPTV: () -> Void
+    let onSelectStremio: () -> Void
     var onSetUpFromAnotherDevice: (() -> Void)?
     let onSkipSource: (() -> Void)?
     let onCloseSetup: (() -> Void)?
-    @FocusState private var focusedIPTV: Bool
+    @FocusState private var focusedChoice: ProviderChoice?
+
+    private enum ProviderChoice: Hashable {
+        case iptv, stremio
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             HStack(spacing: 72) {
                 if showsBranding { FirstRunBranding() }
-                Button(action: onSelectIPTV) {
-                    HStack(spacing: 24) {
-                        ProviderBrandMark(provider: .iptv, size: 64)
-                        Text(verbatim: ProviderKind.iptv.displayName)
-                            .font(.system(size: 32, weight: .semibold))
-                        Spacer(minLength: 24)
-                        Image(systemName: "chevron.forward")
-                    }
-                    .padding(24)
-                    .frame(width: 720, height: 88)
+                VStack(spacing: 20) {
+                    providerRow(.iptv, action: onSelectIPTV)
+                    providerRow(.stremio, action: onSelectStremio)
                 }
-                .buttonStyle(SettingsFocusButtonStyle(size: .contained))
-                .focused($focusedIPTV)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -194,8 +206,26 @@ private struct ProviderChooserView: View {
         }
         .padding(.horizontal, 80)
         .padding(.vertical, 64)
-        .defaultFocus($focusedIPTV, true)
-        .onAppear { focusedIPTV = true }
+        .defaultFocus($focusedChoice, .iptv)
+        .onAppear { focusedChoice = .iptv }
+    }
+
+    private func providerRow(_ provider: ProviderChoice, action: @escaping () -> Void) -> some View {
+        let kind: ProviderKind = provider == .iptv ? .iptv : .stremio
+        return Button(action: action) {
+            HStack(spacing: 24) {
+                ProviderBrandMark(provider: kind, size: 64)
+                Text(verbatim: kind.displayName)
+                    .font(.system(size: 32, weight: .semibold))
+                Spacer(minLength: 24)
+                Image(systemName: "chevron.forward")
+            }
+            .padding(24)
+            .frame(width: 720, height: 88)
+        }
+        .buttonStyle(SettingsFocusButtonStyle(size: .contained))
+        .focused($focusedChoice, equals: provider)
+        .accessibilityIdentifier(provider == .iptv ? "provider-choice-iptv" : "provider-choice-stremio")
     }
 }
 

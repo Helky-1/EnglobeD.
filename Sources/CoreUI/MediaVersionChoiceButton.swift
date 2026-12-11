@@ -17,6 +17,8 @@ public struct MediaVersionChoiceButton: View {
     private let presentation: MediaVersion.PickerPresentation
     private let isSelected: Bool
     private let isFocused: Bool
+    private let isEnabled: Bool
+    private let blockReason: String?
     private let action: () -> Void
     @Environment(\.themePalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
@@ -27,11 +29,15 @@ public struct MediaVersionChoiceButton: View {
         presentation: MediaVersion.PickerPresentation,
         isSelected: Bool = false,
         isFocused: Bool = false,
+        isEnabled: Bool = true,
+        blockReason: String? = nil,
         action: @escaping () -> Void
     ) {
         self.presentation = presentation
         self.isSelected = isSelected
         self.isFocused = isFocused
+        self.isEnabled = isEnabled && blockReason == nil
+        self.blockReason = blockReason
         self.action = action
     }
 
@@ -40,12 +46,15 @@ public struct MediaVersionChoiceButton: View {
             label
                 .padding(.horizontal, 6)
                 .padding(.vertical, 8)
-                .environment(\.themePalette, isFocused ? .light : palette)
-                .environment(\.colorScheme, isFocused ? .light : colorScheme)
+                .opacity(isEnabled ? 1 : 0.45)
+                .environment(\.themePalette, isFocused && isEnabled ? .light : palette)
+                .environment(\.colorScheme, isFocused && isEnabled ? .light : colorScheme)
         }
         .plozzActionButton(role: .secondary)
         .buttonBorderShape(.roundedRectangle(radius: 16))
+        .disabled(!isEnabled)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(blockReason.map(Text.init(verbatim:)) ?? Text(""))
     }
 
     private var label: some View {
@@ -69,6 +78,12 @@ public struct MediaVersionChoiceButton: View {
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(Text(verbatim: releaseName))
+                }
+                if let blockReason {
+                    Text(verbatim: blockReason)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if !presentation.badges.isEmpty {
                     versionBadges(languages: languages)
@@ -177,12 +192,14 @@ public struct MediaVersionPicker: View {
                             MediaVersionChoiceButton(
                                 presentation: .init(version, locale: locale),
                                 isSelected: version.id == selectedVersionID,
-                                isFocused: focusedID == version.id
+                                isFocused: focusedID == version.id,
+                                blockReason: version.selectionBlockReason
                             ) {
                                 dismiss()
                                 onSelect(version.id)
                             }
                             .focused($focusedID, equals: version.id)
+                            .disabled(version.selectionBlockReason != nil)
                             .accessibilityIdentifier("version-choice-\(version.id)")
                         }
                         .onAppear { focusedID = selectedVersionID ?? inventory.first?.id }

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "message": "User session expired",
+    "code": 2
+  }
+}

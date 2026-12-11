@@ -229,12 +229,13 @@ public enum DetailPlaybackSelection {
                 for: item, sources: sources ?? item.sources,
                 activeAccountID: candidates.first?.sourceAccountID ?? item.sourceAccountID
             )
-            for version in ordered where !version.isExternalSource {
-                if let match = matchingVersion(version.id, in: candidates, for: item) {
+            for version in ordered where !version.isExternalSource && version.isSelectableInPicker {
+                if let match = matchingVersion(version.id, in: candidates, for: item),
+                   match.isSelectableInPicker {
                     return match.id
                 }
             }
-            return nil
+            return candidates.first(where: \.isSelectableInPicker)?.id
         }
         let key = versionPreferenceKey(for: item)
         // An exact file id, but ONLY for a title whose key is its own — a movie

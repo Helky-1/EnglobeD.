@@ -10,6 +10,7 @@ import CoreUI
 import FeatureHomeCore
 import FeatureProfiles
 import FeatureAuth
+import FeatureStremio
 import FeatureDiscovery
 import FeatureDiscoveryCore
 import FeatureHome
@@ -463,14 +464,29 @@ public struct RootView: View {
                     ),
                     onCancel: { providerSetupRouter.reauthenticationAccount = nil }
                 ) { model in
-                    AuthView(
-                        server: account.server, deviceID: model.deviceID, verificationOnly: true,
-                        onAuthenticated: model.complete,
-                        onCancel: {
-                            model.cancel()
-                            providerSetupRouter.reauthenticationAccount = nil
-                        }
-                    )
+                    if account.server.provider == .stremio {
+                        StremioSignInView(
+                            deviceID: model.deviceID,
+                            reconnecting: account.session(
+                                token: appState.accountsProviders.accountStore.token(for: account.id) ?? ""
+                            ),
+                            showsCancelButton: true,
+                            onAuthenticated: model.complete,
+                            onCancel: {
+                                model.cancel()
+                                providerSetupRouter.reauthenticationAccount = nil
+                            }
+                        )
+                    } else {
+                        AuthView(
+                            server: account.server, deviceID: model.deviceID, verificationOnly: true,
+                            onAuthenticated: model.complete,
+                            onCancel: {
+                                model.cancel()
+                                providerSetupRouter.reauthenticationAccount = nil
+                            }
+                        )
+                    }
                 }
             }
         case .newServer:
@@ -1403,6 +1419,9 @@ private struct OnboardingPageContent: View {
                 reconnectingIPTV: appState.pendingIPTVAccount.map {
                     $0.session(token: appState.accountsProviders.accountStore.token(for: $0.id) ?? "")
                 },
+                reconnectingStremio: appState.pendingStremioAccount.map {
+                    $0.session(token: appState.accountsProviders.accountStore.token(for: $0.id) ?? "")
+                },
                 onMediaBrowserServerSelected: { server in
                     guard permitsSetup() else { return }
                     appState.selectServer(server)
@@ -1420,6 +1439,17 @@ private struct OnboardingPageContent: View {
                           }) != false,
                           appState.didAuthenticate(session, activateIPTVAccount: previous == nil) else {
                         throw IPTVAuthViewModel.CompletionError.persistence
+                    }
+                },
+                onStremioAuthenticated: { [previous = appState.pendingStremioAccount] session in
+                    guard permitsSetup(),
+                          previous.map({ original in
+                              appState.accountsProviders.navigationAccounts.contains {
+                                  $0.id == original.id && $0.credentialRevision == original.credentialRevision
+                              }
+                          }) != false,
+                          appState.didAuthenticate(session) else {
+                        throw StremioAuthViewModel.CompletionError.persistence
                     }
                 },
                 onCancel: cancel,

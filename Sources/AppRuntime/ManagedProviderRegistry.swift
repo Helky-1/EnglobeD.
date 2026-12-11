@@ -4,6 +4,7 @@ import UIKit
 #endif
 import CoreNetworking
 import ProviderIPTV
+import ProviderStremio
 import FeatureLiveTVCore
 import Foundation
 
@@ -23,6 +24,9 @@ public enum ManagedProviderRegistry {
     ) -> ProviderRegistry {
         let registry = ProviderRegistry()
         registerIPTV(into: registry, durableStore: durableStore)
+        registry.register(.stremio) { context in
+            try StremioProvider(context: context)
+        }
         return registry
     }
 

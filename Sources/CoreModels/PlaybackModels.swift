@@ -4,10 +4,14 @@ import Foundation
 public enum SubtitleDeliverySource: Hashable, Sendable {
     case localFile(URL)
     case authenticatedHTTP(AuthenticatedHTTPPlaybackLocator)
+    /// Credential-free remote sidecar (e.g. Stremio addon subtitle URL).
+    case publicHTTP(URL)
 
     public var immediateURL: URL? {
-        guard case .localFile(let url) = self else { return nil }
-        return url
+        switch self {
+        case .localFile(let url), .publicHTTP(let url): return url
+        case .authenticatedHTTP: return nil
+        }
     }
 }
 
@@ -508,6 +512,9 @@ public struct PlaybackRequest: Hashable, Sendable {
     /// Ordered ISO-639 subtitle languages to steer the engine's initial subtitle
     /// selection at load, the subtitle counterpart to `preferredAudioLanguages`.
     public var preferredSubtitleLanguages: [String] = []
+    /// Optional HTTP headers the engine should attach when fetching `streamURL`
+    /// (e.g. Stremio addon `proxyHeaders.request`). Never log values.
+    public var httpHeaders: [String: String] = [:]
 
     public init(
         item: MediaItem,
@@ -525,7 +532,8 @@ public struct PlaybackRequest: Hashable, Sendable {
         scrubPreview: ScrubPreviewSource? = nil,
         sourceProvider: ProviderKind? = nil,
         serverName: String? = nil,
-        sourceFileName: String? = nil
+        sourceFileName: String? = nil,
+        httpHeaders: [String: String] = [:]
     ) {
         self.item = item
         self.playbackSource = nil
@@ -545,6 +553,7 @@ public struct PlaybackRequest: Hashable, Sendable {
         self.sourceProvider = sourceProvider
         self.serverName = serverName
         self.sourceFileName = sourceFileName
+        self.httpHeaders = httpHeaders
     }
 
     public init(

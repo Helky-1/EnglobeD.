@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "id": "tt0944947",
+    "type": "series",
+    "name": "Game of Thrones",
+    "poster": "https://example.com/got.jpg",
+    "background": "https://example.com/got-bg.jpg",
+    "logo": "https://example.com/got-logo.png",
+    "releaseInfo": "2011-2019",
+    "imdbRating": "9.2",
+    "genres": ["Action", "Adventure", "Drama"],
+    "description": "Nine noble families fight for control.",
+    "runtime": "57 min",
+    "cast": ["Emilia Clarke", "Kit Harington"],
+    "director": ["David Benioff"],
+    "videos": [
+      {
+        "id": "tt0944947:1:1",
+        "title": "Winter Is Coming",
+        "season": 1,
+        "episode": 1,
+        "released": "2011-04-17T00:00:00.000Z",
+        "thumbnail": "https://example.com/s1e1.jpg",
+        "overview": "Ned Stark becomes Hand of the King."
+      },
+      {
+        "id": "tt0944947:1:2",
+        "name": "The Kingsroad",
+        "season": 1,
+        "episode": 2,
+        "released": "2011-04-24T00:00:00.000Z"
+      },
+      {
+        "broken": true
+      }
+    ],
+    "trailers": [
+      {"ytId": "KPLWWIOCOOQ", "name": "Trailer"}
+    ],
+    "links": [
+      {
+        "name": "9.2",
+        "category": "imdb",
+        "url": "https://www.imdb.com/title/tt0944947/"
+      }
+    ]
+  }
+}

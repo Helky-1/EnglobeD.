@@ -640,9 +640,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         PlozzigenPlaybackFailure.addDecoderEvidence(to: &evidence, info: info, error: error)
         return evidence
     }
-        if evidence.request != nil { evidence.transport = .webDAV }
-        return evidence
-    }
 
     public func loadArchive(url: URL, httpHeaders: [String: String], requestedDuration: TimeInterval?) async throws {
         // Decoder metadata only: a guide replay is not a library item.
@@ -1179,7 +1176,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         } else {
             isLocalFile = (request.streamURL ?? source?.publicURL)?.isFileURL == true
         }
-        let options = Self.onDemandLoadOptions(
+        var options = Self.onDemandLoadOptions(
             losslessAudioEnabled: losslessAudioPreference(),
             dolbyVisionFELConversion: request.dolbyVisionFELConversion
                 && Self.supportsFELConversion(for: request),
@@ -1191,6 +1188,9 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             readAhead: isLocalFile || request.suppressOrdinaryWatchReporting
                 ? .default : readAheadPreference()
         )
+        if !request.httpHeaders.isEmpty {
+            options.httpHeaders = request.httpHeaders
+        }
         return options
     }
 

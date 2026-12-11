@@ -1,0 +1,12 @@
+{
+  "result": {
+    "authKey": "secret-auth-key-value",
+    "user": {
+      "id": "user-1",
+      "email": "user@example.com",
+      "fbId": null,
+      "appleId": null,
+      "avatar": null
+    }
+  }
+}

@@ -741,7 +741,7 @@ final class SubtitleTrackController {
     func resolveSubtitleDeliveryURL(_ track: MediaTrack) async throws -> URL? {
         guard let source = track.deliverySource else { return nil }
         switch source {
-        case .localFile(let url):
+        case .localFile(let url), .publicHTTP(let url):
             return url
         case .authenticatedHTTP(let locator):
             return try await host?.trackAuthenticatedHTTPResolver?.resolve(locator)

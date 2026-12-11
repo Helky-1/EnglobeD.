@@ -200,6 +200,7 @@ public final class AppState {
     public private(set) var pendingOnboardingProvider: ProviderKind?
     @ObservationIgnored public private(set) var pendingIPTVPlaylist: LiveTVPlaylistSource?
     @ObservationIgnored public private(set) var pendingIPTVAccount: Account?
+    @ObservationIgnored public private(set) var pendingStremioAccount: Account?
     /// Additional server identity being added from a profile's "Watching as"
     /// page. Carries enough context to select the new account after persistence.
     private var pendingAdditionalUser: (serverKey: String, profileID: String)?
@@ -1293,6 +1294,7 @@ public final class AppState {
         pendingOnboardingProvider = nil
         pendingIPTVPlaylist = nil
         pendingIPTVAccount = nil
+        pendingStremioAccount = nil
         if completesAdditionalIdentity {
             // "Add Another User" is an identity change on an existing server,
             // not a new-server onboarding. The existing Libraries screen will
@@ -1792,6 +1794,7 @@ public final class AppState {
         pendingOnboardingProvider = nil
         pendingIPTVPlaylist = nil
         pendingIPTVAccount = nil
+        pendingStremioAccount = nil
         pendingLibrarySelectionAccountIDs = []
         pendingOnboardingContinuation = nil
         pendingPlexUserApplyToAccountIDs = []
@@ -1854,15 +1857,20 @@ public final class AppState {
 
     /// Begins adding another account from inside the signed-in app.
     public func addAccount(
-        provider: ProviderKind? = nil, playlist: LiveTVPlaylistSource? = nil, iptvAccount: Account? = nil
+        provider: ProviderKind? = nil,
+        playlist: LiveTVPlaylistSource? = nil,
+        iptvAccount: Account? = nil,
+        stremioAccount: Account? = nil
     ) {
         if let iptvAccount, !accountsProviders.navigationAccounts.contains(iptvAccount) { return }
+        if let stremioAccount, !accountsProviders.navigationAccounts.contains(stremioAccount) { return }
         plexHomeUsers.clearUserSelection()
         if case .ready = state { accountSetupOriginProfileID = profilesModel.activeProfileID }
         // A fresh add-account flow always starts at the provider chooser.
         pendingOnboardingProvider = provider
         pendingIPTVPlaylist = playlist
         pendingIPTVAccount = iptvAccount
+        pendingStremioAccount = stremioAccount
         apply(.addAccountRequested)
     }
 
@@ -1875,6 +1883,7 @@ public final class AppState {
         plexHomeUsers.clearUserSelection()
         pendingIPTVPlaylist = nil
         pendingIPTVAccount = nil
+        pendingStremioAccount = nil
         if pendingAdditionalUser != nil {
             // This auth screen was opened from Watching as, not from the server
             // picker. The Libraries navigation stack remains mounted underneath;

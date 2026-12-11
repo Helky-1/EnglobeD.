@@ -37,6 +37,8 @@ settings:
 packages:
   Plozz:
     path: .
+  StremioKit:
+    path: Packages/StremioKit
 
 targets:
   Englobed:

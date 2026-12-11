@@ -532,16 +532,20 @@ public final class NativeVideoEngine: VideoEngine {
         injectableSubtitles: [InjectableSubtitle]
     ) -> AVURLAsset {
         subtitleLoader = nil
+        let headerOptions: [String: Any] = request.httpHeaders.isEmpty
+            ? [:]
+            : ["AVURLAssetHTTPHeaderFieldsKey": request.httpHeaders]
         guard !request.isManifestStream else {
             HandoffDiagnostics.emit("native ASSET route=provider-manifest")
-            return makeGainHLSAsset?(.playlist(streamURL)) ?? AVURLAsset(url: streamURL)
+            return makeGainHLSAsset?(.playlist(streamURL))
+                ?? AVURLAsset(url: streamURL, options: headerOptions.isEmpty ? nil : headerOptions)
         }
         guard !streamURL.isFileURL,
               !injectableSubtitles.isEmpty,
               let duration = request.item.runtime,
               duration > 0 else {
             HandoffDiagnostics.emit("native ASSET route=original-url")
-            return AVURLAsset(url: streamURL)
+            return AVURLAsset(url: streamURL, options: headerOptions.isEmpty ? nil : headerOptions)
         }
         let composer = SubtitleHLSComposer(
             videoURL: streamURL,

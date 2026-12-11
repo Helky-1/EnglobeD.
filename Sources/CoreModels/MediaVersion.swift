@@ -110,6 +110,12 @@ public struct MediaVersion: Codable, Hashable, Identifiable, Sendable {
     /// already authoritative.
     public var sourceMetadata: MediaSourceMetadata?
 
+    /// When set, the version picker shows this row greyed out and non-selectable
+    /// (e.g. a Stremio torrent/YouTube/external stream that Englobed cannot play).
+    public var selectionBlockReason: String?
+
+    public var isSelectableInPicker: Bool { selectionBlockReason == nil }
+
     public init(
         id: String,
         name: String? = nil,
@@ -131,7 +137,8 @@ public struct MediaVersion: Codable, Hashable, Identifiable, Sendable {
         sourceAccountID: String? = nil,
         providerMediaSourceID: String? = nil,
         sourceMetadata: MediaSourceMetadata? = nil,
-        externalLink: ExternalMediaLink? = nil
+        externalLink: ExternalMediaLink? = nil,
+        selectionBlockReason: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -154,6 +161,7 @@ public struct MediaVersion: Codable, Hashable, Identifiable, Sendable {
         self.providerMediaSourceID = providerMediaSourceID
         self.sourceMetadata = sourceMetadata
         self.externalLink = externalLink
+        self.selectionBlockReason = selectionBlockReason
     }
 
     public var playbackMediaSourceID: String? {

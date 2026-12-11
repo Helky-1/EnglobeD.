@@ -14,6 +14,7 @@ import FeaturePlayback
 import MetadataKit
 import FeatureSearch
 import FeatureSettings
+import FeatureStremio
 import FeatureProfiles
 import RatingsService
 
@@ -1222,6 +1223,9 @@ struct MainTabView: View {
             )
             .settingsPageBackground()
             .environment(Self.subtitleStyleDestination)
+            .environment(\.accountAccessToken) { [accountsProviders] accountID in
+                accountsProviders.accountStore.token(for: accountID)
+            }
     }
 
     /// Extracted from `body`: the `HomeTab` initializer takes ~40 arguments and,

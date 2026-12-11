@@ -2,12 +2,11 @@ import Foundation
 
 /// The media backends Englobed can talk to.
 ///
-/// IPTV is functional; Stremio and Twitch are reserved for future work.
+/// IPTV and Stremio are functional; Twitch remains reserved for future work.
 /// Features above the provider layer use ``MediaProvider`` and its capability
 /// contracts; a provider kind does not imply support for every media feature.
 public enum ProviderKind: String, Codable, Sendable, CaseIterable {
     case iptv
-    /// TODO(Englobed): Stremio catalog integration — no implementation yet.
     case stremio
     /// TODO(Englobed): Twitch live integration — no implementation yet.
     case twitch
@@ -29,7 +28,7 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable {
     }
 
     /// Provider kinds that have a registered factory and sign-in flow today.
-    public static let functionalCases: [ProviderKind] = [.iptv]
+    public static let functionalCases: [ProviderKind] = [.iptv, .stremio]
 
     public var isFunctional: Bool { Self.functionalCases.contains(self) }
 
@@ -41,18 +40,28 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    public var metadataRichnessRank: Int { 0 }
+    public var metadataRichnessRank: Int {
+        switch self {
+        case .stremio: return 1
+        case .iptv, .twitch: return 0
+        }
+    }
 
     public var usesMediaBrowserAPI: Bool { false }
 
-    public var supportsAccountReauthentication: Bool { false }
+    public var supportsAccountReauthentication: Bool {
+        switch self {
+        case .stremio: true
+        case .iptv, .twitch: false
+        }
+    }
 
     public var permitsCredentialTransfer: Bool { true }
 
     public var playbackInfoIsIdempotent: Bool {
         switch self {
-        case .iptv: return false
-        case .stremio, .twitch: return false
+        case .stremio: return true
+        case .iptv, .twitch: return false
         }
     }
 

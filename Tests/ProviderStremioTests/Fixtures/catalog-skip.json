@@ -1,0 +1,28 @@
+{
+  "metas": [
+    {
+      "id": "tt0111161",
+      "type": "movie",
+      "name": "The Shawshank Redemption",
+      "poster": "https://example.com/poster.jpg",
+      "background": "https://example.com/bg.jpg",
+      "logo": "https://example.com/logo.png",
+      "releaseInfo": "1994",
+      "imdbRating": "9.3",
+      "genres": ["Drama"],
+      "description": "Two imprisoned men bond over years.",
+      "extraIgnored": 1
+    },
+    {
+      "id": "broken",
+      "type": 123
+    },
+    {
+      "id": "tt0068646",
+      "type": "movie",
+      "name": "The Godfather",
+      "imdbRating": 9.2,
+      "genres": ["Crime", "Drama"]
+    }
+  ]
+}

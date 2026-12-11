@@ -151,15 +151,18 @@ public final class PlaybackVersionChoiceModel {
         try Task.checkCancellation()
         guard owner == id, isCurrent() else { throw CancellationError() }
         let versions = PlayerVersionSelection.versions(for: item)
+        // Stremio defaults to manual stream choice; other providers keep automatic.
+        let resolvedMode = settings.settings.versionSelectionMode
+            ?? (provider.kind == .stremio ? .askEveryTime : .automatic)
         guard versions.count > 1
-                || (settings.settings.versionSelectionMode == .serverOrder && !versions.isEmpty)
+                || (resolvedMode == .serverOrder && !versions.isEmpty)
         else { return item }
         let selectedID = DetailPlaybackSelection.preferredVersionID(
             for: item, versions: versions, versionOverride: nil,
             preferences: preferences, capabilities: capabilities,
-            mode: settings.settings.versionSelectionMode ?? .automatic
+            mode: resolvedMode
         )
-        if let mode = settings.settings.versionSelectionMode, mode != .askEveryTime {
+        if resolvedMode != .askEveryTime {
             guard let selectedID,
                   let selected = PlayerVersionSelection.selecting(
                     selectedID, in: item, explicit: item.explicitSourceSelection,

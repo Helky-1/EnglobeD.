@@ -40,7 +40,11 @@ let package = Package(
         .library(name: "HeroUI", targets: ["HeroUI"]),
         .library(name: "OpenSubtitlesService", targets: ["OpenSubtitlesService"]),
         .library(name: "NavigationUpdateLink", targets: ["NavigationUpdateLink"]),
+        .library(name: "ProviderStremio", targets: ["ProviderStremio"]),
+        .library(name: "FeatureStremio", targets: ["FeatureStremio"]),
+    ],
     dependencies: [
+        .package(path: "Packages/StremioKit"),
         // AetherEngine — production media player engine for Apple platforms.
         // FFmpeg demuxes, VideoToolbox decodes, AVPlayer handles Dolby Atmos.
         // Powers the native HLS-fMP4 remux path for MKV → DoVi + Atmos + seek.
@@ -272,6 +276,27 @@ let package = Package(
             dependencies: ["CoreModels", "CoreNetworking"],
             linkerSettings: [.linkedLibrary("sqlite3")]
         ),
+        .target(
+            name: "ProviderStremio",
+            dependencies: [
+                "CoreModels",
+                "CoreNetworking",
+                "CoreSecureStore",
+                .product(name: "StremioKit", package: "StremioKit"),
+            ]
+        ),
+        .target(
+            name: "FeatureStremio",
+            dependencies: [
+                "CoreModels",
+                "CoreNetworking",
+                "CoreUI",
+                "CoreSecureStore",
+                "FeatureAuthCore",
+                "ProviderStremio",
+                .product(name: "StremioKit", package: "StremioKit"),
+            ]
+        ),
                 .target(
             name: "RatingsService",
             dependencies: ["CoreModels", "CoreNetworking"]
@@ -291,11 +316,11 @@ let package = Package(
         ),
         .target(
             name: "FeatureAuthCore",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "ProviderIPTV"]
+            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "ProviderIPTV", "ProviderStremio"]
         ),
         .target(
             name: "FeatureAuth",
-            dependencies: ["CoreModels", "CoreUI", "FeatureAuthCore"]
+            dependencies: ["CoreModels", "CoreUI", "FeatureAuthCore", "FeatureStremio", "ProviderStremio"]
         ),
         .target(
             name: "FeatureHomeCore",
@@ -354,7 +379,9 @@ let package = Package(
         ),
         .target(
             name: "FeatureSettings",
-            dependencies: ["CoreModels", "CoreUI", "CoreNetworking", "FeatureProfiles", "OpenSubtitlesService"]
+            dependencies: ["CoreModels", "CoreUI", "CoreNetworking", "FeatureProfiles", "OpenSubtitlesService",
+                "FeatureStremio"
+            ]
         ),
         .target(
             name: "FeatureProfiles",
@@ -558,6 +585,8 @@ let package = Package(
                 "FeaturePlayback",
                 "FeatureWatchlistCore",
                 "ProviderIPTV",
+                "ProviderStremio",
+                "FeatureStremio",
                 "CoreSecureStore",
                 "RatingsService",
             ]
@@ -574,6 +603,8 @@ let package = Package(
                 "FeatureDiscovery",
                 "FeatureDiscoveryCore",
                 "FeatureAuth",
+                "FeatureStremio",
+                "ProviderStremio",
                 "FeatureHomeCore",
                 "MetadataKit",
                 "RatingsService",
@@ -657,7 +688,18 @@ let package = Package(
             name: "RatingsServiceTests",
             dependencies: ["RatingsService", "CoreModels", "CoreNetworking"]
         ),
-                                                                        .testTarget(
+        .testTarget(
+            name: "ProviderStremioTests",
+            dependencies: [
+                "ProviderStremio",
+                "CoreModels",
+                "CoreNetworking",
+                "CoreSecureStore",
+                .product(name: "StremioKit", package: "StremioKit"),
+            ],
+            resources: [.copy("Fixtures")]
+        ),
+.testTarget(
             name: "FeatureAuthTests",
             dependencies: ["FeatureAuthCore", "CoreModels", "CoreNetworking"]
         ),
