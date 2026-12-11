@@ -96,4 +96,32 @@ final class StremioMappingTests: XCTestCase {
         XCTAssertEqual(tracks[0].deliverySource?.immediateURL?.absoluteString, "https://cdn.example.com/en.vtt")
         XCTAssertTrue(tracks[0].isExternal)
     }
+
+    func testSeasonZeroSpecialsOrderedLast() {
+        let videos = [
+            Video(id: "tt1:0:1", season: 0, episode: 1),
+            Video(id: "tt1:1:1", season: 1, episode: 1),
+            Video(id: "tt1:2:1", season: 2, episode: 1),
+        ]
+        XCTAssertEqual(StremioMapping.orderedSeasonNumbers(from: videos), [1, 2, 0])
+        let special = StremioMapping.seasonItem(seriesID: "tt1", seriesTitle: "Show", season: 0, accountID: nil)
+        XCTAssertEqual(special.title, "Specials")
+    }
+
+    func testFutureEpisodeNotPlayable() {
+        let future = Date().addingTimeInterval(86_400)
+        let video = Video(id: "tt1:1:9", title: "Soon", season: 1, episode: 9, released: future)
+        let item = StremioMapping.episodeItem(from: video, seriesID: "tt1", seriesTitle: "Show", accountID: nil)
+        XCTAssertFalse(item.locallyValidatedPlayableSource)
+        XCTAssertFalse(item.isPlayed)
+        XCTAssertNotNil(item.scheduledAirDate)
+    }
+
+    func testLegacyCatalogIDStillParses() {
+        let legacy = "https://addon.example/manifest.json\u{1f}movie\u{1f}top"
+        let parsed = StremioCatalogID(rawValue: legacy)
+        XCTAssertEqual(parsed?.type, "movie")
+        XCTAssertEqual(parsed?.catalogID, "top")
+        XCTAssertTrue(parsed?.rawValue.contains("|") == true)
+    }
 }

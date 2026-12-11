@@ -73,7 +73,7 @@ public enum StremioMapping {
     ) -> MediaItem {
         MediaItem(
             id: StremioSeasonID.make(seriesID: seriesID, season: season),
-            title: "Season \(season)",
+            title: season == 0 ? "Specials" : "Season \(season)",
             kind: .season,
             parentTitle: seriesTitle,
             seasonNumber: season,
@@ -87,10 +87,13 @@ public enum StremioMapping {
         from video: MetaVideo,
         seriesID: String,
         seriesTitle: String,
-        accountID: String?
+        accountID: String?,
+        now: Date = Date()
     ) -> MediaItem {
         let season = video.season ?? 0
-        MediaItem(
+        let released = video.released
+        let isFuture = released.map { $0 > now } ?? false
+        var media = MediaItem(
             id: video.id,
             title: video.title ?? "Episode \(video.episode ?? 0)",
             kind: .episode,
@@ -100,10 +103,20 @@ public enum StremioMapping {
             episodeNumber: video.episode,
             seriesID: seriesID,
             seasonID: StremioSeasonID.make(seriesID: seriesID, season: season),
+            releaseDate: isFuture ? nil : released,
+            isPlayed: false,
             posterURL: url(video.thumbnail),
             providerIDs: providerIDs(for: video.id),
-            sourceAccountID: accountID
+            sourceAccountID: accountID,
+            locallyValidatedPlayableSource: !isFuture,
+            scheduledAirDate: isFuture ? released : nil
         )
+        if isFuture {
+            media.hasBeenPlayed = false
+            media.resumePosition = nil
+            media.playedPercentage = nil
+        }
+        return media
     }
 
     public static func item(
@@ -148,20 +161,26 @@ public enum StremioMapping {
         }
     }
 
+    public static func accessibilityHint(for playability: PlayabilityClass) -> String? {
+        blockReason(for: playability)
+    }
+
     public static func version(
         from classified: ClassifiedStream,
         addonName: String?,
         index: Int
     ) -> MediaVersion {
         let stream = classified.stream
-        let titleParts = [stream.name, stream.title ?? stream.description]
+        let secondary = [stream.title ?? stream.description]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        let uniqueTitles = titleParts.reduce(into: [String]()) { result, part in
-            if result.last != part { result.append(part) }
-        }
-        let label = ([addonName].compactMap { $0 } + uniqueTitles)
-            .joined(separator: "\n")
+        let primary = addonName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let labelParts = ([primary].compactMap { $0 } + secondary)
+        let label = labelParts.joined(separator: "\n")
+        let textBlob = [stream.name, stream.title, stream.description, stream.behaviorHints.filename]
+            .compactMap { $0 }
+            .joined(separator: " ")
+        let dims = resolutionDimensions(from: textBlob)
         let idSeed = [
             addonName ?? "",
             stream.url ?? stream.ytId ?? stream.infoHash ?? stream.externalUrl ?? "\(index)",
@@ -169,23 +188,38 @@ public enum StremioMapping {
             stream.title ?? "",
         ].joined(separator: "|")
         return MediaVersion(
-            id: "stremio-stream:\(idSeed.hashValue)",
+            id: "stremio-stream:\(stableHash(idSeed))",
             name: label.isEmpty ? (addonName ?? "Stream") : label,
             fileName: stream.behaviorHints.filename,
+            width: dims?.width,
+            height: dims?.height,
             sizeBytes: stream.behaviorHints.videoSize,
             isDefault: index == 0 && classified.playability.isPlayable,
+            videoRange: hdrHint(from: textBlob),
             selectionBlockReason: blockReason(for: classified.playability)
         )
     }
 
-    public static func subtitleTracks(from items: [SubtitleItem], startingID: Int = 1) -> [MediaTrack] {
-        items.enumerated().compactMap { offset, item in
+    public static func subtitleTracks(
+        from items: [SubtitleItem],
+        addonName: String? = nil,
+        startingID: Int = 1,
+        preferredLanguages: [String] = []
+    ) -> [MediaTrack] {
+        let preferred = preferredLanguages.map { LanguageMatch.normalized($0) ?? $0.lowercased() }
+        let mapped: [(track: MediaTrack, language: String?, url: String)] = items.enumerated().compactMap { offset, item in
             guard let remote = url(item.url) else { return nil }
             let language = LanguageMatch.normalized(item.lang)
-            let title = language.flatMap { TrackLabeling.languageName(forCode: $0) }
+            let languageLabel = language.flatMap { TrackLabeling.languageName(forCode: $0) }
                 ?? item.lang
                 ?? "Subtitle"
-            return MediaTrack(
+            let title: String
+            if let addonName, !addonName.isEmpty {
+                title = "\(addonName) — \(languageLabel)"
+            } else {
+                title = languageLabel
+            }
+            let track = MediaTrack(
                 id: startingID + offset,
                 kind: .subtitle,
                 displayTitle: title,
@@ -193,7 +227,18 @@ public enum StremioMapping {
                 deliverySource: .publicHTTP(remote),
                 isExternal: true
             )
+            return (track, language?.lowercased(), remote.absoluteString)
         }
+        var seen = Set<String>()
+        let deduped = mapped.filter { entry in
+            seen.insert("\(entry.language ?? "")|\(entry.url)").inserted
+        }
+        return deduped.sorted { lhs, rhs in
+            let lRank = preferred.firstIndex(of: lhs.language ?? "") ?? Int.max
+            let rRank = preferred.firstIndex(of: rhs.language ?? "") ?? Int.max
+            if lRank != rRank { return lRank < rRank }
+            return lhs.track.id < rhs.track.id
+        }.map(\.track)
     }
 
     public static func url(_ string: String?) -> URL? {
@@ -241,5 +286,49 @@ public enum StremioMapping {
     public static func progress(offsetMillis: Int64, durationMillis: Int64) -> Double? {
         guard durationMillis > 0 else { return nil }
         return min(1, max(0, Double(offsetMillis) / Double(durationMillis)))
+    }
+
+    public static func orderedSeasonNumbers(from videos: [Video]) -> [Int] {
+        let seasons = Set(videos.compactMap(\.season))
+        let regular = seasons.filter { $0 != 0 }.sorted()
+        if seasons.contains(0) {
+            return regular + [0]
+        }
+        return regular
+    }
+
+    public static func resolutionDimensions(from text: String) -> (width: Int, height: Int)? {
+        let upper = text.uppercased()
+        let table: [(String, Int, Int)] = [
+            ("4320P", 7680, 4320), ("8K", 7680, 4320),
+            ("2160P", 3840, 2160), ("4K", 3840, 2160),
+            ("1440P", 2560, 1440),
+            ("1080P", 1920, 1080),
+            ("720P", 1280, 720),
+            ("576P", 1024, 576),
+            ("480P", 854, 480),
+        ]
+        for (token, width, height) in table where upper.contains(token) {
+            return (width, height)
+        }
+        return nil
+    }
+
+    public static func hdrHint(from text: String) -> String? {
+        let upper = text.uppercased()
+        if upper.contains("DOLBY VISION") || (upper.contains("DV") && upper.contains("HDR")) {
+            return "Dolby Vision"
+        }
+        if upper.contains("HDR10+") { return "HDR10+" }
+        if upper.contains("HDR10") || upper.contains("HDR") { return "HDR" }
+        return nil
+    }
+
+    private static func stableHash(_ value: String) -> String {
+        var hash: UInt64 = 5381
+        for byte in value.utf8 {
+            hash = ((hash << 5) &+ hash) &+ UInt64(byte)
+        }
+        return String(hash, radix: 16)
     }
 }

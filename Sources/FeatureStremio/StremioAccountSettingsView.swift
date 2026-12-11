@@ -32,9 +32,9 @@ public struct StremioAccountSettingsView: View {
                 SessionExpiredBanner(onReconnect: onReconnect)
                     .tvOSFocusSection()
             }
-            SettingsPanel(title: "Account") {
+            SettingsPanel(title: Self.accountTitle) {
                 VStack(alignment: .leading, spacing: 12) {
-                    LabeledContent("Email") {
+                    LabeledContent(Self.emailLabel) {
                         Text(verbatim: account.userName)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -42,13 +42,13 @@ public struct StremioAccountSettingsView: View {
                     NavigationLink {
                         StremioAddonsSettingsView(accountID: account.id, authKey: authKey)
                     } label: {
-                        Label("Addons", systemImage: "puzzlepiece.extension")
+                        Label(Self.addonsLabel, systemImage: "puzzlepiece.extension")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(SettingsFormButtonStyle())
                     .accessibilityIdentifier("stremio-account-addons-link")
                     Button(role: .destructive, action: onSignOut) {
-                        Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                        Label(Self.signOutLabel, systemImage: "rectangle.portrait.and.arrow.right")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(SettingsFormButtonStyle())
@@ -59,4 +59,25 @@ public struct StremioAccountSettingsView: View {
                 .tvOSFocusSection()
         }
     }
+
+    private static let accountTitle = LocalizedStringResource(
+        "stremio.account.title",
+        defaultValue: "Account",
+        comment: "Stremio settings panel title for the signed-in account."
+    )
+    private static let emailLabel = LocalizedStringResource(
+        "stremio.account.email",
+        defaultValue: "Email",
+        comment: "Label for the Stremio account email row."
+    )
+    private static let addonsLabel = LocalizedStringResource(
+        "stremio.account.addons",
+        defaultValue: "Addons",
+        comment: "Navigation link from Stremio account settings to the addons list."
+    )
+    private static let signOutLabel = LocalizedStringResource(
+        "stremio.account.signOut",
+        defaultValue: "Sign Out",
+        comment: "Destructive button that signs out of Stremio."
+    )
 }

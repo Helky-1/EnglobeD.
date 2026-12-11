@@ -2,7 +2,7 @@ import CoreModels
 import Foundation
 import StremioKit
 import XCTest
-@testable import FeatureStremio
+@testable import FeatureStremioCore
 
 @MainActor
 final class StremioAuthViewModelTests: XCTestCase {

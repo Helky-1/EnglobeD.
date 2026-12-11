@@ -1,7 +1,11 @@
 import Foundation
 import StremioKit
 
-/// Debounces Stremio library progress writes (30–60 s cadence + pause/stop).
+/// Debounces Stremio library progress writes (45 s cadence + pause/stop/background).
+///
+/// Writes are coalesced per library item id on a single actor so concurrent
+/// playback ticks never race. Never replaces a remote `timeOffset` that is
+/// already ahead unless `force` is set (pause/stop/background).
 actor StremioProgressReporter {
     private let minimumInterval: TimeInterval
     private var lastFlush: [String: Date] = [:]
@@ -19,18 +23,26 @@ actor StremioProgressReporter {
         force: Bool
     ) -> LibraryItem? {
         let now = clock()
-        pending[item.id] = item
+        if let existing = pending[item.id] ?? nil,
+           existing.state.timeOffset > item.state.timeOffset,
+           !force {
+            // Keep the more advanced pending offset.
+            return nil
+        }
+        pending[item.id] = preferNewerProgress(incoming: item, existing: pending[item.id])
         if force {
             lastFlush[item.id] = now
+            let flushed = pending[item.id]
             pending[item.id] = nil
-            return item
+            return flushed
         }
         if let previous = lastFlush[item.id], now.timeIntervalSince(previous) < minimumInterval {
             return nil
         }
         lastFlush[item.id] = now
+        let flushed = pending[item.id]
         pending[item.id] = nil
-        return item
+        return flushed
     }
 
     func flushPending() -> [LibraryItem] {
@@ -41,5 +53,13 @@ actor StremioProgressReporter {
         }
         pending.removeAll()
         return items
+    }
+
+    private func preferNewerProgress(incoming: LibraryItem, existing: LibraryItem?) -> LibraryItem {
+        guard let existing else { return incoming }
+        if incoming.state.timeOffset >= existing.state.timeOffset {
+            return incoming
+        }
+        return existing
     }
 }

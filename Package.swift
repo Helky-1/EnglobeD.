@@ -41,6 +41,7 @@ let package = Package(
         .library(name: "OpenSubtitlesService", targets: ["OpenSubtitlesService"]),
         .library(name: "NavigationUpdateLink", targets: ["NavigationUpdateLink"]),
         .library(name: "ProviderStremio", targets: ["ProviderStremio"]),
+        .library(name: "FeatureStremioCore", targets: ["FeatureStremioCore"]),
         .library(name: "FeatureStremio", targets: ["FeatureStremio"]),
     ],
     dependencies: [
@@ -286,14 +287,23 @@ let package = Package(
             ]
         ),
         .target(
-            name: "FeatureStremio",
+            name: "FeatureStremioCore",
             dependencies: [
                 "CoreModels",
                 "CoreNetworking",
-                "CoreUI",
                 "CoreSecureStore",
-                "FeatureAuthCore",
                 "ProviderStremio",
+                .product(name: "StremioKit", package: "StremioKit"),
+            ]
+        ),
+        .target(
+            name: "FeatureStremio",
+            dependencies: [
+                "CoreModels",
+                "CoreUI",
+                "FeatureStremioCore",
+                // Preview fixtures and LocalizedStringResource helpers surface
+                // StremioKit model types (AddonDescriptor / link challenge).
                 .product(name: "StremioKit", package: "StremioKit"),
             ]
         ),
@@ -700,9 +710,9 @@ let package = Package(
             resources: [.copy("Fixtures")]
         ),
         .testTarget(
-            name: "FeatureStremioTests",
+            name: "FeatureStremioCoreTests",
             dependencies: [
-                "FeatureStremio",
+                "FeatureStremioCore",
                 "ProviderStremio",
                 "CoreModels",
                 "CoreNetworking",
