@@ -1,6 +1,7 @@
 import Foundation
 
 /// Configuration Twitch (Client ID via Info.plist / env — jamais hardcodé en repo).
+/// Pas de client secret requis (device code flow) ; `clientSecret` reste optionnel.
 public struct TwitchConfig: Sendable {
     public var clientID: String
     public var clientSecret: String?
@@ -32,6 +33,7 @@ public struct TwitchConfig: Sendable {
         return TwitchConfig(clientID: clientID)
     }
 
+    /// Chat en lecture anonyme — pas de scope d’envoi.
     public static let defaultScopes = "user:read:follows"
 
     /// Client-ID public du site Twitch (GQL / player) — pas un secret.

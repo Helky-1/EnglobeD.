@@ -10,26 +10,36 @@ public protocol TwitchTokenStoring: Sendable {
 }
 
 #if canImport(Security)
+/// Keychain store — `service` / `accessGroup` injectables ; pas d’App Group ni Team ID en dur.
 public final class KeychainTwitchTokenStore: TwitchTokenStoring, @unchecked Sendable {
     private let service: String
     private let account: String
+    private let accessGroup: String?
 
     public init(
         service: String = "com.englobed.tv.twitch",
-        account: String = "oauth"
+        account: String = "oauth",
+        accessGroup: String? = nil
     ) {
         self.service = service
         self.account = account
+        self.accessGroup = accessGroup.flatMap { value in
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
     }
 
     public func load() -> TwitchTokens? {
-        let query: [String: Any] = [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
         ]
+        if let accessGroup {
+            query[kSecAttrAccessGroup as String] = accessGroup
+        }
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
         guard status == errSecSuccess, let data = item as? Data else { return nil }
@@ -38,11 +48,14 @@ public final class KeychainTwitchTokenStore: TwitchTokenStoring, @unchecked Send
 
     public func save(_ tokens: TwitchTokens) throws {
         let data = try JSONEncoder().encode(tokens)
-        let query: [String: Any] = [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
+        if let accessGroup {
+            query[kSecAttrAccessGroup as String] = accessGroup
+        }
         let attributes: [String: Any] = [kSecValueData as String: data]
         let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
@@ -58,11 +71,14 @@ public final class KeychainTwitchTokenStore: TwitchTokenStoring, @unchecked Send
     }
 
     public func clear() throws {
-        let query: [String: Any] = [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
+        if let accessGroup {
+            query[kSecAttrAccessGroup as String] = accessGroup
+        }
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw TwitchError.message("Keychain clear failed (\(status))")
