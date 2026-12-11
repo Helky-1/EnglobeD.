@@ -277,12 +277,13 @@ public struct SettingsView: View {
         self.navigation = navigation
     }
 
-    /// Direct service search also works on shares without a server subtitle catalog.
+    /// Direct OpenSubtitles search for providers that still use it. Stremio
+    /// supplies addon/stream sidecars instead and must not open that path.
     private var activeProfileCanDownloadSubtitles: Bool {
         accounts.contains { account in
             isAccountIncludedInActiveProfile(account.id)
-                && (account.server.provider.usesMediaBrowserAPI || [.stremio, .stremio].contains(account.server.provider)
-                    || (OpenSubtitlesClient.configured != nil && [.stremio, .iptv].contains(account.server.provider)))
+                && (account.server.provider.usesMediaBrowserAPI
+                    || (OpenSubtitlesClient.configured != nil && account.server.provider == .iptv))
         }
     }
 

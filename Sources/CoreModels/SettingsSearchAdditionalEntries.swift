@@ -236,8 +236,6 @@ extension SettingsSearchCatalog {
               keywords: "live television IPTV Xtream HLS MPEG TS stream format"),
         .init("watcher-server-user", page: .accountLibraries, title: "Watching as",
               keywords: "account profile sources libraries watching as server user"),
-        .init("watcher-plex-user", page: .accountLibraries, title: "Plex Home user",
-              keywords: "account profile sources libraries watching as server user"),
         .init("cross-server-watch-sync", page: .trackers, title: "Sync watch state across servers",
               keywords: "watch state synchronize watched progress across servers"),
         .init("tracker-enabled-trakt", page: .trakt, title: "Use Trakt", keywords: "enable tracker report playback scrobble movies episodes"),

@@ -511,14 +511,14 @@ public final class StremioProvider: MediaProvider, CapabilityReporting, Watchlis
     private func metaDetail(for id: String) async throws -> MetaDetail {
         if let cached = await metaCache.get()?[id] { return cached }
         let addons = try await enabledAddons()
-        let typeHint: String = {
-            if id.contains(":") { return "series" }
-            return "movie"
-        }()
+        // Prefer series for episode-shaped ids (`tt…:s:e`); otherwise probe both.
+        let typeOrder: [String] = id.contains(":")
+            ? ["series", "movie", "channel"]
+            : ["movie", "series", "channel"]
         var lastError: Error?
         for addon in addons {
             let client = AddonClient(transportURL: addon.transportUrl, transport: transport)
-            for type in [typeHint, "series", "movie", "channel"] {
+            for type in typeOrder {
                 do {
                     let detail = try await client.meta(type: type, id: id)
                     var map = await metaCache.get() ?? [:]

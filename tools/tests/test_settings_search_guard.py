@@ -338,7 +338,6 @@ class RepositoryCoverageTests(unittest.TestCase):
 
     def test_source_preferences_require_anchors_on_the_actual_controls(self):
         cases = [
-            ("ProfileSourceDetail", "body", "SettingsPageLink", "watcher-plex-user"),
             ("ProfileSourceDetail", "body", "Button", "watcher-server-user"),
             ("ProfileSourceDetail", "formatPicker", "Menu", "source-live-stream-format"),
             ("ProfileSourceDetail", "formatPicker", "SettingsControlMenu", "source-live-stream-format"),

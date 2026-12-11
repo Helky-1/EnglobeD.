@@ -61,10 +61,11 @@ public struct ProfileSourcesView: View {
                             } label: {
                                 SettingsDisclosureLabel {
                                     HStack(spacing: 12) {
-                                        ProviderBrandMark(provider: account.server.provider, size: 32,
-                                                          mediaShareTransport: account.server.provider == .stremio
-                                                            ? MediaShareTransportKind(mediaShareScheme: account.server.baseURL.scheme) : nil,
-                                                          siteURL: account.server.baseURL)
+                                        ProviderBrandMark(
+                                            provider: account.server.provider,
+                                            size: 32,
+                                            siteURL: account.server.baseURL
+                                        )
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(verbatim: profile.sourceDisplayName(for: account, enrolledName: enrolledNames[account.id]))
                                             subtitle(for: account)
@@ -181,7 +182,6 @@ public struct ProfileSourcesView: View {
             scope.discoveredLibraries.value?.contains { $0.accountID == candidate.id } == true
         } ?? accounts.first
         if libraryAccount?.id == account.id { targets.append("profile-library-inclusion") }
-        if accounts.first(where: { $0.server.provider == .stremio })?.id == account.id { targets.append("watcher-plex-user") }
         if accounts.first(where: { $0.server.provider.usesMediaBrowserAPI })?.id == account.id { targets.append("watcher-server-user") }
         if formatAccountID == account.id { targets.append("source-live-stream-format") }
         return targets
@@ -227,22 +227,9 @@ public struct ProfileSourceDetail<LiveControls: View>: View {
             GroupedSettingsPage(verbatim: profile.sourceDisplayName(for: account, enrolledName: enrolledName),
                                 backIdentifier: "profile-source-back") {
                 librarySection(scope, account: account)
-                if account.server.provider == .stremio, scope.onRescanShare != nil {
-                    ShareLibraryStatusPanel(account: account) { id in
-                        guard let (scope, _, _) = current else { return }
-                        scope.onRescanShare?(id)
-                    }
-                }
                 if account.server.provider == .stremio {
                     SettingsSectionGroup {
-                        SettingsPageLink {
-                            PlexLinkedUserDetailView(scope: scope, accountID: accountID, canManage: { current != nil })
-                        } label: {
-                            LabeledContent("Watching as", value: profile.homeUserBinding(forPlexAccount: accountID)?.name
-                                           ?? account.userName)
-                        }
-                        .settingsActionRow()
-                        .settingsSearchAnchor("watcher-plex-user")
+                        LabeledContent("Signed in as", value: account.userName)
                     }
                 } else if account.server.provider.usesMediaBrowserAPI {
                     SettingsSectionGroup {
@@ -261,18 +248,12 @@ public struct ProfileSourceDetail<LiveControls: View>: View {
                         formatPicker(liveFormat)
                     }
                 }
-                if let setup, !profile.isKids {
-                    if [.stremio, .stremio, .stremio, .stremio].contains(account.server.provider) {
-                        SettingsSectionGroup("Connection addresses") {
-                            ServerAddressSettingsLink(accounts: [account])
+                if let setup, !profile.isKids, account.server.provider == .iptv {
+                    SettingsSectionGroup {
+                        Button("Edit connection", systemImage: "pencil") {
+                            if let (_, _, source) = current { setup.connectIPTV(account: source) }
                         }
-                    } else if account.server.provider == .iptv {
-                        SettingsSectionGroup {
-                            Button("Edit connection", systemImage: "pencil") {
-                                if let (_, _, source) = current { setup.connectIPTV(account: source) }
-                            }
-                            .settingsActionRow()
-                        }
+                        .settingsActionRow()
                     }
                 }
                 SettingsSectionGroup {

@@ -50,15 +50,16 @@ private struct MyLibrariesContentView: View {
 
     private func searchGroup(for target: String) -> ServerAccountGroup? {
         let candidates = allGroups.filter {
-            target == "watcher-plex-user" ? $0.providerKind == .stremio
-                : target == "watcher-server-user" ? $0.providerKind != .stremio : true
+            target == "watcher-server-user"
+                ? $0.providerKind.usesMediaBrowserAPI
+                : true
         }
         return candidates.first(where: isWatching) ?? candidates.first
     }
 
     private func searchFallbacks(for group: ServerAccountGroup) -> [String] {
         guard !isWatching(group) else { return [] }
-        return ["profile-library-inclusion", "watcher-server-user", "watcher-plex-user"].filter {
+        return ["profile-library-inclusion", "watcher-server-user"].filter {
             searchGroup(for: $0)?.serverKey == group.serverKey
         }
     }
@@ -82,13 +83,8 @@ private struct MyLibrariesContentView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     SettingsPageHeader(SettingsCopy.libraries)
                     ProfileLibrariesSummary(profile: scope.activeProfile)
-                    if searchRequest?.targetID == "watcher-plex-user",
-                       searchGroup(for: "watcher-plex-user") == nil {
-                        Text("Add a Plex server to choose a Plex user.")
-                            .focusable()
-                            .settingsSearchAnchor("watcher-plex-user")
-                    } else if searchRequest?.targetID == "watcher-server-user",
-                              searchGroup(for: "watcher-server-user") == nil {
+                    if searchRequest?.targetID == "watcher-server-user",
+                       searchGroup(for: "watcher-server-user") == nil {
                         Text("Add a media server to choose who you watch as.")
                             .focusable()
                             .settingsSearchAnchor("watcher-server-user")
@@ -200,11 +196,6 @@ private struct MyLibrariesContentView: View {
                         Text("Libraries")
                             .font(.caption.weight(.semibold))
                             .plozzForeground(.secondary)
-                        if scope.presentation == .settings, group.providerKind == .stremio {
-                            SettingsLibraryUpdateStatus(shareIDs: Set(
-                                group.accounts.filter { scope.isAccountIncludedInActiveProfile($0.id) }.map(\.id)
-                            ))
-                        }
                         librarySection(for: group)
                     }
 
@@ -235,26 +226,14 @@ private struct MyLibrariesContentView: View {
     // MARK: - Watching as (identity)
 
     /// Who this profile is on the server. Shown only while the server is on and
-    /// only when it has a watcher identity (Plex Home users / Jellyfin sign-ins) —
-    /// the card gates media shares out before calling this.
+    /// only when it has a watcher identity — IPTV/Stremio skip this section.
     @ViewBuilder
     private func watchingAs(_ group: ServerAccountGroup) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Watching as")
                 .font(.caption.weight(.semibold))
                 .plozzForeground(.secondary)
-            if group.providerKind == .stremio {
-                ForEach(group.accounts) { account in
-                    plexIdentityLink(account)
-                        .settingsSearchAnchor(
-                            group.serverKey == searchGroup(for: "watcher-plex-user")?.serverKey
-                                && account.id == group.accounts.first?.id
-                                ? "watcher-plex-user" : "watcher-plex-\(account.id)"
-                        )
-                }
-            } else {
-                jellyfinIdentity(group)
-            }
+            jellyfinIdentity(group)
         }
     }
 
