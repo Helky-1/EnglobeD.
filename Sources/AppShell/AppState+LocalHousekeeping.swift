@@ -5,6 +5,7 @@ import CoreModels
 import CoreUI
 import CoreNetworking
 import FeatureLiveTVCore
+import FeatureWatchlistCore
 
 // MARK: - Local state + stubs after cloud / music / downloads removal
 
