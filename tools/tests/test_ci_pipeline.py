@@ -374,8 +374,8 @@ class HostedRunnerTests(unittest.TestCase):
         self.addCleanup(self.fixture.cleanup)
         self.root = Path(self.fixture.name)
         (self.root / "tools/lib").mkdir(parents=True)
-        (self.root / "Plozz.xcodeproj").mkdir()
-        (self.root / "Plozz.xcodeproj/project.pbxproj").touch()
+        (self.root / "Englobed.xcodeproj").mkdir()
+        (self.root / "Englobed.xcodeproj/project.pbxproj").touch()
         for name in ("run-focus-tests.sh", "run-bounded.py", "xcresult-summary.py"):
             shutil.copyfile(ROOT / "tools" / name, self.root / "tools" / name)
         (self.root / "tools/lib/apple-build-lease.sh").write_text(
@@ -547,7 +547,7 @@ class CacheKeyTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f"fixture {name}\n")
         (self.root / "Package.resolved").write_text('{"version": 3, "pins": [{"identity": "dep"}]}')
-        project = self.root / "Plozz.xcodeproj"
+        project = self.root / "Englobed.xcodeproj"
         project.mkdir()
         (project / "project.pbxproj").write_text(
             "CURRENT_PROJECT_VERSION = 123;\nMARKETING_VERSION = 2026.9.16;\nPRODUCT_NAME = Plozz;\n"
@@ -698,7 +698,7 @@ class CacheKeyTests(unittest.TestCase):
         names = (
             "project.yml", "tools/generate-project.sh", ".github/workflows/ci.yml",
             "tools/run-tests.sh", "tools/run-focus-tests.sh", "tools/lib/swift-package-storage.sh",
-            "Plozz.xcodeproj/project.pbxproj", "Plozz.xcodeproj/Plozz.xcscheme",
+            "Englobed.xcodeproj/project.pbxproj", "Englobed.xcodeproj/Plozz.xcscheme",
         )
         for name in names:
             with self.subTest(name=name):
@@ -712,7 +712,7 @@ class CacheKeyTests(unittest.TestCase):
 
     def test_only_volatile_version_values_are_normalized_not_build_settings(self):
         before = self.keys()
-        path = self.root / "Plozz.xcodeproj/project.pbxproj"
+        path = self.root / "Englobed.xcodeproj/project.pbxproj"
         path.write_text(
             "CURRENT_PROJECT_VERSION = 124;\nMARKETING_VERSION = 2026.9.17;\nPRODUCT_NAME = Plozz;\n"
         )
@@ -750,7 +750,7 @@ class CacheKeyTests(unittest.TestCase):
 
     def test_explicit_key_inputs_cannot_be_symlinked_outside_the_workspace(self):
         outside = self.outside_directory()
-        for name in (*CACHE.CONFIG_INPUTS, "Plozz.xcodeproj/project.pbxproj"):
+        for name in (*CACHE.CONFIG_INPUTS, "Englobed.xcodeproj/project.pbxproj"):
             with self.subTest(name=name):
                 path = self.root / name
                 target = outside / name.replace("/", "-")
@@ -786,15 +786,15 @@ class CacheKeyTests(unittest.TestCase):
             self.keys()
 
     def test_generated_project_root_symlink_is_not_traversed(self):
-        project = self.root / "Plozz.xcodeproj"
-        outside = self.outside_directory() / "Plozz.xcodeproj"
+        project = self.root / "Englobed.xcodeproj"
+        outside = self.outside_directory() / "Englobed.xcodeproj"
         project.rename(outside)
         project.symlink_to(outside, target_is_directory=True)
         with self.assertRaises(OSError):
             self.keys()
 
     def test_generated_scheme_and_workspace_symlinks_are_not_read(self):
-        project = self.root / "Plozz.xcodeproj"
+        project = self.root / "Englobed.xcodeproj"
         outside = self.outside_directory()
         for name in ("Plozz.xcscheme", "contents.xcworkspacedata"):
             with self.subTest(name=name):

@@ -282,10 +282,10 @@ def input_fingerprints(root: Path) -> tuple[str, str]:
         if PurePosixPath(name).name == "Secrets.local.xcconfig":
             raise ValueError("CI cache must not contain a build with local secrets")
         inputs[name] = workspace_text(root, name)
-    inputs["Plozz.xcodeproj/project.pbxproj"] = normalized_project(
-        workspace_text(root, "Plozz.xcodeproj/project.pbxproj")
+    inputs["Englobed.xcodeproj/project.pbxproj"] = normalized_project(
+        workspace_text(root, "Englobed.xcodeproj/project.pbxproj")
     )
-    for name in metadata_files(root, "Plozz.xcodeproj"):
+    for name in metadata_files(root, "Englobed.xcodeproj"):
         if name.endswith(".xcscheme") or PurePosixPath(name).name == "contents.xcworkspacedata":
             inputs[name] = workspace_text(root, name)
     return digest(packages), digest(inputs)

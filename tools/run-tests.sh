@@ -29,7 +29,7 @@
 #
 # ── Self-heal (preserved) ────────────────────────────────────────────────────
 # The always-present `Plozz-Package` scheme is what makes build-once possible, but
-# a stray generated `Plozz.xcodeproj` in the working copy shadows the Swift package
+# a stray generated `Englobed.xcodeproj` in the working copy shadows the Swift package
 # so `Plozz-Package` won't resolve. When we need it and it's shadowed, we move the
 # project aside and restore it on exit (normal, error, or signal).
 #
@@ -203,7 +203,7 @@ for container in ("project","workspace"):
 MOVED_PROJECT=""
 restore_project() {
   if [[ -n "$MOVED_PROJECT" && -e "$MOVED_PROJECT" ]]; then
-    mv "$MOVED_PROJECT" "Plozz.xcodeproj"
+    mv "$MOVED_PROJECT" "Englobed.xcodeproj"
     MOVED_PROJECT=""
   fi
 }
@@ -308,11 +308,11 @@ scheme_exists() { grep -qxF -- "$1" <<<"$AVAILABLE_SCHEMES"; }
 # blocks resolution (restored on exit). Returns 0 if Plozz-Package is usable.
 ensure_package_scheme() {
   scheme_exists "Plozz-Package" && return 0
-  if [[ -d "Plozz.xcodeproj" ]]; then
-    echo "run-tests.sh: Plozz.xcodeproj is shadowing the Swift package — moving it aside so 'Plozz-Package' resolves (restored on exit)."
-    MOVED_PROJECT="$(pwd)/.Plozz.xcodeproj.run-tests-aside"
+  if [[ -d "Englobed.xcodeproj" ]]; then
+    echo "run-tests.sh: Englobed.xcodeproj is shadowing the Swift package — moving it aside so 'Plozz-Package' resolves (restored on exit)."
+    MOVED_PROJECT="$(pwd)/.Englobed.xcodeproj.run-tests-aside"
     rm -rf "$MOVED_PROJECT"
-    mv "Plozz.xcodeproj" "$MOVED_PROJECT"
+    mv "Englobed.xcodeproj" "$MOVED_PROJECT"
     AVAILABLE_SCHEMES="$(list_schemes)"
   fi
   scheme_exists "Plozz-Package"
@@ -543,7 +543,7 @@ elif all_are_test_targets "${SCHEMES[@]}"; then
   # ephemeral scoped scheme. Skips the ~90% of the module graph (and all the
   # heavy external deps) that the requested suites don't touch. The scoped
   # scheme lives in the package's .swiftpm dir, so the package must be the
-  # resolved container — move a shadowing generated Plozz.xcodeproj aside first.
+  # resolved container — move a shadowing generated Englobed.xcodeproj aside first.
   if ! ensure_package_scheme; then
     echo "run-tests.sh: FAILED — could not resolve the Swift package (needed to build a scoped subset)."
     exit 1
