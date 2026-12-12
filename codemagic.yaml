@@ -1,3 +1,11 @@
+# Englobed tvOS — unsigned IPA for Signulous sideload.
+#
+# Toolchain: `xcode: latest` tracks the newest image (tvOS 27 / Xcode 27.x when
+# available). On SDK regression, pin e.g. `xcode: 27.0` here and note the pin in
+# docs/build-codemagic-signulous.md; reopen `latest` after the fix.
+# Platform floor: Config/version.xcconfig → TVOS_DEPLOYMENT_TARGET (26.0).
+# Do not change SWIFT_VERSION / SWIFT_STRICT_CONCURRENCY in this workflow.
+
 workflows:
   englobed-tvos:
     name: Englobed tvOS
@@ -27,12 +35,16 @@ workflows:
         script: |
           set -euo pipefail
           brew install xcodegen
+      - name: Check localization (en + fr only)
+        script: |
+          set -euo pipefail
+          chmod +x scripts/check-localization.sh
+          scripts/check-localization.sh
       - name: Unit tests (non-blocking)
         ignore_failure: true
         script: |
           set -euo pipefail
           tools/generate-project.sh
-          # Package / hosted unit tests when the runner can resolve the graph.
           # Failures must not block the unsigned IPA artefact.
           xcodebuild test \
             -project Englobed.xcodeproj \

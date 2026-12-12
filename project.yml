@@ -3,8 +3,9 @@ options:
   bundleIdPrefix: com.englobed
   # English is the source language for App/Resources/Localizable.xcstrings.
   developmentLanguage: en
+  # Must match Config/version.xcconfig → TVOS_DEPLOYMENT_TARGET (single source).
   deploymentTarget:
-    tvOS: "18.0"
+    tvOS: "26.0"
   createIntermediateGroups: true
 
 settings:
@@ -14,18 +15,13 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     # Sideload / Codemagic unsigned archive: no Apple team. Signulous resigns later.
     LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
-    # Build number (CFBundleVersion) fallback. tools/generate-project.sh bakes the
-    # real value into the generated project on every regenerate — from the git
-    # commit count (local/device/simulator builds) or PLOZZ_BUILD_NUMBER (the
-    # fastlane `build` lane passes latest TestFlight build + 1). This literal only
-    # survives if the project is generated with a bare `xcodegen generate`.
+    # Version / platform floor: Config/version.xcconfig is the source of truth.
+    # tools/generate-project.sh may bake CURRENT_PROJECT_VERSION from $BUILD_NUMBER
+    # (Codemagic) or git commit count; MARKETING_VERSION stays in lockstep for the
+    # app and Top Shelf extension.
     CURRENT_PROJECT_VERSION: 1
-    # Marketing version (CFBundleShortVersionString) fallback. Defined once here so
-    # the app and Top Shelf extension share the same value (the extension's
-    # CFBundleShortVersionString must match the parent app's). tools/generate-project.sh
-    # reads the stable Apple version from the release catalog, or an explicitly
-    # validated PLOZZ_MARKETING_VERSION override. Never derive it from today's date.
     MARKETING_VERSION: "0.1"
+    TVOS_DEPLOYMENT_TARGET: "26.0"
     PLOZZ_DEV_FEATURE_LABEL: ""
   configs:
     Debug:
@@ -46,7 +42,7 @@ targets:
   Englobed:
     type: application
     platform: tvOS
-    deploymentTarget: "18.0"
+    deploymentTarget: "26.0"
     sources:
       - path: App/Plozz
       - path: App/Shared
@@ -77,6 +73,10 @@ targets:
         # opt-in per-branch build sets it to " <slug>" so the separate app reads
         # "Plozz <slug>" and is distinguishable on the Apple TV home screen.
         CFBundleDisplayName: Englobed
+        CFBundleName: Englobed
+        CFBundleLocalizations:
+          - en
+          - fr
         # tvOS expects image-stack names here. actool's alternate-icon setting
         # emits the dictionary used by iOS, which Apple rejects on tvOS.
         CFBundleIcons:
@@ -206,28 +206,18 @@ targets:
         LastFmAPIKey: "$(LASTFM_API_KEY)"
         LastFmSharedSecret: "$(LASTFM_SHARED_SECRET)"
         # Local network access is required for LAN server discovery on tvOS.
-        NSLocalNetworkUsageDescription: "Plozz uses your local network to discover Jellyfin and Emby servers and media shares automatically."
+        NSLocalNetworkUsageDescription: "Englobed uses your local network to reach IPTV playlists and Stremio addons hosted on your LAN."
+        # Bonjour only when a service is actually used. Pairing remains optional.
         NSBonjourServices:
-          - _jellyfin._tcp
-          - _emby._tcp
-          # SMB file servers (NAS, macOS/Windows file sharing) advertise
-          # themselves as _smb._tcp; used to auto-discover local media shares.
-          - _smb._tcp
-          # Sync & Setup device pairing ("set up from another device"): the TV
-          # advertises this service so a configured phone/tablet can find it and
-          # transfer setup over the local network.
           - ${PLOZZ_PAIRING_SERVICE_TYPE}
-        # Jellyfin servers are user-controlled and frequently plain HTTP — on the
-        # LAN, behind a reverse proxy, or over Tailscale (the 100.64.0.0/10 CGNAT
-        # range, which is NOT covered by NSAllowsLocalNetworking). Since the user
-        # explicitly enters their own server address, allow arbitrary HTTP loads
-        # so Tailscale IPs (http://100.x.x.x:8096) and MagicDNS names resolve,
-        # as do public-IP IPTV playlists/guides. Do NOT add NSAllowsLocalNetworking
-        # here: when present, iOS/tvOS ignore NSAllowsArbitraryLoads entirely.
+        # ATS: IPTV playlists and Stremio addons are user-supplied hosts that are
+        # frequently plain HTTP (LAN, Tailscale CGNAT, public playlist mirrors).
+        # NSAllowsArbitraryLoads is intentional; do NOT add NSAllowsLocalNetworking
+        # or tvOS ignores NSAllowsArbitraryLoads entirely.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         # Deep links that launch the app straight into playback, used by the
-        # Top Shelf extension's cards (e.g. plozz://item/<id>).
+        # Top Shelf extension's cards (e.g. englobed://item/<id>).
         CFBundleURLTypes:
           - CFBundleURLName: com.englobed.tv.deeplink
             CFBundleURLSchemes:
@@ -272,6 +262,8 @@ targets:
     configFiles:
       Debug: Config/Secrets.xcconfig
       Release: Config/Secrets.xcconfig
+      # Version floor + marketing version (shared with Top Shelf via bake).
+      # Secrets.xcconfig remains the per-config overlay for API keys.
     dependencies:
       - package: Plozz
         product: AppShell
@@ -287,7 +279,7 @@ targets:
   EnglobedTopShelf:
     type: com.apple.product-type.tv-app-extension
     platform: tvOS
-    deploymentTarget: "18.0"
+    deploymentTarget: "26.0"
     sources:
       - path: TopShelf/ContentProvider.swift
       - path: TopShelf/PrivacyInfo.xcprivacy

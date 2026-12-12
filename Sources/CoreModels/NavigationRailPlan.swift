@@ -98,12 +98,13 @@ public enum NavigationDestinationDefaults {
         englobedTabBar()
     }
 
-    /// Englobed shell: Accueil, Live TV, Twitch, Réglages (phase 4B ; structure finale phase 5).
+    /// Englobed shell: Accueil, Live TV, Twitch, Recherche, Réglages.
     public static func englobedTabBar() -> [String] {
         [
             NavigationLibraryLayout.homeKey,
             NavigationLibraryLayout.liveTVKey,
             NavigationLibraryLayout.twitchKey,
+            NavigationLibraryLayout.searchKey,
             NavigationLibraryLayout.settingsKey,
         ]
     }

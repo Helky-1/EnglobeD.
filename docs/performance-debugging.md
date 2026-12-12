@@ -24,6 +24,25 @@ Labo et workloads : [performance-lab.md](performance-lab.md).
 Télémétrie opt-in historique (`PLZXFAN_STDOUT=1`, tags `HOME*`, `DETAIL*`) —
 counts/hashes seulement, jamais titres/URLs/secrets.
 
+## os_signpost / Instruments (phase 5)
+
+`EnglobedSignposts` (`Sources/CoreModels/EnglobedSignposts.swift`) émet des
+intervalles sous :
+
+| Champ | Valeur |
+| --- | --- |
+| Subsystem | `com.englobed.tv` |
+| Category | `performance` |
+
+Intervalles :
+
+- `launch.to_first_frame` — cold start jusqu’au premier rendu de coquille
+- `navigation.open_detail` — ouverture d’un détail
+- `playback.start.stremio` / `playback.start.twitch` — démarrage lecture
+
+Dans Instruments : modèle **os_signpost** ou **Points of Interest**, filtrer le
+subsystem. Sur device, lancer une Time Profiler + os_signpost pendant le scénario.
+
 ## Hors scope
 
 Matrices multi-serveurs Plex/Jellyfin, shares, musique, téléchargements iOS,

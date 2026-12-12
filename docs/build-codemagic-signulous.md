@@ -4,74 +4,92 @@ Englobed se distribue en **sideload** : IPA non signée produite en CI
 (Codemagic), puis signée avec **Signulous**. Ce n’est pas un chemin
 TestFlight / App Store / fastlane.
 
+## Version minimale tvOS (source unique)
+
+| Clé | Fichier | Valeur phase 5 |
+| --- | --- | --- |
+| `TVOS_DEPLOYMENT_TARGET` | [`Config/version.xcconfig`](../Config/version.xcconfig) | **26.0** |
+| `MARKETING_VERSION` | même fichier | `0.1` (ajuster ici uniquement) |
+
+`project.yml` (`options.deploymentTarget.tvOS` + réglages) et les
+`Package.swift` (`.tvOS(.v26)`) **doivent** rester alignés sur ce fichier.
+Toute API plus récente que 26.0 doit être derrière `#available(tvOS X, *)`
+avec repli fonctionnel.
+
+Build number (`CFBundleVersion`) :
+
+1. `$BUILD_NUMBER` Codemagic (préféré en CI), ou
+2. `$PLOZZ_BUILD_NUMBER` / compteur de commits via `tools/generate-project.sh`,
+3. sinon le fallback de `Config/version.xcconfig`.
+
 ## Prérequis
 
 - Projet généré via XcodeGen (`tools/generate-project.sh`).
-- Script IPA prévu : `scripts/make-ipa.sh` (migration ; l’helper historique
-  `tools/build-unsigned-ipa.sh tvos` peut encore exister dans l’arbre).
-- Compte Codemagic et app **Signulous** (ou flux équivalent de re-signature).
+- Script IPA : `scripts/make-ipa.sh`.
+- Compte Codemagic et app **Signulous** (re-signature sideload).
 
 ## Variables d’environnement
 
-Ne jamais committer ces valeurs. Les injecter dans Codemagic (groupe de
-variables **`englobed`**) et/ou le poste de signature :
+Ne jamais committer ces valeurs. Groupe Codemagic **`englobed`** :
 
 | Variable | Usage |
 | --- | --- |
-| `TWITCH_CLIENT_ID` | Client OAuth Twitch (device code) |
-| `TMDB_BEARER_TOKEN` | Métadonnées / artwork TMDB |
+| `TWITCH_CLIENT_ID` | Client OAuth Twitch (device code) ; vide → UI « non configuré » |
+| `TMDB_BEARER_TOKEN` | Métadonnées / artwork TMDB ; vide → fallback désactivé |
+| `BUILD_NUMBER` | Injecté par Codemagic dans `CFBundleVersion` |
 
-Autres secrets de signing Signulous (certificat, profil, mot de passe) restent
-dans Signulous / le coffre CI — pas dans le dépôt.
+Secrets de signing Signulous restent dans Signulous — pas dans le dépôt.
+
+## Toolchain Xcode
+
+`codemagic.yaml` utilise `xcode: latest` (SDK tvOS 27 / Xcode 27.x quand
+disponible). En cas de régression de compilation liée au SDK :
+
+1. Consulter [Codemagic Xcode versions](https://docs.codemagic.io/yaml-basic-configuration/managing-xcode-versions/).
+2. Épingler explicitement, par exemple `xcode: 27.0` (ou la dernière 27.x
+   connue bonne).
+3. Documenter le pin dans le commentaire d’en-tête du workflow et rouvrir
+   `latest` après correction.
+
+`SWIFT_VERSION` (5.9) et `SWIFT_STRICT_CONCURRENCY` (complete) ne sont **pas**
+migrés dans cette phase.
 
 ## Pas à pas Codemagic
 
-1. Créer / lier le dépôt Englobed dans Codemagic.
-2. Configurer le workflow **tvOS** : toolchain Xcode compatible, pas de cible
-   iOS.
-3. Attacher le groupe de variables **`englobed`** (`TWITCH_CLIENT_ID`,
-   `TMDB_BEARER_TOKEN`, …).
-4. Étapes typiques :
-   - checkout ;
-   - `tools/generate-project.sh` (ou équivalent CI) ;
-   - `scripts/make-ipa.sh` → artefact **IPA non signée** ;
-   - publier l’artefact du build (téléchargement manuel ou stockage CI).
-5. Vérifier que l’IPA contient le binaire tvOS, les frameworks AetherEngine /
-   FFmpeg, et **aucune** signature d’équipe attendue pour la distribution
-   store.
+1. Lier le dépôt Englobed dans Codemagic.
+2. Workflow **`englobed-tvos`** (`codemagic.yaml`) : toolchain latest, pas de
+   cible iOS.
+3. Attacher le groupe **`englobed`**.
+4. Étapes : warn secrets → XcodeGen → `scripts/check-localization.sh` → tests
+   (non bloquants) → `scripts/make-ipa.sh` → artefacts
+   `build/Englobed-<version>-<build>.ipa` + archive.
+5. Vérifier dans l’IPA : `Payload/Englobed.app/PlugIns/*TopShelf*` et bundle id
+   extension = `<BUNDLE_ID>.TopShelf`.
 
 ## Import dans Signulous
 
 1. Télécharger l’IPA non signée depuis Codemagic.
-2. Ouvrir Signulous → importer l’IPA.
-3. Choisir certificat + profil de provisioning **entreprise / sideload**
-   adaptés à tvOS.
-4. Signer (y compris frameworks embarqués si l’outil le demande).
-5. Installer sur Apple TV via le canal sideload habituel (Wi‑Fi / USB / MDM
-   selon votre setup).
-
-Ne pas réutiliser des lanes fastlane / TestFlight Plozz pour Englobed.
+2. Signulous → importer l’IPA.
+3. Certificat + profil **entreprise / sideload** tvOS (app + extension).
+4. Signer (frameworks embarqués inclus si demandé).
+5. Installer sur Apple TV (Mac / Wi‑Fi / USB selon setup).
 
 ## Limites sous signature entreprise / sideload
 
-Certaines capacités Apple exigent des entitlements que beaucoup de profils
-entreprise ou wildcards **ne accordent pas** :
-
-| Capacité | Risque |
+| Capacité | Comportement attendu |
 | --- | --- |
-| **Top Shelf** (App Groups) | Peut rester vide si le groupe d’apps n’est pas provisionné |
-| **CloudKit / iCloud** | Sync multi-appareils peut être indisponible |
-| Associated Domains / push | Hors besoin Englobed sideload typique |
+| **Top Shelf + App Group** | Peut être inaccessible. L’extension **doit** alors afficher le contenu **statique** (visuel brand) sans crash ; la raison est journalisée sans secret (`noContainer` / snapshot vide). |
+| **Keychain partagé** | Peut échouer sous le même profil ; la lecture in-app (Stremio / Twitch / IPTV) n’en dépend pas pour Top Shelf. |
+| **Révocation certificat** | Réinstaller après re-signature Signulous. |
+| CloudKit / Push / Associated Domains | Hors besoin Englobed sideload. |
 
-La **lecture** (HTTP Stremio, IPTV, HLS Twitch via AetherEngine) ne dépend pas
-de Top Shelf ni de CloudKit. Documenter toute régression de lecture comme un
-bug packaging / frameworks, pas comme une limite Top Shelf.
-
-Détail historique sur le contenu d’une IPA non signée et ce qu’une
-re-signature remplace : [unsigned-ipa-signing.md](unsigned-ipa-signing.md).
+La **lecture** (HTTP Stremio, IPTV, HLS Twitch) ne dépend pas de Top Shelf.
+Voir aussi [unsigned-ipa-signing.md](unsigned-ipa-signing.md).
 
 ## Vérifications
 
-- L’IPA Codemagic s’installe après Signulous sur une Apple TV de test.
+- IPA Codemagic s’installe après Signulous sur une Apple TV de test.
 - Twitch device login et un flux Stremio HTTP / chaîne IPTV démarrent.
-- Aucun secret n’apparaît dans les logs CI ni dans l’artefact texte.
+- Top Shelf : dynamique si App Group OK ; sinon image statique, pas d’erreur
+  utilisateur.
+- Aucun secret dans les logs CI ni l’artefact texte.

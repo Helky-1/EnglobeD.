@@ -50,13 +50,7 @@ struct SettingsAboutSection: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Bring all of your media together into one unified experience.")
-                        Text("Free forever and open source.")
-                    }
-                    .settingsHelperText()
-                    .fixedSize(horizontal: false, vertical: true)
-                    PrivacyPolicyLink()
-                        .buttonStyle(.bordered)
+                        EnglobedAboutExtras(version: version, build: build)
                 }
             }
             SettingsCommunityLinks(repoURL: repoURL, compact: true)
@@ -110,12 +104,7 @@ struct SettingsAboutSection: View {
                         .buttonStyle(SettingsFocusButtonStyle())
                     }
 
-                    Text("Bring all of your media together into one unified experience. Free forever and open source.")
-                        .font(.callout)
-                        .plozzForeground(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    PrivacyPolicyLink()
-                        .buttonStyle(.bordered)
+                    EnglobedAboutExtras(version: version, build: build)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

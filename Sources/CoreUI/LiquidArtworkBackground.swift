@@ -102,12 +102,8 @@ public struct LiquidArtworkBackground: View {
 
     @ViewBuilder
     private var gradientLayer: some View {
-        let colors = resolvedColors
-        if #available(tvOS 18.0, *) {
-            MeshLiquidLayer(colors: colors, animate: animate && !reduceMotion)
-        } else {
-            BlobLiquidLayer(colors: colors, animate: animate && !reduceMotion)
-        }
+        // tvOS deployment floor is 26.0 — MeshGradient path is always available.
+        MeshLiquidLayer(colors: resolvedColors, animate: animate && !reduceMotion)
     }
 
     /// Always hand the layers at least a few colors so the gradient has
@@ -133,9 +129,8 @@ public struct LiquidArtworkBackground: View {
     ]
 }
 
-// MARK: - tvOS 18+ mesh
+// MARK: - Mesh gradient
 
-@available(tvOS 18.0, *)
 private struct MeshLiquidLayer: View {
     var colors: [Color]
     var animate: Bool
@@ -189,38 +184,4 @@ private struct MeshLiquidLayer: View {
     }
 }
 
-// MARK: - Pre-tvOS 18 fallback
-
-private struct BlobLiquidLayer: View {
-    var colors: [Color]
-    var animate: Bool
-
-    var body: some View {
-        GeometryReader { proxy in
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !animate)) { context in
-                let t = animate ? context.date.timeIntervalSinceReferenceDate : 0
-                let size = proxy.size
-                ZStack {
-                    ForEach(Array(colors.prefix(5).enumerated()), id: \.offset) { index, color in
-                        Circle()
-                            .fill(color)
-                            .frame(width: size.width * 0.85, height: size.width * 0.85)
-                            .position(position(index: index, in: size, t: t))
-                            .blendMode(.plusLighter)
-                    }
-                }
-                .blur(radius: 140)
-                .opacity(0.85)
-            }
-        }
-    }
-
-    private func position(index: Int, in size: CGSize, t: TimeInterval) -> CGPoint {
-        let period = 10.0 + Double(index) * 2.5
-        let phase = Double(index) * 1.7
-        let x = 0.5 + 0.32 * sin(t / period + phase)
-        let y = 0.5 + 0.32 * cos(t / (period * 1.2) + phase)
-        return CGPoint(x: x * size.width, y: y * size.height)
-    }
-}
 #endif

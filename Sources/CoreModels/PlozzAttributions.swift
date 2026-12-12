@@ -68,9 +68,10 @@ public enum PlozzAttributions {
     }()
 
     public static let introduction =
-        "Plozz is free and open source under the GPL-3.0 license with an App Store "
-        + "exception. It is not affiliated with, endorsed, or certified by any of "
-        + "the projects or services listed below."
+        "Englobed is free and open source under the GPL-3.0 license with an App Store "
+        + "exception (LICENSE-EXCEPTION.md). It is derived from Plozz (Brandon Moore). "
+        + "It is not affiliated with, endorsed, or certified by any of the projects "
+        + "or services listed below."
 
     public static let entries: [PlozzAttribution] = [
         PlozzAttribution(

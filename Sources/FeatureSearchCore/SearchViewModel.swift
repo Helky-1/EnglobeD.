@@ -63,7 +63,7 @@ public final class SearchViewModel {
     public init(
         accounts: [ResolvedAccount],
         limit: Int = 40,
-        debounceMilliseconds: Int = 350,
+        debounceMilliseconds: Int = 300,
         identitySources: @escaping @Sendable (MediaItem) -> [MediaSourceRef] = { _ in [] },
         titleIndex: IdentityIndexSnapshotStore? = nil,
         spellingCorrection: (@MainActor (SearchTitleTypo) -> String?)? = nil,

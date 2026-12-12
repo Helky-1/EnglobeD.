@@ -10,16 +10,19 @@ import TopShelfKit
 import FeaturePlayback
 #endif
 
-/// Plozz — an open-source tvOS client for Jellyfin, Emby, Plex, and media shares.
+/// Englobed — Apple TV client for Stremio, IPTV, and Twitch (fork of Plozz).
 @main
 struct PlozzApp: App {
     @State private var launchProfiles: ProfilesModel?
     @State private var shell = LazyViewState<AppState>()
+    @State private var launchSignpost = EnglobedSignposts.begin(.launchToFirstFrame)
     #if DEBUG
     @State private var showsSubtitleFileMatchPreview = SubtitleFileMatchPreview.isRequested()
     #endif
 
     init() {
+        // Keep init light: no network. Profile restore and Top Shelf revoke stay
+        // bounded; client sessions for Stremio/IPTV/Twitch start lazily per tab.
         if !TopShelfSettingsModel.shared.settings.isEnabled { TopShelfPublisher.revoke() }
         _ = AppInstallation.current
         _launchProfiles = State(initialValue: SyncSetupLaunchPreparation.prepareProfiles())
@@ -30,17 +33,13 @@ struct PlozzApp: App {
             directory: nil
         )
         MainActor.assumeIsolated { MainThreadStallProbe.startIfRequested() }
-        // At process start, not behind any view. The hero-artwork trace latches so
-        // it survives a relaunch, and the switch that turns it back off therefore
-        // has to run somewhere that always runs — a tab-change hook does not, when
-        // the app opens on the profile picker and never reaches the tabs.
         HeroArtDiagnostics.armLatchIfTracing()
     }
 
     var body: some Scene {
         WindowGroup {
             // tvOS has no per-app language control in Settings.app, so this is the
-            // only way a household can run Plozz in a language other than the
+            // only way a household can run Englobed in a language other than the
             // device's. See CoreUI.AppLanguageScope.
             AppLanguageScope {
                 if !ReleaseChannelLaunch.shared.isReady {
@@ -63,6 +62,7 @@ struct PlozzApp: App {
                     }
                 }
             }
+            .onAppear { EnglobedSignposts.end(launchSignpost) }
             // Back must never quit the app just because focus hasn't settled —
             // see `TVBackButtonGuard`.
             .tvBackButtonGuard()
@@ -74,7 +74,7 @@ struct PlozzApp: App {
 }
 
 struct SearchPlozzIntent: ShowInAppSearchResultsIntent {
-    static let title: LocalizedStringResource = "Search Plozz"
+    static let title: LocalizedStringResource = "Search Englobed"
     static let searchScopes: [StringSearchScope] = [.general, .movies, .tv]
     @MainActor static let inbox = TVSearchIntentInbox()
 

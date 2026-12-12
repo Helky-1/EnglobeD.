@@ -5,8 +5,9 @@ import PackageDescription
 /// Foundation + CryptoKit + Security only — no external SPM dependencies.
 let package = Package(
     name: "TwitchKit",
+    // Match Config/version.xcconfig → TVOS_DEPLOYMENT_TARGET.
     platforms: [
-        .tvOS(.v18),
+        .tvOS(.v26),
         .macOS(.v14),
     ],
     products: [

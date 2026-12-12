@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "DiscMenuPlayer",
-    platforms: [.tvOS(.v18)],
+    platforms: [.tvOS(.v26)],
     products: [.library(name: "DiscMenuPlayer", type: .dynamic, targets: ["DiscMenuPlayer"])],
     dependencies: [
         .package(url: "https://github.com/brandomoore/AetherEngine",

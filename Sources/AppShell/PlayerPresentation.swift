@@ -68,6 +68,7 @@ struct PlayerPresentation: View {
     @State private var triedAccountIDs: Set<String> = []
     @State private var handoffTask: Task<Void, Never>?
     @State private var isPresented = true
+    @State private var stremioPlaybackSignpost: EnglobedSignposts.Token?
 
     init(
         request: PlayRequest,
@@ -140,8 +141,20 @@ struct PlayerPresentation: View {
                 )
             }
         }
-        .onAppear { isPresented = true }
+        .onAppear {
+            isPresented = true
+            stremioPlaybackSignpost = EnglobedSignposts.begin(.startPlaybackStremio)
+        }
+        .onChange(of: viewModel != nil, initial: false) { _, hasModel in
+            guard hasModel, let stremioPlaybackSignpost else { return }
+            EnglobedSignposts.end(stremioPlaybackSignpost)
+            self.stremioPlaybackSignpost = nil
+        }
         .onDisappear {
+            if let stremioPlaybackSignpost {
+                EnglobedSignposts.end(stremioPlaybackSignpost)
+                self.stremioPlaybackSignpost = nil
+            }
             isPresented = false
             versionChoice.cancel()
             handoffTask?.cancel()

@@ -1,0 +1,12 @@
+// Englobed version + platform floor — single source of truth for XcodeGen /
+// Codemagic. Do not duplicate these literals in project.yml or Package.swift
+// without updating this file and docs/build-codemagic-signulous.md.
+//
+// TVOS_DEPLOYMENT_TARGET: minimum OS for the app and Top Shelf extension.
+// MARKETING_VERSION: CFBundleShortVersionString (app + extension must match).
+// CURRENT_PROJECT_VERSION fallback; CI / generate-project.sh normally overrides
+// with $BUILD_NUMBER (Codemagic) or git commit count.
+
+TVOS_DEPLOYMENT_TARGET = 26.0
+MARKETING_VERSION = 0.1
+CURRENT_PROJECT_VERSION = 1

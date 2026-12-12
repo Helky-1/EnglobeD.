@@ -1,22 +1,52 @@
+import OSLog
 import TVServices
 
 /// Shared by the extension and tests, without the app's model or artwork stack.
 public enum TopShelfContentBuilder {
-    enum ReadStatus: String { case noContainer, noAuthorizedSnapshot, selectionChanged, empty, served }
+    /// Why the extension returned content or fell back to the static brand image.
+    /// `noContainer` / empty snapshot → tvOS shows the static Top Shelf asset
+    /// (required under Signulous when App Groups are unavailable).
+    public enum ReadStatus: String, Sendable {
+        case noContainer
+        case noAuthorizedSnapshot
+        case selectionChanged
+        case empty
+        case served
+    }
 
-    struct Response {
-        let status: ReadStatus
-        let directory: URL?
-        var content: (any TVTopShelfContent)?
-        var authorizationID: UUID?
+    public struct Response {
+        public let status: ReadStatus
+        public let directory: URL?
+        public var content: (any TVTopShelfContent)?
+        public var authorizationID: UUID?
+
+        /// Human-readable reason for logs (no secrets).
+        public var logReason: String {
+            switch status {
+            case .noContainer:
+                return "App Group container unavailable; using static Top Shelf image"
+            case .noAuthorizedSnapshot:
+                return "No authorized snapshot in shared container; using static Top Shelf image"
+            case .selectionChanged:
+                return "Snapshot authorization changed; withholding dynamic cards"
+            case .empty:
+                return "Authorized snapshot has no cards; using static Top Shelf image"
+            case .served:
+                return "Serving dynamic Top Shelf sections"
+            }
+        }
     }
 
     public static func currentContent() -> (any TVTopShelfContent)? {
         read().content
     }
 
-    static func read(files: () -> TopShelfStore.SnapshotFiles? = { TopShelfStore.files }) -> Response {
-        guard let source = files() else { return Response(status: .noContainer, directory: nil) }
+    /// Reads the shared snapshot. Never throws; a missing App Group degrades to
+    /// `content == nil` so tvOS shows the static brand Top Shelf image.
+    public static func read(files: () -> TopShelfStore.SnapshotFiles? = { TopShelfStore.files }) -> Response {
+        guard let source = files() else {
+            return Response(status: .noContainer, directory: nil)
+        }
         guard let snapshot = source.load() else {
             return Response(status: .noAuthorizedSnapshot, directory: source.directory)
         }
@@ -26,6 +56,17 @@ public enum TopShelfContentBuilder {
         }
         return Response(status: content == nil ? .empty : .served, directory: source.directory,
                         content: content, authorizationID: snapshot.authorizationID)
+    }
+
+    /// Logs the read outcome without secrets (safe under enterprise signing).
+    public static func logFallbackIfNeeded(_ response: Response) {
+        let log = Logger(subsystem: "com.englobed.tv", category: "top-shelf")
+        switch response.status {
+        case .served:
+            log.debug("\(response.logReason, privacy: .public)")
+        default:
+            log.notice("\(response.logReason, privacy: .public)")
+        }
     }
 
     public static func makeContent(from snapshot: TopShelfSnapshot) -> (any TVTopShelfContent)? {
