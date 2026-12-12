@@ -1215,11 +1215,6 @@ public struct RootView: View {
                         appState.accountsProviders.refreshProfilePhotos()
                         appState.retryUnconfirmedCredentials()
                         appState.drainWatchOutbox()
-                        // Pull the latest synced config when the app comes to the
-                        // foreground (tvOS push is best-effort), so profile/setting
-                        // changes made elsewhere show up promptly instead of waiting
-                        // for a manual sync.
-                        appState.syncCloudOnForeground()
                     }
                 )
             )
