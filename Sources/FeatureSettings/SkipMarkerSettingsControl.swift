@@ -186,7 +186,8 @@ private struct SkipMarkerCommunityControl: View {
 
 /// "Durée d'affichage du bouton" — manual Skip offer window via ``PlayerRules``.
 private struct SkipOfferDurationControl: View {
-    @State private var seconds: Int = PlayerRules.skipOfferSeconds()
+    /// Seeded in `onAppear` from ``PlayerRules`` — never read prefs while building `body`.
+    @State private var seconds: Int = PlayerRules.defaultSkipOfferSeconds
 
     var body: some View {
         SettingsDescribedControl {
