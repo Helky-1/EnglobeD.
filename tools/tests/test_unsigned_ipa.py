@@ -199,9 +199,11 @@ class UnsignedIPATests(unittest.TestCase):
     def test_workflow_supports_manual_builds_and_release_attachment(self):
         workflow = (ROOT / ".github/workflows/unsigned-ipa.yml").read_text()
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("release:\n    types: [published]", workflow)
-        self.assertIn("Attach unsigned IPAs to release", workflow)
-        self.assertIn("gh release upload", workflow)
+        # Englobed sideload: tvOS-only manual path; releases use Build IPA.
+        self.assertNotIn("release:\n    types: [published]", workflow)
+        self.assertNotIn("ios", workflow.lower().split("tvos", 1)[0])  # no iOS matrix
+        self.assertIn("tools/build-unsigned-ipa.sh tvos", workflow)
+        self.assertIn("Englobed-tvos-unsigned", workflow)
         self.assertNotIn("pull_request:", workflow)
         self.assertNotIn("push:", workflow)
         self.assertNotIn("secrets.", workflow)

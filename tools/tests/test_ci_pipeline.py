@@ -29,6 +29,7 @@ SPEC = importlib.util.spec_from_file_location("ci_cache", ROOT / "tools/ci-cache
 CACHE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CACHE)
 WORKFLOW = (ROOT / ".github/workflows/ci.yml").read_text()
+FULL_WORKFLOW = (ROOT / ".github/workflows/ci-full.yml").read_text()
 PREPARE = (ROOT / ".github/actions/ci-prepare/action.yml").read_text()
 SAVE = (ROOT / ".github/actions/ci-save/action.yml").read_text()
 TRUST = (
@@ -46,6 +47,8 @@ def named_blocks(source: str, indent: int) -> dict[str, str]:
 
 
 JOBS = named_blocks(WORKFLOW.split("\njobs:\n", 1)[1], 2)
+FULL_JOBS = named_blocks(FULL_WORKFLOW.split("\njobs:\n", 1)[1], 2)
+LEAN_LANES = ("app-build",)
 
 
 class PrivacyManifestTests(unittest.TestCase):
@@ -152,29 +155,32 @@ class WorkflowTests(unittest.TestCase):
         )
         self.assertNotIn("pull_request_target", WORKFLOW)
         self.assertNotIn("secrets.", WORKFLOW + PREPARE + SAVE)
-        self.assertEqual(WORKFLOW.count("uses: actions/checkout@v5"), 4)
-        self.assertEqual(WORKFLOW.count("persist-credentials: false"), 4)
+        self.assertEqual(WORKFLOW.count("uses: actions/checkout@v5"), 2)
+        self.assertEqual(WORKFLOW.count("persist-credentials: false"), 2)
 
     def test_expensive_lanes_are_independent_after_preflight(self):
-        self.assertEqual(set(JOBS), {"guards", *CACHE.LANES, "build-and-test"})
+        self.assertEqual(set(JOBS), {"guards", "app-build", "build-and-test"})
         self.assertNotIn("needs:", JOBS["guards"])
-        for lane in CACHE.LANES:
+        for lane in LEAN_LANES:
             with self.subTest(lane=lane):
                 block = JOBS[lane]
                 self.assertIn("    needs: guards\n", block)
                 self.assertEqual(block.count("needs:"), 1)
                 self.assertIn("    runs-on: xcode-27\n", block)
-                timeout = {"app-build": 60, "package-tests": 80, "hosted-focus": 180}[lane]
-                self.assertIn(f"    timeout-minutes: {timeout}\n", block)
+                self.assertIn("    timeout-minutes: 60\n", block)
                 self.assertIn(f"          lane: {lane}\n", block)
                 self.assertIn("uses: ./.github/actions/ci-prepare", block)
-        # Heavy lanes are sharded in parallel; the app build stays single.
+        # Lean PR CI keeps a single app build; heavy shards live in ci-full.yml.
         self.assertNotIn("strategy:", JOBS["app-build"])
+        self.assertNotIn("package-tests:", JOBS)
+        self.assertNotIn("hosted-focus:", JOBS)
+        self.assertEqual(set(FULL_JOBS), {"package-tests", "hosted-focus"})
         for lane, shards in (("package-tests", "[1, 2, 3]"), ("hosted-focus", "[1, 2]")):
             with self.subTest(sharded=lane):
-                self.assertIn("      fail-fast: false\n", JOBS[lane])
-                self.assertIn(f"        shard: {shards}\n", JOBS[lane])
-        self.assertNotIn("continue-on-error", WORKFLOW + PREPARE + SAVE)
+                self.assertIn("      fail-fast: false\n", FULL_JOBS[lane])
+                self.assertIn(f"        shard: {shards}\n", FULL_JOBS[lane])
+                self.assertIn("    runs-on: xcode-27\n", FULL_JOBS[lane])
+        self.assertNotIn("continue-on-error", WORKFLOW + FULL_WORKFLOW + PREPARE + SAVE)
 
     def test_all_original_preflight_checks_still_run_without_cache_gates(self):
         checks = (
@@ -200,49 +206,47 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('GIT_CONFIG_PARAMETERS: "\'safe.bareRepository=all\'"', WORKFLOW)
 
     def test_full_matrix_and_hosted_tests_remain_unconditional_and_bounded(self):
-        self.assertIn("tools/ci-shards.py package --index", JOBS["package-tests"])
-        self.assertIn("tools/ci-shards.py focus --index", JOBS["hosted-focus"])
+        self.assertIn("tools/ci-shards.py package --index", FULL_JOBS["package-tests"])
+        self.assertIn("tools/ci-shards.py focus --index", FULL_JOBS["hosted-focus"])
         self.assertIn(
             'python3 tools/run-bounded.py 3600 "package test shard" -- \\\n'
             '            tools/run-tests.sh "${SELECTED[@]}"\n',
-            JOBS["package-tests"],
+            FULL_JOBS["package-tests"],
         )
         package_deadline = int(re.search(
-            r'run-bounded\.py (\d+) "package test shard"', JOBS["package-tests"]
+            r'run-bounded\.py (\d+) "package test shard"', FULL_JOBS["package-tests"]
         )[1])
-        package_job_minutes = int(re.search(r"timeout-minutes: (\d+)", JOBS["package-tests"])[1])
+        package_job_minutes = int(re.search(r"timeout-minutes: (\d+)", FULL_JOBS["package-tests"])[1])
         self.assertGreaterEqual(package_job_minutes * 60 - package_deadline, 15 * 60,
                                 "Keep setup, timeout teardown, and diagnostic uploads inside the outer job budget.")
-        self.assertIn('tools/run-focus-tests.sh "${SELECTED[@]}"', JOBS["hosted-focus"])
-        self.assertIn('PLOZZ_FOCUS_TEST_TIMEOUT: "4800"', JOBS["hosted-focus"])
+        self.assertIn('tools/run-focus-tests.sh "${SELECTED[@]}"', FULL_JOBS["hosted-focus"])
+        self.assertIn('PLOZZ_FOCUS_TEST_TIMEOUT: "4800"', FULL_JOBS["hosted-focus"])
         self.assertEqual(
-            re.findall(r"PLOZZ_FOCUS_TEST_TIMEOUT:\s*([^\n]+)", WORKFLOW + PREPARE),
+            re.findall(r"PLOZZ_FOCUS_TEST_TIMEOUT:\s*([^\n]+)", FULL_WORKFLOW + PREPARE),
             ['"4800"'],
         )
         self.assertEqual(
-            re.findall(r"PLOZZ_FOCUS_BUILD_TIMEOUT:\s*([^\n]+)", WORKFLOW + PREPARE),
+            re.findall(r"PLOZZ_FOCUS_BUILD_TIMEOUT:\s*([^\n]+)", FULL_WORKFLOW + PREPARE),
             ['"5400"'],
         )
         hosted_deadlines = [
-            int(re.search(rf'{name}:\s*"(\d+)"', JOBS["hosted-focus"])[1])
+            int(re.search(rf'{name}:\s*"(\d+)"', FULL_JOBS["hosted-focus"])[1])
             for name in ("PLOZZ_FOCUS_BUILD_TIMEOUT", "PLOZZ_FOCUS_TEST_TIMEOUT")
         ]
-        hosted_job_minutes = int(re.search(r"timeout-minutes: (\d+)", JOBS["hosted-focus"])[1])
-        # A cold hosted build takes over 30 minutes on a fork cache; the bounds
-        # match the original single job and leave 20 minutes inside the job.
+        hosted_job_minutes = int(re.search(r"timeout-minutes: (\d+)", FULL_JOBS["hosted-focus"])[1])
         self.assertGreaterEqual(
             hosted_job_minutes * 60 - sum(hosted_deadlines), 10 * 60,
             "Keep setup, timeout teardown, and diagnostic uploads outside both hosted deadlines.",
         )
         for lane in ("package-tests", "hosted-focus"):
-            before_save = JOBS[lane].split("- name: Save successful trusted caches")[0]
+            before_save = FULL_JOBS[lane].split("- name: Save successful trusted caches")[0]
             self.assertNotIn("if:", before_save)
         for unsafe in (
             "-only-testing", "-skip-testing", "test-fast.sh",
             "PLOZZ_SKIP_", "PLOZZ_HANG_SECS:",
             "PLOZZ_RESULT_TIMEOUT:", "PLOZZ_PARALLEL: YES",
         ):
-            self.assertNotIn(unsafe, WORKFLOW + PREPARE)
+            self.assertNotIn(unsafe, WORKFLOW + FULL_WORKFLOW + PREPARE)
 
     def test_hosted_individual_hangs_retain_a_bounded_failure_verdict(self):
         runner = (ROOT / "tools/run-focus-tests.sh").read_text()
@@ -255,14 +259,17 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('xcresult-summary.py verdict "$RUN_DIR/summary.json"', execution)
 
     def test_all_macos_lanes_use_the_engine_supported_toolchain(self):
-        for lane in ("guards", *CACHE.LANES):
+        for lane in ("guards", *LEAN_LANES):
             with self.subTest(lane=lane):
                 self.assertIn("    runs-on: xcode-27\n", JOBS[lane])
+        for lane in ("package-tests", "hosted-focus"):
+            with self.subTest(full_lane=lane):
+                self.assertIn("    runs-on: xcode-27\n", FULL_JOBS[lane])
         for source in (JOBS["guards"], PREPARE):
             self.assertIn("xcodebuild -version", source)
             self.assertIn("xcrun swift --version", source)
-        self.assertNotIn("xcode-select", WORKFLOW + PREPARE)
-        self.assertNotIn("Xcode_26", WORKFLOW + PREPARE)
+        self.assertNotIn("xcode-select", WORKFLOW + FULL_WORKFLOW + PREPARE)
+        self.assertNotIn("Xcode_26", WORKFLOW + FULL_WORKFLOW + PREPARE)
 
     def test_cache_hits_do_not_skip_generation_or_sdk_selection(self):
         self.assertLess(PREPARE.index("xcodebuild -version"), PREPARE.index("ci-cache.py keys"))
@@ -279,7 +286,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("PLOZZ_EXPERIMENTAL_BDJ", source)
 
     def test_cache_saves_are_successful_main_only_and_have_one_package_writer(self):
-        self.assertEqual(WORKFLOW.count("if: ${{ " + TRUST + " }}"), 3)
+        # Lean CI only saves app-build caches on trusted main.
+        self.assertEqual(WORKFLOW.count("if: ${{ " + TRUST + " }}"), 1)
         self.assertEqual(SAVE.count("if: ${{ " + TRUST), 3)
         self.assertEqual(WORKFLOW.count("seed-packages: 'true'"), 1)
         self.assertIn("seed-packages: 'true'", JOBS["app-build"])
@@ -312,14 +320,18 @@ class WorkflowTests(unittest.TestCase):
             SAVE.index("- name: Save lane-private compilation"),
         )
         self.assertIn("CI_LANE: ${{ inputs.lane }}", SAVE)
-        for lane in CACHE.LANES:
+        for lane in LEAN_LANES:
             saving = JOBS[lane].split("uses: ./.github/actions/ci-save")[1]
+            self.assertIn(f"lane: {lane}", saving)
+            self.assertIn(CACHE.timestamp_manifest(lane), CACHE.build_paths(lane))
+        for lane in ("package-tests", "hosted-focus"):
+            saving = FULL_JOBS[lane].split("uses: ./.github/actions/ci-save")[1]
             self.assertIn(f"lane: {lane}", saving)
             self.assertIn(CACHE.timestamp_manifest(lane), CACHE.build_paths(lane))
 
     def test_all_lanes_retain_unique_diagnostics_even_on_failure(self):
         names = []
-        for lane in ("guards", *CACHE.LANES):
+        for lane in ("guards", *LEAN_LANES):
             artifact = JOBS[lane].split("uses: actions/upload-artifact@v7")[1]
             name = re.search(r"(?m)^          name: (.+)$", artifact)[1]
             names.append(name)
@@ -329,9 +341,15 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("if: ${{ always() }}", JOBS[lane])
             self.assertNotIn("DerivedData", artifact)
             self.assertNotIn("SourcePackages", artifact)
+        for lane in ("package-tests", "hosted-focus"):
+            artifact = FULL_JOBS[lane].split("uses: actions/upload-artifact@v7")[1]
+            name = re.search(r"(?m)^          name: (.+)$", artifact)[1]
+            names.append(name)
+            self.assertTrue(name.startswith(f"{lane}-diagnostics-"))
+            self.assertIn("if: ${{ always() }}", FULL_JOBS[lane])
         self.assertEqual(len(names), len(set(names)))
-        self.assertIn(".build/test-results", JOBS["package-tests"])
-        self.assertIn(".build/focus-test-results", JOBS["hosted-focus"])
+        self.assertIn(".build/test-results", FULL_JOBS["package-tests"])
+        self.assertIn(".build/focus-test-results", FULL_JOBS["hosted-focus"])
 
     def test_app_build_uses_explicit_private_storage_and_original_compile_flags(self):
         build = JOBS["app-build"]
@@ -506,18 +524,18 @@ class AggregateTests(unittest.TestCase):
         )
 
     def successes(self):
-        return {name: {"result": "success"} for name in ("guards", *CACHE.LANES)}
+        return {name: {"result": "success"} for name in ("guards", *LEAN_LANES)}
 
     def test_exact_compatibility_check_always_waits_for_every_lane(self):
         block = JOBS["build-and-test"]
         self.assertIn("    name: Build and test tvOS app\n", block)
-        self.assertIn("    needs: [guards, app-build, package-tests, hosted-focus]\n", block)
+        self.assertIn("    needs: [guards, app-build]\n", block)
         self.assertIn("    if: ${{ always() }}\n", block)
         self.assertIn("NEEDS_JSON: ${{ toJSON(needs) }}", block)
         self.assertEqual(self.verdict(self.successes()).returncode, 0)
 
     def test_failure_cancellation_and_skip_never_pass(self):
-        for lane in ("guards", *CACHE.LANES):
+        for lane in ("guards", *LEAN_LANES):
             for status in ("failure", "cancelled", "skipped", "", None):
                 with self.subTest(lane=lane, status=status):
                     needs = self.successes()
@@ -525,7 +543,7 @@ class AggregateTests(unittest.TestCase):
                     self.assertNotEqual(self.verdict(needs).returncode, 0)
 
     def test_missing_unexpected_or_resultless_dependencies_fail_closed(self):
-        for lane in ("guards", *CACHE.LANES):
+        for lane in ("guards", *LEAN_LANES):
             needs = self.successes()
             del needs[lane]
             self.assertNotEqual(self.verdict(needs).returncode, 0)

@@ -1,10 +1,9 @@
+# Disabled for Englobed sideload: TestFlight fix declarations are outside the
+# tvOS IPA delivery path. Re-enable only if TestFlight shipping returns.
 name: Check TestFlight fix declarations
 
 on:
-  push:
-    branches-ignore: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
