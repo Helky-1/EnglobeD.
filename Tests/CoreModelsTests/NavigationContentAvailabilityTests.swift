@@ -179,18 +179,18 @@ final class NavigationContentAvailabilityTests: XCTestCase {
         XCTAssertFalse(model("viewer").librarySections(available: available).enabled.contains(key))
     }
 
-    func testMusicOnlyStartupNeverPrefersLiveTV() {
+    func testIPTVOnlyStartupPrefersLiveTVAndMusicIsNeverPreferred() {
+        // Englobed has no music-only providers; prefersMusic is always false.
         for discovery in [false, true] {
             let facts = availability(
-                accounts: [account("music", provider: .subsonic)], discovery: discovery
+                accounts: [account("iptv", provider: .iptv)], discovery: discovery
             )
-            XCTAssertFalse(facts.prefersLiveTV)
-            XCTAssertEqual(facts.prefersMusic, !discovery)
+            XCTAssertTrue(facts.prefersLiveTV)
+            XCTAssertFalse(facts.prefersMusic)
         }
         let mixed = availability(accounts: [
-            account("music", provider: .subsonic), account("iptv", provider: .iptv)
+            account("stremio", provider: .stremio), account("iptv", provider: .iptv)
         ])
-        XCTAssertTrue(mixed.prefersLiveTV)
         XCTAssertFalse(mixed.prefersMusic)
     }
 

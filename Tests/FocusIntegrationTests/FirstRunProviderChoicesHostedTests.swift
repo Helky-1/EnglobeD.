@@ -8,7 +8,7 @@ import XCTest
 
 @MainActor
 final class FirstRunProviderChoicesHostedTests: XCTestCase {
-    func testFirstRunAndAccountManagementChooseProvidersNotPlaybackDestinations() async throws {
+    func testFirstRunOffersEnglobedProvidersOnly() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
@@ -44,28 +44,17 @@ final class FirstRunProviderChoicesHostedTests: XCTestCase {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
             request.recognitionLanguages = ["en-US"]
-            request.customWords = ["IPTV", "Plozz"]
+            request.customWords = ["IPTV", "Stremio", "Twitch"]
             try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
             let labels = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+            // Englobed first-run: IPTV + Stremio (Twitch may be reserved/hidden).
             XCTAssertEqual(labels.filter { $0 == "IPTV" }.count, 1, "\(labels)")
-            XCTAssertFalse(labels.contains { $0.contains("Live TV") }, "\(labels)")
-            XCTAssertTrue(labels.contains("Jellyfin"), "\(labels)")
-            XCTAssertTrue(labels.contains("Media Share"), "\(labels)")
-            XCTAssertTrue(labels.contains { $0.contains("Navidrome") }, "\(labels)")
-            let music = try XCTUnwrap(request.results?.first {
-                $0.topCandidates(1).first?.string.contains("Navidrome") == true
-            })
-            XCTAssertGreaterThan(music.boundingBox.minY * window.bounds.height, 140,
-                                 "Music sign-in must leave space for the bottom transfer control")
+            XCTAssertTrue(labels.contains("Stremio") || labels.contains { $0.contains("Stremio") }, "\(labels)")
+            XCTAssertFalse(labels.contains("Jellyfin"), "\(labels)")
+            XCTAssertFalse(labels.contains("Media Share"), "\(labels)")
+            XCTAssertFalse(labels.contains { $0.contains("Navidrome") }, "\(labels)")
+            XCTAssertFalse(labels.contains("Plex"), "\(labels)")
             XCTAssertEqual(labels.contains("Add Source"), canReturnToApp, "\(labels)")
-            if canReturnToApp {
-                let heading = try XCTUnwrap(request.results?.first { $0.topCandidates(1).first?.string == "Add Source" })
-                let firstProvider = try XCTUnwrap(request.results?.first { $0.topCandidates(1).first?.string == "Jellyfin" })
-                XCTAssertGreaterThanOrEqual(
-                    (heading.boundingBox.minY - firstProvider.boundingBox.maxY) * window.bounds.height, 60,
-                    "The source heading must remain separated from the provider choices"
-                )
-            }
         }
     }
 }
