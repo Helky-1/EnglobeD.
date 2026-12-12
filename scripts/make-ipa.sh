@@ -72,6 +72,49 @@ if [[ ! -f "$EXT_APP/Info.plist" ]]; then
   echo "error: Info.plist missing in Top Shelf appex" >&2
   exit 1
 fi
+
+# AetherEngine embeds FFmpeg as dynamic Aether* frameworks. Signulous resigns
+# each embedded framework; an archive missing them must fail before zip.
+FRAMEWORKS_DIR="$APP_IN_PAYLOAD/Frameworks"
+if [[ ! -d "$FRAMEWORKS_DIR" ]]; then
+  echo "error: Frameworks/ missing in $APP_IN_PAYLOAD (expected Aether libav* frameworks)" >&2
+  exit 1
+fi
+shopt -s nullglob
+framework_names=()
+for fw in "$FRAMEWORKS_DIR"/*.framework; do
+  framework_names+=("$(basename "$fw")")
+done
+shopt -u nullglob
+if [[ ${#framework_names[@]} -eq 0 ]]; then
+  echo "error: Frameworks/ is empty — expected AetherLibav* (and related) frameworks" >&2
+  exit 1
+fi
+required_needles=(libavcodec libavformat libavutil libswscale libswresample libavfilter)
+missing_needles=()
+for needle in "${required_needles[@]}"; do
+  found=0
+  for name in "${framework_names[@]}"; do
+    # Flexible match: AetherLibavcodec.framework, Libavcodec.framework, etc.
+    lower="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+    if [[ "$lower" == *"$needle"* ]]; then
+      found=1
+      break
+    fi
+  done
+  if [[ "$found" -eq 0 ]]; then
+    missing_needles+=("$needle")
+  fi
+done
+if [[ ${#missing_needles[@]} -gt 0 ]]; then
+  echo "error: Frameworks/ missing expected Aether FFmpeg frameworks containing: ${missing_needles[*]}" >&2
+  echo "error: found frameworks:" >&2
+  printf '  %s\n' "${framework_names[@]}" >&2
+  exit 1
+fi
+echo "Aether FFmpeg frameworks present (Signulous must resign each embedded framework):"
+printf '  %s\n' "${framework_names[@]}"
+
 # Empty Frameworks/ folders confuse some resign tools — remove if empty.
 if [[ -d "$APP_IN_PAYLOAD/Frameworks" ]] && [[ -z "$(ls -A "$APP_IN_PAYLOAD/Frameworks")" ]]; then
   rmdir "$APP_IN_PAYLOAD/Frameworks"
