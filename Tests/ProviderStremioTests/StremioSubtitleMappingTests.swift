@@ -16,6 +16,6 @@ final class StremioSubtitleMappingTests: XCTestCase {
         )
         XCTAssertEqual(tracks.count, 2)
         XCTAssertEqual(tracks.first?.language, LanguageMatch.normalized("fra"))
-        XCTAssertTrue(tracks[0].displayTitle?.contains("Subs") == true)
+        XCTAssertTrue(tracks[0].displayTitle.contains("Subs"))
     }
 }

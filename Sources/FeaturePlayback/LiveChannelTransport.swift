@@ -1177,25 +1177,6 @@ struct LiveChannelOverlay: View {
     }
 }
 
-            #if canImport(SwiftUI, _version: 8.0.85)
-            if #available(iOS 27.1, *), insets.left != insets.right {
-                let occlusions = window.reservedRegions(kind: .occlusion).map(\.frame)
-                value.cameraCorners = occlusions.filter { rect in
-                    (rect.minY <= bounds.minY || rect.maxY >= bounds.maxY) && rect.height < bounds.height
-                        && (insets.left > insets.right ? rect.minX <= bounds.minX : rect.maxX >= bounds.maxX)
-                }
-                // The window can still reserve its browsing toolbar's edge in a
-                // fullscreen player. That strip isn't a physical display cutout.
-                let bar = window.traitCollection.verticalBarEdge
-                let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
-                if occlusions.isEmpty, bar != .unspecified,
-                   (insets.left > insets.right) == ((bar == .leading) != rtl) {
-                    value.insets.left = min(insets.left, insets.right)
-                    value.insets.right = value.insets.left
-                }
-            }
-            #endif
-
 // MARK: - Programme artwork
 
 /// A programme's art in a fixed 16:9 box, fitted rather than cropped so a
