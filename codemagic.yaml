@@ -18,6 +18,10 @@ workflows:
       vars:
         BUNDLE_ID: com.englobed.tv
     scripts:
+      - name: Static package / Sources coherence
+        script: |
+          set -euo pipefail
+          python3 -I scripts/verify-static.py
       - name: Warn on missing Englobed secrets
         script: |
           set -euo pipefail
