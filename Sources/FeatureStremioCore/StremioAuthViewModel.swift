@@ -18,7 +18,9 @@ public final class StremioAuthViewModel {
     public typealias SignIn = @Sendable (String, String, String) async throws -> UserSession
     public typealias CreateLink = @Sendable () async throws -> StremioLinkChallenge
     public typealias PollLink = @Sendable (String) async throws -> StremioLinkAuthKey?
-    public typealias CompleteLink = @Sendable (String, String) async throws -> (UserSession, [AddonDescriptor])
+    public typealias CompleteLink = @Sendable (String, String) async throws -> (
+        session: UserSession, addons: [AddonDescriptor]
+    )
 
     public var mode: Mode = .qr
     public var email = ""
