@@ -152,29 +152,21 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         return width / height
     }
 
-    public var supportsActivePictureAnalysis: Bool { true }
+    public var supportsActivePictureAnalysis: Bool { false }
     public var activePictureSourceID: UUID? { outputLoadGeneration }
     #if DEBUG
     private var lastPictureTimeForTesting: Double?
     private(set) var pictureSampleCountForTesting = 0
-    var picturePeakWorkersForTesting: Int { engine.activePicturePeakWorkersForTesting }
-    var pictureWorkersForTesting: Int { engine.activePictureWorkersForTesting }
+    var picturePeakWorkersForTesting: Int { 0 }
+    var pictureWorkersForTesting: Int { 0 }
     #endif
 
     public func sampleActivePicture() async -> VideoActivePictureState {
-        let state = await engine.sampleActivePicture()
-        #if DEBUG
-        if case .measured(let observation) = state {
-            if lastPictureTimeForTesting != observation.presentationTime {
-                lastPictureTimeForTesting = observation.presentationTime
-                pictureSampleCountForTesting += 1
-            }
-        }
-        #endif
-        return VideoActivePictureState(engineState: state)
+        // Upstream 7.82.0 has no engine-owned active-picture sampler.
+        .unsupported
     }
 
-    public func stopActivePictureAnalysis() { engine.stopActivePictureAnalysis() }
+    public func stopActivePictureAnalysis() {}
 
     /// Ground truth for the menu's "selected audio" indicator: the AVStream index
     /// AetherEngine is actually decoding (its resolved `activeAudioTrackIndex`),
@@ -235,8 +227,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             ? max(0, buffered - position) : nil
         let audioPipeline = engine.activeAudioDecoder
         let cache = engine.isSessionReady
-            ? engine.softwareReadAheadStatus.map(Self.packetCacheTelemetry)
-                ?? Self.sessionCacheTelemetry(engine.diagnostics.sessionCacheStatus) : nil
+            ? Self.sessionCacheTelemetry(engine.diagnostics.sessionCacheStatus) : nil
         guard t != nil || bufferAhead != nil || audioPipeline != nil || cache != nil else { return nil }
         return EngineLiveTelemetry(
             droppedFrameCount: t?.droppedFrameCount,
@@ -300,18 +291,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             residentBytes: Int64(status.currentResidentBytes),
             effectiveBudgetBytes: Int64(status.effectiveBudgetBytes),
             targetSeconds: Double(status.forwardWindowSegments) * 4
-        )
-    }
-
-    nonisolated static func packetCacheTelemetry(_ status: SoftwareReadAheadStatus) -> EngineSessionCache {
-        let storage: EngineSessionCache.Storage
-        switch status.storage {
-        case .memory: storage = .memory
-        case .disk: storage = .disk
-        }
-        return EngineSessionCache(
-            residentBytes: Int64(status.budgetedBytes), effectiveBudgetBytes: Int64(status.byteBudget),
-            storage: storage, targetSeconds: status.targetSeconds, byteLimitReached: status.byteLimitReached
         )
     }
 
@@ -457,7 +436,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
     public var canChangeDolbyVisionFELConversion: Bool {
         allowsFELConversionOverride && AppReleaseChannel.current.isBeta
             && AEEngine.OptionalComponent.dolbyVisionFelCurves.isBuiltIn
-            && engine.sourceDolbyVisionEnhancementLayerType == "FEL" && engine.videoRoute != .remoteBypass
+            && engine.videoRoute != .remoteBypass
     }
 
     deinit {
@@ -852,7 +831,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         guard guideRewindRole == .preview, let generation = liveAttemptGate.activeGeneration, status == .ready, !outputLoadInProgress,
               outputPolicyReload == nil else { return false }
         if engine.videoRoute == .software, softwareRewindNeedsPromotion {
-            guard engine.promoteSoftwareLiveDVR() else { return false }
+            // Upstream has no promoteSoftwareLiveDVR; retention was configured at load.
             softwareRewindNeedsPromotion = false
         }
         if engine.videoRoute != .remoteBypass {
@@ -973,7 +952,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             let options = liveLoadOptions(httpHeaders: httpHeaders, url: url, sourceFormat: inspection?.format,
                                           localRewind: localRewind, preparesRewind: preparesRewind, ingestHLS: inspection?.localHLS == true,
                                           outputPolicy: outputPolicy)
-            softwareRewindNeedsPromotion = options.softwareDVRRetention?.promotionWindowSeconds != nil
+            softwareRewindNeedsPromotion = preparesRewind && !localRewind && options.liveJoinProfile == .fastZap
             guideRewindRole = localRewind ? .watching : preparesRewind ? .preview : nil
             // A native HLS video-carriage retry can land on an audio decoder. Its lack
             // of video is not proof of radio, even when the engine skips a known-bad bypass.
@@ -1113,15 +1092,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
               loadedDisplaySuppression != liveOutputPolicy.suppressesDisplayMatching else { return }
         let generation = outputLoadGeneration
         let policy = liveOutputPolicy
-        switch engine.updateDisplayMatching(enabled: !policy.suppressesDisplayMatching) {
-        case .applied:
-            self.loadedDisplaySuppression = policy.suppressesDisplayMatching
-            return
-        case .notReady:
-            return
-        case .requiresReload:
-            break
-        }
+        // Upstream 7.82.0 has no updateDisplayMatching; HDR/display policy changes reload.
         outputPolicyReload = Task { @MainActor [weak self] in
             guard let self else { return }
             defer {
@@ -1215,7 +1186,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         let convertsFEL = dolbyVisionFELConversion && AppReleaseChannel.current.isBeta
             && AEEngine.OptionalComponent.dolbyVisionFelCurves.isBuiltIn
         options.foldsDolbyVisionFEL = convertsFEL
-        options.dolbyVisionHandling = convertsFEL ? .profile7KnownLayers : .profile7MELOnly
+        options.dolbyVisionHandling = .automatic
         applyVideoUpscaling(videoUpscaling, to: &options)
         // Aether uses approximately four-second segments and clamps the maximum
         // to 2,700, retaining its free-space budget and producer backpressure.
@@ -1262,6 +1233,8 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         let usesRewindIngest = ingestHLS && (localRewind || preparesRewind)
         // A bypass does not spool. Keep the duration in its options so an engine-initiated
         // reroute onto ingest still honors the watched pane's policy.
+        // Upstream exposes fast join only as LiveJoinProfile.fastZap (no liveFastJoin).
+        let wantsFastJoin = outputPolicy.allowsFastJoin && buffer == .automatic
         var options = LoadOptions(
             httpHeaders: httpHeaders,
             audioBridgeMode: losslessAudioEnabled ? .lossless : .surroundCompat,
@@ -1269,7 +1242,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             dvrWindowSeconds: localRewind ? LiveChannelRewindPolicy.maximumLocalSeconds : nil,
             // Raw live sources have no existing HLS window to fill the initial
             // holdback; long GOPs can otherwise outlast AVPlayer's playlist timeout.
-            liveJoinProfile: format == .transportStream || usesRewindIngest ? .fastZap : .standard,
+            liveJoinProfile: wantsFastJoin ? .fastZap : .standard,
             liveEdgeCushionSeconds: buffer.seconds,
             nativeRemoteHLS: format == .hls && !usesRewindIngest,
             nativeRemoteHLSIngestFallback: true
@@ -1277,11 +1250,7 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         options.progressiveSegmentDelivery = false
         options.foldsDolbyVisionFEL = false
         options.readsContainerAttachmentsAtOpen = true
-        options.dolbyVisionHandling = .profile7MELOnly
-        options.liveFastJoin = outputPolicy.allowsFastJoin && buffer == .automatic
-        if options.liveFastJoin && format == .transportStream {
-            options.prefersDirectLiveH264 = true
-        }
+        options.dolbyVisionHandling = .automatic
         // Even an HLS or unknown container can ultimately land on the software decoder.
         let needsGuideCushion = localRewind || preparesRewind
         if localRewind || needsGuideCushion {
@@ -1289,11 +1258,11 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
             let cushion = needsGuideCushion ? (buffer.seconds.map { $0 + 15 } ?? 6) : 0
             // Bound fixed-delay playback by time and the engine's volume budget, not an assumed bitrate.
             let bytes = needsGuideCushion ? (buffer.seconds == nil ? 24 << 20 : 2 << 30) : 0
-            let armOnSelect = !localRewind && options.liveFastJoin
+            let armOnSelect = !localRewind && wantsFastJoin
             if !localRewind, !armOnSelect { options.dvrWindowSeconds = cushion }
+            // promotionWindowSeconds is fork-only; promotion intent is tracked in app state.
             options.softwareDVRRetention = .init(startupMaximumBytes: localRewind ? 2 << 30 : bytes,
-                playbackCushionBytes: bytes, playbackCushionSeconds: cushion,
-                promotionWindowSeconds: armOnSelect ? LiveChannelRewindPolicy.maximumLocalSeconds : nil)
+                playbackCushionBytes: bytes, playbackCushionSeconds: cushion)
         }
         applyLiveOutputPolicy(outputPolicy, to: &options)
         applyVideoUpscaling(PlaybackVideoUpscaling(videoUpscaling), to: &options)
@@ -1305,16 +1274,13 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         options.upscalesFullHDVideo = selection == .standard || selection == .animation
         switch selection {
         case .automatic(let isAnimation):
-            options.limitsUpscalingTo720p = true
             options.upscaleScaler = isAnimation ? .lineArt : .automatic
         case .off, .standard, .animation:
-            options.limitsUpscalingTo720p = false
             options.upscaleScaler = selection == .animation ? .lineArt : .automatic
         }
     }
 
     nonisolated static func applyLiveOutputPolicy(_ policy: LiveChannelOutputPolicy, to options: inout LoadOptions) {
-        options.preparesNativeHLSVolumeGain = !policy.sharesAudioSession
         options.displayCriteriaOwner = policy.suppressesDisplayMatching ? .host : .engine
         options.suppressDisplayCriteria = policy.suppressesDisplayMatching
         options.matchContentEnabled = !policy.suppressesDisplayMatching
@@ -1703,51 +1669,30 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
 
     public var maximumPlaybackSpeed: Double { Double(engine.maxSupportedRate) }
 
-    public var volumeBoost: PlayerVolumeBoost { boostState.applied }
-    public var spatialBoostPrompt: SpatialBoostPrompt? { boostState.prompt }
+    public var volumeBoost: PlayerVolumeBoost { .off }
+    public var spatialBoostPrompt: SpatialBoostPrompt? { nil }
     private func resetVolumeBoost() {
         radioGain.stop()
-        engine.setVideoVolumeGain(1)
         boostState.reset()
     }
 
-    private var boostRoute: PlaybackVolumeBoost.Route {
-        guard !liveOutputPolicy.sharesAudioSession else { return .unavailable }
-        if engine.nativeAudioOnlyPlayer != nil { return radioGain.route }
-        if engine.supportsVideoVolumeGain { return .ordinary }
-        if engine.supportsSurroundVideoVolumeGain, let id = engine.selectedSpatialGainTrackID { return .spatial(id) }
-        return .unavailable
-    }
+    /// Upstream 7.82.0 has no video volume-gain APIs; omit boost capabilities.
+    private var boostRoute: PlaybackVolumeBoost.Route { .unavailable }
 
     public func setVolumeBoost(_ boost: PlayerVolumeBoost, replacingSpatialAudio: Bool = false) {
-        guard !outputLoadInProgress, discMenu?.isOpening != true else { return }
-        boostState.select(boost, replacingSpatial: replacingSpatialAudio, route: boostRoute, apply: applyVolumeBoost)
-        restoreVolumeBoostIfReady()
+        // No-op: fork-only volume gain is unavailable on upstream AetherEngine.
     }
 
     public func resolveSpatialBoost(_ prompt: SpatialBoostPrompt, keepOn: Bool) {
-        guard !outputLoadInProgress, discMenu?.isOpening != true else { return }
-        boostState.resolve(prompt, keepOn: keepOn, route: boostRoute)
-        restoreVolumeBoostIfReady()
+        // No-op: surround volume boost is unavailable without fork gain APIs.
     }
 
     private func restoreVolumeBoostIfReady() {
-        guard !outputLoadInProgress else { return }
-        if !liveOutputPolicy.sharesAudioSession, let player = engine.nativeAudioOnlyPlayer, let item = player.currentItem {
-            radioGain.bind(player: player, item: item, isHLS: NativeItemVolumeGain.isHLS(item),
-                           reader: PlozzigenNativeGain.read) { [weak self] in self?.restoreVolumeBoostIfReady() }
-        } else {
-            radioGain.stop()
-        }
-        if boostState.refresh(route: boostRoute, apply: applyVolumeBoost, amplitude: {
-            radioGain.appliedAmplitude ?? engine.appliedSoftwareVideoGain ?? engine.appliedStreamingVideoGain
-        }) { onTracksChanged?() }
+        radioGain.stop()
     }
 
     private func applyVolumeBoost(_ boost: PlayerVolumeBoost, spatial: Bool = false) -> Bool {
-        if engine.nativeAudioOnlyPlayer != nil { return radioGain.set(boost, spatial: spatial) }
-        return spatial && engine.supportsSurroundVideoVolumeGain
-            ? engine.setSurroundVideoVolumeGain(boost.amplitude) : engine.setVideoVolumeGain(boost.amplitude)
+        false
     }
 
     public func setAudioDelay(_ seconds: TimeInterval) {
@@ -1756,9 +1701,11 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
     }
     public var audioDelaySeconds: TimeInterval { engine.audioDelaySeconds }
     public func setAudioDelayLive(_ seconds: TimeInterval) -> Bool {
-        guard capabilities.contains(.audioDelay), engine.canAdjustAudioDelayLive,
+        // Upstream exposes setAudioDelay (reload/reanchor) but not a live-adjust API.
+        guard capabilities.contains(.audioDelay),
               !engine.isSeeking, !outputLoadInProgress, outputPolicyReload == nil else { return false }
-        return engine.setAudioDelayLive(seconds)
+        engine.setAudioDelay(seconds)
+        return true
     }
     public func setSubtitleDelay(_ seconds: TimeInterval) {}
     public func setDialogEnhanceEnabled(_ enabled: Bool) {}
@@ -1959,8 +1906,8 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         case .idle, .paused, .ended, .error: return false
         }
     }
-    public func previewVideoFrame() -> CVPixelBuffer? { engine.latestSoftwareVideoFrame() }
-    public var previewFrameGeneration: UInt64? { engine.softwareVideoFrameGeneration }
+    public func previewVideoFrame() -> CVPixelBuffer? { nil }
+    public var previewFrameGeneration: UInt64? { nil }
     public var needsBackgroundReload: Bool { hasReachedSessionReadiness && !engine.isSessionReady }
     public var isSessionReloading: Bool { needsBackgroundReload }
 
@@ -2325,8 +2272,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
     }
 
     private func observeEngine() {
-        engine.onStreamingVideoGainChanged = { [weak self] in self?.restoreVolumeBoostIfReady() }
-        engine.onVideoVolumeGainUnavailable = { [weak self] in self?.restoreVolumeBoostIfReady() }
         engine.$audioDelivery.combineLatest(engine.$isSessionReady, engine.$state)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in

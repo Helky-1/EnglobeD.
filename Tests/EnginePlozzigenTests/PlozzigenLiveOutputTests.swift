@@ -167,29 +167,26 @@ final class PlozzigenLiveOutputTests: XCTestCase {
         let singleTS = PlozzigenVideoEngine.liveLoadOptions(
             httpHeaders: [:], url: tsURL, outputPolicy: singleChannelPolicy
         )
-        XCTAssertTrue(singleTS.liveFastJoin)
+        XCTAssertEqual(singleTS.liveJoinProfile, .fastZap)
         XCTAssertEqual(singleTS.preferredDecodePath, .automatic)
-        XCTAssertTrue(singleTS.prefersDirectLiveH264)
-        XCTAssertNil(singleTS.liveStartupSingleSegmentMinimumSeconds)
+                XCTAssertNil(singleTS.liveStartupSingleSegmentMinimumSeconds)
 
         let multiviewTS = PlozzigenVideoEngine.liveLoadOptions(
             httpHeaders: [:], url: tsURL, outputPolicy: multiviewPolicy
         )
-        XCTAssertFalse(multiviewTS.liveFastJoin)
-        XCTAssertFalse(multiviewTS.prefersDirectLiveH264)
-        XCTAssertEqual(multiviewTS.preferredDecodePath, .automatic)
+        XCTAssertEqual(multiviewTS.liveJoinProfile, .standard)
+                XCTAssertEqual(multiviewTS.preferredDecodePath, .automatic)
 
         let singleHLS = PlozzigenVideoEngine.liveLoadOptions(
             httpHeaders: [:], url: tsURL, sourceFormat: .hls, outputPolicy: singleChannelPolicy
         )
-        XCTAssertTrue(singleHLS.liveFastJoin)
+        XCTAssertEqual(singleHLS.liveJoinProfile, .fastZap)
         XCTAssertTrue(singleHLS.nativeRemoteHLS)
-        XCTAssertFalse(singleHLS.prefersDirectLiveH264)
-        XCTAssertEqual(singleHLS.preferredDecodePath, .automatic)
+                XCTAssertEqual(singleHLS.preferredDecodePath, .automatic)
         let detectedTS = PlozzigenVideoEngine.liveLoadOptions(
             httpHeaders: [:], url: hlsURL, sourceFormat: .transportStream, outputPolicy: singleChannelPolicy
         )
-        XCTAssertEqual(detectedTS.prefersDirectLiveH264, singleTS.prefersDirectLiveH264)
+        XCTAssertEqual(detectedTS.liveJoinProfile, singleTS.liveJoinProfile)
         XCTAssertEqual(detectedTS.preferredDecodePath, .automatic)
     }
 
@@ -206,7 +203,7 @@ final class PlozzigenLiveOutputTests: XCTestCase {
             httpHeaders: [:], url: tsURL, outputPolicy: singleChannelPolicy
         )
         XCTAssertNil(defaultTSOptions.dvrWindowSeconds)
-        XCTAssertTrue(defaultTSOptions.liveFastJoin)
+        XCTAssertEqual(defaultTSOptions.liveJoinProfile, .fastZap)
         XCTAssertEqual(defaultTSOptions.preferredDecodePath, .automatic)
 
         var buffer = LivePlaybackBuffer.automatic
@@ -218,14 +215,13 @@ final class PlozzigenLiveOutputTests: XCTestCase {
             httpHeaders: [:], url: tsURL, localRewind: true, outputPolicy: singleChannelPolicy
         )
         XCTAssertEqual(dvrOptions.dvrWindowSeconds, LiveChannelRewindPolicy.maximumLocalSeconds)
-        XCTAssertTrue(dvrOptions.liveFastJoin)
+        XCTAssertEqual(dvrOptions.liveJoinProfile, .fastZap)
         XCTAssertEqual(dvrOptions.preferredDecodePath, .automatic)
-        XCTAssertEqual(dvrOptions.prefersDirectLiveH264, defaultTSOptions.prefersDirectLiveH264)
-
+        
         buffer = .tenSeconds
         let manualBufferOptions = engine.liveLoadOptions(httpHeaders: [:], url: tsURL, outputPolicy: singleChannelPolicy)
         XCTAssertEqual(manualBufferOptions.liveEdgeCushionSeconds, 10)
-        XCTAssertFalse(manualBufferOptions.liveFastJoin)
+        XCTAssertEqual(manualBufferOptions.liveJoinProfile, .standard)
         XCTAssertEqual(manualBufferOptions.preferredDecodePath, .automatic)
     }
 }

@@ -95,20 +95,19 @@ public enum PlozzAttributions {
         PlozzAttribution(
             title: "AetherEngine",
             detail:
-                "Playback is powered by AetherEngine by Vincent Herbst, under "
+                "Playback is powered by AetherEngine 7.82.0 by Vincent Herbst, under "
                 + "LGPL-3.0 with an Apple Store exception. "
-                + "Upstream: https://github.com/superuser404notfound/AetherEngine. "
-                + "Source: https://github.com/brandomoore/AetherEngine/tree/83952cfc9c29a3ef4812a290e46f81526cb986bc",
+                + "Upstream: https://github.com/superuser404notfound/AetherEngine.",
             licenses: [.init("LGPL-3.0", family: .lgpl)]
         ),
         PlozzAttribution(
             title: "FFmpeg",
             detail:
-                "FFmpeg n8.1.3 provides libavcodec, libavformat, libavutil, "
+                "FFmpeg n9.1 provides libavcodec, libavformat, libavutil, "
                 + "libswresample, libswscale and libavfilter for media decoding "
-                + "and the playback bridge. Packaged by FFmpegBuild 3.19.3. "
+                + "and the playback bridge. Packaged by FFmpegBuild 4.1.0. "
                 + "Source and component notices: "
-                + "https://github.com/superuser404notfound/FFmpegBuild/tree/3.19.3. "
+                + "https://github.com/superuser404notfound/FFmpegBuild/tree/4.1.0. "
                 + "Upstream: https://ffmpeg.org.",
             licenses: [.init("LGPL-2.1+", family: .lgpl)]
         ),
