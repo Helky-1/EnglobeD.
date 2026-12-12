@@ -127,7 +127,7 @@ class FakeMediaProvider: MediaProvider, InteractiveBrowseActivityReporting,
 
     init(
         allItems: [MediaItem],
-        kind: ProviderKind = .jellyfin,
+        kind: ProviderKind = .iptv,
         accountID: String = "s",
         serverName: String = "Home",
         userName: String = "Alice"

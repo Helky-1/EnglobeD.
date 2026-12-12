@@ -176,7 +176,7 @@ final class PlozzigenStreamProberTests: XCTestCase {
         mode: AuthenticatedHTTPDeliveryMode = .directFile
     ) throws -> AuthenticatedHTTPPlaybackLocator {
         try AuthenticatedHTTPPlaybackLocator(
-            provider: .jellyfin, accountID: "account", credentialRevision: .init(),
+            provider: .iptv, accountID: "account", credentialRevision: .init(),
             itemID: "film", deliveryMode: mode,
             resource: AuthenticatedHTTPResource(pathBase: .serverRoot, path: "/Videos/film/stream")
         )

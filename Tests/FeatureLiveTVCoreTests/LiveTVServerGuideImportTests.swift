@@ -156,7 +156,7 @@ final class LiveTVServerGuideImportTests: XCTestCase {
         let provider = WindowGuideProvider(
             channels: channels, programs: [program("future", channelID: "channel-50", offset: 7 * 86_400)]
         )
-        let (imports, model) = makeImport(provider, kind: .plex)
+        let (imports, model) = makeImport(provider, kind: .iptv)
         await imports.reload(into: model)
         XCTAssertEqual(model.channels.count, 2_000)
         let initial = await provider.guideCalls
@@ -432,7 +432,7 @@ final class LiveTVServerGuideImportTests: XCTestCase {
                 program("new-channel", channelID: "channel-12")
             ]
         )
-        let (imports, model) = makeImport(provider, kind: .plex)
+        let (imports, model) = makeImport(provider, kind: .iptv)
         let started = expectation(description: "Initial neighborhood suspended")
         await provider.suspendNextGuide(started)
         let warmup = Task { await imports.reload(into: model) }
@@ -490,7 +490,7 @@ final class LiveTVServerGuideImportTests: XCTestCase {
         let contexts = [
             first.accountID: context(firstProvider),
             second.accountID: LiveTVAuthorizedServerProvider(
-                accountID: second.accountID, authorizationID: "other-profile", kind: .emby, provider: secondProvider
+                accountID: second.accountID, authorizationID: "other-profile", kind: .iptv, provider: secondProvider
             )
         ]
         let imports = LiveTVPrototypeImportModel(
@@ -838,7 +838,7 @@ final class LiveTVServerGuideImportTests: XCTestCase {
         let provider = WindowGuideProvider(
             channels: channels, programs: [program("twenty", channelID: "channel-20")]
         )
-        let (imports, model) = makeImport(provider, kind: .plex)
+        let (imports, model) = makeImport(provider, kind: .iptv)
         await imports.reload(into: model)
         let id = try globalID("channel-20", in: imports)
         let end = now.addingTimeInterval(21_600)
@@ -870,7 +870,7 @@ final class LiveTVServerGuideImportTests: XCTestCase {
     }
 
     private func context(
-        _ provider: WindowGuideProvider, kind: LiveTVPrototypeSource = .jellyfin,
+        _ provider: WindowGuideProvider, kind: LiveTVPrototypeSource = .iptv,
         authorizationID: String = "active-profile"
     ) -> LiveTVAuthorizedServerProvider {
         LiveTVAuthorizedServerProvider(
@@ -879,7 +879,7 @@ final class LiveTVServerGuideImportTests: XCTestCase {
     }
 
     private func makeImport(
-        _ provider: WindowGuideProvider, kind: LiveTVPrototypeSource = .jellyfin,
+        _ provider: WindowGuideProvider, kind: LiveTVPrototypeSource = .iptv,
         guideClock: @escaping @MainActor () -> Date = Date.init
     ) -> (LiveTVPrototypeImportModel, LiveTVPrototypeModel) {
         let authorized = context(provider, kind: kind)

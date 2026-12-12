@@ -247,7 +247,7 @@ final class DeepLinkPlaybackHostedTests: XCTestCase {
     }
 
     func testJellyfinWarmLinksAndParentRendersDoNotRecreatePlayers() async throws {
-        let host = try await makeHost(kind: .jellyfin)
+        let host = try await makeHost(kind: .iptv)
         host.probe.play("first")
         try await waitForPlayback(host.probe, title: "first", count: 1)
         for value in 1...20 {
@@ -301,7 +301,7 @@ final class DeepLinkPlaybackHostedTests: XCTestCase {
     }
 
     private func makeHost(
-        kind: ProviderKind = .plex, initialLink: String? = nil,
+        kind: ProviderKind = .iptv, initialLink: String? = nil,
         accountsReady: Bool = true, authorized: Bool = true, usePlozzigen: Bool = false
     ) async throws -> DeepLinkPlaybackHost {
         try await waitUntil {

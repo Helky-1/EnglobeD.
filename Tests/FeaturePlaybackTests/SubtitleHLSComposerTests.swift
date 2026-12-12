@@ -19,7 +19,7 @@ final class SubtitleHLSComposerTests: XCTestCase {
     final class AuthenticatedSubtitleResolutionTests: XCTestCase {
         func testNativeEnginePreservesPlatformSpecificSubtitleDelivery() async throws {
             let locator = try AuthenticatedHTTPPlaybackLocator(
-                provider: .jellyfin,
+                provider: .iptv,
                 accountID: "account",
                 credentialRevision: CredentialRevision(),
                 itemID: "item",
@@ -110,7 +110,7 @@ final class SubtitleHLSComposerTests: XCTestCase {
 
         func testSupersededAuthenticatedLoadCannotReplaceNewerPlayer() async throws {
             let locator = try AuthenticatedHTTPPlaybackLocator(
-                provider: .jellyfin,
+                provider: .iptv,
                 accountID: "account",
                 credentialRevision: CredentialRevision(),
                 itemID: "stale",

@@ -25,15 +25,24 @@ final class LiveTVServerEnrollmentTests: XCTestCase {
 
     func testAllAuthorizedBackendsEnrollWithoutURLsOrTuningAndKeepStableIDs() async throws {
         let context = EnrollmentContext()
-        for kind in [LiveTVPrototypeSource.plex, .jellyfin, .emby, .iptv] {
-            context.add(kind.rawValue, kind: kind, provider: EnrollmentProvider(
+        let backends: [(String, LiveTVPrototypeSource)] = [
+            ("iptv-a", .iptv),
+            ("iptv-b", .iptv),
+            ("plozz-a", .plozz),
+            ("plozz-b", .plozz),
+        ]
+        for (id, kind) in backends {
+            context.add(id, kind: kind, provider: EnrollmentProvider(
                 result: .init(status: .available, channelCount: 3)
             ))
         }
         let coordinator = LiveTVServerEnrollmentCoordinator()
         let added = await context.refresh(coordinator)
         XCTAssertEqual(added.count, 4)
-        XCTAssertEqual(Set(context.configuration.servers.map(\.accountID)), Set(["plex", "jellyfin", "emby", "iptv"]))
+        XCTAssertEqual(
+            Set(context.configuration.servers.map(\.accountID)),
+            Set(backends.map(\.0))
+        )
         XCTAssertTrue(context.configuration.servers.allSatisfy {
             $0.id == LiveTVServerEnrollmentCoordinator.sourceID(accountID: $0.accountID)
         })
@@ -236,7 +245,7 @@ private final class EnrollmentContext {
     var failConfigurationRead = false
     var saveCount = 0
 
-    func add(_ id: String, kind: LiveTVPrototypeSource = .jellyfin, provider: EnrollmentProvider) {
+    func add(_ id: String, kind: LiveTVPrototypeSource = .iptv, provider: EnrollmentProvider) {
         choices.append(.init(id: id, name: "Fixture \(id)", userName: "User", kind: kind))
         providers[id] = provider
     }

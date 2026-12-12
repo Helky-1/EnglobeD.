@@ -236,7 +236,7 @@ final class HeroCTATests: XCTestCase {
         let librarySource = MediaSourceRef(
             accountID: "plex-account",
             itemID: "48291",
-            providerKind: .plex
+            providerKind: .stremio
         )
 
         XCTAssertTrue(discover.hasPlayableLibraryTarget(additionalSources: [librarySource]))

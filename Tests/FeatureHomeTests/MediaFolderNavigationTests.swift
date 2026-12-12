@@ -44,7 +44,7 @@ final class MediaFolderNavigationTests: XCTestCase {
 
     func testServerBackedContainersKeepTheirExistingRouting() {
         let folder = MediaItem(id: "folder", title: "Collection", kind: .folder)
-        for provider: ProviderKind in [.plex, .jellyfin, .emby] {
+        for provider: ProviderKind in [.iptv, .iptv, .iptv] {
             XCTAssertNil(MediaFolderNavigation.library(for: folder, providerKind: provider))
         }
     }

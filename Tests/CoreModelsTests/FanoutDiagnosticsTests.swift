@@ -61,7 +61,7 @@ final class FanoutDiagnosticsTests: XCTestCase {
             originAccountID: "a",
             identities: MediaItemIdentity.identities(for: item),
             indexUnion: [],
-            mutationTargets: [WatchMutationTarget(accountID: "a", itemID: "1", providerKind: .plex)],
+            mutationTargets: [WatchMutationTarget(accountID: "a", itemID: "1", providerKind: .stremio)],
             played: true,
             resumePosition: nil,
             watchedPercent: 95
@@ -83,7 +83,7 @@ final class FanoutDiagnosticsTests: XCTestCase {
     }
 
     func testDrainTargetLineFormatsOutcome() {
-        let target = WatchMutationTarget(accountID: "b", itemID: "9", providerKind: .jellyfin)
+        let target = WatchMutationTarget(accountID: "b", itemID: "9", providerKind: .iptv)
         let line = FanoutDiagnostics.drainTargetLine(target, outcome: "setPlayed(true)=OK")
         XCTAssertEqual(line, "drain.target acct=b item=9 kind=jellyfin -> setPlayed(true)=OK")
     }

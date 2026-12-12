@@ -25,7 +25,7 @@ final class PlexHomeUserSelectionTests: XCTestCase {
         for id in ["a", "b"] {
             try accounts.add(Account(
                 id: id, server: MediaServer(
-                    id: id, name: id, baseURL: URL(string: "https://\(id).example")!, provider: .plex
+                    id: id, name: id, baseURL: URL(string: "https://\(id).example")!, provider: .stremio
                 ), userID: "owner", userName: "Owner", deviceID: "fixture"
             ), token: "ADMIN-\(id)")
         }

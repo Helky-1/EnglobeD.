@@ -446,7 +446,7 @@ final class NativePlaybackFailureTests: XCTestCase {
         ] {
             let observed = try format(codec: kCMVideoCodecType_H264, transfer: transfer)
             let error = NSError(domain: "CoreMediaErrorDomain", code: -12927)
-            let result = NativePlaybackFailure.classify(error, convertedFormat: observed, provider: .emby)
+            let result = NativePlaybackFailure.classify(error, convertedFormat: observed, provider: .iptv)
             XCTAssertEqual(result.kind, .hdrConversion)
             XCTAssertEqual(result.diagnosticCode, "CoreMedia -12927")
             XCTAssertFalse(result.allowsCodecFallback, "Retrying H.264 cannot fix HDR H.264")
@@ -463,7 +463,7 @@ final class NativePlaybackFailureTests: XCTestCase {
 
     func testErrorCodeOrOriginalHDRHintsAloneNeverClaimMissingToneMapping() throws {
         let error = NSError(domain: "CoreMediaErrorDomain", code: -12927)
-        XCTAssertEqual(NativePlaybackFailure.classify(error, provider: .emby).kind, .unknown)
+        XCTAssertEqual(NativePlaybackFailure.classify(error, provider: .iptv).kind, .unknown)
         let cases: [(CMVideoCodecType, CFString?)] = [
             (kCMVideoCodecType_H264, kCMFormatDescriptionTransferFunction_ITU_R_709_2),
             (kCMVideoCodecType_HEVC, kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ),
@@ -479,10 +479,10 @@ final class NativePlaybackFailureTests: XCTestCase {
         let observed = try format(codec: kCMVideoCodecType_H264, transfer: kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ)
         XCTAssertEqual(NativePlaybackFailure.classify(
             NSError(domain: NSURLErrorDomain, code: URLError.timedOut.rawValue),
-            convertedFormat: observed, provider: .emby
+            convertedFormat: observed, provider: .iptv
         ).kind, .timedOut)
         XCTAssertEqual(NativePlaybackFailure.classify(
-            nil, httpStatus: 403, convertedFormat: observed, provider: .emby
+            nil, httpStatus: 403, convertedFormat: observed, provider: .iptv
         ).kind, .accessDenied)
         XCTAssertEqual(NativePlaybackFailure.classify(
             NSError(domain: "CoreMediaErrorDomain", code: -12889), convertedFormat: observed
@@ -491,7 +491,7 @@ final class NativePlaybackFailureTests: XCTestCase {
 
     func testOtherServersDoNotGetEmbyLicensingAdvice() throws {
         let observed = try format(codec: kCMVideoCodecType_H264, transfer: kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ)
-        for provider in [ProviderKind.jellyfin, .plex] {
+        for provider in [ProviderKind.iptv, .stremio] {
             let result = NativePlaybackFailure.classify(
                 NSError(domain: "CoreMediaErrorDomain", code: -12927),
                 convertedFormat: observed, provider: provider
@@ -506,7 +506,7 @@ final class NativePlaybackFailureTests: XCTestCase {
     func testHDRContextAdmitsUnconfirmedOutputWhenDecoderFailsBeforeFormatArrives() throws {
         let failure = NativePlaybackFailure.classify(
             NSError(domain: "CoreMediaErrorDomain", code: -12927),
-            provider: .emby, convertingHDRSource: true
+            provider: .iptv, convertingHDRSource: true
         )
         XCTAssertEqual(failure.kind, .hdrConversionUnconfirmed)
         XCTAssertTrue(failure.allowsCodecFallback)
@@ -517,16 +517,16 @@ final class NativePlaybackFailureTests: XCTestCase {
         XCTAssertFalse(text.contains("tone mapping"))
         XCTAssertFalse(text.contains("disabled"))
         XCTAssertEqual(NativePlaybackFailure.classify(
-            NSError(domain: "CoreMediaErrorDomain", code: -12927), provider: .emby
+            NSError(domain: "CoreMediaErrorDomain", code: -12927), provider: .iptv
         ).kind, .unknown)
         let sdr = try format(codec: kCMVideoCodecType_H264, transfer: kCMFormatDescriptionTransferFunction_ITU_R_709_2)
         XCTAssertEqual(NativePlaybackFailure.classify(
             NSError(domain: "CoreMediaErrorDomain", code: -12927),
-            convertedFormat: sdr, provider: .emby, convertingHDRSource: true
+            convertedFormat: sdr, provider: .iptv, convertingHDRSource: true
         ).kind, .unknown)
         XCTAssertEqual(NativePlaybackFailure.classify(
             NSError(domain: NSURLErrorDomain, code: URLError.timedOut.rawValue),
-            provider: .emby, convertingHDRSource: true
+            provider: .iptv, convertingHDRSource: true
         ).kind, .timedOut)
     }
 
@@ -618,7 +618,7 @@ final class NativePlaybackFailureTests: XCTestCase {
     @MainActor
     func testAuthenticationFailureIsPreservedBeforeAnAVPlayerItemExists() async throws {
         let locator = try AuthenticatedHTTPPlaybackLocator(
-            provider: .emby, accountID: "fixture", credentialRevision: CredentialRevision(),
+            provider: .iptv, accountID: "fixture", credentialRevision: CredentialRevision(),
             itemID: "item", deliveryMode: .directFile, purpose: .mediaStream,
             resource: try AuthenticatedHTTPResource(pathBase: .configuredBaseURL, path: "Videos/item/stream")
         )

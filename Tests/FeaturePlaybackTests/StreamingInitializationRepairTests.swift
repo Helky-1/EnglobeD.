@@ -189,7 +189,7 @@ final class StreamingInitializationRepairTests: XCTestCase {
     private func request() -> PlaybackRequest {
         var request = PlaybackRequest(
             item: .init(id: "item", title: "Fixture", kind: .movie), streamURL: media,
-            playSessionID: "fixture", isTranscoding: true, sourceProvider: .emby
+            playSessionID: "fixture", isTranscoding: true, sourceProvider: .iptv
         )
         request.streamingOptions = .init(quality: .low)
         request.negotiatedStreamingVideoCodec = .hevc

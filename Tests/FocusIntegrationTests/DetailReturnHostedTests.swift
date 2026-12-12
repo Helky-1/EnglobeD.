@@ -186,7 +186,7 @@ private final class DetailReturnProvider: MediaProvider, @unchecked Sendable {
 
     var itemRequests: Int { lock.withLock { requests } }
     func advance(resumePosition: TimeInterval) { lock.withLock { serverResumePosition = resumePosition } }
-    var kind: ProviderKind { .jellyfin }
+    var kind: ProviderKind { .iptv }
     var session: UserSession {
         UserSession(
             server: MediaServer(id: "fixture", name: "Fixture",

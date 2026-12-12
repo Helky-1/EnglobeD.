@@ -319,7 +319,7 @@ final class MediaAliasLedgerTests: XCTestCase {
 
     func testCanonicalRemoteApplyRecapturesExactBytes() async throws {
         let localBinding = MediaAliasProviderBindingKey(
-            providerKind: .plex,
+            providerKind: .stremio,
             accountDescriptorID: "00000000-0000-0000-0000-000000000010",
             providerItemID: "8"
         )!
@@ -886,7 +886,7 @@ final class MediaAliasLedgerTests: XCTestCase {
     private func makeRecords(count: Int) -> [MediaAliasRecord] {
         (0..<count).map { index in
             let binding = MediaAliasProviderBindingKey(
-                providerKind: index.isMultiple(of: 2) ? .jellyfin : .plex,
+                providerKind: index.isMultiple(of: 2) ? .iptv : .stremio,
                 accountDescriptorID: "account-\(index % 4)",
                 providerItemID: "item-\(index)"
             )!

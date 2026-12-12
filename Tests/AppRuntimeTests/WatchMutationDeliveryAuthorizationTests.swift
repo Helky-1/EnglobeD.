@@ -271,10 +271,10 @@ private actor DeliveryResolutionGate {
 }
 
 private actor DeliveryProvider: MediaProvider, WatchStateProviding, ResumeStateWriting, ContinueWatchingRemovable {
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     nonisolated let session = UserSession(
         server: MediaServer(
-            id: "server", name: "Fixture", baseURL: URL(string: "https://server.invalid")!, provider: .jellyfin
+            id: "server", name: "Fixture", baseURL: URL(string: "https://server.invalid")!, provider: .iptv
         ),
         userID: "user", userName: "Fixture", deviceID: "device", accessToken: "fixture"
     )

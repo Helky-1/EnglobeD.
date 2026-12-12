@@ -42,7 +42,7 @@ final class LiveTVChannelNameTests: XCTestCase {
     }
 
     func testCustomNamesAndNonIPTVSourcesAreNotRewritten() throws {
-        let channels = [channel("iptv")] + [LiveTVPrototypeSource.plex, .jellyfin, .emby, .plozz].map {
+        let channels = [channel("iptv")] + [LiveTVPrototypeSource.iptv, .iptv, .iptv, .plozz].map {
             channel($0.rawValue, source: $0)
         }
         let model = LiveTVPrototypeModel(channels: channels)

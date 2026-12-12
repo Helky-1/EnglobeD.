@@ -12,7 +12,7 @@ import UIKit
 @MainActor
 final class PlayerViewModelEOFTests: XCTestCase {
     func testPlayerUpscalingChangesResolveAutomaticWithoutReloadingThePlayerModel() async {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             let item = MediaItem(id: "animation", title: "Animation fixture", kind: .movie, genres: ["Animation"])
             let provider = RecordingPlaybackProvider(
                 request: .init(item: item, streamURL: URL(string: "https://fixture.invalid/movie.mkv")!),
@@ -309,7 +309,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
     }
 
     func testProfileUpscalingChoiceIsAppliedBeforeEngineLoadAcrossProviders() async throws {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             for mode in VideoUpscaling.allCases {
                 let item = MediaItem(id: "upscaling", title: "Upscaling fixture", kind: .movie)
                 var request = PlaybackRequest(
@@ -335,7 +335,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
     }
 
     func testAutomaticUpscalingUsesTheEpisodeParentWithoutOverridingStandard() async throws {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             for mode in [VideoUpscaling.automatic, .standard] {
                 var episode = MediaItem(id: "episode", title: "Episode", kind: .episode, seriesID: "series")
                 episode.sourceAccountID = "account"
@@ -385,7 +385,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
     }
 
     func testPostCreditsTailPreservesOrdinaryEOFAutoplayAcrossProviders() async throws {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             for autoplay in [true, false] {
                 let first = MediaItem(id: "first", title: "First", kind: .episode, runtime: 300)
                 let next = MediaItem(id: "next", title: "Next", kind: .episode)
@@ -449,7 +449,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
             engine.audioTracks = tracks
             let provider = RecordingPlaybackProvider(
                 request: .init(item: item, streamURL: URL(string: "https://fixture.invalid/movie.mp4")!,
-                               audioTracks: tracks), kind: .plex
+                               audioTracks: tracks), kind: .iptv
             )
             let model = PlayerViewModel(
                 provider: provider, itemID: item.id, episodeItem: selected,
@@ -475,7 +475,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
     }
 
     func testMovieLanguageAndZoomRestoreBeforeLoadAcrossProfilesAndProviders() async throws {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             let suite = "TitlePlayback-\(UUID().uuidString)"
             let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             defer { defaults.removePersistentDomain(forName: suite) }
@@ -519,7 +519,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
     }
 
     func testAutoCropFramingFollowsTheProfileAcrossDifferentMoviesBeforeLoad() async throws {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             let suite = "MovieAutoCrop-\(UUID().uuidString)"
             let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             defer { defaults.removePersistentDomain(forName: suite) }
@@ -682,7 +682,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
     #endif
 
     func testSongTapStopsOnPauseSeekAndStopAcrossProviders() async throws {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             let item = MediaItem(id: "song", title: "Song fixture", kind: .movie)
             let provider = RecordingPlaybackProvider(
                 request: .init(item: item, streamURL: URL(string: "https://fixture.invalid/video.mp4")!),
@@ -754,7 +754,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
     func testLocalPlaybackBypassesServerResolutionAcrossProviders() async {
         let item = MediaItem(id: "movie", title: "Movie", kind: .movie)
         let localURL = URL(fileURLWithPath: "/fixture/download.mp4")
-        for kind in [ProviderKind.jellyfin, .plex, .emby, .silo] {
+        for kind in [ProviderKind.iptv, .stremio, .iptv, .twitch] {
             let provider = RecordingPlaybackProvider(
                 request: .init(item: item, streamURL: URL(string: "https://fixture.invalid/remote.mp4")!),
                 kind: kind
@@ -831,7 +831,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
             (.init(id: "anime-film", title: "Anime film", kind: .movie, genres: ["Anime"]), .anime)
         ]
         let segment = MediaSegment(id: "intro", kind: .intro, start: 10, end: 70)
-        for providerKind in [ProviderKind.jellyfin, .plex] {
+        for providerKind in [ProviderKind.iptv, .stremio] {
             for (item, category) in fixtures {
                 for enabled in [false, true] {
                     let provider = RecordingPlaybackProvider(
@@ -880,7 +880,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
             settings.setConfiguredSkipMode(.autoDelay, for: .credits, category: category)
             settings.setSkipAutomaticDelay(seconds, for: .credits, category: category)
         }
-        for providerKind in [ProviderKind.jellyfin, .plex] {
+        for providerKind in [ProviderKind.iptv, .stremio] {
             for (item, introMode, introDelay, creditsDelay) in fixtures {
                 let provider = RecordingPlaybackProvider(
                     request: .init(item: item, streamURL: URL(string: "https://fixture.invalid/video.mp4")!),
@@ -1035,7 +1035,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         settings.setConfiguredSkipMode(.on, for: .intro, category: .anime)
         for inherits in [false, true] {
             if inherits { settings.useDefaultSkipRule(for: .intro, category: .anime) }
-            for providerKind in [ProviderKind.jellyfin, .plex] {
+            for providerKind in [ProviderKind.iptv, .stremio] {
                 for (item, anime) in fixtures {
                     let provider = RecordingPlaybackProvider(
                         request: .init(item: item, streamURL: URL(string: "https://fixture.invalid/video.mp4")!),
@@ -1620,7 +1620,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
                 request: PlaybackRequest(
                     item: playing, streamURL: URL(string: "https://example.test/episode.m3u8")!
                 ),
-                kind: .plex,
+                kind: .iptv,
                 childrenByParent: [
                     "plex-series": [season], "plex-season": [playing],
                     "old-series": [MediaItem(id: "unrelated", title: "Wrong show", kind: .episode)]
@@ -3310,7 +3310,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         )
         let provider = RecordingPlaybackProvider(
             request: current,
-            kind: .jellyfin,
+            kind: .iptv,
             requestsByItemID: ["next": next]
         )
         let gate = RangeProbeGate(result: .dolbyVision)
@@ -3366,7 +3366,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         )
         let provider = RecordingPlaybackProvider(
             request: current,
-            kind: .emby,
+            kind: .iptv,
             requestsByItemID: ["next": next]
         )
         let neighbors = NeighborResolverGate(next: next.item)
@@ -3415,7 +3415,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         )
         let provider = RecordingPlaybackProvider(
             request: current,
-            kind: .jellyfin,
+            kind: .iptv,
             requestsByItemID: ["next": next]
         )
         let neighbors = NeighborResolverGate(next: next.item)
@@ -3641,7 +3641,7 @@ private actor RecordingPlaybackProvider: MediaProvider {
             id: "server",
             name: "Server",
             baseURL: URL(string: "https://example.test")!,
-            provider: .jellyfin
+            provider: .iptv
         ),
         userID: "user",
         userName: "User",
@@ -3671,7 +3671,7 @@ private actor RecordingPlaybackProvider: MediaProvider {
 
     init(
         request: PlaybackRequest,
-        kind: ProviderKind = .jellyfin,
+        kind: ProviderKind = .iptv,
         requestsByItemID: [String: PlaybackRequest] = [:],
         playlistMembers: [MediaItem] = [],
         playlistPageLimit: Int? = nil,

@@ -79,8 +79,8 @@ final class AggregatedLibraryProviderTests: XCTestCase {
             movie("hj", title: "Heat", year: 1995, tmdb: "3")
         ])
         let info: [String: SourceServerInfo] = [
-            "plex": SourceServerInfo(providerKind: .plex, serverName: "Living Room"),
-            "jelly": SourceServerInfo(providerKind: .jellyfin, serverName: "Den")
+            "plex": SourceServerInfo(providerKind: .stremio, serverName: "Living Room"),
+            "jelly": SourceServerInfo(providerKind: .iptv, serverName: "Den")
         ]
         let provider = AggregatedLibraryProvider(
             sources: [source("plex", plex), source("jelly", jelly)],

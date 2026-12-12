@@ -60,7 +60,7 @@ final class HomeAggregatorVisibilityTests: XCTestCase {
     }
 
     func testGlobalHistorySurvivesAllCatalogsBeingHiddenInEveryLayout() async {
-        for kind in [ProviderKind.jellyfin, .emby, .plex] {
+        for kind in [ProviderKind.iptv, .iptv, .stremio] {
             for individualRows in [false, true] {
                 let stub = ScopeRecordingStub(
                     kind: kind, libraries: [library("catalog", "Catalog")],
@@ -133,7 +133,7 @@ private final class ScopeRecordingStub: MediaProvider, @unchecked Sendable {
     private(set) var scopedLatestLibraries: [String]?
 
     init(
-        kind: ProviderKind = .jellyfin,
+        kind: ProviderKind = .iptv,
         libraries: [MediaLibrary] = [],
         continueWatching: [MediaItem] = [],
         latest: [MediaItem] = [],

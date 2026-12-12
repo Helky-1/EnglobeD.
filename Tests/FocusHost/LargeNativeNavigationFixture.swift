@@ -43,7 +43,7 @@ struct LargeNativeNavigationFixture: View {
         libraries = (1...20).map { index in
             AggregatedLibrary(
                 accountID: "plex", accountName: "Plex", serverName: "Plex",
-                providerKind: .plex,
+                providerKind: .stremio,
                 library: MediaLibrary(
                     id: "\(index)",
                     title: longNames ? "Library \(index) - Movies and Television Collection" : "Library \(index)",
@@ -294,10 +294,10 @@ struct LargeNativeNavigationFixture: View {
     }
 
     private struct NavigationFixtureProvider: MediaProvider {
-        let kind = ProviderKind.plex
+        let kind = ProviderKind.stremio
         let session = UserSession(
             server: MediaServer(id: "plex", name: "Plex", baseURL: URL(string: "https://fixture.invalid")!,
-                                provider: .plex),
+                                provider: .stremio),
             userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
         )
 

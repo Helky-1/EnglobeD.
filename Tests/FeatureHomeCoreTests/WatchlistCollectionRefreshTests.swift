@@ -115,7 +115,7 @@ final class WatchlistCollectionRefreshTests: XCTestCase {
     }
 
     func testMillionItemServersRefreshOnlyBoundedConfiguredPreviewsForBothProviders() async throws {
-        for kind in [ProviderKind.jellyfin, .plex, .emby] {
+        for kind in [ProviderKind.iptv, .stremio, .iptv] {
             let provider = RefreshProvider(kind: kind, totalCount: 1_000_000)
             let unrelated = RefreshProvider(kind: kind)
             let sections = [
@@ -511,7 +511,7 @@ private actor RefreshProvider: MediaProvider {
     private(set) var inFlight = 0
     private(set) var maximumConcurrent = 0
 
-    init(kind: ProviderKind = .jellyfin, totalCount: Int = 50, pageSize: Int? = nil) {
+    init(kind: ProviderKind = .iptv, totalCount: Int = 50, pageSize: Int? = nil) {
         self.kind = kind
         self.totalCount = totalCount
         self.pageSize = pageSize

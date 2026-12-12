@@ -12,7 +12,7 @@ final class JellyfinDiscoveryParserTests: XCTestCase {
         XCTAssertEqual(announcement?.id, "abc123")
         XCTAssertEqual(announcement?.name, "Living Room")
         XCTAssertEqual(announcement?.candidateURLs.first?.absoluteString, "http://192.168.1.20:8096")
-        XCTAssertEqual(announcement?.primaryServer?.provider, .jellyfin)
+        XCTAssertEqual(announcement?.primaryServer?.provider, .iptv)
     }
 
     func testStripsTrailingSlash() {
@@ -100,22 +100,22 @@ final class JellyfinDiscoveryParserTests: XCTestCase {
 
     func testProbeConstants() {
         XCTAssertEqual(JellyfinDiscoveryParser.probeMessage, "Who is JellyfinServer?")
-        XCTAssertEqual(JellyfinDiscoveryParser.probeMessage(for: .emby), "Who is EmbyServer?")
+        XCTAssertEqual(JellyfinDiscoveryParser.probeMessage(for: .iptv), "Who is EmbyServer?")
         XCTAssertEqual(JellyfinDiscoveryParser.discoveryPort, 7359)
     }
 
     func testParsesEmbyAnnouncementWithEmbyIdentity() {
         let json = #"{"Address":"http://192.168.1.30:8096","Id":"emby1","Name":"Emby Home"}"#
-        let announcement = JellyfinDiscoveryParser.parse(Data(json.utf8), provider: .emby)
+        let announcement = JellyfinDiscoveryParser.parse(Data(json.utf8), provider: .iptv)
 
-        XCTAssertEqual(announcement?.provider, .emby)
-        XCTAssertEqual(announcement?.primaryServer?.provider, .emby)
+        XCTAssertEqual(announcement?.provider, .iptv)
+        XCTAssertEqual(announcement?.primaryServer?.provider, .iptv)
     }
 }
 
 final class ServerValidatorTests: XCTestCase {
     func testValidationUsesTheHTTPSResponseAddressBeforeSignIn() async throws {
-        for kind in [ProviderKind.jellyfin, .emby] {
+        for kind in [ProviderKind.iptv, .iptv] {
             let server = try await ServerValidator(provider: kind, http: RedirectedValidationHTTP())
                 .validate(rawURL: "http://media.example/old")
             XCTAssertEqual(server.baseURL.absoluteString, "https://media.example/secure")
@@ -152,11 +152,11 @@ final class ServerValidatorTests: XCTestCase {
     func testValidatesEmbyServerWithEmbyIdentity() async throws {
         let stub = StubHTTPClient()
         stub.stub(path: "/System/Info/Public", json: #"{"Id":"emby1","ServerName":"Emby Home","ProductName":"Emby Server"}"#)
-        let validator = ServerValidator(provider: .emby, http: stub)
+        let validator = ServerValidator(provider: .iptv, http: stub)
 
         let server = try await validator.validate(rawURL: "192.168.1.30")
 
-        XCTAssertEqual(server.provider, .emby)
+        XCTAssertEqual(server.provider, .iptv)
         XCTAssertEqual(server.name, "Emby Home")
     }
 
@@ -195,18 +195,18 @@ final class ServerValidatorTests: XCTestCase {
 final class EmbyServerDiscoveryTests: XCTestCase {
     func testBonjourOnlyAndDualAdvertisementsYieldOneVerifiedServer() async throws {
         let url = try XCTUnwrap(EmbyServerDiscovery.endpoint(host: "media.local.", port: 18096))
-        let native = MediaServer(id: "srv1", name: "Den", baseURL: URL(string: "http://10.0.0.5:18096")!, provider: .emby)
+        let native = MediaServer(id: "srv1", name: "Den", baseURL: URL(string: "http://10.0.0.5:18096")!, provider: .iptv)
         for nativeServers in [[], [native]] {
             let http = StubHTTPClient()
             http.stub(path: "/System/Info/Public", json: #"{"Id":"srv1","ServerName":"Den","LocalAddresses":[],"Version":"4.10.2.0"}"#)
             http.stub(path: "/System/Ping", json: "Emby Server")
             let scan = EmbyServerDiscovery(native: StubDiscovery(servers: nativeServers), browse: { _ in
                 AsyncStream { $0.yield(url); $0.yield(url); $0.finish() }
-            }, validator: ServerValidator(provider: .emby, http: http))
+            }, validator: ServerValidator(provider: .iptv, http: http))
             var found: [MediaServer] = []
             for await server in scan.discover(timeout: 6) { found.append(server) }
             XCTAssertEqual(found.map(\.id), ["srv1"])
-            XCTAssertEqual(found.first?.provider, .emby)
+            XCTAssertEqual(found.first?.provider, .iptv)
             XCTAssertEqual(found.first?.baseURL.port, 18096)
             if nativeServers.isEmpty { XCTAssertEqual(found.first?.baseURL.absoluteString, "http://media.local:18096") }
             XCTAssertEqual(http.sentPaths, ["/System/Info/Public", "/System/Ping"])
@@ -219,7 +219,7 @@ final class EmbyServerDiscoveryTests: XCTestCase {
             let http = StubHTTPClient()
             http.stub(path: "/System/Info/Public", json: body)
             http.stub(path: "/System/Ping", json: "Jellyfin Server")
-            let validator = ServerValidator(provider: .emby, http: http)
+            let validator = ServerValidator(provider: .iptv, http: http)
             do {
                 _ = try await validator.validateBonjourEmby(URL(string: "http://media.local:8096")!)
                 XCTFail("Unverified advertiser accepted")
@@ -245,7 +245,7 @@ final class EmbyServerDiscoveryTests: XCTestCase {
 
     func testDeadlineStopsPendingBrowseWithoutSuppressingNativeResult() async {
         let stopped = expectation(description: "Browse cancelled")
-        let native = MediaServer(id: "srv1", name: "Den", baseURL: URL(string: "http://10.0.0.5:8096")!, provider: .emby)
+        let native = MediaServer(id: "srv1", name: "Den", baseURL: URL(string: "http://10.0.0.5:8096")!, provider: .iptv)
         let scan = EmbyServerDiscovery(native: StubDiscovery(servers: [native]), browse: { _ in
             AsyncStream { output in output.onTermination = { _ in stopped.fulfill() } }
         })
@@ -275,7 +275,7 @@ private final class StubLastServerStore: LastServerStoring, @unchecked Sendable 
 
 final class ServerPickerViewModelTests: XCTestCase {
     private func server(_ id: String, _ urlString: String, _ name: String = "S") -> MediaServer {
-        MediaServer(id: id, name: name, baseURL: URL(string: urlString)!, provider: .jellyfin)
+        MediaServer(id: id, name: name, baseURL: URL(string: urlString)!, provider: .iptv)
     }
 
     @MainActor

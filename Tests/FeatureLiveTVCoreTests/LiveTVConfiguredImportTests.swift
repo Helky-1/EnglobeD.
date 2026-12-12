@@ -618,7 +618,7 @@ final class LiveTVConfiguredImportTests: XCTestCase {
         model.favoritesOnly = true
         XCTAssertEqual(model.visibleChannels.map(\.id), [firstChannel.id])
         XCTAssertTrue(model.guideChannels.allSatisfy { $0.channel.playlistSourceID == first.id })
-        model.source = .plex
+        model.source = .iptv
         XCTAssertTrue(model.visibleChannels.isEmpty)
         model.source = .iptv
         model.playlistSourceID = second.id

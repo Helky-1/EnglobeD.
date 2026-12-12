@@ -121,7 +121,7 @@ final class DetailPlaybackPreparationTests: XCTestCase {
                 credentialRevision: revision, isAuthorized: false
             ))
             var otherProvider = account
-            otherProvider.server.provider = .jellyfin
+            otherProvider.server.provider = .iptv
             XCTAssertNil(DetailPlaybackPreparationScope(
                 webDAVAccount: otherProvider, profileID: "profile", authorizationID: "authorization",
                 credentialRevision: revision, isAuthorized: true

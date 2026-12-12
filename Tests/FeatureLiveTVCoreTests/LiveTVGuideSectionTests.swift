@@ -93,7 +93,7 @@ final class LiveTVGuideSectionTests: XCTestCase {
         model.query = "Channel 2"
         XCTAssertEqual(model.guideChannels.map(\.channel.id), ["2", "2"])
         model.query = ""
-        model.source = .plex
+        model.source = .iptv
         XCTAssertEqual(model.guideChannels.map(\.channel.id), ["4", "6"])
         try model.replacePrograms([
             LiveTVPrototypeProgram(
@@ -175,7 +175,7 @@ final class LiveTVGuideSectionTests: XCTestCase {
             LiveTVPrototypeChannel(
                 id: "\(index)", number: index, name: "Channel \(index)",
                 category: index.isMultiple(of: 2) ? "News" : "Movies",
-                symbol: "tv", accent: 0, source: index < 4 ? .iptv : .plex, tagline: ""
+                symbol: "tv", accent: 0, source: index < 4 ? .iptv : .iptv, tagline: ""
             )
         })
     }

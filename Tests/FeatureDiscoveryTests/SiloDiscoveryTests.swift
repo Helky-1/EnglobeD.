@@ -43,8 +43,8 @@ private actor SiloDiscoveryHTTP: HTTPClient {
 final class SiloDiscoveryTests: XCTestCase {
     func testNativeValidationUsesSiloPortAndNotJellyfinCompatibility() async throws {
         let http = SiloDiscoveryHTTP()
-        let server = try await ServerValidator(provider: .silo, http: http).validate(rawURL: "192.168.1.71")
-        XCTAssertEqual(server.provider, .silo)
+        let server = try await ServerValidator(provider: .twitch, http: http).validate(rawURL: "192.168.1.71")
+        XCTAssertEqual(server.provider, .twitch)
         XCTAssertEqual(server.baseURL.port, 8090)
         XCTAssertEqual(server.version, "test")
         let requests = await http.requestCount
@@ -56,7 +56,7 @@ final class SiloDiscoveryTests: XCTestCase {
         let matching = URL(string: "http://192.168.1.71:8090")!
         let discovery = SiloServerDiscovery(
             candidates: { [URL(string: "http://192.168.1.70:8090")!, matching, matching] },
-            validator: ServerValidator(provider: .silo, http: http))
+            validator: ServerValidator(provider: .twitch, http: http))
         var servers: [MediaServer] = []
         for await server in discovery.discover(timeout: 2) { servers.append(server) }
         XCTAssertEqual(servers.map(\.baseURL), [matching])
@@ -68,7 +68,7 @@ final class SiloDiscoveryTests: XCTestCase {
         let http = SiloDiscoveryHTTP(delay: .seconds(30))
         let discovery = SiloServerDiscovery(
             candidates: { (1...200).map { URL(string: "http://192.168.1.\($0):8090")! } },
-            validator: ServerValidator(provider: .silo, http: http))
+            validator: ServerValidator(provider: .twitch, http: http))
         let start = ContinuousClock.now
         for await _ in discovery.discover(timeout: 0.05) { XCTFail("Timed-out candidate") }
         XCTAssertLessThan(start.duration(to: .now), .seconds(2))
@@ -81,7 +81,7 @@ final class SiloDiscoveryTests: XCTestCase {
     func testRejectsUnrelatedServiceAndCredentialBearingInput() async {
         let http = StubHTTPClient()
         http.stub(path: "/api/v2/system/info", json: #"{"api_major":2,"server_version":"other","contract_digest":"digest"}"#)
-        let validator = ServerValidator(provider: .silo, http: http)
+        let validator = ServerValidator(provider: .twitch, http: http)
         do {
             _ = try await validator.validate(rawURL: "http://unrelated.test")
             XCTFail("A generic v2 endpoint is not a Silo server")
@@ -100,8 +100,8 @@ final class SiloDiscoveryTests: XCTestCase {
         let http = SiloDiscoveryHTTP(delay: .milliseconds(100))
         let store = SiloRecentStore()
         let model = ServerPickerViewModel(
-            provider: .silo, discovery: EmptySiloDiscovery(),
-            validator: ServerValidator(provider: .silo, http: http), store: store
+            provider: .twitch, discovery: EmptySiloDiscovery(),
+            validator: ServerValidator(provider: .twitch, http: http), store: store
         )
         model.manualURLText = " \n "
         XCTAssertFalse(model.canSubmitManualURL)
@@ -127,8 +127,8 @@ final class SiloDiscoveryTests: XCTestCase {
         let http = SiloDiscoveryHTTP()
         let store = SiloRecentStore()
         let model = ServerPickerViewModel(
-            provider: .silo, discovery: EmptySiloDiscovery(),
-            validator: ServerValidator(provider: .silo, http: http), store: store
+            provider: .twitch, discovery: EmptySiloDiscovery(),
+            validator: ServerValidator(provider: .twitch, http: http), store: store
         )
         model.manualURLText = "192.168.1.71"
         let server = await model.submitManualURL()
@@ -138,17 +138,17 @@ final class SiloDiscoveryTests: XCTestCase {
     }
 
     func testSiloIdentityKeepsSeparateReverseProxyPaths() {
-        let first = MediaServer(id: "http://host/one", name: "Silo", baseURL: URL(string: "http://host/one")!, provider: .silo)
-        let second = MediaServer(id: "two", name: "Silo", baseURL: URL(string: "http://host/two")!, provider: .silo)
-        let authenticated = MediaServer(id: "installation-id", name: "Silo", baseURL: first.baseURL, provider: .silo)
+        let first = MediaServer(id: "http://host/one", name: "Silo", baseURL: URL(string: "http://host/one")!, provider: .twitch)
+        let second = MediaServer(id: "two", name: "Silo", baseURL: URL(string: "http://host/two")!, provider: .twitch)
+        let authenticated = MediaServer(id: "installation-id", name: "Silo", baseURL: first.baseURL, provider: .twitch)
         XCTAssertFalse(ServerIdentity.isSame(first, second))
         XCTAssertTrue(ServerIdentity.isSame(first, authenticated))
     }
 
     func testRootURLAndInstallationIdentityMatchWithoutCrossingOrigins() {
         let url = URL(string: "http://192.168.1.71:8090")!
-        let authenticated = MediaServer(id: "installation-id", name: "Silo", baseURL: url, provider: .silo)
-        let discovered = MediaServer(id: url.absoluteString, name: "Silo", baseURL: url, provider: .silo)
+        let authenticated = MediaServer(id: "installation-id", name: "Silo", baseURL: url, provider: .twitch)
+        let discovered = MediaServer(id: url.absoluteString, name: "Silo", baseURL: url, provider: .twitch)
         var slash = discovered
         slash.baseURL = URL(string: url.absoluteString + "/")!
         XCTAssertTrue(ServerIdentity.isSame(authenticated, discovered))
@@ -156,7 +156,7 @@ final class SiloDiscoveryTests: XCTestCase {
         XCTAssertTrue(ServerIdentity.isSame(slash, authenticated))
         XCTAssertTrue(ServerIdentity.isSame(authenticated, slash))
         for otherURL in ["http://192.168.1.71:8091", "https://192.168.1.71:8090", "http://192.168.1.71:8090/other"] {
-            let other = MediaServer(id: otherURL, name: "Other", baseURL: URL(string: otherURL)!, provider: .silo)
+            let other = MediaServer(id: otherURL, name: "Other", baseURL: URL(string: otherURL)!, provider: .twitch)
             XCTAssertFalse(ServerIdentity.isSame(authenticated, other))
         }
     }
@@ -164,13 +164,13 @@ final class SiloDiscoveryTests: XCTestCase {
     @MainActor
     func testSavedRecentAndDiscoveredSiloAppearAsOneSignedInServer() async {
         let url = URL(string: "http://192.168.1.71:8090")!
-        let saved = MediaServer(id: "installation-id", name: "192.168.1.71", baseURL: url, provider: .silo)
-        let recent = MediaServer(id: url.absoluteString, name: "Silo", baseURL: url, provider: .silo)
+        let saved = MediaServer(id: "installation-id", name: "192.168.1.71", baseURL: url, provider: .twitch)
+        let recent = MediaServer(id: url.absoluteString, name: "Silo", baseURL: url, provider: .twitch)
         let store = SiloRecentStore()
         store.recentServers = [recent]
-        let validator = ServerValidator(provider: .silo, http: SiloDiscoveryHTTP())
+        let validator = ServerValidator(provider: .twitch, http: SiloDiscoveryHTTP())
         let model = ServerPickerViewModel(
-            provider: .silo,
+            provider: .twitch,
             discovery: SiloServerDiscovery(candidates: { [url] }, validator: validator),
             validator: validator, store: store
         )
@@ -189,9 +189,9 @@ final class SiloDiscoveryTests: XCTestCase {
     @MainActor
     func testSigningInAfterDiscoveryCollapsesTheExistingRow() async {
         let url = URL(string: "http://192.168.1.71:8090")!
-        let validator = ServerValidator(provider: .silo, http: SiloDiscoveryHTTP())
+        let validator = ServerValidator(provider: .twitch, http: SiloDiscoveryHTTP())
         let model = ServerPickerViewModel(
-            provider: .silo,
+            provider: .twitch,
             discovery: SiloServerDiscovery(candidates: { [url] }, validator: validator),
             validator: validator, store: SiloRecentStore()
         )
@@ -199,7 +199,7 @@ final class SiloDiscoveryTests: XCTestCase {
         let deadline = ContinuousClock.now + .seconds(2)
         while model.phase != .idle, ContinuousClock.now < deadline { await Task.yield() }
         XCTAssertEqual(model.discoveredServers.count, 1)
-        let saved = MediaServer(id: "installation-id", name: "Silo", baseURL: url, provider: .silo)
+        let saved = MediaServer(id: "installation-id", name: "Silo", baseURL: url, provider: .twitch)
         model.setSignedInServers([SignedInServer(server: saved, userNames: ["Viewer"])])
         XCTAssertTrue(model.discoveredServers.isEmpty)
         XCTAssertEqual(model.status(for: saved), .onNetwork)

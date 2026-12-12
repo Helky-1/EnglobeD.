@@ -18,7 +18,7 @@ struct PlaybackFailureFixture: View {
                 reason: .sourceMismatch
             )
             : .playback(.init(kind: .unavailable, httpStatus: 410, engineFailure: .sourceRefused))
-        return .onDemand(error: error, provider: .silo, engine: .plozzigen, stage: .opening)
+        return .onDemand(error: error, provider: .twitch, engine: .plozzigen, stage: .opening)
     }
 
     var body: some View {

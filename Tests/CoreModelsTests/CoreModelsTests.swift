@@ -94,7 +94,7 @@ final class SubtitleStyleCodableTests: XCTestCase {
 final class UserSessionRedactionTests: XCTestCase {
     func testDescriptionRedactsToken() {
         let session = UserSession(
-            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://x")!, provider: .jellyfin),
+            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://x")!, provider: .iptv),
             userID: "u", userName: "Alice", deviceID: "d", accessToken: "SUPERSECRET"
         )
         XCTAssertFalse(session.description.contains("SUPERSECRET"))
@@ -134,17 +134,17 @@ final class HandoffDiagnosticsRedactionTests: XCTestCase {
 
 final class ProviderKindTests: XCTestCase {
     func testDedicatedServersAreFirstClassProviders() {
-        XCTAssertEqual(Set(ProviderKind.allCases), [.jellyfin, .emby, .plex, .silo, .iptv, .mediaShare, .subsonic])
-        XCTAssertEqual(ProviderKind.allCases, [.jellyfin, .plex, .emby, .silo, .iptv, .mediaShare, .subsonic])
-        XCTAssertEqual(ProviderKind.jellyfin.displayName, "Jellyfin")
-        XCTAssertEqual(ProviderKind.emby.displayName, "Emby")
-        XCTAssertEqual(ProviderKind.plex.displayName, "Plex")
-        XCTAssertEqual(ProviderKind.silo.displayName, "Silo")
+        XCTAssertEqual(Set(ProviderKind.allCases), [.iptv, .iptv, .iptv, .twitch, .iptv, .mediaShare, .subsonic])
+        XCTAssertEqual(ProviderKind.allCases, [.iptv, .iptv, .iptv, .twitch, .iptv, .mediaShare, .subsonic])
+        XCTAssertEqual(ProviderKind.iptv.displayName, "Jellyfin")
+        XCTAssertEqual(ProviderKind.iptv.displayName, "Emby")
+        XCTAssertEqual(ProviderKind.stremio.displayName, "Plex")
+        XCTAssertEqual(ProviderKind.twitch.displayName, "Silo")
         XCTAssertEqual(ProviderKind.subsonic.displayName, "Navidrome (Subsonic)")
         XCTAssertFalse(ProviderKind.subsonic.usesMediaBrowserAPI)
-        XCTAssertFalse(ProviderKind.silo.usesMediaBrowserAPI)
+        XCTAssertFalse(ProviderKind.twitch.usesMediaBrowserAPI)
         XCTAssertEqual(ProviderKind.mediaShare.displayName, "Media Share")
-        XCTAssertTrue(ProviderKind.emby.usesMediaBrowserAPI)
+        XCTAssertTrue(ProviderKind.iptv.usesMediaBrowserAPI)
     }
 }
 

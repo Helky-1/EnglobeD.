@@ -11,7 +11,7 @@ final class MarkerPreviewLibrarySourceTests: XCTestCase {
     }
 
     func testLibraryPreviewUsesEnabledEpisodeAndNeverReportsWatchProgress() async throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let provider = MarkerEpisodeProvider(kind: kind)
             let source = try await MarkerPreviewLibrarySource.resolve(
                 sources: [resolved(provider)],
@@ -33,7 +33,7 @@ final class MarkerPreviewLibrarySourceTests: XCTestCase {
     }
 
     func testDisablingAllLibrariesDoesNotResolveOrReadAnEpisode() async throws {
-        let provider = MarkerEpisodeProvider(kind: .plex)
+        let provider = MarkerEpisodeProvider(kind: .iptv)
         do {
             _ = try await MarkerPreviewLibrarySource.resolve(
                 sources: [resolved(provider)],
@@ -50,7 +50,7 @@ final class MarkerPreviewLibrarySourceTests: XCTestCase {
     }
 
     func testAuthorizationChangeReleasesPreparedSessionBeforeAnyPlayback() async throws {
-        let provider = MarkerEpisodeProvider(kind: .jellyfin)
+        let provider = MarkerEpisodeProvider(kind: .iptv)
         var checks = 0
         do {
             _ = try await MarkerPreviewLibrarySource.resolve(
@@ -70,7 +70,7 @@ final class MarkerPreviewLibrarySourceTests: XCTestCase {
     }
 
     func testUnauthenticatedPreviewCannotStartDiscovery() async throws {
-        let provider = MarkerEpisodeProvider(kind: .plex)
+        let provider = MarkerEpisodeProvider(kind: .iptv)
         do {
             _ = try await MarkerPreviewLibrarySource.resolve(
                 sources: [resolved(provider)], visibility: .default, authorize: { throw CancellationError() }
@@ -82,7 +82,7 @@ final class MarkerPreviewLibrarySourceTests: XCTestCase {
     }
 
     func testEmptyResumeFallsBackToATVLibraryWithoutBeingBlockedByMovieLibraries() async throws {
-        let provider = MarkerEpisodeProvider(kind: .jellyfin, hasResume: false, movieLibrariesFirst: true)
+        let provider = MarkerEpisodeProvider(kind: .iptv, hasResume: false, movieLibrariesFirst: true)
         let source = try await MarkerPreviewLibrarySource.resolve(
             sources: [resolved(provider)], visibility: .init(disabledKeys: ["account:hidden"]), authorize: {}
         )
@@ -93,7 +93,7 @@ final class MarkerPreviewLibrarySourceTests: XCTestCase {
     }
 
     func testWrongPreparedItemIsReleasedAndNeverUsedAsTheBackground() async throws {
-        let provider = MarkerEpisodeProvider(kind: .plex, wrongPreparedItem: true)
+        let provider = MarkerEpisodeProvider(kind: .iptv, wrongPreparedItem: true)
         do {
             _ = try await MarkerPreviewLibrarySource.resolve(
                 sources: [resolved(provider)], visibility: .init(disabledKeys: ["account:hidden"]), authorize: {}

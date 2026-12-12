@@ -12,7 +12,7 @@ final class PlozzigenScrubStillExtractorTests: XCTestCase {
         let resolver = SuspendedStillResolver { started.fulfill() }
         let engine = try PlozzigenVideoEngine()
         let locator = try AuthenticatedHTTPPlaybackLocator(
-            provider: .jellyfin, accountID: "account",
+            provider: .iptv, accountID: "account",
             credentialRevision: CredentialRevision(), itemID: "movie",
             deliveryMode: .directFile, purpose: .originalFile,
             resource: try AuthenticatedHTTPResource(pathBase: .configuredBaseURL, path: "movie.mp4")

@@ -5,7 +5,7 @@ import CoreModels
 final class SiloCredentialRotationTests: XCTestCase {
     func testRotationPreservesLoginRevisionAndInvalidatesTokenCache() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
-        let account = Account(server: MediaServer(id: "server", name: "Silo", baseURL: URL(string: "https://silo.test")!, provider: .silo),
+        let account = Account(server: MediaServer(id: "server", name: "Silo", baseURL: URL(string: "https://silo.test")!, provider: .twitch),
                               userID: "account:profile", userName: "Profile", deviceID: "device")
         try store.add(account, token: "first")
         XCTAssertEqual(store.token(for: account.id), "first")
@@ -20,7 +20,7 @@ final class SiloCredentialRotationTests: XCTestCase {
 
     func testRemovedAccountCannotBeResurrectedByLateRefresh() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
-        let account = Account(server: MediaServer(id: "server", name: "Silo", baseURL: URL(string: "https://silo.test")!, provider: .silo),
+        let account = Account(server: MediaServer(id: "server", name: "Silo", baseURL: URL(string: "https://silo.test")!, provider: .twitch),
                               userID: "account:profile", userName: "Profile", deviceID: "device")
         try store.add(account, token: "first")
         let revision = try XCTUnwrap(store.loadAccounts().first?.credentialRevision)

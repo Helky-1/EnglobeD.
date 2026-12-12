@@ -40,7 +40,7 @@ final class HomeSectionCatalogModelTests: XCTestCase {
         let provider = HomeCatalogProvider()
         let account = ResolvedAccount(account: Account(from: provider.session), provider: provider)
         let library = AggregatedLibrary(
-            accountID: account.account.id, accountName: "Viewer", serverName: "Server", providerKind: .plex,
+            accountID: account.account.id, accountName: "Viewer", serverName: "Server", providerKind: .stremio,
             library: .init(id: "movies", title: "Movies", kind: .movie)
         )
         let model = HomeSectionCatalogModel()
@@ -68,7 +68,7 @@ final class HomeSectionCatalogModelTests: XCTestCase {
         let provider = HomeCatalogProvider()
         let account = ResolvedAccount(account: Account(from: provider.session), provider: provider)
         let library = AggregatedLibrary(
-            accountID: account.account.id, accountName: "Viewer", serverName: "Server", providerKind: .plex,
+            accountID: account.account.id, accountName: "Viewer", serverName: "Server", providerKind: .stremio,
             library: .init(id: "movies", title: "Movies", kind: .movie)
         )
         let model = HomeSectionCatalogModel()
@@ -174,7 +174,7 @@ final class HomeSectionCatalogModelTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let visibility = HomeLibraryVisibilityModel(store: HomeLibraryVisibilityStore(defaults: defaults))
         let original = AggregatedLibrary(
-            accountID: "account", accountName: "Viewer", serverName: "Server", providerKind: .plex,
+            accountID: "account", accountName: "Viewer", serverName: "Server", providerKind: .stremio,
             library: .init(id: "movies", title: "Original movies", kind: .movie)
         )
         var updated = original
@@ -196,7 +196,7 @@ final class HomeSectionCatalogModelTests: XCTestCase {
         let account = Account(from: provider.session)
         let owner = ResolvedAccount(account: account, provider: provider, plexHomeUserID: "owner")
         let library = AggregatedLibrary(
-            accountID: account.id, accountName: "Viewer", serverName: "Server", providerKind: .plex,
+            accountID: account.id, accountName: "Viewer", serverName: "Server", providerKind: .stremio,
             library: .init(id: "movies", title: "Movies", kind: .movie)
         )
         let model = HomeSectionCatalogModel()
@@ -285,9 +285,9 @@ final class HomeSectionCatalogModelTests: XCTestCase {
 }
 
 private actor HomeCatalogProvider: MediaProvider {
-    let kind: ProviderKind = .plex
+    let kind: ProviderKind = .iptv
     let session = UserSession(
-        server: .init(id: "catalog", name: "Server", baseURL: URL(string: "https://catalog.example.test")!, provider: .plex),
+        server: .init(id: "catalog", name: "Server", baseURL: URL(string: "https://catalog.example.test")!, provider: .stremio),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
     )
     private var failure: AppError?

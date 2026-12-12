@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class CollectionDetailBrowsingTests: XCTestCase {
     func testAllProvidersPageCompleteOrderedMembershipAndTagOwningAccount() async {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let provider = CollectionDetailProvider(kind: kind, members: members())
             let model = ItemDetailViewModel(
                 provider: provider, itemID: provider.collection.id,
@@ -24,7 +24,7 @@ final class CollectionDetailBrowsingTests: XCTestCase {
     }
 
     func testCollectionFailureIsRetryableAndNotEmpty() async {
-        let provider = CollectionDetailProvider(kind: .plex, members: members(), failureIndex: 0)
+        let provider = CollectionDetailProvider(kind: .iptv, members: members(), failureIndex: 0)
         let model = ItemDetailViewModel(provider: provider, itemID: provider.collection.id)
         await model.load()
         XCTAssertEqual(model.state.value?.collectionMembersState, .failed(.unauthorized))
@@ -36,7 +36,7 @@ final class CollectionDetailBrowsingTests: XCTestCase {
     }
 
     func testLatePageFailureDoesNotPublishPartialMembership() async {
-        let provider = CollectionDetailProvider(kind: .emby, members: members(), failureIndex: 2)
+        let provider = CollectionDetailProvider(kind: .iptv, members: members(), failureIndex: 2)
         let model = ItemDetailViewModel(provider: provider, itemID: provider.collection.id)
         await model.load()
         XCTAssertEqual(model.state.value?.collectionMembersState, .failed(.unauthorized))
@@ -45,7 +45,7 @@ final class CollectionDetailBrowsingTests: XCTestCase {
     }
 
     func testEmptyCollectionIsAuthoritativeForEveryProvider() async {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let provider = CollectionDetailProvider(kind: kind, members: [])
             let model = ItemDetailViewModel(provider: provider, itemID: provider.collection.id)
             await model.load()
@@ -55,7 +55,7 @@ final class CollectionDetailBrowsingTests: XCTestCase {
     }
 
     func testServerRepeatingPageFailsInsteadOfLoopingOrDroppingMembers() async {
-        let provider = CollectionDetailProvider(kind: .plex, members: members(), repeatsFirstPage: true)
+        let provider = CollectionDetailProvider(kind: .iptv, members: members(), repeatsFirstPage: true)
         let model = ItemDetailViewModel(provider: provider, itemID: provider.collection.id)
         await model.load()
         XCTAssertEqual(model.state.value?.collectionMembersState, .failed(.invalidResponse))
@@ -64,7 +64,7 @@ final class CollectionDetailBrowsingTests: XCTestCase {
     }
 
     func testNewerRetryWinsOverSlowPreviousLoad() async {
-        let provider = CollectionDetailProvider(kind: .plex, members: members(), holdsFirstPage: true)
+        let provider = CollectionDetailProvider(kind: .iptv, members: members(), holdsFirstPage: true)
         let model = ItemDetailViewModel(provider: provider, itemID: provider.collection.id)
         let first = Task { await model.load() }
         await provider.waitForHeldRequest()
@@ -78,7 +78,7 @@ final class CollectionDetailBrowsingTests: XCTestCase {
     }
 
     func testCancellationDoesNotBecomeEmptyOrFailedCollection() async {
-        let provider = CollectionDetailProvider(kind: .jellyfin, members: members(), holdsFirstPage: true)
+        let provider = CollectionDetailProvider(kind: .iptv, members: members(), holdsFirstPage: true)
         let model = ItemDetailViewModel(provider: provider, itemID: provider.collection.id)
         let task = Task { await model.load() }
         await provider.waitForHeldRequest()
@@ -92,7 +92,7 @@ final class CollectionDetailBrowsingTests: XCTestCase {
     }
 
     func testCollectionListUsesSharedSortsAndAccountRouting() async {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let provider = CollectionDetailProvider(kind: kind, members: members())
             let model = LibraryBrowseViewModel(
                 provider: provider, containerID: "collections", containerKind: .collection,

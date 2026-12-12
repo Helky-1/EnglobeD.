@@ -11,13 +11,13 @@ struct ProfileServerIdentityPromptsTests {
     @Test("Enabling a Plex server with no binding asks who you are")
     func asksForPlex() {
         #expect(
-            ProfileServerIdentityPolicy.shouldAsk(provider: .plex, hasExistingBinding: false)
+            ProfileServerIdentityPolicy.shouldAsk(provider: .stremio, hasExistingBinding: false)
         )
     }
 
     @Test("Non-Plex servers have no identity to choose, so nothing is asked")
     func skipsNonPlex() {
-        for provider in [ProviderKind.jellyfin, .emby, .mediaShare] {
+        for provider in [ProviderKind.iptv, .iptv, .mediaShare] {
             #expect(
                 ProfileServerIdentityPolicy.shouldAsk(
                     provider: provider,
@@ -30,7 +30,7 @@ struct ProfileServerIdentityPromptsTests {
     @Test("A profile that already picked a user isn't asked again")
     func skipsWhenAlreadyBound() {
         #expect(
-            ProfileServerIdentityPolicy.shouldAsk(provider: .plex, hasExistingBinding: true)
+            ProfileServerIdentityPolicy.shouldAsk(provider: .stremio, hasExistingBinding: true)
                 == false
         )
     }

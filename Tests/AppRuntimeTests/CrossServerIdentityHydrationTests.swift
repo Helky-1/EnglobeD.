@@ -329,7 +329,7 @@ final class CrossServerIdentityHydrationTests: XCTestCase {
   private func sourceLookupSession() -> UserSession {
     UserSession(
       server: MediaServer(
-        id: "server", name: "Server", baseURL: URL(string: "https://server.test")!, provider: .silo),
+        id: "server", name: "Server", baseURL: URL(string: "https://server.test")!, provider: .twitch),
       userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "TEST-ONLY"
     )
   }
@@ -348,7 +348,7 @@ final class CrossServerIdentityHydrationTests: XCTestCase {
       )
       let session = UserSession(
         server: MediaServer(
-          id: "server", name: "Server", baseURL: URL(string: "https://server.test")!, provider: .silo),
+          id: "server", name: "Server", baseURL: URL(string: "https://server.test")!, provider: .twitch),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "TEST-ONLY"
       )
       let provider = PartialIdentityProvider(session: session, sparse: hit, full: hit)
@@ -381,7 +381,7 @@ final class CrossServerIdentityHydrationTests: XCTestCase {
     full.libraryID = nil
     let session = UserSession(
       server: MediaServer(
-        id: "silo", name: "Silo", baseURL: URL(string: "https://silo.test")!, provider: .silo),
+        id: "silo", name: "Silo", baseURL: URL(string: "https://silo.test")!, provider: .twitch),
       userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "TEST-ONLY"
     )
     for acceptsMatch in [true, false] {
@@ -444,7 +444,7 @@ private actor IdentityDetailRequests {
 }
 
 private struct PartialIdentityProvider: MediaProvider {
-  let kind = ProviderKind.silo
+  let kind = ProviderKind.twitch
   let catalogIdentityRequiresEnrichment = true
   let session: UserSession
   let sparse: MediaItem

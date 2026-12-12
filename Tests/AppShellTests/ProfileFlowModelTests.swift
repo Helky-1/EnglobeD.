@@ -86,7 +86,7 @@ final class ProfileFlowModelTests: XCTestCase {
     }
 
     func testPickerHandoffRetainsOwnershipThroughLocalAndLivePlexPINs() async throws {
-        let env = try makeEnv(accounts: [("plex", .plex)])
+        let env = try makeEnv(accounts: [("plex", .iptv)])
         env.hub.reloadAccounts()
         let probe = ForegroundPINProbe()
         env.plex.plexHomeUsersFetch = { _, _ in
@@ -278,7 +278,7 @@ final class ProfileFlowModelTests: XCTestCase {
     }
 
     func testOnboardingSpendsLinkedProfilePINImmediatelyWithoutAskingAgain() async throws {
-        let env = try makeEnv(accounts: [("plex", .plex)])
+        let env = try makeEnv(accounts: [("plex", .iptv)])
         var target = env.profiles.add(
             name: "Imported", activeAccountIDs: ["plex"],
             plexHomeUserBindings: ["plex": .init(
@@ -602,7 +602,7 @@ final class ProfileFlowModelTests: XCTestCase {
     }
 
     func testReturnDefaultUsesConfiguredPINButDisabledPlexSourceDoesNotAskForItsPIN() throws {
-        let env = try makeEnv(accounts: [("plex", .plex), ("jellyfin", .jellyfin)])
+        let env = try makeEnv(accounts: [("plex", .iptv), ("jellyfin", .iptv)])
         env.flow.lockForForegroundIfNeeded()
         XCTAssertFalse(env.flow.isForegroundLocked)
         let profile = env.profiles.activeProfile.settingHomeUserBinding(
@@ -659,7 +659,7 @@ final class ProfileFlowModelTests: XCTestCase {
     }
 
     func testForegroundPlexRechecksPINWithoutDiscardingSameViewerIdentity() async throws {
-        let env = try makeEnv(accounts: [("plex", .plex)])
+        let env = try makeEnv(accounts: [("plex", .iptv)])
         env.hub.reloadAccounts()
         let probe = ForegroundPINProbe()
         env.plex.plexHomeUsersFetch = { _, _ in
@@ -709,7 +709,7 @@ final class ProfileFlowModelTests: XCTestCase {
     }
 
     func testForegroundLinkedPINIsSpentOnceAndCanceledPlexResultCannotUnlock() async throws {
-        let env = try makeEnv(accounts: [("plex", .plex)])
+        let env = try makeEnv(accounts: [("plex", .iptv)])
         env.hub.reloadAccounts()
         var profile = env.profiles.activeProfile.settingHomeUserBinding(
             .init(homeUserID: "parent", name: "Parent", requiresPIN: true), forPlexAccount: "plex"
@@ -766,7 +766,7 @@ final class ProfileFlowModelTests: XCTestCase {
     /// removal that override must be dropped (proving ensure ran) — without the fix
     /// it would linger on the fallback until the next explicit switch.
     func testRemoveActiveProfileReAppliesFallbackPlexIdentity() async throws {
-        let env = try makeEnv(accounts: [("a", .plex)])
+        let env = try makeEnv(accounts: [("a", .iptv)])
         env.store.setActiveAccountIDs(["a"])
         let fallbackID = env.profiles.activeProfileID          // the default profile
         let second = env.profiles.add(name: "Second", activeAccountIDs: ["a"])
@@ -800,7 +800,7 @@ final class ProfileFlowModelTests: XCTestCase {
     }
 
     func testExplicitlyEnablingOneAccountAfterRemovalDoesNotEnableOthers() throws {
-        let env = try makeEnv(accounts: [("a", .jellyfin), ("b", .jellyfin)])
+        let env = try makeEnv(accounts: [("a", .iptv), ("b", .iptv)])
         env.store.setActiveAccountIDs(["a", "b"])                       // global = {a,b}
         env.profiles.setActiveAccountIDs(["stale-removed"], for: env.profiles.activeProfileID)
         env.hub.reloadAccounts()
@@ -824,7 +824,7 @@ final class ProfileFlowModelTests: XCTestCase {
     /// that ordering matters.
     func testSwitchProfileRunsFullReScopeIncludingPlexEnsure() async throws {
         var trackerReScopes = 0
-        let env = try makeEnv(accounts: [("a", .plex)], updateTrackers: { trackerReScopes += 1 })
+        let env = try makeEnv(accounts: [("a", .iptv)], updateTrackers: { trackerReScopes += 1 })
         env.store.setActiveAccountIDs(["a"])
         let second = env.profiles.add(name: "Second")
         env.hub.reloadAccounts()

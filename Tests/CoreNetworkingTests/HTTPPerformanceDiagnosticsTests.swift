@@ -18,7 +18,7 @@ final class HTTPPerformanceDiagnosticsTests: XCTestCase {
         ])
         for route: ResponseDecodingDiagnostic.Route in [.other, .serverAuthentication] {
             let source = try XCTUnwrap(journal.beginSearch()?.source(
-                index: 0, provider: .silo, limit: 40, disabledLibraries: 0
+                index: 0, provider: .twitch, limit: 40, disabledLibraries: 0
             ))
             let captured = await SearchDiagnosticJournal.$currentSource.withValue(source) {
                 await HTTPResponseDiagnostics.$route.withValue(route) {
@@ -52,7 +52,7 @@ final class HTTPPerformanceDiagnosticsTests: XCTestCase {
             ("/success", nil), ("/failure", .invalidResponse),
             ("/timeout", .serverUnreachable), ("/cancelled", .cancelled)
         ] {
-            let source = try XCTUnwrap(journal.beginSearch()?.source(index: 0, provider: .silo, limit: 40, disabledLibraries: 0))
+            let source = try XCTUnwrap(journal.beginSearch()?.source(index: 0, provider: .twitch, limit: 40, disabledLibraries: 0))
             do {
                 _ = try await SearchDiagnosticJournal.$currentSource.withValue(source) {
                     try await client.send(
@@ -92,7 +92,7 @@ final class HTTPPerformanceDiagnosticsTests: XCTestCase {
         defer { session.invalidateAndCancel() }
         let client = URLSessionHTTPClient(session: session)
         let endpoint = Endpoint(method: .get, path: "/success", headers: ["Authorization": "private-credential"])
-        let payload = try await PerformanceDiagnostics.$provider.withValue(.emby) {
+        let payload = try await PerformanceDiagnostics.$provider.withValue(.iptv) {
             try await client.decode(
                 Payload.self, from: endpoint, baseURL: XCTUnwrap(URL(string: "https://private-server.invalid"))
             )
@@ -105,8 +105,8 @@ final class HTTPPerformanceDiagnosticsTests: XCTestCase {
         XCTAssertEqual(transport.httpStatus, 200)
         XCTAssertEqual(transport.metrics.bytes, Data(#"{"value":"private-media-title"}"#.utf8).count)
         XCTAssertEqual(decode.metrics.bytes, transport.metrics.bytes)
-        XCTAssertEqual(transport.provider, .emby)
-        XCTAssertEqual(decode.provider, .emby)
+        XCTAssertEqual(transport.provider, .iptv)
+        XCTAssertEqual(decode.provider, .iptv)
         XCTAssertTrue(snapshot.active.isEmpty)
         let encoded = try snapshotText()
         XCTAssertTrue(encoded.contains("serverRequest"))

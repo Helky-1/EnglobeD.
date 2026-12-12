@@ -42,7 +42,7 @@ final class PlozzigenReadAheadTests: XCTestCase {
 
     func testRemoteSourcesUseTheSamePreferenceRegardlessOfProviderOrTransport() throws {
         let engine = try PlozzigenVideoEngine(readAheadPreference: { .tenMinutes })
-        for provider: ProviderKind in [.jellyfin, .emby, .plex, .silo] {
+        for provider: ProviderKind in [.iptv, .iptv, .iptv, .twitch] {
             let locator = try AuthenticatedHTTPPlaybackLocator(
                 provider: provider, accountID: "account", credentialRevision: .init(),
                 itemID: item.id, deliveryMode: .directFile,

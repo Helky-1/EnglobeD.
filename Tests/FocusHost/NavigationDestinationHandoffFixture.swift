@@ -39,7 +39,7 @@ private final class NavigationDestinationHandoffFixtureModel {
         guard ProcessInfo.processInfo.arguments.contains("--navigation-long-rail") else { return [] }
         return (0..<12).map { index in
             let library = AggregatedLibrary(
-                accountID: "fixture", accountName: "Fixture", serverName: "Fixture", providerKind: .jellyfin,
+                accountID: "fixture", accountName: "Fixture", serverName: "Fixture", providerKind: .iptv,
                 library: MediaLibrary(id: "\(index)", title: "Library \(index)", kind: .movie)
             )
             return NavigationRailLibraryEntry(key: library.key, library: library)

@@ -89,7 +89,7 @@ final class HomeRowNameTests: XCTestCase {
     func testRenamingChangesGlobalAndServerHeadingsWithoutChangingFeeds() throws {
         let item = MediaItem(id: "movie", title: "Movie", kind: .movie)
         let definition = HomeServerRowDefinition(
-            accountID: "server", serverName: "Server", providerKind: .plex,
+            accountID: "server", serverName: "Server", providerKind: .stremio,
             section: .init(id: "recommendations", kind: .recommendations, title: "Picks")
         )
         let content = HomeViewModel.Content(
@@ -150,7 +150,7 @@ final class HomeRowNameTests: XCTestCase {
     func testLibraryRowKeepsBrowseRoutingAndRestoresLocalizedHeading() throws {
         let library = AggregatedLibrary(
             accountID: "a", accountName: "Account", serverName: "Server",
-            providerKind: .jellyfin, library: .init(id: "movies", title: "Movies", kind: .movie)
+            providerKind: .iptv, library: .init(id: "movies", title: "Movies", kind: .movie)
         )
         let item = MediaItem(id: "movie", title: "Movie", kind: .movie)
         let section = LibrarySection(
@@ -191,7 +191,7 @@ final class HomeRowNameTests: XCTestCase {
     func testLibrariesAndLiveTVNamesFollowTheSamePresentation() throws {
         let library = AggregatedLibrary(
             accountID: "a", accountName: "Account", serverName: "Server",
-            providerKind: .plex, library: .init(id: "movies", title: "Movies", kind: .movie)
+            providerKind: .stremio, library: .init(id: "movies", title: "Movies", kind: .movie)
         )
         let channel = HomeLiveTVChannel(
             route: .init(

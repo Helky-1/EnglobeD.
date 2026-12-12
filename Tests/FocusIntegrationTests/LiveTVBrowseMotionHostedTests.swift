@@ -1052,7 +1052,7 @@ final class LiveTVBrowseMotionHostedTests: XCTestCase {
 
         init() throws {
             let now = Date(timeIntervalSince1970: 1_800_000_000)
-            let channels = [LiveTVPrototypeSource.plozz, .iptv, .jellyfin].enumerated().map { index, source in
+            let channels = [LiveTVPrototypeSource.plozz, .iptv, .iptv].enumerated().map { index, source in
                 LiveTVPrototypeChannel(
                     id: "mixed-\(index)", number: index, name: "MMMMMMMM", category: "Test",
                     symbol: "tv", accent: index, source: source, tagline: ""

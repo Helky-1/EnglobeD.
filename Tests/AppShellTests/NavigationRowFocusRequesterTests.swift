@@ -13,7 +13,7 @@ final class NavigationRowFocusRequesterTests: XCTestCase {
                 key: "account:\(index)",
                 library: AggregatedLibrary(
                     accountID: "account", accountName: "Account", serverName: "Server",
-                    providerKind: .jellyfin,
+                    providerKind: .iptv,
                     library: MediaLibrary(id: "\(index)", title: "Library \(index)", kind: .movie)
                 )
             )

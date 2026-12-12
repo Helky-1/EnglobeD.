@@ -497,9 +497,9 @@ private actor CollectionRequests {
 }
 
 private actor CollectionProvider: MediaProvider {
-    nonisolated let kind: ProviderKind = .jellyfin
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let session = UserSession(
-        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.com")!, provider: .jellyfin),
+        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.com")!, provider: .iptv),
         userID: "user", userName: "Viewer", deviceID: "device", accessToken: "test-token"
     )
     private let items: [MediaItem]

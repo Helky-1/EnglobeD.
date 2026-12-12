@@ -396,7 +396,7 @@ private struct CollectionRowEditorFixture: View {
                 isNew: isNew, inventory: HomeSectionCatalogModel(), visibility: visibility,
                 libraries: [AggregatedLibrary(
                     accountID: account.account.id, accountName: "Viewer", serverName: "Sample library",
-                    providerKind: .jellyfin, library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
+                    providerKind: .iptv, library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
                 )], accounts: [account]
             )
         } else {
@@ -451,12 +451,12 @@ private struct CollectionRowEditorFixture: View {
 private struct CollectionRowEditorProvider: MediaProvider, CapabilityReporting {
     let background: URL
     let logo: URL
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let capabilities: ProviderCapability = [.video, .libraryCollections, .videoPlaylists]
     let session = UserSession(
         server: MediaServer(
             id: "fixture", name: "Sample library", baseURL: URL(string: "https://fixture.invalid")!,
-            provider: .jellyfin
+            provider: .iptv
         ),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
     )
@@ -533,7 +533,7 @@ private struct HomeSectionWarningFixture: View {
                     title: "Top picks", isProviderDefault: true
                 ),
                 reason: .failed(.serverUnreachable),
-                serverName: "Living room server", providerKind: .jellyfin
+                serverName: "Living room server", providerKind: .iptv
             )) { retries += 1 }
             Text(verbatim: "Retries: \(retries)")
                 .accessibilityIdentifier("section-warning-retries")

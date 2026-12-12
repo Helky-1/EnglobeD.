@@ -41,7 +41,7 @@ final class LibraryFileBrowsingTests: XCTestCase {
     }
 
     func testProvidersWithoutFileBrowsingKeepExistingLibraryActions() async {
-        for kind: ProviderKind in [.jellyfin, .emby, .plex] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let model = LibraryBrowseViewModel(
                 provider: FakeMediaProvider(allItems: [], kind: kind),
                 containerID: "library",

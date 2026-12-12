@@ -64,7 +64,7 @@ private actor OwnershipResolutionProbe {
                 accountID: "plex",
                 itemID: entry.binding.opaqueValue,
                 kind: entry.kind,
-                providerKind: .plex
+                providerKind: .stremio
             )
         )
     }

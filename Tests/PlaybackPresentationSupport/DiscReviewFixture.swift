@@ -151,10 +151,10 @@ private final class DiscReviewEngine: VideoEngine {
 
 private struct DiscReviewProvider: MediaProvider {
     let movie: MediaItem
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     let session = UserSession(
         server: .init(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.invalid")!,
-                      provider: .jellyfin),
+                      provider: .iptv),
         userID: "fixture", userName: "Fixture", deviceID: "fixture", accessToken: "fixture"
     )
     func libraries() async throws -> [MediaLibrary] { [] }
@@ -265,8 +265,8 @@ private final class AtlasModel {
 
     init() {
         var sources = [
-            AtlasSourceProvider(kind: .jellyfin, id: "jellyfin", name: "Lantern House", user: "Mara"),
-            AtlasSourceProvider(kind: .plex, id: "plex", name: "Northbank Cinema", user: "Theo")
+            AtlasSourceProvider(kind: .iptv, id: "jellyfin", name: "Lantern House", user: "Mara"),
+            AtlasSourceProvider(kind: .iptv, id: "plex", name: "Northbank Cinema", user: "Theo")
         ]
         if arguments.contains("--history-ongoing-sync"), !arguments.contains("--history-servers-only") {
             sources.append(.init(kind: .mediaShare, id: "cedar", name: "Cedar Loft", user: "Mara"))

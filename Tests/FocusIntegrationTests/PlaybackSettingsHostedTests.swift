@@ -674,9 +674,9 @@ final class PlaybackSettingsHostedTests: XCTestCase {
             .first { $0.activationState == .foregroundActive })
         let previous = scene.windows.first(where: \.isKeyWindow)
         let fixtures: [(String, String, ProviderKind)] = [
-            ("plex", "Family Plex", .plex), ("jellyfin", "Cinema Server", .jellyfin),
-            ("share", "Archive NAS", .mediaShare), ("silo", "Weekend Silo", .silo),
-            ("emby", "Family Emby", .emby)
+            ("plex", "Family Plex", .iptv), ("jellyfin", "Cinema Server", .iptv),
+            ("share", "Archive NAS", .mediaShare), ("silo", "Weekend Silo", .twitch),
+            ("emby", "Family Emby", .iptv)
         ]
         let accounts = fixtures.map { id, name, provider in
             Account(

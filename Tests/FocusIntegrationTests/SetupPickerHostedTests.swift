@@ -23,7 +23,7 @@ final class SetupPickerHostedTests: XCTestCase {
         let admission = AppAdmissionStore(defaults: defaults)
         admission.recordStandaloneChoice()
         let registry = ProviderRegistry()
-        registry.register(.plex) { SetupViewerLibraryProvider(session: $0.session) }
+        registry.register(.iptv) { SetupViewerLibraryProvider(session: $0.session) }
         let app = AppState(
             accountStore: AccountStore(secureStore: InMemorySecureStore()), registry: registry,
             profilesModel: profiles, appAdmissionStore: admission, setupCheckpoints: .init(defaults: defaults)
@@ -39,9 +39,9 @@ final class SetupPickerHostedTests: XCTestCase {
         app.plexHomeUsers.plexServerTokenResolve = { _, _, _ in "viewer-server" }
         app.bootstrap()
         app.profileFlow.selectProfileFromPicker(to: profiles.activeProfileID)
-        app.addAccount(provider: .plex)
+        app.addAccount(provider: .stremio)
         XCTAssertTrue(app.didAuthenticate(.init(
-            server: .init(id: "test-plex", name: "Plex", baseURL: URL(string: "https://plex.invalid")!, provider: .plex),
+            server: .init(id: "test-plex", name: "Plex", baseURL: URL(string: "https://plex.invalid")!, provider: .stremio),
             userID: "owner", userName: "Owner", deviceID: "fixture", accessToken: "fixture-owner"
         )))
         try await waitUntil { app.plexHomeUsers.pendingPlexUserSelection != nil }
@@ -83,7 +83,7 @@ final class SetupPickerHostedTests: XCTestCase {
             window.makeKeyAndVisible()
             try await waitForText("Jellyfin", in: window)
             try await waitForText("Not Now", in: window)
-            let server = MediaServer(id: "media", name: "Media", baseURL: URL(string: "https://media.example")!, provider: .jellyfin)
+            let server = MediaServer(id: "media", name: "Media", baseURL: URL(string: "https://media.example")!, provider: .iptv)
             app.selectServer(server)
             let session = UserSession(server: server, userID: "viewer", userName: "Viewer", deviceID: "tv", accessToken: "fixture")
             XCTAssertTrue(app.didAuthenticate(session))
@@ -105,7 +105,7 @@ final class SetupPickerHostedTests: XCTestCase {
     func testSummaryScrollsToPageTopAndFadesOnlyAboveTheFooter() async throws {
         let groups = SyncedServerAccountGroup.groups(from: (0..<50).map { index in
             SyncedAccountDescriptor(
-                id: "account-\(index)", provider: .jellyfin, serverID: "server-\(index)",
+                id: "account-\(index)", provider: .iptv, serverID: "server-\(index)",
                 serverName: String(format: "Library %02d", index), userID: "viewer", userName: "Viewer"
             )
         })
@@ -345,7 +345,7 @@ final class SetupPickerHostedTests: XCTestCase {
 
 private struct SetupViewerLibraryProvider: MediaProvider {
     let session: UserSession
-    var kind: ProviderKind { .plex }
+    var kind: ProviderKind { .iptv }
     func libraries() async throws -> [MediaLibrary] {
         XCTAssertEqual(session.accessToken, "viewer-server")
         return [.init(id: "movies", title: "Viewer movies", kind: .movie)]

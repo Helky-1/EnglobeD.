@@ -25,7 +25,7 @@ final class LiveTVAutomaticChannelsRuntimeTests: XCTestCase {
 
     private func measureConfiguration(providers: Int, channels: Bool, liveTV: Bool, cloud: Bool) async throws {
         let extras = (0..<(providers - 1)).map { index in
-            AutomaticRuntimeProvider(kind: index.isMultiple(of: 2) ? .plex : .jellyfin,
+            AutomaticRuntimeProvider(kind: index.isMultiple(of: 2) ? .iptv : .iptv,
                                      serverID: "extra-\(index)", itemCount: 500)
         }
         let fixture = try Fixture(extraProviders: extras, itemCount: 500)
@@ -165,7 +165,7 @@ final class LiveTVAutomaticChannelsRuntimeTests: XCTestCase {
     }
 
     func testWholeLibraryNeedsOnlyOneOptInAndSurvivesRelaunch() async throws {
-        for kind in [ProviderKind.jellyfin, .plex, .emby] {
+        for kind in [ProviderKind.iptv, .stremio, .iptv] {
             let fixture = try Fixture(kind: kind)
             defer { fixture.close() }
             let runtime = fixture.runtime()
@@ -430,7 +430,7 @@ final class LiveTVAutomaticChannelsRuntimeTests: XCTestCase {
     }
 
     func testOneUnreachableSavedJellyfinDoesNotBlockTheWorkingJellyfinLineup() async throws {
-        let offline = AutomaticRuntimeProvider(kind: .jellyfin)
+        let offline = AutomaticRuntimeProvider(kind: .iptv)
         await offline.requests.setUnavailable(true)
         let fixture = try Fixture(secondary: offline)
         defer { fixture.close() }
@@ -555,7 +555,7 @@ final class LiveTVAutomaticChannelsRuntimeTests: XCTestCase {
         let snapshots = LibraryChannelSnapshotStore(databaseURL: nil)
         let settings: LiveTVAutomaticChannelsStore
 
-        init(kind: ProviderKind = .jellyfin, secondary: AutomaticRuntimeProvider? = nil,
+        init(kind: ProviderKind = .iptv, secondary: AutomaticRuntimeProvider? = nil,
              extraProviders: [AutomaticRuntimeProvider] = [], itemCount: Int = 12) throws {
             defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             profileStore = ProfileStore(defaults: defaults)

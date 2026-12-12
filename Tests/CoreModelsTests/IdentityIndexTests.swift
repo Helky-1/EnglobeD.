@@ -63,8 +63,8 @@ final class IdentityIndexTests: XCTestCase {
         let identity = MediaIdentity.external(source: "tmdb", value: "42")
         let snapshot = IdentityIndexSnapshot(byIdentity: [
             identity: [
-                indexed("jf", "j1", provider: .jellyfin),
-                indexed("plex", "p1", provider: .plex)
+                indexed("jf", "j1", provider: .iptv),
+                indexed("plex", "p1", provider: .stremio)
             ]
         ])
         let probe = movie("ignored", account: "jf", tmdb: "42")
@@ -77,7 +77,7 @@ final class IdentityIndexTests: XCTestCase {
         // item came from the Plex copy or the Jellyfin copy.
         let identity = MediaIdentity.external(source: "tmdb", value: "42")
         let snapshot = IdentityIndexSnapshot(byIdentity: [
-            identity: [indexed("jf", "j1", provider: .jellyfin), indexed("plex", "p1", provider: .plex)]
+            identity: [indexed("jf", "j1", provider: .iptv), indexed("plex", "p1", provider: .stremio)]
         ])
         let fromJF = movie("j1", account: "jf", tmdb: "42")
         let fromPlex = movie("p1", account: "plex", tmdb: "42")
@@ -180,11 +180,11 @@ final class IdentityIndexTests: XCTestCase {
         // No two-account hardcoding: five servers across both providers all resolve.
         let identity = MediaIdentity.external(source: "tmdb", value: "7")
         let sources = [
-            indexed("a", "a1", provider: .jellyfin),
-            indexed("b", "b1", provider: .plex),
-            indexed("c", "c1", provider: .jellyfin),
-            indexed("d", "d1", provider: .plex),
-            indexed("e", "e1", provider: .jellyfin)
+            indexed("a", "a1", provider: .iptv),
+            indexed("b", "b1", provider: .stremio),
+            indexed("c", "c1", provider: .iptv),
+            indexed("d", "d1", provider: .stremio),
+            indexed("e", "e1", provider: .iptv)
         ]
         let snapshot = IdentityIndexSnapshot(byIdentity: [identity: sources])
         let targets = snapshot.targets(for: movie("a1", account: "a", tmdb: "7"))
@@ -205,8 +205,8 @@ final class IdentityIndexTests: XCTestCase {
         let loaded = movie("j1", account: "jf", tmdb: "42")
         let snapshot = IdentityIndexSnapshot(byIdentity: [
             .external(source: "tmdb", value: "42"): [
-                indexed("jf", "j1", provider: .jellyfin),
-                indexed("plex", "p1", provider: .plex)
+                indexed("jf", "j1", provider: .iptv),
+                indexed("plex", "p1", provider: .stremio)
             ]
         ])
         let merged = MediaItemMerger.merge([loaded]) { snapshot.sourceRefs(for: $0) }
@@ -220,13 +220,13 @@ final class IdentityIndexTests: XCTestCase {
         // deduped by id) so progress isn't zeroed.
         var loaded = movie("j1", account: "jf", tmdb: "42")
         loaded.sources = [MediaSourceRef(
-            accountID: "jf", itemID: "j1", providerKind: .jellyfin,
+            accountID: "jf", itemID: "j1", providerKind: .iptv,
             resumePosition: 600, isPlayed: false, lastPlayedAt: Date()
         )]
         let snapshot = IdentityIndexSnapshot(byIdentity: [
             .external(source: "tmdb", value: "42"): [
-                indexed("jf", "j1", provider: .jellyfin),
-                indexed("plex", "p1", provider: .plex)
+                indexed("jf", "j1", provider: .iptv),
+                indexed("plex", "p1", provider: .stremio)
             ]
         ])
         let merged = MediaItemMerger.merge([loaded]) { snapshot.sourceRefs(for: $0) }
@@ -271,10 +271,10 @@ final class IdentityIndexTests: XCTestCase {
 
     func testActorIngestAndSnapshot() async {
         let index = IdentityIndex()
-        let info = SourceServerInfo(providerKind: .jellyfin, serverName: "JF", accountName: "me")
+        let info = SourceServerInfo(providerKind: .iptv, serverName: "JF", accountName: "me")
         await index.ingest([movie("j1", account: "jf", tmdb: "42")], accountID: "jf", serverInfo: info)
         await index.ingest([movie("p1", account: "plex", tmdb: "42")], accountID: "plex",
-                            serverInfo: SourceServerInfo(providerKind: .plex))
+                            serverInfo: SourceServerInfo(providerKind: .stremio))
         await index.finishRebuild(for: "jf")
         await index.finishRebuild(for: "plex")
 
@@ -361,7 +361,7 @@ final class IdentityIndexTests: XCTestCase {
         let index = IdentityIndex()
         var item = movie("j1", account: "jf", tmdb: "42")
         var info = SourceServerInfo(
-            providerKind: .jellyfin, serverName: "Server", accountName: "Viewer", locality: .remote
+            providerKind: .iptv, serverName: "Server", accountName: "Viewer", locality: .remote
         )
         await index.ingest([item], accountID: "jf", serverInfo: info)
         let initial = await index.snapshot(ifChangedSince: 0)
@@ -373,7 +373,7 @@ final class IdentityIndexTests: XCTestCase {
         changes.append((item, info))
         info.locality = .local
         changes.append((item, info))
-        info.providerKind = .plex
+        info.providerKind = .iptv
         changes.append((item, info))
         item.title = "Different film"
         changes.append((item, info))
@@ -512,11 +512,11 @@ final class IdentityIndexTests: XCTestCase {
     func testExportThenRestoreRoundTripsCrossServerUnion() async {
         var clock = Date(timeIntervalSince1970: 10_000)
         let source = IdentityIndex(now: { clock })
-        let info = SourceServerInfo(providerKind: .jellyfin, serverName: "JF", accountName: "me")
+        let info = SourceServerInfo(providerKind: .iptv, serverName: "JF", accountName: "me")
         await source.ingest([movie("j1", account: "jf", tmdb: "42")], accountID: "jf",
                             serverInfo: info, libraryID: "movies")
         await source.ingest([movie("p1", account: "plex", tmdb: "42")], accountID: "plex",
-                            serverInfo: SourceServerInfo(providerKind: .plex))
+                            serverInfo: SourceServerInfo(providerKind: .stremio))
         await source.finishRebuild(for: "jf")
         await source.finishRebuild(for: "plex")
 
@@ -755,14 +755,14 @@ final class IdentityIndexTests: XCTestCase {
         let index = IdentityIndex()
         // Jellyfin series already carries the tvdb id.
         await index.ingest([series("j1", account: "jf", tvdb: "555")], accountID: "jf",
-                           serverInfo: SourceServerInfo(providerKind: .jellyfin))
+                           serverInfo: SourceServerInfo(providerKind: .iptv))
         // Plex series arrived guid-less; enrich before ingest (as indexAccount does).
         let plexListHit = guidlessPlexSeries("p1", account: "plex")
         let prepared = await IdentityEnrichment.prepare([plexListHit]) { item in
             var full = item; full.providerIDs = ["Tvdb": "555"]; return full
         }
         await index.ingest(prepared.indexable, accountID: "plex",
-                          serverInfo: SourceServerInfo(providerKind: .plex))
+                          serverInfo: SourceServerInfo(providerKind: .stremio))
         let snapshot = await index.snapshot()
 
         // Origin = Jellyfin → must include the Plex destination.

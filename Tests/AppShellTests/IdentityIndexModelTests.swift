@@ -46,7 +46,7 @@ final class IdentityIndexModelTests: XCTestCase {
         unowned.id = "65"
         unowned.locallyValidatedPlayableSource = false
         let a = resolved("j", movies: [original, partial, hidden, unowned])
-        let b = resolved("p", kind: .plex, movies: [remake])
+        let b = resolved("p", kind: .iptv, movies: [remake])
         let model = makeModel(accounts: { [a, b] }).0
         let scope = LibraryMatchScope(accountIDs: ["j", "p"], disabledKeys: ["j:private"])
         let all = try await model.resolveMediaLink(.spokenTitle("Dune", action: .play), accounts: [a, b], scope: scope)
@@ -74,7 +74,7 @@ final class IdentityIndexModelTests: XCTestCase {
             var siriVideoSession: SiriVideoCatalog.Session?
         }
         let film = MediaItem(id: "10", title: "Dune", kind: .movie, libraryID: "films")
-        let a = resolved("a", movies: [film], omitItemLibrary: true), b = resolved("b", kind: .plex, movies: [film])
+        let a = resolved("a", movies: [film], omitItemLibrary: true), b = resolved("b", kind: .iptv, movies: [film])
         let model = makeModel(accounts: { [a, b] }).0
         let source = Source(), catalog = SiriVideoCatalog(), inbox = VideoActionInbox()
         catalog.source = source
@@ -264,7 +264,7 @@ final class IdentityIndexModelTests: XCTestCase {
         let gate = IdentityWarmGate()
         await gate.release()
         let account = resolved(
-            "silo", kind: .silo, movies: [movie("movie", account: "silo", tmdb: "100")], gate: gate
+            "silo", kind: .iptv, movies: [movie("movie", account: "silo", tmdb: "100")], gate: gate
         )
         let model = makeWarmModel(namespace: uniqueNamespace(), accounts: { [account] }) {
             XCTAssertFalse(IdentityEnrichment.isBackgroundScan)
@@ -406,7 +406,7 @@ final class IdentityIndexModelTests: XCTestCase {
         )
     }
 
-    private func session(_ id: String, kind: ProviderKind = .jellyfin) -> UserSession {
+    private func session(_ id: String, kind: ProviderKind = .iptv) -> UserSession {
         UserSession(
             server: MediaServer(
                 id: "srv-\(id)",
@@ -434,7 +434,7 @@ final class IdentityIndexModelTests: XCTestCase {
 
     private func resolved(
         _ accountID: String,
-        kind: ProviderKind = .jellyfin,
+        kind: ProviderKind = .iptv,
         libraryKind: MediaItemKind = .movie,
         movies: [MediaItem],
         gate: IdentityWarmGate? = nil,
@@ -502,7 +502,7 @@ final class IdentityIndexModelTests: XCTestCase {
         XCTAssertTrue(model.identitySnapshot.isEmpty, "nothing published yet — a is gated before ingest")
 
         // Supersede with a newer wave over a different active set.
-        active = [resolved("b", kind: .plex, movies: [movie("b1", account: "b", tmdb: "200")])]
+        active = [resolved("b", kind: .iptv, movies: [movie("b1", account: "b", tmdb: "200")])]
         model.warmIdentityIndex()
         let publishedB = await waitUntil { model.identitySnapshot.indexedAccountIDs == ["b"] }
         XCTAssertTrue(publishedB, "the newer wave should publish {b}")
@@ -555,7 +555,7 @@ final class IdentityIndexModelTests: XCTestCase {
         let modelA = makeWarmModel(namespace: namespace, accounts: {
             [
                 self.resolved("a", movies: [self.movie("a1", account: "a", tmdb: "100")]),
-                self.resolved("b", kind: .plex, movies: [self.movie("b1", account: "b", tmdb: "200")])
+                self.resolved("b", kind: .iptv, movies: [self.movie("b1", account: "b", tmdb: "200")])
             ]
         })
         modelA.warmIdentityIndex()
@@ -588,7 +588,7 @@ final class IdentityIndexModelTests: XCTestCase {
         let model = makeWarmModel(namespace: namespace, accounts: {
             [
                 self.resolved("a", movies: [self.movie("a1", account: "a", tmdb: "100")]),
-                self.resolved("b", kind: .plex, movies: [self.movie("b1", account: "b", tmdb: "200")])
+                self.resolved("b", kind: .iptv, movies: [self.movie("b1", account: "b", tmdb: "200")])
             ]
         })
 
@@ -700,7 +700,7 @@ final class IdentityIndexModelTests: XCTestCase {
         model.warmIdentityIndex()
         let entered = await waitUntil { store.loadCount == 1 }
         XCTAssertTrue(entered)
-        active = [resolved("b", kind: .plex, movies: [], librariesUnavailable: true)]
+        active = [resolved("b", kind: .iptv, movies: [], librariesUnavailable: true)]
         model.warmIdentityIndex()
         store.releaseLoad()
         await model.waitForIdentityWarm()
@@ -732,7 +732,7 @@ final class IdentityIndexModelTests: XCTestCase {
         XCTAssertTrue(entered)
         model.reset()
         namespace = "b"
-        active = [resolved("b", kind: .plex, movies: [], librariesUnavailable: true)]
+        active = [resolved("b", kind: .iptv, movies: [], librariesUnavailable: true)]
         model.warmIdentityIndex()
         store.releaseLoad()
         await model.waitForIdentityWarm()
@@ -753,7 +753,7 @@ final class IdentityIndexModelTests: XCTestCase {
         model.warmIdentityIndex()
         let entered = await waitUntil { store.saveCount == 1 }
         XCTAssertTrue(entered)
-        active = [resolved("b", kind: .plex, movies: [movie("b1", account: "b", tmdb: "200")])]
+        active = [resolved("b", kind: .iptv, movies: [movie("b1", account: "b", tmdb: "200")])]
         model.warmIdentityIndex()
         let published = await waitUntil { model.identitySnapshot.indexedAccountIDs == ["b"] }
         XCTAssertTrue(published, "A background store lock must not stop main-actor publication.")
@@ -871,7 +871,7 @@ private final class FakeIndexProvider: MediaProvider, @unchecked Sendable {
     private let itemError: AppError?
     private let children: [String: [MediaItem]]
     private let omitItemLibrary: Bool
-    var catalogIdentityRequiresEnrichment: Bool { kind == .silo }
+    var catalogIdentityRequiresEnrichment: Bool { kind == .twitch }
 
     init(
         kind: ProviderKind, session: UserSession, libraryKind: MediaItemKind, movies: [MediaItem],

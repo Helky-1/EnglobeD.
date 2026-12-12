@@ -95,14 +95,14 @@ final class EditionDetailSelectionTests: XCTestCase {
         let full = source(clicked)
         clicked.versions = []
         var indexed = full
-        indexed.providerKind = .plex
+        indexed.providerKind = .iptv
         indexed.serverName = "Living Room"
         let sources = DetailOpenEnvironment.initialSources(
             for: clicked, isDiscovery: false, identitySources: { _ in [indexed] }
         )
         XCTAssertEqual(sources.count, 1)
         XCTAssertEqual(sources[0].serverName, "Living Room")
-        XCTAssertEqual(sources[0].providerKind, .plex)
+        XCTAssertEqual(sources[0].providerKind, .iptv)
         XCTAssertEqual(sources[0].versions, full.versions)
         XCTAssertEqual(sources[0].edition, clicked.edition)
     }

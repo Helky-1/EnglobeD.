@@ -17,7 +17,7 @@ final class HomeLibraryTileTests: XCTestCase {
             accountID: account,
             accountName: accountName,
             serverName: server,
-            providerKind: .plex,
+            providerKind: .stremio,
             library: MediaLibrary(id: libraryID, title: title, kind: .movie).taggingSource(account)
         )
     }

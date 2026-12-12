@@ -14,7 +14,7 @@ final class RemoveFromContinueWatchingMutationTests: XCTestCase {
     private func movie(account: String = "plex", id: String = "px-1") -> MediaItem {
         var item = MediaItem(id: id, title: "Abandoned", kind: .movie, resumePosition: 600)
         item.sourceAccountID = account
-        item.sources = [MediaSourceRef(accountID: account, itemID: id, providerKind: .plex)]
+        item.sources = [MediaSourceRef(accountID: account, itemID: id, providerKind: .stremio)]
         return item
     }
 
@@ -44,8 +44,8 @@ final class RemoveFromContinueWatchingMutationTests: XCTestCase {
     func testFansOutToEveryServerHoldingTheTitle() {
         var item = movie()
         item.sources = [
-            MediaSourceRef(accountID: "plex", itemID: "px-1", providerKind: .plex),
-            MediaSourceRef(accountID: "jellyfin", itemID: "jf-1", providerKind: .jellyfin)
+            MediaSourceRef(accountID: "plex", itemID: "px-1", providerKind: .stremio),
+            MediaSourceRef(accountID: "jellyfin", itemID: "jf-1", providerKind: .iptv)
         ]
 
         let mutation = WatchMutationFactory.removeFromContinueWatching(
@@ -65,8 +65,8 @@ final class RemoveFromContinueWatchingMutationTests: XCTestCase {
     func testHonoursCrossServerSyncBeingOff() {
         var item = movie()
         item.sources = [
-            MediaSourceRef(accountID: "plex", itemID: "px-1", providerKind: .plex),
-            MediaSourceRef(accountID: "jellyfin", itemID: "jf-1", providerKind: .jellyfin)
+            MediaSourceRef(accountID: "plex", itemID: "px-1", providerKind: .stremio),
+            MediaSourceRef(accountID: "jellyfin", itemID: "jf-1", providerKind: .iptv)
         ]
 
         let mutation = WatchMutationFactory.removeFromContinueWatching(

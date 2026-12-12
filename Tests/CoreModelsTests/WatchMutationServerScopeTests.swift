@@ -16,7 +16,7 @@ final class WatchMutationServerScopeTests: XCTestCase {
     private func account() -> Account {
         Account(
             id: "plex",
-            server: MediaServer(id: "server", name: "Plex", baseURL: URL(string: "https://plex.invalid")!, provider: .plex),
+            server: MediaServer(id: "server", name: "Plex", baseURL: URL(string: "https://plex.invalid")!, provider: .stremio),
             userID: "owner", userName: "Owner", deviceID: "device"
         )
     }
@@ -78,7 +78,7 @@ final class WatchMutationServerScopeTests: XCTestCase {
         let withPlexBinding = profile.settingHomeUserBinding(
             PlexHomeUserBinding(homeUserID: "a", name: "A"), forPlexAccount: "server-account"
         )
-        for kind in [ProviderKind.jellyfin, .emby, .mediaShare] {
+        for kind in [ProviderKind.iptv, .iptv, .mediaShare] {
             var account = Account(
                 id: "server-account",
                 server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://server.invalid")!, provider: kind),

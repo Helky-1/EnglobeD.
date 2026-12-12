@@ -463,9 +463,9 @@ private final class InitialLibraryDefinitions: LibraryChannelDefinitionStoring, 
 }
 
 private struct InitialLibraryProvider: LibraryChannelCatalogProviding {
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     let session = UserSession(
-        server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.invalid")!, provider: .jellyfin),
+        server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.invalid")!, provider: .iptv),
         userID: "fixture", userName: "Fixture", deviceID: "fixture", accessToken: "fixture"
     )
     func libraryChannelItems(in libraryID: String, kind: MediaItemKind, page: PageRequest) async throws -> MediaPage {

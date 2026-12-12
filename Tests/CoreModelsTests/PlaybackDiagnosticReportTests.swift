@@ -43,7 +43,7 @@ final class PlaybackDiagnosticReportTests: XCTestCase {
     func testOnDemandReportPreservesFactsWithoutInventingSessionExpiry() {
         let report = PlaybackDiagnosticReport.onDemand(
             error: .playback(.init(kind: .unavailable, httpStatus: 410, engineFailure: .sourceRefused)),
-            provider: .silo, engine: .plozzigen, stage: .opening
+            provider: .twitch, engine: .plozzigen, stage: .opening
         )
         XCTAssertEqual(report.supportText, """
         format=plozz-playback-1
@@ -64,7 +64,7 @@ final class PlaybackDiagnosticReportTests: XCTestCase {
     func testPreparationReportHasNoEngineAndKeepsProviderRejection() {
         let report = PlaybackDiagnosticReport.onDemand(
             error: .serverRefusal("Plozz requires a seekable stream.", reason: .nonSeekable),
-            provider: .silo, engine: nil, stage: .preparation
+            provider: .twitch, engine: nil, stage: .preparation
         )
         XCTAssertTrue(report.supportText.contains("failure=nonSeekable"))
         XCTAssertTrue(report.supportText.contains("stage=preparation"))
@@ -82,7 +82,7 @@ final class PlaybackDiagnosticReportTests: XCTestCase {
                 kind: .unknown, engineFailure: .nativeItemFailed,
                 underlyingErrors: PlaybackFailureEvidence.ErrorCode.chain(outer)
             )),
-            provider: .plex, engine: .native, stage: .playback,
+            provider: .stremio, engine: .native, stage: .playback,
             negotiatedCodec: .h264, retryCodec: .hevc
         )
         XCTAssertTrue(report.supportText.contains("underlying_error_0=avfoundation:-11850"))

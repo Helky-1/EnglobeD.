@@ -104,7 +104,7 @@ final class StreamingBufferingHostedTests: XCTestCase {
             let forceTranscode: Bool
             let previousSessionStopped: Bool
         }
-        nonisolated let kind: ProviderKind = .jellyfin
+        nonisolated let kind: ProviderKind = .iptv
         nonisolated let session: UserSession
         private let origin: URL
         private(set) var retries: [Retry] = []
@@ -113,7 +113,7 @@ final class StreamingBufferingHostedTests: XCTestCase {
         init(origin: URL) {
             self.origin = origin
             session = .init(
-                server: .init(id: "fixture", name: "Fixture", baseURL: origin, provider: .jellyfin),
+                server: .init(id: "fixture", name: "Fixture", baseURL: origin, provider: .iptv),
                 userID: "fixture", userName: "Fixture", deviceID: "fixture", accessToken: "fixture"
             )
         }
@@ -141,7 +141,7 @@ final class StreamingBufferingHostedTests: XCTestCase {
             .init(
                 item: .init(id: "movie", title: "Synthetic startup recovery", kind: .movie, runtime: 12),
                 streamURL: origin.appendingPathComponent(path), playSessionID: path,
-                isTranscoding: true, sourceProvider: .jellyfin
+                isTranscoding: true, sourceProvider: .iptv
             )
         }
 
@@ -218,7 +218,7 @@ final class StreamingBufferingHostedTests: XCTestCase {
         var request = PlaybackRequest(
             item: .init(id: "paced-transcode", title: "Paced transcode", kind: .movie, runtime: 36),
             streamURL: origin.appendingPathComponent("media.m3u8"),
-            playSessionID: "paced-fixture", isTranscoding: true, sourceProvider: .jellyfin
+            playSessionID: "paced-fixture", isTranscoding: true, sourceProvider: .iptv
         )
         request.streamingOptions = .init(quality: .low)
         let started = ContinuousClock.now

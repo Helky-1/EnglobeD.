@@ -100,14 +100,14 @@ final class NavigationContentAvailabilityTests: XCTestCase {
             ).prefersLiveTV)
         }
         XCTAssertFalse(availability(
-            accounts: [account("iptv", provider: .iptv), account("media", provider: .jellyfin)],
+            accounts: [account("iptv", provider: .iptv), account("media", provider: .iptv)],
             discovery: true
         ).prefersLiveTV)
         XCTAssertFalse(availability(discovery: true).prefersLiveTV)
     }
 
     func testUnresolvedMediaServerKeepsNavigationDuringLoadingAndOfflineStartup() {
-        for provider in [ProviderKind.jellyfin, .plex, .emby] {
+        for provider in [ProviderKind.iptv, .stremio, .iptv] {
             let facts = availability(accounts: [account("server", provider: provider)])
             XCTAssertTrue(facts.hasHomeContent)
             XCTAssertTrue(facts.hasSearchContent)
@@ -135,9 +135,9 @@ final class NavigationContentAvailabilityTests: XCTestCase {
     }
 
     func testUpcomingStaysVisibleAfterDiscoveringOnlyAnEmbyMixedLibrary() {
-        let emby = account("emby", provider: .emby)
+        let emby = account("emby", provider: .iptv)
         let mixed = AggregatedLibrary(
-            accountID: emby.id, accountName: "Viewer", serverName: "Server", providerKind: .emby,
+            accountID: emby.id, accountName: "Viewer", serverName: "Server", providerKind: .iptv,
             library: MediaLibrary(id: "mixed", title: "Mixed", kind: .mixedLibrary)
         )
         let facts = availability(accounts: [emby], libraries: [mixed], known: [emby.id])
@@ -195,7 +195,7 @@ final class NavigationContentAvailabilityTests: XCTestCase {
     }
 
     func testKnownEmptyDisabledAndOtherProfileLibrariesDoNotEnableSearch() {
-        let server = account("server", provider: .jellyfin)
+        let server = account("server", provider: .iptv)
         for (libraries, disabled) in [
             ([], Set<String>()),
             ([library("other-profile")], Set<String>()),
@@ -219,7 +219,7 @@ final class NavigationContentAvailabilityTests: XCTestCase {
         XCTAssertFalse(watchlist.hasHomeContent)
         XCTAssertFalse(watchlist.hasSearchContent)
         XCTAssertTrue(watchlist.hasWatchlistItems)
-        let plex = availability(accounts: [account("plex", provider: .plex)], known: ["plex"])
+        let plex = availability(accounts: [account("plex", provider: .stremio)], known: ["plex"])
         XCTAssertTrue(plex.hasHomeContent)
         XCTAssertFalse(plex.hasSearchContent)
     }

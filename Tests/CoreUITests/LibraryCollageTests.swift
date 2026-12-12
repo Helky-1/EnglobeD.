@@ -284,7 +284,7 @@ final class LibraryCollageTests: XCTestCase {
         return LibraryArtworkSource(
             library: AggregatedLibrary(
                 accountID: accountID, accountName: "Viewer", serverName: "Server",
-                providerKind: .jellyfin,
+                providerKind: .iptv,
                 library: MediaLibrary(id: libraryID, title: "Movies", kind: kind, imageURL: cover)
             ),
             account: ResolvedAccount(account: account, provider: provider), scope: scope
@@ -320,7 +320,7 @@ private final class CollageArtworkSettings: MetadataProviderSettingsStoring, @un
 }
 
 private actor CollageProvider: MediaProvider, MediaFileBrowsing {
-    nonisolated let kind: ProviderKind = .jellyfin
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let session: UserSession
     private let items: [MediaItem]
     private let fails: Bool
@@ -335,7 +335,7 @@ private actor CollageProvider: MediaProvider, MediaFileBrowsing {
         self.session = UserSession(
             server: MediaServer(
                 id: "server", name: "Server",
-                baseURL: URL(string: "https://example.invalid")!, provider: .jellyfin
+                baseURL: URL(string: "https://example.invalid")!, provider: .iptv
             ),
             userID: userID, userName: "Viewer", deviceID: "device", accessToken: "private-fixture-token"
         )

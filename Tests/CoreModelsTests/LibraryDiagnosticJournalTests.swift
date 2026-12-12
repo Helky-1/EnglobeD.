@@ -11,7 +11,7 @@ final class LibraryDiagnosticJournalTests: XCTestCase {
             libraryID: "PRIVATE-library", title: "PRIVATE-title"
         )
         journal.recordHomeContent(
-            source: source, provider: .plex, start: 0, limit: 7, snapshotAvailable: true,
+            source: source, provider: .stremio, start: 0, limit: 7, snapshotAvailable: true,
             failure: .init(section: .browse, error: .notFound,
                            http: [.init(route: .homeShelfPage, httpStatus: 404)])
         )
@@ -80,8 +80,8 @@ final class LibraryDiagnosticJournalTests: XCTestCase {
 
     func testEmptyAndCancelledFailuresDoNotBecomeFailureRecords() async throws {
         let journal = LibraryDiagnosticJournal()
-        journal.record(.init(provider: .jellyfin, failures: []))
-        journal.record(.init(provider: .jellyfin, failures: [
+        journal.record(.init(provider: .iptv, failures: []))
+        journal.record(.init(provider: .iptv, failures: [
             .init(section: .continueWatching, error: .cancelled)
         ]))
         let failure = diagnostic()
@@ -98,7 +98,7 @@ final class LibraryDiagnosticJournalTests: XCTestCase {
         let journal = LibraryDiagnosticJournal()
         for _ in 0..<40 { journal.record(diagnostic()) }
         let failures = Array(repeating: diagnostic().failures[0], count: 12)
-        journal.record(.init(provider: .plex, failures: failures))
+        journal.record(.init(provider: .stremio, failures: failures))
         let body = try object(journal.export(scope: DiagnosticExportScope()))
         let entries = try XCTUnwrap(body["entries"] as? [[String: Any]])
         XCTAssertEqual(entries.count, 32)
@@ -127,7 +127,7 @@ final class LibraryDiagnosticJournalTests: XCTestCase {
             codingPath: [DiagnosticFieldKey("MediaContainer"), DiagnosticFieldKey("private-user-key")],
             debugDescription: "PRIVATE https://private.test?token=secret"
         ))
-        return .init(provider: .plex, operation: .libraryBrowse, failures: [
+        return .init(provider: .stremio, operation: .libraryBrowse, failures: [
             .init(
                 section: .collections, error: .unknown("PRIVATE 192.168.1.5 private-account secret"),
                 responses: [.init(route: .collectionCandidates, httpStatus: 200, bytes: 512,

@@ -16,7 +16,7 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
 
     func testRejectedCopiesCannotReenterThroughWatchRefreshOrPlaybackRouting() async throws {
         for kind in [MediaItemKind.movie, .series] {
-            for providerKind in [ProviderKind.plex, .jellyfin] {
+            for providerKind in [ProviderKind.stremio, .iptv] {
                 for rejection in RejectedCopy.allCases {
                     let raw = external(kind: kind)
                     let original = owned(kind: kind)
@@ -47,7 +47,7 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
                     }
                     let first = fixture("a", kind: providerKind, record: original, locality: .remote)
                     let second = fixture(
-                        "b", kind: providerKind == .plex ? .jellyfin : .plex,
+                        "b", kind: providerKind == .iptv ? .iptv : .iptv,
                         record: rejection == .unavailable ? nil : rejected, locality: .local
                     )
                     let accounts = [first.account, second.account]
@@ -92,7 +92,7 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
     }
 
     func testExternalDiscoveryDoesNotAcquireOwnershipOrWatchStateOnRefresh() async throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let raw = external()
             let missing = fixture("b", kind: kind, record: nil, locality: .local)
             let hints = [MediaSourceRef(
@@ -122,11 +122,11 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
 
     func testEveryVerifiedCopyRefreshesWithoutNeedingNewIndexHintsAcrossProvidersAndAccounts() async throws {
         for kind in [MediaItemKind.movie, .series] {
-            for providerKind in [ProviderKind.plex, .jellyfin] {
+            for providerKind in [ProviderKind.stremio, .iptv] {
                 let original = owned(kind: kind)
                 let first = fixture("a", kind: providerKind, record: original, locality: .remote)
                 let second = fixture(
-                    "b", kind: providerKind == .plex ? .jellyfin : .plex,
+                    "b", kind: providerKind == .iptv ? .iptv : .iptv,
                     record: original, locality: .local
                 )
                 let third = fixture("c", kind: providerKind, record: original, locality: .remote)
@@ -191,7 +191,7 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
         var missingID = sparse
         missingID.id = ""
 
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             for response in [nil, sparse, missingKind, missingID] as [MediaItem?] {
                 let first = fixture("a", kind: kind, record: original, locality: .remote)
                 let hints = [MediaSourceRef(accountID: "a", itemID: original.id, kind: .movie)]
@@ -212,7 +212,7 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
 
     func testPositiveDisqualificationRevokesLocalCopyAndRoutesOnlyToSurvivingRemoteCopy() async throws {
         for kind in [MediaItemKind.movie, .series] {
-            for providerKind in [ProviderKind.plex, .jellyfin] {
+            for providerKind in [ProviderKind.stremio, .iptv] {
                 for rejection in LiveDisqualification.allCases {
                     for primaryAccount in ["a", "b"] {
                         var remote = owned(kind: kind)
@@ -225,7 +225,7 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
                         ]
                         let first = fixture("a", kind: providerKind, record: remote, locality: .remote)
                         let second = fixture(
-                            "b", kind: providerKind == .plex ? .jellyfin : .plex,
+                            "b", kind: providerKind == .iptv ? .iptv : .iptv,
                             record: local, locality: .local
                         )
                         let accounts = [first.account, second.account]
@@ -267,7 +267,7 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
 
     func testSolePositivelyDisqualifiedCopyLosesAllDiscoveryRoutingOwnership() async throws {
         for kind in [MediaItemKind.movie, .series] {
-            for providerKind in [ProviderKind.plex, .jellyfin] {
+            for providerKind in [ProviderKind.stremio, .iptv] {
                 for rejection in LiveDisqualification.allCases {
                     var original = owned(kind: kind)
                     original.resumePosition = 45
@@ -318,8 +318,8 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
         local.id = "local-42"
         let version = MediaVersion(id: "local-version", sourceItemID: local.id, sourceAccountID: "b")
         local.versions = [version]
-        let first = fixture("a", kind: .plex, record: remote, locality: .remote)
-        let second = fixture("b", kind: .jellyfin, record: local, locality: .local)
+        let first = fixture("a", kind: .iptv, record: remote, locality: .remote)
+        let second = fixture("b", kind: .iptv, record: local, locality: .local)
         let accounts = [first.account, second.account]
         let hints = [
             MediaSourceRef(accountID: "a", itemID: remote.id, kind: .movie),
@@ -354,8 +354,8 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
     func testNewConflictingNamespaceBetweenLiveCopiesRevokesRoutingAndRejectsHistory() async throws {
         var original = owned()
         original.providerIDs = ["Tmdb": "42"]
-        let first = fixture("a", kind: .plex, record: original, locality: .remote)
-        let second = fixture("b", kind: .jellyfin, record: original, locality: .local)
+        let first = fixture("a", kind: .iptv, record: original, locality: .remote)
+        let second = fixture("b", kind: .iptv, record: original, locality: .local)
         let accounts = [first.account, second.account]
         let hints = accounts.map {
             MediaSourceRef(accountID: $0.account.id, itemID: original.id, kind: .movie)
@@ -382,14 +382,14 @@ final class HeroDiscoveryWatchStateRefreshTests: XCTestCase {
     }
 
     func testOrdinaryCandidatesStillUseIndexCopiesAndLocalPlaybackPreference() async throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let original = owned().taggingSource("a")
             let first = fixture("a", kind: kind, record: original, locality: .remote)
             var alternate = owned()
             alternate.id = "alternate"
             alternate.resumePosition = 400
             let second = fixture(
-                "b", kind: kind == .plex ? .jellyfin : .plex, record: alternate, locality: .local
+                "b", kind: kind == .iptv ? .iptv : .iptv, record: alternate, locality: .local
             )
             let accounts = [first.account, second.account]
             let hints = [MediaSourceRef(accountID: "b", itemID: alternate.id, kind: .movie)]

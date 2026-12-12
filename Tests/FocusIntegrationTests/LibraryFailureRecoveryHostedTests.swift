@@ -191,7 +191,7 @@ final class LibraryFailureRecoveryHostedTests: XCTestCase {
             .first { $0.activationState == .foregroundActive })
         let previous = scene.windows.first(where: \.isKeyWindow)
         let server = MediaServer(
-            id: "silo", name: "Silo Test", baseURL: URL(string: "https://silo.example.test")!, provider: .silo
+            id: "silo", name: "Silo Test", baseURL: URL(string: "https://silo.example.test")!, provider: .twitch
         )
         let account = Account(id: "silo", server: server, userID: "viewer", userName: "Viewer", deviceID: "test")
         let suite = "LibraryFailurePresentation.\(UUID().uuidString)"

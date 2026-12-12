@@ -11,11 +11,11 @@ import OpenSubtitlesService
 /// surface is scriptable, so `RemoteSubtitleAcquisition` can be driven without a
 /// real server. Advertises `.remoteSubtitles` unless constructed otherwise.
 private actor FakeSubtitleProvider: MediaProvider, CapabilityReporting {
-    nonisolated let kind: ProviderKind = .jellyfin
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let session = UserSession(
         server: MediaServer(
             id: "server", name: "Server",
-            baseURL: URL(string: "https://example.test")!, provider: .jellyfin
+            baseURL: URL(string: "https://example.test")!, provider: .iptv
         ),
         userID: "user", userName: "User", deviceID: "device", accessToken: "token"
     )

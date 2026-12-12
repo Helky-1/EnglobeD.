@@ -17,7 +17,7 @@ final class AccountReauthenticationTests: XCTestCase {
             return { XCTFail("An obsolete PIN proof must not reach Keychain") }
         }
         let model = AccountReauthenticationModel(
-            account: fixture(.silo), deviceID: "device", store: AccountStore(secureStore: InMemorySecureStore()),
+            account: fixture(.twitch), deviceID: "device", store: AccountStore(secureStore: InMemorySecureStore()),
             isAuthorized: { authorized }, profileVerifier: { verifier },
             onComplete: { XCTFail("An obsolete recovery must not complete") }
         )
@@ -36,7 +36,7 @@ final class AccountReauthenticationTests: XCTestCase {
                                        underlying: status == 429 ? .rateLimited(retryAfter: nil) : .unauthorized)
             }
             let model = AccountReauthenticationModel(
-                account: fixture(.silo), deviceID: "device", store: AccountStore(secureStore: InMemorySecureStore()),
+                account: fixture(.twitch), deviceID: "device", store: AccountStore(secureStore: InMemorySecureStore()),
                 isAuthorized: { true }, profileVerifier: { verifier }, onComplete: { XCTFail("Verification failed") }
             )
             let task = try XCTUnwrap(model.submitProfilePIN("1234"))
@@ -50,7 +50,7 @@ final class AccountReauthenticationTests: XCTestCase {
     func testRenewalFailureLeavesTheKeypadOnlyWhenPairingIsRequired() async throws {
         for failure in [AppError.unauthorized, .conflict, .rateLimited(retryAfter: 60)] {
             let model = AccountReauthenticationModel(
-                account: fixture(.silo), deviceID: "device", store: AccountStore(secureStore: InMemorySecureStore()),
+                account: fixture(.twitch), deviceID: "device", store: AccountStore(secureStore: InMemorySecureStore()),
                 isAuthorized: { true }, profileVerifier: { PINVerifier { throw failure } },
                 onComplete: { XCTFail("Verification failed") }
             )
@@ -110,7 +110,7 @@ final class AccountReauthenticationTests: XCTestCase {
     func testCancellationAndProfileAuthorizationChangeRejectCompletion() throws {
         for cancel in [false, true] {
             let store = AccountStore(secureStore: InMemorySecureStore())
-            let account = fixture(.jellyfin)
+            let account = fixture(.iptv)
             try store.add(account, token: "OLD")
             var authorized = true
             let model = AccountReauthenticationModel(
@@ -126,7 +126,7 @@ final class AccountReauthenticationTests: XCTestCase {
 
     func testConcurrentAccountRemovalCannotBeUndoneByRecovery() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
-        let account = fixture(.emby)
+        let account = fixture(.iptv)
         try store.add(account, token: "OLD")
         let model = AccountReauthenticationModel(
             account: account, deviceID: "device", store: store,
@@ -140,7 +140,7 @@ final class AccountReauthenticationTests: XCTestCase {
 
     func testSaveFailureRemainsRetryableWithoutCompletingOrRemovingAccount() throws {
         let store = AccountStore(secureStore: RejectedRecoveryCredentialStore())
-        let account = fixture(.jellyfin)
+        let account = fixture(.iptv)
         try store.add(account, token: "OLD")
         var completed = false
         let model = AccountReauthenticationModel(

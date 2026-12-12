@@ -22,7 +22,7 @@ final class HeroDiscoveryPlaybackTargetTests: XCTestCase {
         for response in [wrongID, wrongKind, conflict, foreign, unplayable] {
             let probe = PlaybackChildrenProbe()
             let account = accounts(
-                kind: .jellyfin,
+                kind: .iptv,
                 children: [original.id: [sparseEpisode], "wrong-parent": [sparseEpisode]],
                 hydration: response, probe: probe
             )[0]
@@ -45,7 +45,7 @@ final class HeroDiscoveryPlaybackTargetTests: XCTestCase {
                 providerIDs: ["SeriesTmdb": seriesID]
             )
             let account = accounts(
-                kind: .plex, children: [original.id: [episode]],
+                kind: .iptv, children: [original.id: [episode]],
                 hydration: sparseParent, probe: probe
             )[0]
             let result = await HeroDiscoveryPlaybackTarget.resolve(
@@ -65,7 +65,7 @@ final class HeroDiscoveryPlaybackTargetTests: XCTestCase {
     }
 
     func testMovieProjectionPreservesProviderStateAndPreventsIndexRetargeting() throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             var original = verifiedRoot(kind: .movie)
             original.discoverySources = [.tmdb, .tvmaze]
             original.discoveryURLs = [
@@ -112,7 +112,7 @@ final class HeroDiscoveryPlaybackTargetTests: XCTestCase {
     }
 
     func testResolvedEpisodeKeepsChosenAccountWithoutInventingAlternateSeriesCopies() async throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             for carriesParent in [false, true] {
                 var original = verifiedRoot(kind: .series)
                 original.sources.append(.init(accountID: "c", itemID: "series-c", kind: .series))
@@ -154,7 +154,7 @@ final class HeroDiscoveryPlaybackTargetTests: XCTestCase {
 
     func testForeignRefsAndBackingVersionsCannotEscapeActualResolvedTarget() throws {
         let original = verifiedRoot(kind: .series)
-        let accounts = accounts(kind: .plex)
+        let accounts = accounts(kind: .iptv)
         let selected = PlaybackSourceSelection.bestPlayItem(original, accounts: accounts, identitySources: { _ in [] })
         let intrinsic = MediaVersion(id: "intrinsic", container: "mkv")
         let selfBacked = MediaVersion(id: "self", sourceItemID: "episode-a", sourceAccountID: "a")
@@ -348,7 +348,7 @@ final class HeroDiscoveryPlaybackTargetTests: XCTestCase {
         kind: ProviderKind, children: [String: [MediaItem]] = [:],
         hydration: MediaItem? = nil, probe: PlaybackChildrenProbe? = nil
     ) -> [ResolvedAccount] {
-        [("a", kind, SourceLocality.remote), ("b", kind == .plex ? .jellyfin : .plex, .local), ("c", kind, .remote)]
+        [("a", kind, SourceLocality.remote), ("b", kind == .iptv ? .iptv : .iptv, .local), ("c", kind, .remote)]
             .map { id, providerKind, locality in
                 let session = UserSession(
                     server: MediaServer(

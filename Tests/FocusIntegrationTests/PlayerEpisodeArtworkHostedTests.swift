@@ -1508,9 +1508,9 @@ private struct ProductionEpisodeFixture: View {
 }
 
 private actor EpisodeRowProvider: MediaProvider {
-    nonisolated let kind = ProviderKind.jellyfin
+    nonisolated let kind = ProviderKind.iptv
     nonisolated let session = UserSession(
-        server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.test")!, provider: .jellyfin),
+        server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.test")!, provider: .iptv),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
     )
     private var heldIDs: Set<String> = []

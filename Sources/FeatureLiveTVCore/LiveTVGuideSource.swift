@@ -33,12 +33,12 @@ public struct LiveTVGuideSource: Identifiable, Equatable, Sendable {
         ),
         LiveTVGuideSource(
             id: "plex-us", name: "Plex US", url: URL(string: "https://i.mjh.nz/Plex/us.xml.gz")!,
-            provider: .stremio
+            provider: .plex
         ),
         .us2,
         LiveTVGuideSource(
             id: "plex-share", name: "EPGShare Plex",
-            url: URL(string: "https://epgshare01.online/epgshare01/epg_ripper_PLEX1.xml.gz")!, provider: .stremio
+            url: URL(string: "https://epgshare01.online/epgshare01/epg_ripper_PLEX1.xml.gz")!, provider: .plex
         )
     ]
 

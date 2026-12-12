@@ -152,8 +152,8 @@ final class LibraryAlphabetTests: XCTestCase {
                 return MediaItem(id: "\(index)", title: "\(letter) \(index)", kind: kind)
             }
         }
-        let movies = FakeMediaProvider(allItems: items(parity: 0, kind: .movie), kind: .silo)
-        let shows = FakeMediaProvider(allItems: items(parity: 1, kind: .series), kind: .silo)
+        let movies = FakeMediaProvider(allItems: items(parity: 0, kind: .movie), kind: .iptv)
+        let shows = FakeMediaProvider(allItems: items(parity: 1, kind: .series), kind: .iptv)
         let gate = AlphabetPageGate()
         let started = expectation(description: "Library page beyond T is pending")
         movies.pageHooks[260] = {
@@ -359,11 +359,11 @@ final class AggregatedLibraryAlphabetTests: XCTestCase {
             MediaItem(id: "p\($0)", title: "\($0 < 300 ? "Alpha" : "Zulu") \($0)",
                       kind: .movie, providerIDs: ["Tmdb": "\($0)"])
         }
-        let plex = FakeMediaProvider(allItems: movies, kind: .plex)
+        let plex = FakeMediaProvider(allItems: movies, kind: .iptv)
         let duplicates = movies.map {
             MediaItem(id: "j\($0.id)", title: $0.title, kind: .movie, providerIDs: $0.providerIDs)
         }
-        let jelly = FakeMediaProvider(allItems: duplicates, kind: .jellyfin)
+        let jelly = FakeMediaProvider(allItems: duplicates, kind: .iptv)
         let provider = AggregatedLibraryProvider(sources: [
             .init(accountID: "plex", containerID: "movies-p", provider: plex, kind: .movie),
             .init(accountID: "jelly", containerID: "shows-j", provider: jelly, kind: .series)

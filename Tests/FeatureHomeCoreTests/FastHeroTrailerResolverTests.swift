@@ -24,7 +24,7 @@ final class FastHeroTrailerResolverTests: XCTestCase {
         source = nil
         await fulfillment(of: [released], timeout: 2)
 
-        let direct = TrailerProvider(kind: .plex, hasGrant: false, onRelease: { XCTFail("No grant to release") })
+        let direct = TrailerProvider(kind: .iptv, hasGrant: false, onRelease: { XCTFail("No grant to release") })
         let reusable = await resolve(direct)
         XCTAssertEqual(reusable?.isCacheable, true)
     }
@@ -61,7 +61,7 @@ private actor TrailerProvider: StreamingQualityProviding {
     let onRelease: @Sendable () -> Void
     private(set) var releases: [String] = []
 
-    init(kind: ProviderKind = .silo, hasGrant: Bool = true, cancelNegotiation: Bool = false,
+    init(kind: ProviderKind = .twitch, hasGrant: Bool = true, cancelNegotiation: Bool = false,
          onRelease: @escaping @Sendable () -> Void = {}) {
         self.kind = kind
         session = UserSession(
@@ -103,7 +103,7 @@ private actor TrailerProvider: StreamingQualityProviding {
     }
 
     func playbackInfo(for itemID: String) async throws -> PlaybackRequest {
-        XCTAssertEqual(kind, .plex, "Silo ordinary playbackInfo does not opt into watch-neutral release")
+        XCTAssertEqual(kind, .iptv, "Silo ordinary playbackInfo does not opt into watch-neutral release")
         return try makeRequest(itemID)
     }
     func reportPlayback(_ progress: PlaybackProgress, event: PlaybackEvent) async throws {

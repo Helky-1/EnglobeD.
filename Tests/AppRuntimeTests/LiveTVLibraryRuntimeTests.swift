@@ -36,7 +36,7 @@ final class LiveTVLibraryRuntimeTests: XCTestCase {
                 userName: "User", deviceID: store.deviceID()), token: "fixture-token")
             store.setActiveAccountIDs(["account"])
             let registry = ProviderRegistry()
-            registry.register(.jellyfin) { _ in provider }
+            registry.register(.iptv) { _ in provider }
             let accounts = AccountsProvidersModel(accountStore: store, registry: registry, profilesModel: profiles)
             accounts.tokenResolver = { resolves ? store.token(for: $0) : nil }
             accounts.reloadAccounts()
@@ -112,7 +112,7 @@ final class LiveTVLibraryRuntimeTests: XCTestCase {
     @MainActor
     private func membershipAccounts(profiles: ProfilesModel) throws -> AccountsProvidersModel {
         let store = AccountStore(secureStore: InMemorySecureStore())
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let server = MediaServer(
                 id: kind.rawValue, name: kind.rawValue,
                 baseURL: try XCTUnwrap(URL(string: "https://example.test")), provider: kind
@@ -133,7 +133,7 @@ final class LiveTVLibraryRuntimeTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let profiles = ProfilesModel(store: ProfileStore(defaults: defaults))
         let store = AccountStore(secureStore: InMemorySecureStore())
-        for kind in [ProviderKind.plex, .jellyfin, .emby, .silo] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv, .twitch] {
             let server = MediaServer(
                 id: kind.rawValue, name: kind.rawValue,
                 baseURL: try XCTUnwrap(URL(string: "https://example.test")), provider: kind
@@ -208,7 +208,7 @@ final class LiveTVLibraryRuntimeTests: XCTestCase {
             userName: "User", deviceID: store.deviceID()), token: "fixture-token")
         store.setActiveAccountIDs(["unrelated-account"])
         let registry = ProviderRegistry()
-        registry.register(.jellyfin) { _ in provider }
+        registry.register(.iptv) { _ in provider }
         let accounts = AccountsProvidersModel(accountStore: store, registry: registry, profilesModel: profiles)
         accounts.tokenResolver = { store.token(for: $0) }
         accounts.reloadAccounts()
@@ -346,11 +346,11 @@ private actor RuntimeLibraryRequests {
 
 private struct RuntimeLibraryDiscoveryProvider: LibraryChannelCatalogProviding, LibraryChannelPlaybackProviding {
     let requests = RuntimeLibraryRequests()
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     let session = UserSession(
         server: MediaServer(
             id: "fixture-server", name: "Unreachable library server",
-            baseURL: URL(string: "https://example.invalid")!, provider: .jellyfin),
+            baseURL: URL(string: "https://example.invalid")!, provider: .iptv),
         userID: "user", userName: "User", deviceID: "device", accessToken: "fixture-token")
 
     func libraries() async throws -> [MediaLibrary] {
@@ -376,7 +376,7 @@ private struct RuntimeLibraryDiscoveryProvider: LibraryChannelCatalogProviding, 
 }
 
 private struct RuntimeUnsupportedLibraryProvider: MediaProvider {
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     let session = RuntimeLibraryDiscoveryProvider().session
     func libraries() async throws -> [MediaLibrary] {
         XCTFail("An unsupported source must not be treated as a duration scan")

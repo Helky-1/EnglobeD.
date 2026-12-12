@@ -393,7 +393,7 @@ final class UniversalWatchlistActionTests: XCTestCase {
             accountID: "plex-account",
             itemID: "local-rating-key",
             kind: .movie,
-            providerKind: .plex
+            providerKind: .stremio
         )
         let validated = MediaItemActionCoordinator(
             providerResolver: { _ in nil },

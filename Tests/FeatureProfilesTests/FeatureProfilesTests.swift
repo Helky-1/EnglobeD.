@@ -162,7 +162,7 @@ final class ProfilePhotoCandidateTests: XCTestCase {
                 id: "srv",
                 name: "Home",
                 baseURL: URL(string: "https://plex.host:32400")!,
-                provider: .plex
+                provider: .stremio
             ),
             userID: "u",
             userName: "Owner",

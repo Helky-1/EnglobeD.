@@ -142,7 +142,7 @@ final class HomeSectionStatusViewTests: XCTestCase {
                 id: .server(accountID: "fixture", section: "seasonal"),
                 title: "Seasonal picks", isProviderDefault: true
             ),
-            reason: reason, serverName: "Media server", providerKind: .silo
+            reason: reason, serverName: "Media server", providerKind: .twitch
         )
         let content =
             HomeSectionStatusView(

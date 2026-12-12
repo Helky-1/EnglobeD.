@@ -251,12 +251,12 @@ private struct PlayerPresentationBackProvider: MediaProvider, CapabilityReportin
     var offersNextEpisode = false
     var playlistMovies = false
     var marker: MediaSegment? = nil
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let capabilities: ProviderCapability = [.video, .remoteSubtitles]
     let session = UserSession(
         server: MediaServer(
             id: "player-back-server", name: "Back fixture",
-            baseURL: URL(string: "https://example.test")!, provider: .jellyfin
+            baseURL: URL(string: "https://example.test")!, provider: .iptv
         ),
         userID: "fixture", userName: "Fixture",
         deviceID: "fixture", accessToken: "fixture"

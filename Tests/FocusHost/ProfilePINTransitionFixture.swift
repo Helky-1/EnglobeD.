@@ -35,7 +35,7 @@ struct ProfilePINTransitionFixture: View {
             let account = Account(
                 id: "plex",
                 server: MediaServer(
-                    id: "plex", name: "Fixture", baseURL: URL(string: "https://plex.example.com")!, provider: .plex
+                    id: "plex", name: "Fixture", baseURL: URL(string: "https://plex.example.com")!, provider: .stremio
                 ),
                 userID: "owner", userName: "Owner", deviceID: "fixture"
             )

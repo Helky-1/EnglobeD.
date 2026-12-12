@@ -66,7 +66,7 @@ final class LibraryBrowseViewModelTests: XCTestCase {
                 return MediaPage(items: items, startIndex: page.startIndex, totalCount: Self.sectionSize)
             }
         }
-        let backend = PagedCatalog(allItems: [], kind: .plex)
+        let backend = PagedCatalog(allItems: [], kind: .iptv)
         let aggregate = AggregatedLibraryProvider(sources: [
             .init(accountID: "plex", containerID: "movies", provider: backend, kind: .movie),
             .init(accountID: "plex", containerID: "series", provider: backend, kind: .series)

@@ -9,13 +9,13 @@ import XCTest
 final class LibraryNavigationDiscoveryTests: XCTestCase {
     func testNewSettingsShowsAuthorizedCacheBeforeBackgroundDiscoveryFinishes() async {
         let discovery = LibraryDiscoveryModel()
-        let source = account("warm", kind: .jellyfin) { [.init(id: "movies", title: "Movies", kind: .movie)] }
+        let source = account("warm", kind: .iptv) { [.init(id: "movies", title: "Movies", kind: .movie)] }
         _ = await discovery.libraries(from: [source])
         let settings = DiscoveredLibrariesStore()
         let navigation = makeNavigation()
         let started = expectation(description: "Live refresh started")
         let gate = LibraryDiscoveryGate()
-        let refreshing = account("warm", kind: .jellyfin, metadata: source.account) { await gate.load(started: started) }
+        let refreshing = account("warm", kind: .iptv, metadata: source.account) { await gate.load(started: started) }
         let task = Task {
             await discovery.refreshNavigationLibraries(
                 from: [refreshing], navigation: navigation, settings: settings, isCurrent: { true }
@@ -33,10 +33,10 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         let discovery = LibraryDiscoveryModel()
         let navigation = makeNavigation()
         let settings = DiscoveredLibrariesStore()
-        let source = account("warm", kind: .plex) { [.init(id: "movies", title: "Movies", kind: .movie)] }
+        let source = account("warm", kind: .iptv) { [.init(id: "movies", title: "Movies", kind: .movie)] }
         _ = await discovery.libraries(from: [source])
         for error in [AppError.serverUnreachable, .unauthorized] {
-            let failing = account("warm", kind: .plex, metadata: source.account) { throw error }
+            let failing = account("warm", kind: .iptv, metadata: source.account) { throw error }
             _ = await discovery.refreshNavigationLibraries(
                 from: [failing], navigation: navigation, settings: settings, isCurrent: { true }
             )
@@ -50,7 +50,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
 
     func testUnresolvedProvidersCannotReadSavedLibrariesAndSuccessfulEmptyReplacesCache() async {
         let discovery = LibraryDiscoveryModel()
-        let source = account("warm", kind: .plex) { [.init(id: "movies", title: "Movies", kind: .movie)] }
+        let source = account("warm", kind: .iptv) { [.init(id: "movies", title: "Movies", kind: .movie)] }
         _ = await discovery.libraries(from: [source])
         let settings = DiscoveredLibrariesStore()
         _ = await discovery.refreshNavigationLibraries(
@@ -59,7 +59,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         )
         XCTAssertEqual(settings.state, .empty)
         XCTAssertEqual(settings.failures, ["warm": .unauthorized])
-        let empty = account("warm", kind: .plex, metadata: source.account) { [] }
+        let empty = account("warm", kind: .iptv, metadata: source.account) { [] }
         _ = await discovery.refreshNavigationLibraries(
             from: [empty], navigation: makeNavigation(), settings: settings, isCurrent: { true }
         )
@@ -73,7 +73,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         let navigation = makeNavigation()
         let settings = DiscoveredLibrariesStore()
         let failed = await discovery.refreshNavigationLibraries(
-            from: [account("plex", kind: .plex) { throw AppError.serverUnreachable }],
+            from: [account("plex", kind: .iptv) { throw AppError.serverUnreachable }],
             navigation: navigation, settings: settings, isCurrent: { true }
         )
         XCTAssertFalse(failed)
@@ -82,8 +82,8 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
 
         let recovered = await discovery.refreshNavigationLibraries(
             from: [
-                account("plex", kind: .plex) { [.init(id: "movies", title: "Movies", kind: .movie)] },
-                account("jellyfin", kind: .jellyfin) { [.init(id: "shows", title: "Shows", kind: .series)] }
+                account("plex", kind: .iptv) { [.init(id: "movies", title: "Movies", kind: .movie)] },
+                account("jellyfin", kind: .iptv) { [.init(id: "shows", title: "Shows", kind: .series)] }
             ],
             navigation: navigation, settings: settings, isCurrent: { true }
         )
@@ -108,8 +108,8 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         let discovery = LibraryDiscoveryModel()
         let navigation = makeNavigation()
         let settings = DiscoveredLibrariesStore()
-        let plex = account("plex", kind: .plex) { [.init(id: "movies", title: "Movies", kind: .movie)] }
-        let jellyfin = account("jellyfin", kind: .jellyfin) { [.init(id: "shows", title: "Shows", kind: .series)] }
+        let plex = account("plex", kind: .iptv) { [.init(id: "movies", title: "Movies", kind: .movie)] }
+        let jellyfin = account("jellyfin", kind: .iptv) { [.init(id: "shows", title: "Shows", kind: .series)] }
         _ = await discovery.refreshNavigationLibraries(
             from: [plex, jellyfin], navigation: navigation, settings: settings, isCurrent: { true }
         )
@@ -121,7 +121,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         let savedLayout = navigation.libraryLayout
 
         _ = await discovery.refreshNavigationLibraries(
-            from: [account("plex", kind: .plex) { throw AppError.serverUnreachable }],
+            from: [account("plex", kind: .iptv) { throw AppError.serverUnreachable }],
             navigation: navigation, settings: settings, changedAccountID: "jellyfin", isCurrent: { true }
         )
         XCTAssertEqual(navigation.contentLibraries.map(\.key), ["plex:movies"])
@@ -142,7 +142,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         ).contains(.library("plex:movies")))
 
         _ = await discovery.refreshNavigationLibraries(
-            from: [account("plex", kind: .plex) { [] }],
+            from: [account("plex", kind: .iptv) { [] }],
             navigation: navigation, settings: settings, isCurrent: { true }
         )
         XCTAssertTrue(navigation.contentLibraries.isEmpty)
@@ -155,7 +155,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         let settings = DiscoveredLibrariesStore()
         let started = expectation(description: "Old discovery started")
         let gate = LibraryDiscoveryGate()
-        let oldAccount = account("plex", kind: .plex) { await gate.load(started: started) }
+        let oldAccount = account("plex", kind: .iptv) { await gate.load(started: started) }
         let oldTask = Task {
             await discovery.refreshNavigationLibraries(
                 from: [oldAccount], navigation: navigation, settings: settings, isCurrent: { true }
@@ -163,7 +163,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         }
         await fulfillment(of: [started], timeout: 5)
         _ = await discovery.refreshNavigationLibraries(
-            from: [account("plex", kind: .plex, metadata: oldAccount.account) { [.init(id: "new", title: "New", kind: .movie)] }],
+            from: [account("plex", kind: .iptv, metadata: oldAccount.account) { [.init(id: "new", title: "New", kind: .movie)] }],
             navigation: navigation, settings: settings, isCurrent: { true }
         )
         await gate.finish()
@@ -185,14 +185,14 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
             let settingsGate = LibraryDiscoveryGate()
             let shell = Task {
                 await discovery.refreshNavigationLibraries(
-                    from: [account("plex", kind: .plex) { await shellGate.load(started: shellStarted) }],
+                    from: [account("plex", kind: .iptv) { await shellGate.load(started: shellStarted) }],
                     navigation: navigation, settings: settings, isCurrent: { true }
                 )
             }
             await fulfillment(of: [shellStarted], timeout: 5)
             let detail = Task {
                 await discovery.refreshNavigationLibraries(
-                    from: [account("plex", kind: .plex) { await settingsGate.load(started: settingsStarted) }],
+                    from: [account("plex", kind: .iptv) { await settingsGate.load(started: settingsStarted) }],
                     navigation: navigation, settings: settings, isCurrent: { true }
                 )
             }
@@ -224,7 +224,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         let discovery = LibraryDiscoveryModel()
         let navigation = makeNavigation()
         let settings = DiscoveredLibrariesStore()
-        let source = account("plex", kind: .plex) { [.init(id: "movies", title: "Movies", kind: .movie)] }
+        let source = account("plex", kind: .iptv) { [.init(id: "movies", title: "Movies", kind: .movie)] }
         _ = await discovery.refreshNavigationLibraries(
             from: [source], navigation: navigation, settings: settings, isCurrent: { true }
         )
@@ -251,7 +251,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         let started = expectation(description: "Discovery started before scope change")
         let gate = LibraryDiscoveryGate()
         var current = original
-        let source = account("plex", kind: .plex) { await gate.load(started: started) }
+        let source = account("plex", kind: .iptv) { await gate.load(started: started) }
         let task = Task {
             await discovery.refreshNavigationLibraries(
                 from: [source], navigation: original, settings: settings,
@@ -276,7 +276,7 @@ final class LibraryNavigationDiscoveryTests: XCTestCase {
         let settings = DiscoveredLibrariesStore()
         let started = expectation(description: "Discovery started")
         let gate = LibraryDiscoveryGate()
-        let source = account("plex", kind: .plex) { await gate.load(started: started) }
+        let source = account("plex", kind: .iptv) { await gate.load(started: started) }
         let task = Task {
             await discovery.refreshNavigationLibraries(
                 from: [source], navigation: navigation, settings: settings, isCurrent: { true }

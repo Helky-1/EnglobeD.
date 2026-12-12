@@ -263,7 +263,7 @@ final class ThemeMusicPlaybackHostedTests: XCTestCase {
                 .themeMusicPlayback(
                     playbackID: "account:series",
                     source: MediaSourceRef(
-                        accountID: "account", itemID: "series", providerKind: .jellyfin,
+                        accountID: "account", itemID: "series", providerKind: .iptv,
                         serverName: "Server", accountName: "User"
                     ),
                     isActive: model.foreground == index
@@ -292,9 +292,9 @@ final class ThemeMusicPlaybackHostedTests: XCTestCase {
     }
 
     @MainActor final class ThemeProvider: MediaProvider {
-        nonisolated let kind = ProviderKind.jellyfin
+        nonisolated let kind = ProviderKind.iptv
         nonisolated let session = UserSession(
-            server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.test")!, provider: .jellyfin),
+            server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.test")!, provider: .iptv),
             userID: "user", userName: "User", deviceID: "device", accessToken: ""
         )
         var calls = 0
@@ -325,7 +325,7 @@ final class ThemeMusicPlaybackHostedTests: XCTestCase {
             return ThemeMusic(
                 itemID: "series",
                 playbackSource: .authenticatedHTTP(try AuthenticatedHTTPPlaybackLocator(
-                    provider: .jellyfin, accountID: "account", credentialRevision: .init(rawValue: UUID()),
+                    provider: .iptv, accountID: "account", credentialRevision: .init(rawValue: UUID()),
                     itemID: "theme", deliveryMode: .directFile, purpose: .themeMusic,
                     resource: AuthenticatedHTTPResource(pathBase: .serverRoot, path: "/theme")
                 ))

@@ -7,7 +7,7 @@ import CoreNetworking
 
 @MainActor
 final class ServerAddressesTests: XCTestCase {
-    private func account(_ provider: ProviderKind = .jellyfin) -> Account {
+    private func account(_ provider: ProviderKind = .iptv) -> Account {
         Account(
             id: "account", server: MediaServer(id: "server", name: "Home",
                 baseURL: URL(string: "https://original.test/base")!, provider: provider),
@@ -16,7 +16,7 @@ final class ServerAddressesTests: XCTestCase {
     }
 
     func testAddRemovePreserveCredentialIdentityAndInactiveSelection() async throws {
-        for provider in [ProviderKind.jellyfin, .emby, .plex] {
+        for provider in [ProviderKind.iptv, .iptv, .stremio] {
             let saved = account(provider)
             let store = AccountStore(secureStore: InMemorySecureStore())
             try store.add(saved, token: "existing-credential")
@@ -52,7 +52,7 @@ final class ServerAddressesTests: XCTestCase {
             let store = AccountStore(secureStore: InMemorySecureStore())
             try store.add(saved, token: "original")
             let model = ServerAddressesModel(account: saved, store: store,
-                http: AddressVerificationHTTP(provider: .jellyfin, serverID: "different"),
+                http: AddressVerificationHTTP(provider: .iptv, serverID: "different"),
                 isAuthorized: { allowed }, onChanged: { XCTFail("Must not save") })
             model.address = "https://alternate.test"
             await model.add()
@@ -80,9 +80,9 @@ final class ServerAddressesTests: XCTestCase {
             "https://server.test#fragment", "ftp://server.test", "file:///tmp/server",
             "https://server.test:0", "https://server.test/../elsewhere"
         ] {
-            XCTAssertThrowsError(try ServerAddressesModel.normalizedAddress(raw, provider: .jellyfin), raw)
+            XCTAssertThrowsError(try ServerAddressesModel.normalizedAddress(raw, provider: .iptv), raw)
         }
-        XCTAssertEqual(try ServerAddressesModel.normalizedAddress("192.168.1.50", provider: .silo).absoluteString,
+        XCTAssertEqual(try ServerAddressesModel.normalizedAddress("192.168.1.50", provider: .twitch).absoluteString,
                        "http://192.168.1.50:8090")
     }
 
@@ -102,7 +102,7 @@ final class ServerAddressesTests: XCTestCase {
             let saved = account()
             let store = AccountStore(secureStore: InMemorySecureStore())
             try store.add(saved, token: "original")
-            let http = AddressVerificationHTTP(provider: .jellyfin, hold: true)
+            let http = AddressVerificationHTTP(provider: .iptv, hold: true)
             var authorized = true
             let model = ServerAddressesModel(account: saved, store: store, http: http,
                 isAuthorized: { authorized }, onChanged: { XCTFail("Stale operation saved") })
@@ -121,10 +121,10 @@ final class ServerAddressesTests: XCTestCase {
 
     func testSiloMismatchCancellationOrCleanupFailureNeverApprovesAddress() async throws {
         for mismatch in ["installation", "user", "device", "url", "cancel", "cleanup"] {
-            let saved = account(.silo)
+            let saved = account(.twitch)
             let store = AccountStore(secureStore: InMemorySecureStore())
             try store.add(saved, token: "original-login")
-            let http = AddressVerificationHTTP(provider: .silo, fails: mismatch == "cleanup")
+            let http = AddressVerificationHTTP(provider: .twitch, fails: mismatch == "cleanup")
             let model = ServerAddressesModel(account: saved, store: store, http: http,
                 isAuthorized: { true }, onChanged: { XCTFail("Invalid pairing saved") })
             model.address = "https://alternate.test"
@@ -149,10 +149,10 @@ final class ServerAddressesTests: XCTestCase {
     }
 
     func testSiloDoesNotSendSavedCredentialBeforePairingAndKeepsOriginalLogin() async throws {
-        let saved = account(.silo)
+        let saved = account(.twitch)
         let store = AccountStore(secureStore: InMemorySecureStore())
         try store.add(saved, token: "original-login")
-        let http = AddressVerificationHTTP(provider: .silo)
+        let http = AddressVerificationHTTP(provider: .twitch)
         let model = ServerAddressesModel(account: saved, store: store, http: http,
             isAuthorized: { true }, onChanged: {})
         model.address = "https://alternate.test"
@@ -212,7 +212,7 @@ private actor AddressVerificationHTTP: HTTPClient {
             }
         }
         if fails { throw AppError.serverUnreachable }
-        let object: [String: Any] = provider == .plex
+        let object: [String: Any] = provider == .iptv
             ? ["MediaContainer": ["machineIdentifier": serverID]] : ["Id": serverID]
         return (try JSONSerialization.data(withJSONObject: object),
                 HTTPURLResponse(url: baseURL, statusCode: 200, httpVersion: nil, headerFields: nil)!)

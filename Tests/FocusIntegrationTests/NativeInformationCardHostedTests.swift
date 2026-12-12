@@ -344,7 +344,7 @@ final class NativeInformationCardHostedTests: XCTestCase {
                 DetailInformationSections(
                     item: item, horizontalInset: 80,
                     selectedSource: MediaSourceRef(
-                        accountID: "fixture", itemID: item.id, providerKind: .jellyfin,
+                        accountID: "fixture", itemID: item.id, providerKind: .iptv,
                         serverName: "Living room server", accountName: "Household", locality: .local
                     ),
                     selectedVersion: MediaVersion(
@@ -1409,7 +1409,7 @@ private struct NativeInformationRefreshView: View {
                 item: model.item, horizontalInset: 80,
                 selectedSource: MediaSourceRef(
                     accountID: "fixture", itemID: model.item.id,
-                    providerKind: .jellyfin, serverName: "Fixture server", locality: .local
+                    providerKind: .iptv, serverName: "Fixture server", locality: .local
                 )
             )
         }

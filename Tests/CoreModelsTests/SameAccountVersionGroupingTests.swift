@@ -18,8 +18,8 @@ final class SameAccountVersionGroupingTests: XCTestCase {
 
     private func info(_ accountID: String) -> SourceServerInfo? {
         switch accountID {
-        case jellyAccount: return SourceServerInfo(providerKind: .jellyfin, serverName: "Home Jellyfin")
-        case plexAccount: return SourceServerInfo(providerKind: .plex, serverName: "Home Plex")
+        case jellyAccount: return SourceServerInfo(providerKind: .iptv, serverName: "Home Jellyfin")
+        case plexAccount: return SourceServerInfo(providerKind: .stremio, serverName: "Home Plex")
         default: return nil
         }
     }
@@ -262,7 +262,7 @@ final class SameAccountVersionGroupingTests: XCTestCase {
         let siblingRef = MediaSourceRef(
             accountID: jellyAccount,
             itemID: "jf-B",
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             versions: [MediaVersion.synthesized(from: sameServerDuplicate(id: "jf-B"))]
         )
         let retargeted = primary.selectingSource(siblingRef)
@@ -309,7 +309,7 @@ final class SameAccountVersionGroupingTests: XCTestCase {
         // sources holds only the 720p ref (no 4K source yet), but the picker
         // somehow surfaced the 4K version. Play must still target jf-4K.
         let primaryRef = MediaSourceRef(accountID: jellyAccount, itemID: "jf-720p",
-                                        providerKind: .jellyfin,
+                                        providerKind: .iptv,
                                         versions: [MediaVersion.synthesized(from: primary), staleVersion])
         let retargeted = MediaItem.retargetedForPlayback(
             item: primary, sources: [primaryRef],
@@ -336,7 +336,7 @@ final class SameAccountVersionGroupingTests: XCTestCase {
         // BEFORE discovery: only the primary source is known. Play with no
         // version override must target the primary file.
         let preDiscoverySources = [MediaSourceRef(accountID: jellyAccount, itemID: "jf-720p",
-                                                  providerKind: .jellyfin,
+                                                  providerKind: .iptv,
                                                   versions: [MediaVersion.synthesized(from: primary)])]
         let preResult = MediaItem.retargetedForPlayback(
             item: primary, sources: preDiscoverySources,

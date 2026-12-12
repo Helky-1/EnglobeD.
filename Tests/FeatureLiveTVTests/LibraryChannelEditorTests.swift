@@ -119,9 +119,9 @@ private final class LibraryEditorDefinitions: LibraryChannelDefinitionStoring, @
 }
 
 private struct LibraryEditorProvider: LibraryChannelCatalogProviding {
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     let session = UserSession(
-        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://server.invalid")!, provider: .jellyfin),
+        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://server.invalid")!, provider: .iptv),
         userID: "user", userName: "User", deviceID: "device", accessToken: "fixture"
     )
     func libraryChannelItems(in libraryID: String, kind: MediaItemKind, page: PageRequest) async throws -> MediaPage {

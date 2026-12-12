@@ -233,7 +233,7 @@ final class PlaybackDiagnosticsHostedTests: XCTestCase {
             videoRangeType: "DOVIWITHHDR10", durationSeconds: 7488, positionSeconds: 87,
             seekableStartSeconds: 0, seekableEndSeconds: 7488, playbackState: "Ready · Playing"
         )
-        value.sourceProvider = .plex
+        value.sourceProvider = .iptv
         value.engineStatistics = .init(
             decoder: "AVPlayer", recentBitrate: 51_500_000, averageBitrate: 42_700_000,
             audioBridgeBitrate: 7_400_000, delivery: .local, deliveryBitrate: 650_000_000,

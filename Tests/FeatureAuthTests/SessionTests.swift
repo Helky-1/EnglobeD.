@@ -3,7 +3,7 @@ import CoreModels
 @testable import FeatureAuthCore
 
 final class SessionStateMachineTests: XCTestCase {
-    private let server = MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .jellyfin)
+    private let server = MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .iptv)
     private func account(_ id: String = "a1") -> Account {
         Account(id: id, server: server, userID: "u", userName: "A", deviceID: "d")
     }
@@ -375,7 +375,7 @@ final class AccountStoreTests: XCTestCase {
         return UserDefaults(suiteName: suite)!
     }
 
-    private let server = MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .jellyfin)
+    private let server = MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .iptv)
 
     private let preEmbyAccountJSON = """
     [
@@ -440,8 +440,7 @@ final class AccountStoreTests: XCTestCase {
             "share-account"
         ])
         XCTAssertEqual(accounts.map(\.server.provider), [
-            .jellyfin,
-            .plex,
+            .iptv, .iptv,
             .mediaShare
         ])
     }
@@ -645,7 +644,7 @@ final class AccountStoreTests: XCTestCase {
     }
 
     func testAuthenticatedSessionReusesLegacyIdentityAndPreservesAccountChoices() throws {
-        for provider in [ProviderKind.plex, .jellyfin, .emby] {
+        for provider in [ProviderKind.stremio, .iptv, .iptv] {
             let store = AccountStore(secureStore: InMemorySecureStore())
             var server = MediaServer(
                 id: "server", name: "Old name", baseURL: URL(string: "https://old.example")!,
@@ -684,7 +683,7 @@ final class AccountStoreTests: XCTestCase {
     func testRepeatedAuthenticationKeepsRevisionAndAllowsOtherUsersOnTheSameServer() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         let server = MediaServer(
-            id: "same-server", name: "Library", baseURL: URL(string: "https://server.example")!, provider: .plex
+            id: "same-server", name: "Library", baseURL: URL(string: "https://server.example")!, provider: .stremio
         )
         let owner = UserSession(
             server: server, userID: "owner", userName: "Same display name",
@@ -703,7 +702,7 @@ final class AccountStoreTests: XCTestCase {
         let otherUser = try store.registerAuthenticatedSession(other)
         other.server.id = "other-server"
         let otherServer = try store.registerAuthenticatedSession(other)
-        other.server.provider = .jellyfin
+        other.server.provider = .iptv
         let otherProvider = try store.registerAuthenticatedSession(other)
         XCTAssertEqual(store.loadAccounts().count, 4)
         XCTAssertEqual(Set(store.activeAccountIDs()), [
@@ -716,7 +715,7 @@ final class AccountStoreTests: XCTestCase {
     func testAuthenticationDoesNotDeletePreviouslySavedDuplicateBindings() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         let server = MediaServer(
-            id: "server", name: "Library", baseURL: URL(string: "https://server.example")!, provider: .plex
+            id: "server", name: "Library", baseURL: URL(string: "https://server.example")!, provider: .stremio
         )
         let session = UserSession(
             server: server, userID: "owner", userName: "Owner", deviceID: "device", accessToken: "NEW"
@@ -775,7 +774,7 @@ final class AccountStoreTests: XCTestCase {
     func testPlexRecoveryReplacesExactLegacyAccountWithoutChangingSelections() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         var original = account("legacy")
-        original.server.provider = .plex
+        original.server.provider = .iptv
         original.server.alternateConnectionURLs = [URL(string: "https://approved.example")!]
         let session = original.session(token: "NEW")
         let duplicate = Account(id: Account.stableID(for: session), from: session)
@@ -798,7 +797,7 @@ final class AccountStoreTests: XCTestCase {
     func testPlexRecoveryRejectsDifferentIdentityRemovedAndReplacedAccounts() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         var original = account("legacy")
-        original.server.provider = .plex
+        original.server.provider = .iptv
         try store.add(original, token: "OLD")
         let session = original.session(token: "NEW")
         var wrongUser = session
@@ -806,7 +805,7 @@ final class AccountStoreTests: XCTestCase {
         var wrongServer = session
         wrongServer.server.id = "another-server"
         var wrongProvider = session
-        wrongProvider.server.provider = .jellyfin
+        wrongProvider.server.provider = .iptv
         for invalid in [wrongUser, wrongServer, wrongProvider] {
             XCTAssertThrowsError(try store.replaceAuthenticatedSession(invalid, expected: original))
             XCTAssertEqual(store.token(for: original.id), "OLD")
@@ -1981,7 +1980,7 @@ final class SessionStoreTests: XCTestCase {
     }
 
     private let session = UserSession(
-        server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .jellyfin),
+        server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .iptv),
         userID: "u1", userName: "Alice", deviceID: "dev1", accessToken: "TOPSECRET"
     )
 

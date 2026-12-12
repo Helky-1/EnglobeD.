@@ -364,7 +364,7 @@ final class MediaAliasRecordTests: XCTestCase {
 
     func testAliasDTOCanonicalApplyRecaptureIsExactAndLocalValidationDoesNotSync() throws {
         let binding = try XCTUnwrap(MediaAliasProviderBindingKey(
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             accountDescriptorID: "00000000-0000-0000-0000-000000000010",
             providerItemID: "item-7"
         ))

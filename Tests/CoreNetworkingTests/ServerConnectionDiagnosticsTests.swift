@@ -19,7 +19,7 @@ final class ServerConnectionDiagnosticsTests: XCTestCase {
             let diagnostics = ServerConnectionDiagnostics()
             let url = URL(string: "https://private-host.invalid:8443/private-prefix")!
             do {
-                try await diagnostics.capture(provider: .jellyfin, stage: .addressValidation, baseURL: url, candidate: 1) {
+                try await diagnostics.capture(provider: .iptv, stage: .addressValidation, baseURL: url, candidate: 1) {
                     _ = try await http.send(Endpoint(path: "/\(code)"), baseURL: url)
                 }
                 XCTFail("Expected transport failure")
@@ -62,7 +62,7 @@ final class ServerConnectionDiagnosticsTests: XCTestCase {
             let diagnostics = ServerConnectionDiagnostics()
             let url = URL(string: "https://private-host.invalid")!
             do {
-                _ = try await diagnostics.capture(provider: .emby, stage: .passwordSignIn, baseURL: url) {
+                _ = try await diagnostics.capture(provider: .iptv, stage: .passwordSignIn, baseURL: url) {
                     try await http.decode(Info.self, from: Endpoint(path: "/\(status)"), baseURL: url)
                 }
                 XCTFail("Expected HTTP or decoding failure")
@@ -82,7 +82,7 @@ final class ServerConnectionDiagnosticsTests: XCTestCase {
         }
         let diagnostics = ServerConnectionDiagnostics()
         let url = URL(string: "http://private-host.invalid")!
-        let data = try await diagnostics.capture(provider: .jellyfin, stage: .addressValidation, baseURL: url) {
+        let data = try await diagnostics.capture(provider: .iptv, stage: .addressValidation, baseURL: url) {
             try await http.send(Endpoint(path: "/204"), baseURL: url).0
         }
         XCTAssertTrue(data.isEmpty)
@@ -96,7 +96,7 @@ final class ServerConnectionDiagnosticsTests: XCTestCase {
         let diagnostics = ServerConnectionDiagnostics()
         for error in [AppError.cancelled, CancellationError()] as [Error] {
             do {
-                try await diagnostics.capture(provider: .jellyfin, stage: .quickConnectApproval, baseURL: nil) {
+                try await diagnostics.capture(provider: .iptv, stage: .quickConnectApproval, baseURL: nil) {
                     throw error
                 }
                 XCTFail("Expected cancellation")
@@ -104,7 +104,7 @@ final class ServerConnectionDiagnosticsTests: XCTestCase {
         }
         XCTAssertTrue(try entries(diagnostics).isEmpty)
         do {
-            try await diagnostics.capture(provider: .jellyfin, stage: .passwordSignIn, baseURL: nil) {
+            try await diagnostics.capture(provider: .iptv, stage: .passwordSignIn, baseURL: nil) {
                 throw AppError.unknown("private password token")
             }
         } catch {
@@ -118,7 +118,7 @@ final class ServerConnectionDiagnosticsTests: XCTestCase {
         let diagnostics = ServerConnectionDiagnostics()
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            return try await diagnostics.capture(provider: .jellyfin, stage: .passwordSignIn, baseURL: nil) { 7 }
+            return try await diagnostics.capture(provider: .iptv, stage: .passwordSignIn, baseURL: nil) { 7 }
         }
         let value = try await task.value
         XCTAssertEqual(value, 7, "Instrumentation must not change the operation's result")
@@ -129,7 +129,7 @@ final class ServerConnectionDiagnosticsTests: XCTestCase {
         let clock = Clock()
         let diagnostics = ServerConnectionDiagnostics(clock: { clock.now })
         for _ in 0..<40 {
-            _ = try await diagnostics.capture(provider: .jellyfin, stage: .addressValidation, baseURL: nil) { true }
+            _ = try await diagnostics.capture(provider: .iptv, stage: .addressValidation, baseURL: nil) { true }
         }
         let first = try export(diagnostics)
         let second = try export(diagnostics)

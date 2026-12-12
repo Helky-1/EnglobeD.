@@ -16,8 +16,8 @@ final class CrossServerSourceResolverTests: XCTestCase {
 
     private func serverInfo(_ accountID: String) -> SourceServerInfo? {
         switch accountID {
-        case plexAccount: return SourceServerInfo(providerKind: .plex, serverName: "Plex Home", accountName: "Alice")
-        case jellyAccount: return SourceServerInfo(providerKind: .jellyfin, serverName: "Jellyfin Home", accountName: "Bob")
+        case plexAccount: return SourceServerInfo(providerKind: .stremio, serverName: "Plex Home", accountName: "Alice")
+        case jellyAccount: return SourceServerInfo(providerKind: .iptv, serverName: "Jellyfin Home", accountName: "Bob")
         default: return nil
         }
     }
@@ -296,8 +296,8 @@ final class CrossServerSourceResolverTests: XCTestCase {
         XCTAssertEqual(sources.count, 2, "Differently-titled same-TMDb movie must expose a 2-server picker")
         XCTAssertEqual(Set(sources.map(\.accountID)), [jellyAccount, plexAccount])
         XCTAssertEqual(sources.first?.accountID, jellyAccount, "Primary (opened) server leads the picker")
-        XCTAssertEqual(sources.first?.providerKind, .jellyfin)
-        XCTAssertEqual(sources.last?.providerKind, .plex)
+        XCTAssertEqual(sources.first?.providerKind, .iptv)
+        XCTAssertEqual(sources.last?.providerKind, .iptv)
         XCTAssertEqual(sources.map(\.itemID).sorted(), ["jf-amelie", "plex-amelie"])
     }
 

@@ -33,9 +33,9 @@ final class CrossServerSyncToggleTests: XCTestCase {
     }
 
     private let union = [
-        MediaSourceRef(accountID: "origin", itemID: "o-item", providerKind: .jellyfin),
-        MediaSourceRef(accountID: "plex", itemID: "px-item", providerKind: .plex),
-        MediaSourceRef(accountID: "jf2", itemID: "jf2-item", providerKind: .jellyfin)
+        MediaSourceRef(accountID: "origin", itemID: "o-item", providerKind: .iptv),
+        MediaSourceRef(accountID: "plex", itemID: "px-item", providerKind: .stremio),
+        MediaSourceRef(accountID: "jf2", itemID: "jf2-item", providerKind: .iptv)
     ]
 
     // MARK: Default ON parity
@@ -72,7 +72,7 @@ final class CrossServerSyncToggleTests: XCTestCase {
         )
         XCTAssertEqual(targets.map(\.id), ["origin:o-item"],
                        "OFF must converge on the origin server only")
-        XCTAssertEqual(targets.first?.providerKind, .jellyfin,
+        XCTAssertEqual(targets.first?.providerKind, .iptv,
                        "Origin still carries its resolved providerKind even when scoped")
     }
 
@@ -102,7 +102,7 @@ final class CrossServerSyncToggleTests: XCTestCase {
         // Partial index knew the title only on another account; OFF must still
         // write the true origin (never drop/swap the write).
         let origin = movie("420", account: "remote")
-        let peerOnly = [MediaSourceRef(accountID: "local", itemID: "6950", providerKind: .plex)]
+        let peerOnly = [MediaSourceRef(accountID: "local", itemID: "6950", providerKind: .stremio)]
         let targets = WatchMutationFactory.targets(
             for: origin, primaryAccountID: "remote", additionalSources: peerOnly, crossServerSync: false
         )

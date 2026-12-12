@@ -309,9 +309,9 @@ private final class EpisodeInputFixtureEngine: VideoEngine {
 
 private actor EpisodeRemoteProvider: MediaProvider {
     nonisolated static let artworkURL = URL(string: "https://episode-row-fixture.example.test/artwork.png")!
-    nonisolated let kind = ProviderKind.jellyfin
+    nonisolated let kind = ProviderKind.iptv
     nonisolated let session = UserSession(
-        server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.test")!, provider: .jellyfin),
+        server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.test")!, provider: .iptv),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
     )
     let singleSeason: Bool

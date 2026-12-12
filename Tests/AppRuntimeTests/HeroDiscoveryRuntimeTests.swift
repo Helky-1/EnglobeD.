@@ -17,7 +17,7 @@ final class HeroDiscoveryRuntimeTests: XCTestCase {
             for status in [MediaAvailabilityStatus.available, .partiallyAvailable] {
                 var record = owned()
                 record.libraryID = "movies"
-                let fixture = fixture(kind: .plex, records: disabled ? [record] : [])
+                let fixture = fixture(kind: .iptv, records: disabled ? [record] : [])
                 let raw = external()
                 var showing = raw
                 showing.availability = status
@@ -49,7 +49,7 @@ final class HeroDiscoveryRuntimeTests: XCTestCase {
     }
 
     func testAvailableMovieUpgradesFromExternalToPlayableWithoutChangingPinnedSlide() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv] {
             let raw = external()
             let record = owned()
             let fixture = fixture(kind: kind, records: [record])
@@ -264,7 +264,7 @@ final class HeroDiscoveryRuntimeTests: XCTestCase {
 
     private func fixture(
         _ accountID: String = "active",
-        kind: ProviderKind = .jellyfin,
+        kind: ProviderKind = .iptv,
         records: [MediaItem],
         probe: HeroDiscoveryLookupProbe = HeroDiscoveryLookupProbe(),
         delay: Duration = .zero,
@@ -516,7 +516,7 @@ final class HeroDiscoveryRuntimeTests: XCTestCase {
     }
 
     func testBothProvidersKeepServerMetadataAndArtworkAndDiscoveryAttribution() async throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             var raw = external()
             raw.providerIDs["Imdb"] = "tt0042"
             raw.discoveryURLs = [
@@ -704,7 +704,7 @@ final class HeroDiscoveryRuntimeTests: XCTestCase {
         var progressing = owned("jellyfin-item")
         progressing.resumePosition = 800
         progressing.lastPlayedAt = Date(timeIntervalSince1970: 10)
-        let first = fixture("plex", kind: .plex, records: [finished])
+        let first = fixture("plex", kind: .iptv, records: [finished])
         let second = fixture("jellyfin", records: [progressing])
         let runtime = HeroDiscoveryRuntime(
             accounts: [first.account, second.account],
@@ -811,7 +811,7 @@ final class HeroDiscoveryRuntimeTests: XCTestCase {
         let server = (0..<16).map { owned("owned-\($0)", tmdbID: "\($0)") }
         let probe = HeroDiscoveryLookupProbe()
         let first = fixture("a", records: server, probe: probe, delay: .milliseconds(10))
-        let second = fixture("b", kind: .plex, records: server, probe: probe, delay: .milliseconds(10))
+        let second = fixture("b", kind: .iptv, records: server, probe: probe, delay: .milliseconds(10))
         let runtime = HeroDiscoveryRuntime(
             accounts: [first.account, second.account],
             identitySources: { item in

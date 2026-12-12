@@ -523,7 +523,7 @@ final class SearchViewModelTests: XCTestCase {
     }
 
     func testWeakHitsRecoverOnlyTheConfirmedSpacedTitleFromItsOwnEnabledLibrary() async {
-        let owner = SearchStubProvider(results: [], providerKind: .plex, accountID: "owner")
+        let owner = SearchStubProvider(results: [], providerKind: .stremio, accountID: "owner")
         let peer = SearchStubProvider(results: [], accountID: "peer")
         let denied = SearchStubProvider(results: [], error: .unauthorized, accountID: "denied")
         let accounts = [owner, peer, denied].map { ResolvedAccount(account: .init(id: $0.accountID, from: $0.session), provider: $0) }
@@ -663,8 +663,8 @@ final class SearchViewModelTests: XCTestCase {
         let journal = SearchDiagnosticJournal()
         journal.start()
         let providers = [
-            SearchStubProvider(results: [], error: .unauthorized, providerKind: .silo, accountID: "private-silo"),
-            SearchStubProvider(results: makeItems(2), providerKind: .plex, accountID: "private-plex")
+            SearchStubProvider(results: [], error: .unauthorized, providerKind: .twitch, accountID: "private-silo"),
+            SearchStubProvider(results: makeItems(2), providerKind: .stremio, accountID: "private-plex")
         ]
         let accounts = providers.map {
             ResolvedAccount(account: Account(id: $0.accountID, from: $0.session), provider: $0)
@@ -678,8 +678,8 @@ final class SearchViewModelTests: XCTestCase {
         await model.search()
         guard case .loaded = model.state else { return XCTFail("Successful provider must still supply results") }
         let report = journal.export(scope: DiagnosticExportScope())
-        let silo = try XCTUnwrap(report.entries.first { $0.facts.provider == .silo })
-        let plex = try XCTUnwrap(report.entries.first { $0.facts.provider == .plex })
+        let silo = try XCTUnwrap(report.entries.first { $0.facts.provider == .twitch })
+        let plex = try XCTUnwrap(report.entries.first { $0.facts.provider == .iptv })
         XCTAssertEqual(silo.search, plex.search)
         XCTAssertEqual(silo.facts.outcome, .failed)
         XCTAssertEqual(silo.facts.reason, "unauthorized")
@@ -699,7 +699,7 @@ final class SearchViewModelTests: XCTestCase {
         ] {
             let journal = SearchDiagnosticJournal()
             journal.start()
-            let provider = SearchStubProvider(results: [], error: error, providerKind: .silo)
+            let provider = SearchStubProvider(results: [], error: error, providerKind: .twitch)
             let account = ResolvedAccount(account: Account(id: provider.accountID, from: provider.session), provider: provider)
             let model = SearchViewModel(accounts: [account], debounceMilliseconds: 0, searchDiagnostics: journal)
             model.query = "movie"
@@ -945,12 +945,12 @@ final class SearchViewModelTests: XCTestCase {
     func testMergesAndTagsResultsAcrossAccounts() async {
         let plex = SearchStubProvider(
             results: [MediaItem(id: "p1", title: "Dune", kind: .movie)],
-            providerKind: .plex,
+            providerKind: .stremio,
             accountID: "acct-plex"
         )
         let jellyfin = SearchStubProvider(
             results: [MediaItem(id: "j1", title: "Dune Part Two", kind: .movie)],
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             accountID: "acct-jelly"
         )
         let vm = makeVM(plex, jellyfin)
@@ -1213,7 +1213,7 @@ final class SearchViewModelTests: XCTestCase {
         )
         let plex = SearchStubProvider(
             results: [plexItem],
-            providerKind: .plex,
+            providerKind: .stremio,
             accountID: "plex",
             childrenByID: [
                 "plex-show": [MediaItem(id: "p-s1", title: "Season 1", kind: .season, seasonNumber: 1)]
@@ -1221,7 +1221,7 @@ final class SearchViewModelTests: XCTestCase {
         )
         let jellyfin = SearchStubProvider(
             results: [jellyfinItem],
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             accountID: "jellyfin",
             childrenByID: [
                 "jelly-show": [MediaItem(id: "j-s2", title: "Season 2", kind: .season, seasonNumber: 2)]
@@ -1319,7 +1319,7 @@ private class SearchStubProvider: MediaProvider, @unchecked Sendable {
     init(
         results: [MediaItem],
         error: AppError? = nil,
-        providerKind: ProviderKind = .jellyfin,
+        providerKind: ProviderKind = .iptv,
         accountID: String = "acct-1",
         childrenByID: [String: [MediaItem]] = [:]
     ) {
@@ -1530,8 +1530,8 @@ final class SearchDeduplicatorTests: XCTestCase {
 final class SearchViewModelDedupTests: XCTestCase {
     func testSameMovieOnTwoServersShowsSingleCard() async {
         let shared = MediaItem(id: "shared", title: "Blade Runner 2049", kind: .movie, productionYear: 2017)
-        let plex = SearchStubProvider(results: [shared], providerKind: .plex, accountID: "acct-plex")
-        let jellyfin = SearchStubProvider(results: [shared], providerKind: .jellyfin, accountID: "acct-jelly")
+        let plex = SearchStubProvider(results: [shared], providerKind: .stremio, accountID: "acct-plex")
+        let jellyfin = SearchStubProvider(results: [shared], providerKind: .iptv, accountID: "acct-jelly")
         let accounts = [plex, jellyfin].map {
             ResolvedAccount(account: Account(id: $0.accountID, from: $0.session), provider: $0)
         }
@@ -1572,8 +1572,8 @@ final class SearchViewModelDedupTests: XCTestCase {
             productionYear: 1999,
             providerIDs: ["Tmdb": "37854"]
         )
-        let plex = SearchStubProvider(results: [plexSeries], providerKind: .plex, accountID: "acct-plex")
-        let jellyfin = SearchStubProvider(results: [jellySeries], providerKind: .jellyfin, accountID: "acct-jelly")
+        let plex = SearchStubProvider(results: [plexSeries], providerKind: .stremio, accountID: "acct-plex")
+        let jellyfin = SearchStubProvider(results: [jellySeries], providerKind: .iptv, accountID: "acct-jelly")
         let accounts = [plex, jellyfin].map {
             ResolvedAccount(account: Account(id: $0.accountID, from: $0.session), provider: $0)
         }

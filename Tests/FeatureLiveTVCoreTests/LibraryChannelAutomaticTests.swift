@@ -520,7 +520,7 @@ final class LibraryChannelAutomaticTests: XCTestCase {
     func testInvalidSourceIdentityFailsBeforeReadingAnyPages() async throws {
         let invalidSession = UserSession(
             server: MediaServer(id: "invalid/server", name: "Server", baseURL: URL(string: "https://server.invalid")!,
-                                provider: .jellyfin),
+                                provider: .iptv),
             userID: "user", userName: "User", deviceID: "device", accessToken: "fixture"
         )
         let (service, _, _) = try await service(items: [])
@@ -991,7 +991,7 @@ final class LibraryChannelAutomaticTests: XCTestCase {
             let generation = service.generation
             var session = provider.session
             switch field {
-            case "serverProvider": session.server.provider = .plex
+            case "serverProvider": session.server.provider = .iptv
             case "server": session.server.id = "another-server"
             case "url": session.server.baseURL = URL(string: "https://another.invalid")!
             case "user": session.userID = "another-user"
@@ -999,7 +999,7 @@ final class LibraryChannelAutomaticTests: XCTestCase {
             case "token": session.accessToken = "another-fixture"
             default: break
             }
-            let replacement = LibraryCatalogFixture(items: [], session: session, kind: field == "provider" ? .plex : .jellyfin)
+            let replacement = LibraryCatalogFixture(items: [], session: session, kind: field == "provider" ? .iptv : .iptv)
             service.updateContexts([LibraryChannelProviderContext(
                 accountID: field == "account" ? "another-account" : "account",
                 authorizationID: field == "authorization" ? "another-authorization" : "authorized",

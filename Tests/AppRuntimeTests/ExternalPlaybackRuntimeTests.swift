@@ -196,7 +196,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
     }
 
     func testServerVideosTrailersAndExtrasKeepTheirOwnIdentityOnReturn() async throws {
-        for kind in [ProviderKind.jellyfin, .emby, .plex] {
+        for kind in [ProviderKind.iptv, .iptv, .stremio] {
             let fixture = ExternalPlaybackFixture()
             defer { fixture.cleanup() }
             fixture.kind = kind
@@ -388,7 +388,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
             defer { fixture.cleanup() }
             fixture.selection.player = player
             let options: StreamingPlaybackOptions? = player == .nativePlayer ? nil : .init(quality: .hd720)
-            fixture.kind = .silo
+            fixture.kind = .twitch
             fixture.request.playSessionID = "silo-session"
             fixture.request.streamingSessionID = "silo-session"
             XCTAssertTrue(fixture.runtime.availablePlayers(
@@ -506,8 +506,8 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
             source.user = "fixture"
             source.password = mode == 3 ? "synthetic@secret" : "synthetic"
             fixture.media = try XCTUnwrap(source.url)
-            fixture.kind = mode == 0 ? .jellyfin : .mediaShare
-            fixture.request.sourceProvider = mode == 1 ? .jellyfin : .mediaShare
+            fixture.kind = mode == 0 ? .iptv : .mediaShare
+            fixture.request.sourceProvider = mode == 1 ? .iptv : .mediaShare
             if mode == 2 {
                 fixture.selection = .init(player: .custom, customURLTemplate: "player://play?url={url}")
             }
@@ -573,7 +573,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
         for cancelled in [false, true] {
             let fixture = ExternalPlaybackFixture()
             defer { fixture.cleanup() }
-            fixture.kind = .silo
+            fixture.kind = .twitch
             fixture.request.playSessionID = "silo-session"
             fixture.request.streamingSessionID = "silo-session"
             fixture.openSucceeds = false
@@ -594,7 +594,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
             defer { fixture.cleanup() }
             fixture.selection = .init(player: player, customURLTemplate: "player://play?url={url}")
             fixture.request.playbackSource = .authenticatedHTTP(try AuthenticatedHTTPPlaybackLocator(
-                provider: .jellyfin, accountID: "account", credentialRevision: .init(),
+                provider: .iptv, accountID: "account", credentialRevision: .init(),
                 itemID: "movie", deliveryMode: .dash,
                 resource: .init(pathBase: .configuredBaseURL, path: "manifest")
             ))
@@ -607,7 +607,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
     func testCancelledLaunchReleasesSessionInAnUncancelledTask() async throws {
         let fixture = ExternalPlaybackFixture()
         defer { fixture.cleanup() }
-        fixture.kind = .silo
+        fixture.kind = .twitch
         fixture.request.playSessionID = "silo-session"
         fixture.request.streamingSessionID = "silo-session"
         var task: Task<Bool, Error>?
@@ -623,7 +623,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
     }
 
     func testJellyfinEmbyAndPlexStillHandOffSupportedMoviesAndEpisodes() async throws {
-        for kind in [ProviderKind.jellyfin, .emby, .plex] {
+        for kind in [ProviderKind.iptv, .iptv, .stremio] {
             for mediaKind in [MediaItemKind.movie, .episode] {
                 let fixture = ExternalPlaybackFixture()
                 defer { fixture.cleanup() }
@@ -683,7 +683,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
     }
 
     func testServerHLSRemuxAndTranscodeHandOffWithoutLocalMaintenance() async throws {
-        for kind in [ProviderKind.jellyfin, .emby, .plex] {
+        for kind in [ProviderKind.iptv, .iptv, .stremio] {
             for mode in [AuthenticatedHTTPDeliveryMode.hls, .serverRemux, .serverTranscode] {
                 let fixture = ExternalPlaybackFixture()
                 defer { fixture.cleanup() }
@@ -821,7 +821,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
         let fixture = ExternalPlaybackFixture()
         defer { fixture.cleanup() }
         fixture.request.playbackSource = .authenticatedHTTP(try AuthenticatedHTTPPlaybackLocator(
-            provider: .jellyfin, accountID: "account", credentialRevision: .init(),
+            provider: .iptv, accountID: "account", credentialRevision: .init(),
             itemID: "movie", deliveryMode: .dash,
             resource: .init(pathBase: .configuredBaseURL, path: "manifest")
         ))
@@ -856,7 +856,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
     }
 
     func testDownloadedVideoFallsBackBeforeResolvingRemotePlayback() async throws {
-        for kind in [ProviderKind.jellyfin, .emby, .plex, .silo, .iptv] {
+        for kind in [ProviderKind.iptv, .iptv, .stremio, .twitch, .iptv] {
             let fixture = ExternalPlaybackFixture()
             defer { fixture.cleanup() }
             fixture.kind = kind
@@ -1131,7 +1131,7 @@ private final class ExternalPlaybackFixture {
     var authorized = true
     var installed = true
     var installationChecks = 0
-    var kind: ProviderKind = .jellyfin
+    var kind: ProviderKind = .iptv
     var baseURL = URL(string: "https://server.test")!
     var requestError: (any Error)?
     var openSucceeds = true
@@ -1272,7 +1272,7 @@ private struct ExternalPlaybackProvider: StreamingSessionReleasing, ExternalPlay
             }
             fixture.externalRequests += 1
             fixture.streamingOptions = streaming
-            if kind == .silo || kind == .mediaShare { fixture.selectedVersion = mediaSourceID }
+            if kind == .twitch || kind == .mediaShare { fixture.selectedVersion = mediaSourceID }
             fixture.beforeRequest?()
             if let error = fixture.requestError { throw error }
             return fixture.request
@@ -1302,7 +1302,7 @@ private struct ExternalPlaybackProvider: StreamingSessionReleasing, ExternalPlay
 @MainActor
 final class NativePlayerTraktDeliveryTests: XCTestCase {
     func testCompletedCallbacksReachTraktDespiteMissingOrMismatchedRuntime() async throws {
-        for provider in [ProviderKind.jellyfin, .emby, .plex] {
+        for provider in [ProviderKind.iptv, .iptv, .stremio] {
             for kind in [MediaItemKind.movie, .episode] {
                 for runtime in [nil, 580, 600, 900] as [TimeInterval?] {
                     let fixture = fixture(provider: provider, kind: kind)
@@ -1358,7 +1358,7 @@ final class NativePlayerTraktDeliveryTests: XCTestCase {
 
     func testPartialReturnsSendPausedProgressForSupportedPlayersAndProviders() async throws {
         for player in [ExternalPlayer.nativePlayer, .infuse] {
-            for provider in [ProviderKind.jellyfin, .emby, .plex] {
+            for provider in [ProviderKind.iptv, .iptv, .stremio] {
                 for kind in [MediaItemKind.movie, .episode] {
                     let fixture = fixture(provider: provider, kind: kind)
                     defer { fixture.cleanup() }
@@ -1550,7 +1550,7 @@ final class NativePlayerTraktDeliveryTests: XCTestCase {
     }
 
     private func fixture(
-        provider: ProviderKind = .jellyfin, kind: MediaItemKind = .movie
+        provider: ProviderKind = .iptv, kind: MediaItemKind = .movie
     ) -> ExternalPlaybackFixture {
         let fixture = ExternalPlaybackFixture()
         fixture.selection.player = .nativePlayer

@@ -94,7 +94,7 @@ final class SyncRecordMapTests: XCTestCase {
     }
 
     func testPhotoSourceSyncsDeviceIndependentAccountIdentity() {
-        let server = MediaServer(id: "machine", name: "Home", baseURL: URL(string: "http://x")!, provider: .plex)
+        let server = MediaServer(id: "machine", name: "Home", baseURL: URL(string: "http://x")!, provider: .stremio)
         let account = Account(id: "legacy-random", server: server, userID: "7", userName: "Owner", deviceID: "d")
         let map = ProfilePhotoSourceSyncMap(accounts: [account])
         var profile = Profile(id: "P1", name: "Kid")
@@ -202,7 +202,7 @@ final class SyncRecordMapTests: XCTestCase {
         // A descriptor carrying a tokenized avatar URL (as a signed-in Jellyfin
         // account would produce) must never serialize the token.
         let tokenized = SyncedAccountDescriptor(
-            id: "A1", provider: .jellyfin, serverID: "s1", serverName: "Home",
+            id: "A1", provider: .iptv, serverID: "s1", serverName: "Home",
             userID: "u1", userName: "User",
             avatarURL: URL(string: "http://192.168.1.2:8096/Users/u1/Images/Primary?api_key=SECRETTOKEN"),
             candidateBaseURLs: [URL(string: "http://192.168.1.2:8096?X-Plex-Token=T0K3N")!])
@@ -274,7 +274,7 @@ final class SyncRecordMapTests: XCTestCase {
         // A legacy fallback descriptor with a token in candidateBaseURLs must NOT be
         // reused verbatim — the returned bytes must be stripped.
         let legacy = SyncedAccountDescriptor(
-            id: "A1", provider: .jellyfin, serverID: "s1", serverName: "Home",
+            id: "A1", provider: .iptv, serverID: "s1", serverName: "Home",
             userID: "u1", userName: "User",
             candidateBaseURLs: [URL(string: "http://h:8096?X-Plex-Token=T0K3N")!])
         let fallback = CanonicalJSON.encode(legacy)!

@@ -40,9 +40,9 @@ final class PlaybackStopFanOutTests: XCTestCase {
         )
 
         lookup.sources = [
-            MediaSourceRef(accountID: "origin", itemID: "origin-item", providerKind: .jellyfin),
-            MediaSourceRef(accountID: "plex", itemID: "plex-item", providerKind: .plex),
-            MediaSourceRef(accountID: "jellyfin-two", itemID: "jf-two-item", providerKind: .jellyfin)
+            MediaSourceRef(accountID: "origin", itemID: "origin-item", providerKind: .iptv),
+            MediaSourceRef(accountID: "plex", itemID: "plex-item", providerKind: .stremio),
+            MediaSourceRef(accountID: "jellyfin-two", itemID: "jf-two-item", providerKind: .iptv)
         ]
 
         handler(95, 95)
@@ -51,7 +51,7 @@ final class PlaybackStopFanOutTests: XCTestCase {
         let call = recorder.onlyCall
         XCTAssertEqual(
             call?.mutation?.targets,
-            [WatchMutationTarget(accountID: "origin", itemID: "origin-item", providerKind: .jellyfin)],
+            [WatchMutationTarget(accountID: "origin", itemID: "origin-item", providerKind: .iptv)],
             "With sync OFF the stop must converge on the origin server only"
         )
         XCTAssertEqual(call?.mutation?.expansionPending, false, "Sync OFF must suppress drain-time re-expansion")
@@ -90,9 +90,9 @@ final class PlaybackStopFanOutTests: XCTestCase {
         )
 
         lookup.sources = [
-            MediaSourceRef(accountID: "origin", itemID: "origin-item", providerKind: .jellyfin),
-            MediaSourceRef(accountID: "plex", itemID: "plex-item", providerKind: .plex),
-            MediaSourceRef(accountID: "jellyfin-two", itemID: "jf-two-item", providerKind: .jellyfin)
+            MediaSourceRef(accountID: "origin", itemID: "origin-item", providerKind: .iptv),
+            MediaSourceRef(accountID: "plex", itemID: "plex-item", providerKind: .stremio),
+            MediaSourceRef(accountID: "jellyfin-two", itemID: "jf-two-item", providerKind: .iptv)
         ]
 
         handler(95, 95)
@@ -104,9 +104,9 @@ final class PlaybackStopFanOutTests: XCTestCase {
         XCTAssertEqual(
             call?.mutation?.targets,
             [
-                WatchMutationTarget(accountID: "origin", itemID: "origin-item", providerKind: .jellyfin),
-                WatchMutationTarget(accountID: "plex", itemID: "plex-item", providerKind: .plex),
-                WatchMutationTarget(accountID: "jellyfin-two", itemID: "jf-two-item", providerKind: .jellyfin)
+                WatchMutationTarget(accountID: "origin", itemID: "origin-item", providerKind: .iptv),
+                WatchMutationTarget(accountID: "plex", itemID: "plex-item", providerKind: .stremio),
+                WatchMutationTarget(accountID: "jellyfin-two", itemID: "jf-two-item", providerKind: .iptv)
             ],
             "Targets must come from the live warmed identity snapshot at stop time, not the empty creation-time snapshot"
         )
@@ -148,8 +148,8 @@ final class PlaybackStopFanOutTests: XCTestCase {
         )
 
         lookup.sources = [
-            MediaSourceRef(accountID: "origin", itemID: "origin-item", providerKind: .jellyfin),
-            MediaSourceRef(accountID: "plex", itemID: "plex-item", providerKind: .plex)
+            MediaSourceRef(accountID: "origin", itemID: "origin-item", providerKind: .iptv),
+            MediaSourceRef(accountID: "plex", itemID: "plex-item", providerKind: .stremio)
         ]
 
         // A partial mid-play position (~50%): converge resume to every server, but
@@ -161,8 +161,8 @@ final class PlaybackStopFanOutTests: XCTestCase {
         XCTAssertEqual(
             mutation??.targets,
             [
-                WatchMutationTarget(accountID: "origin", itemID: "origin-item", providerKind: .jellyfin),
-                WatchMutationTarget(accountID: "plex", itemID: "plex-item", providerKind: .plex)
+                WatchMutationTarget(accountID: "origin", itemID: "origin-item", providerKind: .iptv),
+                WatchMutationTarget(accountID: "plex", itemID: "plex-item", providerKind: .stremio)
             ],
             "A checkpoint must fan the resume position out to the full warmed union"
         )
@@ -312,8 +312,8 @@ final class PlaybackStopFanOutTests: XCTestCase {
     private func snapshot(peer: String) -> IdentityIndexSnapshot {
         IdentityIndexSnapshot(byIdentity: [
             .external(source: "tmdb", value: "438631"): [
-                IndexedSource(accountID: "shared-plex", itemID: "origin-item", providerKind: .plex, kind: .movie),
-                IndexedSource(accountID: peer, itemID: "peer-item", providerKind: .jellyfin, kind: .movie)
+                IndexedSource(accountID: "shared-plex", itemID: "origin-item", providerKind: .stremio, kind: .movie),
+                IndexedSource(accountID: peer, itemID: "peer-item", providerKind: .iptv, kind: .movie)
             ]
         ])
     }
@@ -342,7 +342,7 @@ final class PlaybackStopFanOutTests: XCTestCase {
         let account = Account(
             id: "shared-plex",
             server: MediaServer(id: "plex-server", name: "Plex",
-                                baseURL: URL(string: "https://plex.example.test")!, provider: .plex),
+                                baseURL: URL(string: "https://plex.example.test")!, provider: .stremio),
             userID: "household-owner", userName: "Owner", deviceID: "fixture"
         )
         XCTAssertNotEqual(first.plexPlaybackIdentityKey(for: [account]),
@@ -350,7 +350,7 @@ final class PlaybackStopFanOutTests: XCTestCase {
         let accounts = AccountStore(secureStore: InMemorySecureStore())
         try accounts.add(account, token: "fixture-owner-token")
         let registry = ProviderRegistry()
-        registry.register(.plex) { _ in
+        registry.register(.iptv) { _ in
             XCTFail("An inactive viewer's late stop must not resolve the current viewer's provider")
             throw AppError.notFound
         }

@@ -81,11 +81,11 @@ struct LibraryShowcaseFixture: View {
 
 private struct LibraryShowcaseProvider: MediaProvider, CapabilityReporting {
     let logo: URL
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let capabilities: ProviderCapability = [.libraryCollections, .videoPlaylists]
     let session = UserSession(
         server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.test")!,
-                            provider: .jellyfin),
+                            provider: .iptv),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
     )
 

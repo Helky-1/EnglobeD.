@@ -3,21 +3,21 @@ import XCTest
 
 final class RetiredCollectionShortcutTests: XCTestCase {
     func testOnlySyntheticPlexCollectionLibrariesAreRetired() {
-        XCTAssertTrue(library(.plex, id: "plex:collections:1", kind: .collection).isRetiredCollectionShortcut)
-        XCTAssertFalse(library(.plex, id: "1", kind: .movie).isRetiredCollectionShortcut)
-        XCTAssertFalse(library(.plex, id: "12", kind: .collection).isRetiredCollectionShortcut)
-        XCTAssertFalse(library(.jellyfin, id: "boxsets", kind: .collection).isRetiredCollectionShortcut)
-        XCTAssertFalse(library(.emby, id: "boxsets", kind: .collection).isRetiredCollectionShortcut)
-        XCTAssertFalse(library(.jellyfin, id: "plex:collections:1", kind: .collection).isRetiredCollectionShortcut)
+        XCTAssertTrue(library(.iptv, id: "plex:collections:1", kind: .collection).isRetiredCollectionShortcut)
+        XCTAssertFalse(library(.iptv, id: "1", kind: .movie).isRetiredCollectionShortcut)
+        XCTAssertFalse(library(.iptv, id: "12", kind: .collection).isRetiredCollectionShortcut)
+        XCTAssertFalse(library(.iptv, id: "boxsets", kind: .collection).isRetiredCollectionShortcut)
+        XCTAssertFalse(library(.iptv, id: "boxsets", kind: .collection).isRetiredCollectionShortcut)
+        XCTAssertFalse(library(.iptv, id: "plex:collections:1", kind: .collection).isRetiredCollectionShortcut)
     }
 
     func testLegacyNavigationSnapshotDropsOnlyRetiredShortcuts() throws {
         let suite = "RetiredCollections-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let actual = library(.plex, id: "1", kind: .movie)
-        let native = library(.jellyfin, id: "boxsets", kind: .collection)
-        let retired = library(.plex, id: "plex:collections:1", kind: .collection)
+        let actual = library(.iptv, id: "1", kind: .movie)
+        let native = library(.iptv, id: "boxsets", kind: .collection)
+        let retired = library(.iptv, id: "plex:collections:1", kind: .collection)
         let key = SettingsKey.scoped("com.plozz.navigationLibrariesSnapshot", namespace: "viewer")
         defaults.set(try JSONEncoder().encode([actual, retired, native]), forKey: key)
 
@@ -35,8 +35,8 @@ final class RetiredCollectionShortcutTests: XCTestCase {
         let suite = "RetiredCollections-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let actual = library(.plex, id: "1", kind: .movie)
-        let retired = library(.plex, id: "plex:collections:1", kind: .collection)
+        let actual = library(.iptv, id: "1", kind: .movie)
+        let retired = library(.iptv, id: "plex:collections:1", kind: .collection)
         let store = NavigationLibrariesSnapshotStore(defaults: defaults)
         store.save([retired, actual])
 

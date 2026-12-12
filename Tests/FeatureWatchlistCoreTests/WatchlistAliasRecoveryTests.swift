@@ -24,7 +24,7 @@ final class WatchlistAliasRecoveryTests: XCTestCase {
         XCTAssertEqual(aliases.resolvedAliasID(for: legacy.aliasID), aliases.resolvedAliasID(for: nativeID))
         let canonical = try XCTUnwrap(aliases.resolvedAliasID(for: legacy.aliasID))
         XCTAssertEqual(aliases.record(for: canonical)?.strongEvidence.first?.value, "202879")
-        let source = MediaSourceRef(accountID: "silo", itemID: "series-tvdb-420600", kind: .series, providerKind: .silo)
+        let source = MediaSourceRef(accountID: "silo", itemID: "series-tvdb-420600", kind: .series, providerKind: .twitch)
         let destination = try XCTUnwrap(WatchlistDestinationID(rawValue: "silo"))
         var native = NativeWatchlistView()
         native.applySuccess(destinationID: destination, entries: [

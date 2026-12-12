@@ -172,10 +172,10 @@ final class DiscHandoffEngine: VideoEngine {
 }
 
 private actor DiscHandoffProvider: MediaProvider {
-    nonisolated let kind = ProviderKind.jellyfin
+    nonisolated let kind = ProviderKind.iptv
     nonisolated let session = UserSession(
         server: .init(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.invalid")!,
-                      provider: .jellyfin),
+                      provider: .iptv),
         userID: "fixture", userName: "Fixture", deviceID: "fixture", accessToken: "fixture"
     )
     func libraries() async throws -> [MediaLibrary] { [] }

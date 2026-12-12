@@ -4,7 +4,7 @@ import XCTest
 final class SyncReconcilerTests: XCTestCase {
 
     private func desc(_ id: String, _ v: Int, name: String = "Home") -> SyncedAccountDescriptor {
-        SyncedAccountDescriptor(id: id, provider: .jellyfin, serverID: "s", serverName: name,
+        SyncedAccountDescriptor(id: id, provider: .iptv, serverID: "s", serverName: name,
                                 userID: "u", userName: "U", recordVersion: v)
     }
 

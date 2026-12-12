@@ -183,8 +183,8 @@ final class MediaItemMutationOptionalTests: XCTestCase {
         let item = MediaItem(
             id: "A-id", title: "Dune", kind: .movie,
             sources: [
-                MediaSourceRef(accountID: "A", itemID: "A-id", providerKind: .jellyfin),
-                MediaSourceRef(accountID: "B", itemID: "B-id", providerKind: .plex)
+                MediaSourceRef(accountID: "A", itemID: "A-id", providerKind: .iptv),
+                MediaSourceRef(accountID: "B", itemID: "B-id", providerKind: .stremio)
             ]
         )
         let mutation = MediaItemMutation(itemIDs: ["B-id"], played: true, resumePosition: 0, playedPercentage: 1)
@@ -199,7 +199,7 @@ final class MediaItemMutationOptionalTests: XCTestCase {
     func testTargetsDoesNotMatchUnrelatedCard() {
         let item = MediaItem(
             id: "A-id", title: "Dune", kind: .movie,
-            sources: [MediaSourceRef(accountID: "A", itemID: "A-id", providerKind: .jellyfin)]
+            sources: [MediaSourceRef(accountID: "A", itemID: "A-id", providerKind: .iptv)]
         )
         XCTAssertFalse(MediaItemMutation(itemIDs: ["Z-id"], played: true).targets(item))
     }

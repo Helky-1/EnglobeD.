@@ -97,7 +97,7 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
     }
 
     func testSilentContinueWatchingPublishesOnceBeforeUnrelatedRowsFinish() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv] {
             for merged in [true, false] {
                 let provider = FakeMediaProvider(allItems: [], kind: kind)
                 provider.continueWatchingItems = [MediaItem(id: "old", title: "Old", kind: .movie)]
@@ -354,10 +354,10 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
     func testMergedRowsKeepAccountOrderAndUserActionsWhileAnotherRowLoads() async {
         let gate = HomeRefreshGate()
         defer { gate.open() }
-        let first = FakeMediaProvider(allItems: [], kind: .plex)
+        let first = FakeMediaProvider(allItems: [], kind: .iptv)
         first.latestItems = [MediaItem(id: "first-latest", title: "First latest", kind: .movie)]
         first.continueWatchingItems = [MediaItem(id: "first-resume", title: "First resume", kind: .movie)]
-        let second = FakeMediaProvider(allItems: [], kind: .emby)
+        let second = FakeMediaProvider(allItems: [], kind: .iptv)
         second.latestItems = [MediaItem(id: "second-latest", title: "Second latest", kind: .movie)]
         second.continueWatchingItems = [MediaItem(id: "second-resume", title: "Second resume", kind: .movie)]
         second.continueWatchingGate = { await gate.wait() }
@@ -428,7 +428,7 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
     }
 
     func testContinueWatchingDetailsFollowFailureAndClearAfterRecovery() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv] {
             for merged in [true, false] {
                 let provider = FakeMediaProvider(allItems: [], kind: kind)
                 provider.continueWatchingError = .invalidResponse
@@ -457,10 +457,10 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
     }
 
     func testContinueWatchingDetailsMatchFirstFailedAccountNotFirstAccount() async throws {
-        let healthy = FakeMediaProvider(allItems: [], kind: .jellyfin)
-        let failed = FakeMediaProvider(allItems: [], kind: .plex)
+        let healthy = FakeMediaProvider(allItems: [], kind: .iptv)
+        let failed = FakeMediaProvider(allItems: [], kind: .iptv)
         failed.continueWatchingError = .decoding
-        let later = FakeMediaProvider(allItems: [], kind: .emby)
+        let later = FakeMediaProvider(allItems: [], kind: .iptv)
         later.continueWatchingError = .unauthorized
         let home = HomeViewModel(
             accounts: [resolved(healthy, accountID: "healthy"), resolved(failed, accountID: "failed"),
@@ -469,7 +469,7 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
         )
         await home.load()
         XCTAssertEqual(home.rowFailures[.continueWatching], .decoding)
-        XCTAssertEqual(home.continueWatchingDiagnostic?.provider, .plex)
+        XCTAssertEqual(home.continueWatchingDiagnostic?.provider, .iptv)
         XCTAssertEqual(home.continueWatchingDiagnostic?.failures.first?.error, .decoding)
         failed.continueWatchingError = .cancelled
         later.continueWatchingError = nil
@@ -483,13 +483,13 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
                 let pause = HomeResumePublicationPause(detailReads: healthyCount)
                 defer { pause.release.open() }
                 var accounts = (0..<healthyCount).map { index in
-                    let provider = FakeMediaProvider(allItems: [], kind: .plex)
+                    let provider = FakeMediaProvider(allItems: [], kind: .iptv)
                     provider.continueWatchingItems = [
                         MediaItem(id: "resume-\(index)", title: "Resume \(index)", kind: .movie)
                     ]
                     return resolved(provider, accountID: "healthy-\(index)")
                 }
-                let offline = FakeMediaProvider(allItems: [], kind: .jellyfin)
+                let offline = FakeMediaProvider(allItems: [], kind: .iptv)
                 offline.continueWatchingError = .serverUnreachable
                 accounts.append(resolved(offline, accountID: "offline"))
                 let visibility = HomeLibraryVisibility(mergeLibrariesOnHome: merged)
@@ -524,7 +524,7 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
                                (0..<healthyCount).map { "resume-\($0)" })
                 XCTAssertEqual(home.rowFailures[.continueWatching], .serverUnreachable,
                                "Retain the source failure; only an empty settled row presents its error.")
-                XCTAssertEqual(home.continueWatchingDiagnostic?.provider, .jellyfin)
+                XCTAssertEqual(home.continueWatchingDiagnostic?.provider, .iptv)
                 XCTAssertEqual(home.continueWatchingDiagnostic?.failures.first?.error, .serverUnreachable)
                 XCTAssertTrue(home.loadingRows.isEmpty)
                 let settledRow = try XCTUnwrap(HomeRow.rows(
@@ -753,11 +753,11 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
                 seasonNumber: 4, episodeNumber: 1,
                 seriesID: show.id, resumePosition: 867
             )
-            let fast = FakeMediaProvider(allItems: [show], kind: .plex)
+            let fast = FakeMediaProvider(allItems: [show], kind: .iptv)
             fast.continueWatchingItems = [episode]
             let metadataGate = HomeRefreshGate()
             fast.latestGate = { await metadataGate.wait() }
-            let slow = FakeMediaProvider(allItems: [], kind: .jellyfin)
+            let slow = FakeMediaProvider(allItems: [], kind: .iptv)
             let slowGate = HomeRefreshGate()
             slow.continueWatchingGate = { await slowGate.wait() }
             let visibility = HomeLibraryVisibility(mergeLibrariesOnHome: merged)
@@ -811,9 +811,9 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
         var jellyEpisode = plexEpisode
         jellyEpisode.id = "jelly-e1"
         jellyEpisode.seriesID = jellyShow.id
-        let plex = FakeMediaProvider(allItems: [plexShow], kind: .plex)
+        let plex = FakeMediaProvider(allItems: [plexShow], kind: .iptv)
         plex.continueWatchingItems = [plexEpisode]
-        let jelly = FakeMediaProvider(allItems: [jellyShow], kind: .jellyfin)
+        let jelly = FakeMediaProvider(allItems: [jellyShow], kind: .iptv)
         jelly.continueWatchingItems = [jellyEpisode]
         let home = HomeViewModel(
             accounts: [resolved(plex, accountID: "plex"), resolved(jelly, accountID: "jelly")],
@@ -835,7 +835,7 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
         provider: FakeMediaProvider,
         contentStore: HomeContentStoring
     ) -> HomeViewModel {
-        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin)
+        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv)
         let account = Account(id: "a", server: server, userID: "u", userName: "Me", deviceID: "d")
         let resolved = ResolvedAccount(account: account, provider: provider)
         return HomeViewModel(
@@ -1004,7 +1004,7 @@ final class HomeViewModelSnapshotHydrationTests: XCTestCase {
     }
 
     func testPauseResumptionKeepsLiveGlobalLibraryAndCollectionCards() async throws {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             for becomesEmpty in [false, true] {
                 let pending = HomeRefreshGate()
                 let refresh = HomeRefreshGate()

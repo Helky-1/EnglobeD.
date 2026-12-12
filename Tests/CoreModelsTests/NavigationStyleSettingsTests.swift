@@ -13,7 +13,7 @@ final class NavigationStyleSettingsStoreTests: XCTestCase {
         )
         let library = AggregatedLibrary(
             accountID: "server", accountName: "Viewer", serverName: "Server",
-            providerKind: .plex, library: .init(id: "movies", title: "Movies", kind: .movie)
+            providerKind: .stremio, library: .init(id: "movies", title: "Movies", kind: .movie)
         )
         for error in [AppError.serverUnreachable, .unauthorized, .invalidCredentials, .accessRestricted] {
             model.updateContentLibraries([library], accountIDs: ["server"], unreachableAccountIDs: [])
@@ -59,7 +59,7 @@ final class NavigationStyleSettingsStoreTests: XCTestCase {
         let libraries = ["first", "second", "new"].map { id in
             AggregatedLibrary(
                 accountID: "server", accountName: "Viewer", serverName: "Server",
-                providerKind: .jellyfin, library: MediaLibrary(id: id, title: id, kind: .movie)
+                providerKind: .iptv, library: MediaLibrary(id: id, title: id, kind: .movie)
             )
         }
         layoutStore.save(.init(order: [libraries[1].key], hiddenKeys: [libraries[1].key]))

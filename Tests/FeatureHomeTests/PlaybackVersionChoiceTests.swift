@@ -753,7 +753,7 @@ final class PlaybackVersionChoiceTests: XCTestCase {
     }
 
     func testUnknownVersionsAreLoadedBeforeTheGateForBothServerKinds() async throws {
-        for kind in [ProviderKind.jellyfin, .plex, .emby, .silo] {
+        for kind in [ProviderKind.iptv, .stremio, .iptv, .twitch] {
             let full = item()
             var lightweight = full
             lightweight.versions = []

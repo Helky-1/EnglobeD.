@@ -22,7 +22,7 @@ final class LiveTVPrototypeImportModelTests: XCTestCase {
             .enumerated().map { index, name in
                 LiveTVPrototypeChannel(
                     id: "preview-\(index)", number: index + 1, name: name, category: "Test",
-                    symbol: "tv", accent: 0, source: index == 3 ? .plex : .iptv, tagline: ""
+                    symbol: "tv", accent: 0, source: index == 3 ? .iptv : .iptv, tagline: ""
                 )
             }
         let source = LiveTVPlaylistSource(

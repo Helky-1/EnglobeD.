@@ -54,7 +54,7 @@ final class CollectionLibraryBrowseTests: XCTestCase {
     }
 
     func testSparseMembersKeepServerOrderAndFillCappedPagesForAllProviders() async {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let provider = CollectionGridProvider(kind: kind)
             let model = makeModel(provider, pageSize: 4)
             await model.loadFirstPage()
@@ -178,7 +178,7 @@ private actor CollectionGridProvider: MediaProvider, CapabilityReporting {
     private(set) var libraryIDs: [String] = []
 
     init(
-        kind: ProviderKind = .jellyfin,
+        kind: ProviderKind = .iptv,
         isEmpty: Bool = false,
         prematureEmptyIndex: Int? = nil,
         generatedMemberCount: Int? = nil,

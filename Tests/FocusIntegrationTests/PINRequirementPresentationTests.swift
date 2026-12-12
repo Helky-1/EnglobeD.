@@ -123,7 +123,7 @@ final class PINRequirementPresentationTests: XCTestCase {
         let accounts = AccountStore(secureStore: InMemorySecureStore())
         try accounts.add(Account(
             id: "plex", server: MediaServer(
-                id: "server", name: "Fixture", baseURL: URL(string: "https://plex.example")!, provider: .plex
+                id: "server", name: "Fixture", baseURL: URL(string: "https://plex.example")!, provider: .stremio
             ), userID: "owner", userName: "Owner", deviceID: "fixture"
         ), token: "FIXTURE-ADMIN")
         let hub = AccountsProvidersModel(

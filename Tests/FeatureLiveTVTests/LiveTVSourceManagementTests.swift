@@ -60,7 +60,7 @@ final class LiveTVSourceManagementTests: XCTestCase {
             .init(id: "legacy", name: "Guide name", accountID: "two", isEnabled: false),
             .init(id: "gone", name: "Private", accountID: "other")
         ])
-        let choices = ["one", "two"].map { LiveTVServerChoice(id: $0, name: "Server", userName: "", kind: .plex) }
+        let choices = ["one", "two"].map { LiveTVServerChoice(id: $0, name: "Server", userName: "", kind: .iptv) }
         let display = saved.presented(for: choices, names: ["one": "My source", "other": "Also private"])
         XCTAssertEqual(display.playlists, [playlist])
         XCTAssertEqual(display.servers.map(\.name), ["My source", "Guide name"])

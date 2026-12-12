@@ -74,9 +74,9 @@ final class LibraryQueryCancellationTests: XCTestCase {
 }
 
 private actor CancellationInventoryProvider: MediaLibraryQueryProviding, LibraryQueryFailureRecovering {
-    nonisolated let kind: ProviderKind = .jellyfin
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let session = UserSession(
-        server: MediaServer(id: "query", name: "Query", baseURL: URL(string: "https://query.test")!, provider: .jellyfin),
+        server: MediaServer(id: "query", name: "Query", baseURL: URL(string: "https://query.test")!, provider: .iptv),
         userID: "user", userName: "User", deviceID: "device", accessToken: "test"
     )
     private var held: CheckedContinuation<Void, Never>?

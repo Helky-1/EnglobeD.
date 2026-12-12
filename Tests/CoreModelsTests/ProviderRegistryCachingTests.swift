@@ -4,7 +4,7 @@ import XCTest
 final class ProviderRegistryCachingTests: XCTestCase {
     /// Reference-type provider so we can assert instance identity across calls.
     private final class StubProvider: MediaProvider, @unchecked Sendable {
-        let kind: ProviderKind = .plex
+        let kind: ProviderKind = .iptv
         let session: UserSession
         init(session: UserSession) { self.session = session }
         func libraries() async throws -> [MediaLibrary] { [] }
@@ -34,7 +34,7 @@ final class ProviderRegistryCachingTests: XCTestCase {
                 id: "srv",
                 name: "Home",
                 baseURL: URL(string: "http://host")!,
-                provider: .plex
+                provider: .stremio
             ),
             userID: "u",
             userName: "User",
@@ -57,7 +57,7 @@ final class ProviderRegistryCachingTests: XCTestCase {
 
     private func session(token: String) -> UserSession {
         UserSession(
-            server: MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .plex),
+            server: MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .stremio),
             userID: "u", userName: "User", deviceID: "d", accessToken: token
         )
     }
@@ -65,7 +65,7 @@ final class ProviderRegistryCachingTests: XCTestCase {
     func testSameContextVendsSameInstanceAndBuildsOnce() throws {
         let registry = ProviderRegistry()
         var builds = 0
-        registry.register(.plex) { context in
+        registry.register(.iptv) { context in
             builds += 1
             return StubProvider(session: context.session)
         }
@@ -82,7 +82,7 @@ final class ProviderRegistryCachingTests: XCTestCase {
     func testCredentialRevisionRebuildsAndEvictsStale() throws {
         let registry = ProviderRegistry()
         var builds = 0
-        registry.register(.plex) { context in
+        registry.register(.iptv) { context in
             builds += 1
             return StubProvider(session: context.session)
         }
@@ -108,7 +108,7 @@ final class ProviderRegistryCachingTests: XCTestCase {
 
     func testChangedCredentialMaterialRequiresNewRevision() throws {
         let registry = ProviderRegistry()
-        registry.register(.plex) { StubProvider(session: $0.session) }
+        registry.register(.iptv) { StubProvider(session: $0.session) }
         _ = try registry.provider(for: context(token: "OLD"))
 
         XCTAssertThrowsError(try registry.provider(for: context(token: "NEW"))) { error in
@@ -128,7 +128,7 @@ final class ProviderRegistryCachingTests: XCTestCase {
 
     func testLocalProfilesReceiveIsolatedProviders() throws {
         let registry = ProviderRegistry()
-        registry.register(.plex) { StubProvider(session: $0.session) }
+        registry.register(.iptv) { StubProvider(session: $0.session) }
 
         let first = try XCTUnwrap(
             registry.provider(for: context(token: "T", profileID: "profile-a")) as? StubProvider
@@ -142,7 +142,7 @@ final class ProviderRegistryCachingTests: XCTestCase {
 
     func testRejectsMismatchedLocalAccountIdentity() {
         let registry = ProviderRegistry()
-        registry.register(.plex) { StubProvider(session: $0.session) }
+        registry.register(.iptv) { StubProvider(session: $0.session) }
         let invalid = ProviderResolutionContext(
             session: session(token: "T"),
             accountID: "account",
@@ -168,7 +168,7 @@ final class ProviderRegistryCachingTests: XCTestCase {
     func testInvalidateCacheForcesRebuild() throws {
         let registry = ProviderRegistry()
         var builds = 0
-        registry.register(.plex) { context in
+        registry.register(.iptv) { context in
             builds += 1
             return StubProvider(session: context.session)
         }

@@ -107,8 +107,8 @@ public enum StremioMapping {
             isPlayed: false,
             posterURL: url(video.thumbnail),
             providerIDs: providerIDs(for: video.id),
-            sourceAccountID: accountID,
             locallyValidatedPlayableSource: !isFuture,
+            sourceAccountID: accountID,
             scheduledAirDate: isFuture ? released : nil
         )
         if isFuture {

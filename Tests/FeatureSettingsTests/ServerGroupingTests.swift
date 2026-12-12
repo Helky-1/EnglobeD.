@@ -55,7 +55,7 @@ final class ServerGroupingTests: XCTestCase {
     /// providers were already distinguished; confirm the share special-case
     /// didn't regress that).
     func testMediaServerAndShareOnSameHostStayDistinct() {
-        let jelly = account(id: "j", url: "https://192.168.68.71:8096", provider: .jellyfin)
+        let jelly = account(id: "j", url: "https://192.168.68.71:8096", provider: .iptv)
         let dav = account(id: "d", url: "http://192.168.68.71:8384/", provider: .mediaShare)
         XCTAssertNotEqual(serverKey(for: jelly), serverKey(for: dav))
         XCTAssertEqual(serverGroups(from: [jelly, dav]).count, 2)
@@ -112,7 +112,7 @@ final class ServerGroupingTests: XCTestCase {
         let smb = account(id: "s", url: "smb://192.168.68.71/Media", provider: .mediaShare)
         let dav = account(id: "d", url: "http://192.168.68.71:8384/", provider: .mediaShare)
         let davs = account(id: "ds", url: "https://nas.local/dav", provider: .mediaShare)
-        let jelly = account(id: "j", url: "https://192.168.68.71:8096", provider: .jellyfin)
+        let jelly = account(id: "j", url: "https://192.168.68.71:8096", provider: .iptv)
 
         XCTAssertEqual(serverGroups(from: [smb]).first?.transportKind, .smb)
         XCTAssertEqual(serverGroups(from: [dav]).first?.transportKind, .webDAV)
