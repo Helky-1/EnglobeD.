@@ -90,7 +90,7 @@ struct LiveTVStreamIdentity {
                     ?? Self.capture(#"[-.]([a-z]{2})\.samsung\.wurl\.tv"#, in: host)
                 region = code == "uk" ? "gb" : code
             } else if knownDistributor, locator.range(of: #"(^|[^a-z])plex([^a-z]|$)"#, options: .regularExpression) != nil {
-                provider = .stremio
+                provider = .plex
                 nativeID = nil
                 region = Self.capture(#"plex[-_]([a-z]{2})(?:[^a-z]|$)"#, in: locator)
             } else {

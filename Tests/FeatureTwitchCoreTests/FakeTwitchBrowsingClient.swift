@@ -77,13 +77,13 @@ final class FakeTwitchBrowsingClient: TwitchBrowsingClient, @unchecked Sendable 
 
     func streams(inGame gameID: String, limit: Int) async throws -> [TwitchStreamDTO] {
         _ = gameID
-        Array(categoryStreams.prefix(limit))
+        return Array(categoryStreams.prefix(limit))
     }
 
     func search(query: String, limit: Int, liveOnly: Bool) async throws -> [TwitchStreamDTO] {
         _ = query
         _ = liveOnly
-        Array(searchResults.prefix(limit))
+        return Array(searchResults.prefix(limit))
     }
 
     func resolvePlayback(

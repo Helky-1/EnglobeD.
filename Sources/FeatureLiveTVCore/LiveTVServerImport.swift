@@ -313,7 +313,7 @@ extension LiveTVPrototypeImportModel {
                     guard supportsGuide else { continue }
                 }
                 guard let catalog = cachedServerCatalogs[source.id] else { continue }
-                let warmup = context.kind == .stremio || context.provider.usesPerChannelLiveTVGuide
+                let warmup = context.provider.usesPerChannelLiveTVGuide
                     ? Array(catalog.channels.prefix(Self.serverGuideWarmupChannelLimit)) : catalog.channels
                 // An explicit per-channel refresh already invalidated its windows at admission.
                 // Reuse coverage the viewport obtained while another guide was pending.

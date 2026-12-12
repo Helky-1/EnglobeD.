@@ -76,7 +76,7 @@ public enum StremioStreamSelectionSupport {
             ?? resolved.stream.id
     }
 
-    private static func versionLabel(addonName: String, stream: Stream) -> String {
+    private static func versionLabel(addonName: String, stream: StremioKit.Stream) -> String {
         let secondary = [stream.title ?? stream.description]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
