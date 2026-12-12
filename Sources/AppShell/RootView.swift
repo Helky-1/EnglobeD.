@@ -498,7 +498,7 @@ public struct RootView: View {
     }
 
     @ViewBuilder
-    private func accountRecoveryCover(for account: MediaAccount) -> some View {
+    private func accountRecoveryCover(for account: Account) -> some View {
         AccountReauthenticationView(
             model: appState.accountsProviders.makeAccountReauthentication(
                 account: account, profilePINOnly: providerSetupRouter.profilePINOnly,
