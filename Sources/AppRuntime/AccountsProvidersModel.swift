@@ -826,9 +826,10 @@ public final class AccountsProvidersModel {
             LiveTVSourceDiagnostics.shared.record(
                 .accountSnapshot, identities: [.profile: profileID, .account: account.id],
                 flags: [
-                    .active: activeAccountIDs.contains(account.id), .iptv: account.server.provider == .iptv,
-                    .stremio: account.server.provider == .stremio, .stremio: account.server.provider == .stremio,
-                    .stremio: account.server.provider == .stremio
+                    .active: activeAccountIDs.contains(account.id),
+                    .iptv: account.server.provider == .iptv,
+                    .stremio: account.server.provider == .stremio,
+                    .twitch: account.server.provider == .twitch,
                 ]
             )
         }
