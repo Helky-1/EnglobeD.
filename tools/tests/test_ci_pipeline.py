@@ -97,7 +97,11 @@ class AttributionTests(unittest.TestCase):
                 self.assertIn(package["location"].removesuffix(".git") + "/tree/" + ref, attributions)
         for identity in ("ffmpegbuild", "libdovi"):
             self.assertIn(f'`{pins[identity]["version"]}`', notice)
-        self.assertNotIn("libtruehd", pins)
+        # AetherEngine still declares LibTrueHD / SMBClient at package scope even
+        # when Englobed leaves their products unlinked; pins stay for locked resolve.
+        self.assertIn("libtruehd", pins)
+        self.assertIn("smbclient", pins)
+        self.assertIn("not linked", attributions.lower())
 
     def test_metadata_services_and_bundled_fonts_are_credited(self):
         attributions = (ROOT / "Sources/CoreModels/PlozzAttributions.swift").read_text()
@@ -122,8 +126,8 @@ class AttributionTests(unittest.TestCase):
         for current in ("dav1d", "zimg", "WTFPL", "libzvbi",
                         "Swift Runtime Library Exception", "FreeType License"):
             self.assertIn(current, attributions)
-        for removed in ("SMBClient", "Sentry"):
-            self.assertNotIn(removed, attributions)
+        # SMBClient remains attributed as an unlinked AetherEngine declaration.
+        self.assertNotIn("Sentry", attributions)
         for retired in ("libavdevice", "libplacebo", "MoltenVK", "GnuTLS", "Nettle",
                         "GMP", "AMSMB2", "OpenSSL", "YouTubeKit", "LibDTSX"):
             self.assertNotIn(retired, attributions)

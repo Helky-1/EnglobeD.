@@ -121,17 +121,27 @@ public enum PlozzAttributions {
         PlozzAttribution(
             title: "LibTrueHD",
             detail:
-                "LibTrueHD 3.1.0 supported optional spatial audio rendering in earlier builds "
-                + "and is not linked in this build. "
+                "AetherEngine declares LibTrueHD 3.2.1 for optional TrueHD object-audio "
+                + "traits; Englobed leaves those traits off, so LibTrueHD is not linked. "
                 + "By Quick104 and "
                 + "Vincent Herbst, using truehdd and oamd by Rainbaby and contributors. "
-                + "Source: https://github.com/superuser404notfound/LibTrueHD/tree/3.1.0. "
+                + "Source: https://github.com/superuser404notfound/LibTrueHD/tree/3.2.1. "
                 + "Complete notices and license texts are bundled in LibTrueHDNotices.txt, "
                 + "LibTrueHDLicense.txt and LibTrueHDApacheLicense.txt.",
             licenses: [
                 .init("MIT", family: .mit),
                 .init("Apache-2.0", family: .apache),
             ]
+        ),
+        PlozzAttribution(
+            title: "SMBClient",
+            detail:
+                "AetherEngine declares SMBClient 0.3.1 for its optional AetherEngineSMB "
+                + "product; Englobed does not link network-share playback, so SMBClient "
+                + "is resolved for the locked dependency graph but not linked. "
+                + "By Kishikawa Katsumi and contributors (MIT). "
+                + "Source: https://github.com/kishikawakatsumi/SMBClient/tree/0.3.1.",
+            licenses: [.init("MIT", family: .mit)]
         ),
         PlozzAttribution(
             title: "libass & Text Rendering",
