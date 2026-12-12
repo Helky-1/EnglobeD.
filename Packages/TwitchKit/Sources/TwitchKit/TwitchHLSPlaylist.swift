@@ -71,7 +71,7 @@ public enum TwitchPlaybackDelivery: String, Sendable, Equatable {
 }
 
 /// Stratégie anti-pub quand le proxy community échoue (passthrough / indisponible).
-public enum TwitchAdProtectionMode: String, Sendable, CaseIterable, Equatable {
+public enum TwitchAdProtectionMode: String, Codable, Sendable, CaseIterable, Equatable {
     /// Proxy puis VOD-delay (~32 s) ; sinon Usher + mute / overlay.
     case delay
     /// Proxy puis Usher en direct + détection / mute (sans retard).
@@ -356,7 +356,7 @@ public enum TwitchHLSMasterParser {
 }
 
 /// Préférence de qualité Twitch persistée (hauteur cible, max, auto, audio).
-public enum TwitchQualityPreference: Sendable {
+public enum TwitchQualityPreference: Sendable, Equatable {
     public static let storageKey = "com.englobed.twitch.quality"
 
     case auto
