@@ -53,5 +53,5 @@ public struct TwitchDelayBanner: View {
 }
 
 #Preview("Ad overlay") {
-    TwitchAdBlockOverlay(state: TwitchAdBlockState(isPlayingAd: true, isMutedForAd: true, rollType: "midroll"))
+    TwitchAdBlockOverlay(state: TwitchAdBlockState(isPlayingAd: true, rollType: "midroll", isMutedForAd: true))
 }
