@@ -802,6 +802,13 @@ public final class PlayerControlsModel {
         skipModes.delay(for: activeSkipSegment?.kind ?? .credits)
     }
 
+    /// Configured Ask-mode offer window (from ``PlayerRules`` / IntroDBSkipLogic).
+    public var skipOfferDurationSeconds: TimeInterval = 10
+
+    /// Playback position when the Ask-mode Skip button should dismiss without
+    /// skipping. `nil` when no timed offer is armed.
+    public var skipOfferUntilSeconds: TimeInterval?
+
     /// In `.autoDelay`, the playback position (seconds) at which the active
     /// segment auto-skips. Set while the button counts down; `nil` otherwise.
     /// The button's ring depletes toward this so the wait is visible.

@@ -5,6 +5,7 @@ import QuartzCore
 import CoreModels
 import CoreNetworking
 import CoreUI
+import EnglobeDCore
 
 /// Callbacks the input controller invokes on the owning view model. Kept as a
 /// plain value of closures so the UIKit layer never imports the view model.
@@ -350,6 +351,9 @@ final class PlayerInputViewController: UIViewController, UIGestureRecognizerDele
     /// Skip button auto-skips. Tied to playback position (not wall-clock) so the
     /// countdown pauses with the video. `nil` outside an active delay.
     private var autoSkipAtSeconds: TimeInterval?
+    /// In Ask (`.on`) mode, playback position when the timed Skip offer expires
+    /// and the button dismisses without skipping. Sourced from ``PlayerRules``.
+    private var skipOfferUntilSeconds: TimeInterval?
     private var presentedSkipSegmentID: String?
 
     /// Surface gesture recognizers we toggle off while the control bar owns focus.
@@ -809,29 +813,41 @@ final class PlayerInputViewController: UIViewController, UIGestureRecognizerDele
         // off-surface focus always defers. The branching lives in the pure
         // `SkipPresentationDecision` so those rules are unit-tested directly.
         let deadlineReached = autoSkipAtSeconds.map { model.currentSeconds >= $0 } ?? false
+        let offerDeadlineReached = skipOfferUntilSeconds.map { model.currentSeconds >= $0 } ?? false
         switch SkipPresentationDecision.action(
             skipMode: model.skipMode,
             wasSeekEntered: model.activeSkipWasSeekEntered,
             presentingButton: presentingSkipButton,
             focusIsSurface: focusContext == .surface || focusContext == .upNext,
             isScrubbing: model.isScrubbing,
-            autoDelayDeadlineReached: deadlineReached
+            autoDelayDeadlineReached: deadlineReached,
+            offerDeadlineReached: offerDeadlineReached
         ) {
         case .tearDownIfPresenting:
             if presentingSkipButton { exitSkipButton() }
         case let .presentManual(stealFocus):
+            armSkipOfferDeadline()
             enterSkipButton(stealFocus: stealFocus && !presentingUpNext)
         case .autoInstant:
             actions.autoSkipSegment()
         case .beginAutoDelay:
             autoSkipAtSeconds = model.currentSeconds + model.automaticSkipDelay
             model.autoSkipAtSeconds = autoSkipAtSeconds
+            skipOfferUntilSeconds = nil
+            model.skipOfferUntilSeconds = nil
             enterSkipButton(stealFocus: !presentingUpNext)
         case .fireAutoDelay:
             autoSkipFromDelay()
         case .none:
             break
         }
+    }
+
+    private func armSkipOfferDeadline() {
+        let offer = IntroDBSkipLogic.offerTimeoutSeconds()
+        skipOfferUntilSeconds = model.currentSeconds + offer
+        model.skipOfferUntilSeconds = skipOfferUntilSeconds
+        model.skipOfferDurationSeconds = offer
     }
 
     private func enterSkipButton(stealFocus: Bool = true) {
@@ -868,6 +884,8 @@ final class PlayerInputViewController: UIViewController, UIGestureRecognizerDele
         model.skipSegments.presentation = .hidden
         autoSkipAtSeconds = nil
         model.autoSkipAtSeconds = nil
+        skipOfferUntilSeconds = nil
+        model.skipOfferUntilSeconds = nil
         skipButtonHost?.view.isUserInteractionEnabled = false
         // The control bar may have taken over in the meantime; only restore the
         // surface if the skip button was the focus owner.

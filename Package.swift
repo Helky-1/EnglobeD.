@@ -221,7 +221,7 @@ let package = Package(
         ),
         .target(
             name: "FeaturePlayback",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreUI", "MetadataKit", "OpenSubtitlesService"],
+            dependencies: ["CoreModels", "CoreNetworking", "CoreUI", "MetadataKit", "OpenSubtitlesService", "EnglobeDCore"],
             resources: [.process("Resources")],
             linkerSettings: [
                 // Force-link AVKit on tvOS so its `UIWindow (AVAdditions)`
@@ -255,6 +255,7 @@ let package = Package(
                 "CoreModels",
                 "CoreUI",
                 "CoreNetworking",
+                "EnglobeDCore",
                 "FeatureProfiles",
                 "OpenSubtitlesService",
                 "FeatureStremio",

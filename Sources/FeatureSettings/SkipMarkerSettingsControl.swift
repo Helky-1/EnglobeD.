@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import CoreModels
 import CoreUI
+import EnglobeDCore
 import SwiftUI
 
 public struct SkipMarkerSettingsControl: View {
@@ -98,7 +99,10 @@ public struct SkipMarkerSettingsView: View {
                     }
                 }
             }.labeledControl(),
-            SettingsSplitRow(id: "skip-community", title: "Use community markers") {
+            SettingsSplitRow(id: "skip-offer", title: "Skip button display") {
+                SkipOfferDurationControl()
+            }.labeledControl(),
+            SettingsSplitRow(id: "skip-community", title: "Use IntroDB") {
                 SkipMarkerCommunityControl(model: model)
             }.labeledControl()
         ]
@@ -166,15 +170,47 @@ private struct SkipMarkerContentControls: View {
 
 private struct SkipMarkerCommunityControl: View {
     @Bindable var model: PlaybackSettingsModel
+    private let help = SettingsHelpCatalog.entry(for: .useIntroDB)
 
     var body: some View {
         SettingsDescribedControl {
-            Toggle("Use community markers", isOn: $model.settings.useCommunityMarkers)
+            Toggle(help.title, isOn: $model.settings.useCommunityMarkers)
                 .accessibilityIdentifier("skip-community-markers")
+                .accessibilityHint(Text(help.body))
         } description: {
-            Text("From IntroDB and TheIntroDB when your server has none. Shares IMDb/TMDB IDs.")
+            Text(help.body)
         }
         .settingsSearchAnchor("community-markers")
+    }
+}
+
+/// "Durée d'affichage du bouton" — manual Skip offer window via ``PlayerRules``.
+private struct SkipOfferDurationControl: View {
+    @State private var seconds: Int = PlayerRules.skipOfferSeconds()
+
+    var body: some View {
+        SettingsDescribedControl {
+            SettingsStepper(
+                options: PlayerRules.skipOfferSecondOptions,
+                selection: Binding(
+                    get: { seconds },
+                    set: { value in
+                        seconds = value
+                        PlayerRules.setSkipOfferSeconds(value)
+                    }
+                ),
+                label: "Button display duration",
+                verbatimTitle: { "\($0) sec" }
+            )
+            .accessibilityIdentifier("skip-offer-seconds")
+        } description: {
+            Text(
+                "How long the Skip button stays on screen in Ask mode before it hides. Never auto-skips an intro.",
+                comment: "Explains the Skip button display duration setting."
+            )
+        }
+        .settingsSearchAnchor("skip-offer-seconds")
+        .onAppear { seconds = PlayerRules.skipOfferSeconds() }
     }
 }
 

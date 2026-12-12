@@ -23,6 +23,18 @@ final class PlayerSkipMarkerTrackTests: XCTestCase {
         )
     }
 
+    func testFineMarksArePerKindAndStableForEquatableTicks() {
+        let segments: [MediaSegment] = [
+            .init(kind: .intro, start: 10, end: 40),
+            .init(kind: .credits, start: 80, end: 100)
+        ]
+        let marks = SkipMarkerTrackLayout.marks(segments: segments, duration: 100)
+        XCTAssertEqual(marks.map(\.kind), [.intro, .credits])
+        XCTAssertEqual(marks.map(\.fraction), [0.1, 0.8])
+        let ticks = PlayerSkipMarkerTicks(marks: marks, height: 12)
+        XCTAssertEqual(ticks, PlayerSkipMarkerTicks(marks: marks, height: 12))
+    }
+
     func testUnknownDurationAndMalformedOrUnknownMarkersDoNotDraw() {
         for duration in [0, -10, Double.nan, .infinity] {
             XCTAssertTrue(SkipMarkerTrackLayout.ranges(segments: [marker], duration: duration).isEmpty)

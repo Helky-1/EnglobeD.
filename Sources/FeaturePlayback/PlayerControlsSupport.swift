@@ -105,6 +105,13 @@ struct ScrubBar: View {
                     )
                     .equatable()
                 }
+                PlayerSkipMarkerTicks(
+                    marks: SkipMarkerTrackLayout.marks(
+                        segments: model.skipSegments.segments, duration: model.duration
+                    ),
+                    height: barHeight
+                )
+                .equatable()
                 RoundedRectangle(cornerRadius: focused ? knobWidth / 2 : 0, style: .continuous)
                     .fill(Color.white)
                     .frame(width: knobWidth, height: knobHeight)

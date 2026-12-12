@@ -1,0 +1,8 @@
+"settings.help.useIntroDB.title" = "Use IntroDB";
+"settings.help.useIntroDB.body" = "Looks up intro, recap, credits and post-credits markers from IntroDB (and TheIntroDB for gaps) when your title has IMDb or TMDB IDs. Markers never auto-skip an intro unless you choose Auto for that kind.";
+"skipMarkers.offerDuration" = "Button display duration";
+"skipMarkers.offerDuration.help" = "How long the Skip button stays on screen in Ask mode before it hides. Never auto-skips an intro.";
+"player.skip.accessibilityHint" = "Jumps past this segment. Hides after a few seconds without skipping.";
+"player.segments.heading" = "Skip segments";
+"player.segments.source.introdb" = "IntroDB";
+"about.introdb.credit" = "Skip markers: community data from IntroDB (introdb.app). Metadata artwork may use TMDB.";

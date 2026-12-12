@@ -4,6 +4,34 @@ import CoreNetworking
 import SwiftUI
 
 enum SkipMarkerTrackLayout {
+    /// Fine tick marks on the scrub bar: one per skippable segment start, tagged
+    /// by kind so the overlay can style them without re-deriving on every tick.
+    struct Mark: Equatable, Sendable {
+        var kind: MediaSegment.Kind
+        var fraction: Double
+        var start: TimeInterval
+        var end: TimeInterval
+    }
+
+    static func marks(segments: [MediaSegment], duration: TimeInterval) -> [Mark] {
+        guard duration.isFinite, duration > 0 else { return [] }
+        return segments.compactMap { segment -> Mark? in
+            guard segment.isSkippable else { return nil }
+            guard segment.start.isFinite, segment.end.isFinite, segment.end > segment.start else {
+                return nil
+            }
+            let start = max(0, segment.start)
+            guard start < duration else { return nil }
+            return Mark(
+                kind: segment.kind,
+                fraction: start / duration,
+                start: start,
+                end: min(duration, segment.end)
+            )
+        }
+        .sorted { $0.fraction < $1.fraction }
+    }
+
     static func ranges(segments: [MediaSegment], duration: TimeInterval) -> [Range<Double>] {
         guard duration.isFinite, duration > 0 else { return [] }
         var malformed = 0
@@ -212,6 +240,66 @@ struct PlayerSkipMarkerTrack: View, Equatable {
         .frame(height: height)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// Thin per-kind ticks overlaid on the scrub bar. Equatable so SwiftUI skips
+/// redraws when only `currentSeconds` changes.
+struct PlayerSkipMarkerTicks: View, Equatable {
+    let marks: [SkipMarkerTrackLayout.Mark]
+    let height: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            Canvas { context, size in
+                for mark in marks {
+                    let x = size.width * CGFloat(mark.fraction)
+                    var path = Path()
+                    path.move(to: CGPoint(x: x, y: 0))
+                    path.addLine(to: CGPoint(x: x, y: size.height))
+                    context.stroke(
+                        path,
+                        with: .color(Self.color(for: mark.kind)),
+                        lineWidth: mark.kind == .intro || mark.kind == .recap ? 1.5 : 1
+                    )
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(
+                "Skip markers",
+                comment: "VoiceOver label for segment tick marks on the scrub bar."
+            ))
+            .accessibilityHint(Text(verbatim: accessibilityHint))
+            .frame(width: geo.size.width, height: height)
+        }
+        .frame(height: height)
+        .allowsHitTesting(false)
+    }
+
+    private var accessibilityHint: String {
+        guard !marks.isEmpty else { return "No skip segments on this title." }
+        let parts = marks.prefix(6).map { mark in
+            "\(String(localized: mark.kind.settingsTitle)) at \(Self.format(mark.start))"
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    private static func color(for kind: MediaSegment.Kind) -> Color {
+        switch kind {
+        case .intro: .cyan.opacity(0.9)
+        case .recap: .mint.opacity(0.9)
+        case .credits: .orange.opacity(0.9)
+        case .preview: .purple.opacity(0.85)
+        case .postCredits: .yellow.opacity(0.9)
+        case .commercial, .unknown: .white.opacity(0.7)
+        }
+    }
+
+    private static func format(_ seconds: TimeInterval) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        let m = total / 60
+        let s = total % 60
+        return String(format: "%d:%02d", m, s)
     }
 }
 

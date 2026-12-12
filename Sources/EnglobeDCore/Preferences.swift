@@ -7,6 +7,8 @@ import Foundation
 public enum Preferences: Sendable {
     public enum Key: String, Sendable {
         case onboardingCompleted = "com.englobed.onboardingCompleted"
+        /// Manual Skip button on-screen duration (5 / 10 / 15 / 20). See ``PlayerRules``.
+        case skipOfferSeconds = "skipOfferSeconds"
     }
 
     /// Reads a bool key. Absent keys return `false` without writing.
@@ -14,7 +16,16 @@ public enum Preferences: Sendable {
         defaults.bool(forKey: key.rawValue)
     }
 
+    /// Reads an integer key. Absent keys return `0` without writing.
+    public static func integer(_ key: Key, defaults: UserDefaults = .standard) -> Int {
+        defaults.integer(forKey: key.rawValue)
+    }
+
     public static func set(_ value: Bool, forKey key: Key, defaults: UserDefaults = .standard) {
+        defaults.set(value, forKey: key.rawValue)
+    }
+
+    public static func set(_ value: Int, forKey key: Key, defaults: UserDefaults = .standard) {
         defaults.set(value, forKey: key.rawValue)
     }
 
