@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Build an unsigned Englobed tvOS IPA for Codemagic → Signulous sideload.
+# Xcode 27.0+ (AetherEngine 7.82.0).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -17,12 +18,78 @@ fi
 export PLOZZ_BUILD_NUMBER="$BUILD_NUMBER"
 IPA_NAME="Englobed-${MARKETING_VERSION}-${BUILD_NUMBER}.ipa"
 
+# Public marketing version for verify-ipa / release tag checks (never secrets).
+printf '%s\n' "$MARKETING_VERSION" > build/version.txt
+echo "Wrote build/version.txt ($MARKETING_VERSION)"
+
+# Optional Englobed secrets: log lengths only (never values).
+for key in TWITCH_CLIENT_ID TMDB_BEARER_TOKEN; do
+  val="$(printenv "$key" 2>/dev/null || true)"
+  if [[ -n "${val:-}" ]]; then
+    echo "$key length=${#val}"
+  else
+    echo "warning: $key unset (length=0) — app shows not-configured UI"
+  fi
+done
+
 echo "==> Generating Xcode project (build $BUILD_NUMBER, marketing $MARKETING_VERSION)"
 if [[ -x tools/generate-project.sh ]]; then
   tools/generate-project.sh
 else
   xcodegen generate
 fi
+
+echo "==> Resolving Swift package dependencies"
+set +e
+xcodebuild -resolvePackageDependencies \
+  -project Englobed.xcodeproj \
+  -scheme Englobed
+resolve_status=$?
+set -e
+if [[ "$resolve_status" -ne 0 ]]; then
+  echo "warning: xcodebuild -resolvePackageDependencies exited $resolve_status — continuing with committed/workspace Package.resolved if present" >&2
+fi
+
+write_engine_versions() {
+  local resolved=""
+  local candidate
+  for candidate in \
+    "Englobed.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved" \
+    "Package.resolved"
+  do
+    if [[ -f "$candidate" ]]; then
+      resolved="$candidate"
+      break
+    fi
+  done
+
+  if [[ -z "$resolved" ]]; then
+    echo "warning: Package.resolved not found — skipping build/engine-versions.txt" >&2
+    return 0
+  fi
+
+  echo "Reading engine pins from $resolved"
+  python3 - "$resolved" <<'PY' > build/engine-versions.txt
+import json, sys
+path = sys.argv[1]
+wanted = ("aetherengine", "ffmpegbuild", "libdovi", "libtruehd")
+with open(path, encoding="utf-8") as fh:
+    data = json.load(fh)
+pins = {p.get("identity", "").lower(): p for p in data.get("pins", [])}
+for name in wanted:
+    pin = pins.get(name)
+    if not pin:
+        print(f"{name}=MISSING")
+        continue
+    state = pin.get("state") or {}
+    ver = state.get("version") or state.get("revision") or "?"
+    print(f"{name}={ver}")
+PY
+  echo "Wrote build/engine-versions.txt:"
+  cat build/engine-versions.txt
+}
+
+write_engine_versions
 
 echo "==> Archiving Englobed (unsigned)"
 xcodebuild archive \
@@ -136,3 +203,6 @@ rm -f "build/$IPA_NAME" build/Englobed.ipa
 
 echo "==> Wrote build/$IPA_NAME"
 ls -la "build/$IPA_NAME" build/Englobed.xcarchive
+
+echo "==> Verifying IPA"
+scripts/verify-ipa.sh build/Englobed.ipa

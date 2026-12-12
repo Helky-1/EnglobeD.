@@ -1,0 +1,213 @@
+# Englobed tvOS unsigned IPA (GitHub Actions).
+#
+# Official runner-images (https://github.com/actions/runner-images):
+# Xcode 27 is on the dedicated arm64 labels `xcode-27` and `xcode-27-xlarge`
+# only — not on macos-15 / macos-26. Default runner: xcode-27.
+# Codemagic (codemagic.yaml, xcode: 27.2) remains the reference CI for sideload.
+#
+# Variables: BUNDLE_ID, HEIGHT_CHANNELS, TESTS_BLOCKING, REQUIRE_SECRETS,
+# APP_VERSION, BUILD_NUMBER, RELEASE_TAG, TWITCH_CLIENT_ID, TMDB_BEARER_TOKEN.
+# Tags v* force TESTS_BLOCKING=1 and REQUIRE_SECRETS=1; release attach runs
+# only after a successful build (tests included).
+
+name: Build IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: GitHub-hosted image with Xcode 27 (official runner-images)
+        type: choice
+        options:
+          - xcode-27
+          - xcode-27-xlarge
+        default: xcode-27
+      tests_blocking:
+        description: Fail the job when package tests fail (TESTS_BLOCKING)
+        type: boolean
+        default: false
+      require_secrets:
+        description: Fail when Twitch/TMDB secrets are missing (REQUIRE_SECRETS)
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: com.englobed.tv
+  HEIGHT_CHANNELS: ""
+
+jobs:
+  build:
+    name: Englobed unsigned IPA
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
+    timeout-minutes: 120
+    env:
+      TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+      TMDB_BEARER_TOKEN: ${{ secrets.TMDB_BEARER_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configure release / branch gates
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME:-}" == v* ]]; then
+            echo "RELEASE_TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+            echo "TESTS_BLOCKING=1" >> "$GITHUB_ENV"
+            echo "REQUIRE_SECRETS=1" >> "$GITHUB_ENV"
+            echo "Tag build: TESTS_BLOCKING=1 REQUIRE_SECRETS=1"
+          else
+            echo "RELEASE_TAG=" >> "$GITHUB_ENV"
+            if [[ "${{ inputs.tests_blocking }}" == "true" ]]; then
+              echo "TESTS_BLOCKING=1" >> "$GITHUB_ENV"
+            else
+              echo "TESTS_BLOCKING=0" >> "$GITHUB_ENV"
+            fi
+            if [[ "${{ inputs.require_secrets }}" == "true" ]]; then
+              echo "REQUIRE_SECRETS=1" >> "$GITHUB_ENV"
+            else
+              echo "REQUIRE_SECRETS=0" >> "$GITHUB_ENV"
+            fi
+          fi
+
+      - name: Mark scripts executable
+        run: chmod +x scripts/*.sh
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+
+      - name: CI preflight
+        run: scripts/ci-preflight.sh
+
+      - name: Select Xcode 27+
+        run: scripts/ci-select-xcode.sh
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('project.yml', 'Package.swift', 'Packages/**/Package.swift', 'Package.resolved') }}
+          restore-keys: |
+            swiftpm-${{ runner.os }}-
+
+      - name: Check Twitch / TMDB secrets
+        run: |
+          set -euo pipefail
+          REQUIRE_SECRETS="${REQUIRE_SECRETS:-0}"
+          missing=0
+          for key in TWITCH_CLIENT_ID TMDB_BEARER_TOKEN; do
+            val="$(printenv "$key" 2>/dev/null || true)"
+            if [[ -z "${val:-}" ]]; then
+              echo "warning: $key is unset (length=0) — app shows not-configured UI"
+              echo "::warning::$key missing"
+              missing=1
+            else
+              echo "$key length=${#val}"
+            fi
+          done
+          if [[ "$missing" -ne 0 && "$REQUIRE_SECRETS" == "1" ]]; then
+            echo "error: REQUIRE_SECRETS=1 but secrets are missing" >&2
+            exit 1
+          fi
+
+      - name: Package unit tests
+        id: tests
+        run: |
+          set -euo pipefail
+          echo "TESTS_BLOCKING=${TESTS_BLOCKING:-0}"
+          scripts/ci-test.sh
+
+      - name: Build unsigned IPA
+        run: scripts/make-ipa.sh
+
+      - name: Upload IPA and provenance
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Englobed-ipa
+          path: |
+            build/Englobed.ipa
+            build/version.txt
+            build/engine-versions.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Englobed-test-summary
+          path: build/test-summary.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Verify tag matches build/version.txt
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VER="$(tr -d '[:space:]' < build/version.txt)"
+          echo "tag=$TAG marketing=$VER"
+          if [[ "$TAG" != "v${VER}" ]]; then
+            echo "error: release tag '$TAG' does not match build/version.txt ('$VER'); expected v${VER}" >&2
+            exit 1
+          fi
+          echo "ok: tag matches version.txt"
+
+  release:
+    name: Attach IPA to GitHub release
+    needs: build
+    # Only when the build job succeeded (on tags TESTS_BLOCKING=1 so tests must pass).
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - name: Download IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Englobed-ipa
+          path: dist
+
+      - name: Ensure release exists
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists"
+          else
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "$RELEASE_TAG" \
+              --notes "Englobed unsigned IPA $RELEASE_TAG (sideload / Signulous)."
+          fi
+
+      - name: Upload IPA to release
+        run: |
+          set -euo pipefail
+          ipa="$(find dist -type f -name '*.ipa' | head -1)"
+          test -n "$ipa"
+          extras=""
+          [[ -f dist/version.txt ]] && extras="$extras dist/version.txt"
+          [[ -f dist/engine-versions.txt ]] && extras="$extras dist/engine-versions.txt"
+          # shellcheck disable=SC2086
+          gh release upload "$RELEASE_TAG" "$ipa" $extras \
+            --clobber --repo "$GITHUB_REPOSITORY"
