@@ -37,6 +37,8 @@ packages:
     path: Packages/StremioKit
   TwitchKit:
     path: Packages/TwitchKit
+  AetherEngineFeatures:
+    path: Packages/AetherEngineFeatures
 
 targets:
   Englobed:

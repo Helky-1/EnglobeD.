@@ -51,192 +51,11 @@ let package = Package(
         .package(path: "Packages/StremioKit"),
         .package(path: "Packages/TwitchKit"),
         // AetherEngine — production media player engine for Apple platforms.
-        // FFmpeg demuxes, VideoToolbox decodes, AVPlayer handles Dolby Atmos.
-        // Powers the native HLS-fMP4 remux path for MKV → DoVi + Atmos + seek.
-        // See docs/playback-engines.md for integration and fork corrections.
-        //
-        // Pinned to the playback-corrected fork integrating upstream 7.66.0
-        // (8e74bbb5cfde75287305c535c243c1ef9d96549c). This retains Plozz's
-        // AAC timing, ASS duration, dynamic linkage, frame/cache APIs and privacy manifest,
-        // plus bounded position-aware compressed-source preparation and older-runtime cleanup.
-        //
-        // Everything the old `plozz-pin-*` stack existed for is upstream
-        // as of 5.23.2:
-        //   - E-AC-3 JOC / Atmos detection probe            (#214, upstream 5.21.0+)
-        //   - opt-in AVAudioSession release on teardown     (#215, upstream 5.23.0+)
-        //   - slow-source VOD seek recovery, no clock revert (#216, upstream 5.23.1+)
-        // each with upstream's own follow-up hardening on top (JOC scan correctness,
-        // engine-level + off-main-actor session release, and three seek-loop edges).
-        //
-        // 5.23.5 also carries the fix for AetherEngine#222, which we reported: an
-        // E-AC-3 title whose first segment contains no audio wedged the muxer at
-        // 00:00, because the cut path forced a moov with no parsed frame to build
-        // `dec3` from. Every Jellyfin direct-play of such a file fell back to a full
-        // server transcode. The fix primes the muxer with a real audio frame, so the
-        // E-AC-3 stream-copy (and its Atmos signaling) is preserved rather than
-        // bridged away.
-        //
-        // 5.23.7 is the reason this bump is not optional: 5.23.4 (which 5.23.5
-        // carries) anchored the reported buffer frontier at the consumer's fetch
-        // target, and that anchor only holds inside an uninterrupted fetch
-        // sequence. A seek removes the bound, so for one tick the walk measured a
-        // freshly produced band against the position the seek jumped away from and
-        // reported a lead the size of the seek distance (a field report saw ~35 min
-        // claimed over a playhead with nothing resident ahead of it). 5.23.7 bounds
-        // the anchor to the fetch sequence and falls back to the playhead outside
-        // it. Never take 5.23.4 without 5.23.7.
-        // Later fork-only corrections are retained below.
-        //
-        // Still pinned by exact SHA rather than a version range: the engine is the
-        // playback path, so a bump is a deliberate, device-tested change.
-        //
-        // Now 6.0.2 (was 5.23.8). Two things about this bump are worth knowing
-        // before anyone moves it again:
-        //
-        //   * Take 6.0.1 or later, never 6.0.0. LibDovi shipped its visionOS
-        //     slices and a tvOS floor correction together as 1.1.0; a raised
-        //     floor is breaking, so SwiftPM resolved that minor into every
-        //     consumer pinning `from: "1.0.x"` and then failed on the mismatch
-        //     instead of backing off. LibDovi 1.1.0 was withdrawn and republished
-        //     as 2.0.0, which 6.0.1+ pins. 6.0.0 still points at the withdrawn
-        //     tag and does not resolve at all.
-        //   * 6.0.0 raised the engine's tvOS floor to 17.0 — a correction, since
-        //     LibDovi's tvOS slices were always built `-mtvos-version-min=17.0`.
-        //     Plozz targets tvOS 18, so this costs us nothing. It is the only
-        //     breaking change across the 84 releases in this range; no public
-        //     symbol was removed or renamed.
-        //
-        // The 6.34.1 update used its release commit rather than moving HEAD.
-        // A `revision:` pin always names the immutable commit, not an annotated
-        // tag object's id. The current release is identified above.
-        //
-        // Moved up from 6.15.2. Nineteen minors plus patches, every one documented
-        // drop-in with no consumer source change and no symbol removed or renamed.
-        // Three carry behaviour changes worth knowing before anyone moves this again:
-        //   - 6.32.0 a BRIDGED source of two channels or fewer is now delivered as
-        //     FLAC rather than E-AC-3. Bridging is the path taken only when a track
-        //     can't be stream-copied, so Atmos/E-AC-3 direct play is untouched; what
-        //     changes is the carriage of small bridged tracks. The #165 encoder
-        //     cascade was re-derived from the codec id to match.
-        //   - 6.33.0 a session against an origin that is REFUSING it now keeps
-        //     retrying for up to 600s per refusal window (reporting
-        //     `.stalled(reconnecting:)`) instead of failing at ~212s. Slow origins
-        //     recover where they used to give up; a genuinely dead one takes longer
-        //     to say so.
-        //   - 6.16.0 the display-criteria settle gate finally receives mode-switch
-        //     notifications — it had never received one. Plozz drives its HDR veil
-        //     off that gate (`DisplaySettleObserver` → `hdrTransition`), so this is
-        //     the one to watch on a real panel after a bump.
-        // Also in range and directly useful to shapes Plozz serves: 6.21.0/6.22.x
-        // (HLS-rendition and system-toggled subtitles), 6.23.1/6.25.3 (bitmap
-        // subtitles after a seek), 6.25.x (black-screen classes on the loopback VOD
-        // path, against UHD-BD remuxes), and 6.26.0 (`state = .error(...)` gains an
-        // additive classification API).
-        //
-        // 6.13.0's `hasFirstFrameReadyForDisplay` is still unused here — Plozz
-        // approximates it with `awaitingFirstFrame`. Still worth revisiting.
-        //
-        // Moved up from 6.56.9. This range is additive for Plozz's host API.
-        // 6.57.0 moves Aether's private FFmpeg binaries to namespaced framework
-        // names (FFmpegBuild 3.0.0); Plozz imports only AetherEngine, so no source
-        // changes are required. Playback fixes include VFW/VC-1 picture ordering,
-        // HLS audio-language publication, live-axis/rejoin placement, AC-4 probe
-        // startup, and fixed-HDR panel detection. New reload, software-path,
-        // audio-delivery, and lip-sync APIs remain opt-in.
-        //
-        // 7.1.1 raises the engine floor to iOS/tvOS 18 (already Plozz's minimum)
-        // without removing public APIs. The 6.66.0 -> 7.1.1 range fixes source
-        // reload transport/seek preservation, remounted playback surfaces,
-        // software first-frame pause handling, and HDR/DoVi output classification.
-        // FFmpegBuild advances to 3.3.x with matching archive dSYMs. New optional
-        // transport and Dolby Vision policies retain their upstream defaults.
-        //
-        // 7.7.1 preserves HDR routing across audio changes and background reloads,
-        // keeps the native Now Playing host across screensaver recovery, and
-        // avoids dispatch-pool starvation in loopback I/O. FFmpegBuild 3.4.x adds
-        // AV1 Dolby Vision sample-entry support; deployment targets are unchanged.
-        //
-        // 7.8.1 includes the merged item-diagnostic and subtitle-OCR fixes:
-        // native log reads stay off the main actor, and Vision recognition stays
-        // off Swift's cooperative executor with bounded, cancellation-safe admission.
-        // It also fixes Matroska keyframe segment boundaries and bridged-audio
-        // priming. FFmpegBuild advances to 3.4.x; platform minimums are unchanged.
-        // The new live-recording API remains opt-in and is not enabled here.
-        //
-        // 7.10.0 publishes the structural HDR10+ validator and cancellable
-        // whole-probe controls, including the follow-up fixes for retained
-        // positive evidence, stream analysis, and HTTP origin-slot waiting.
-        // Plozz retains its provider and HTTP transport safeguards.
-        //
-        // 7.15.1 notices a media services reset after tvOS sleep instead of
-        // reloading onto the invalidated player, stops waiting on a media server
-        // that no longer answers (AetherEngine#597), keeps the playhead through a
-        // rebuild raised just after another (#464), and no longer latches an HDR
-        // refusal made while the display is ineligible (#535). 7.11.0 matches
-        // audio and subtitle language preferences on parsed tags (en-US answers
-        // en), which can change the default track picked for some titles.
-        // FFmpegBuild advances to 3.5.x (FFmpeg n8.1.3); platform minimums are
-        // unchanged.
-        //
-        // 7.16.1 carries the two stage-2 recovery fixes Plozz contributed for
-        // issue #61 (AetherEngine#621, #623): the media fallback comes back where
-        // the refused item was placed instead of the session's first mount, and a
-        // recovery reload leaves a paused viewer paused instead of starting the
-        // title behind the tvOS screensaver. 7.16.0 keeps IPTV path credentials
-        // out of the engine log; 7.15.2 times remote-HLS sourceTime to the picture.
-        //
-        // 7.22.2 waits for an observed display switch before offering an unproven
-        // HDR master and never latches a refusal raised mid-switch (#667/#669).
-        // FFmpegBuild advances to 3.6.x; see docs/playback-engines.md for the
-        // intervening playback changes and HDR10+ verification limits.
-        //
-        // 7.23.0 prevents a pre-seek audio buffer from entering the flushed
-        // output queue (DEC-106), which could leave a software seek silent until
-        // the clock caught up. Its subtitle packet store also appends in place
-        // instead of copying every retained packet on each addition (PERF-107).
-        // The fork also corrects ASS/SSA subtitle decoding: packets with neither
-        // a decoded end nor a source duration are not given a synthetic five-second
-        // life.
-        //
-        // The current fork retains that correction and exports the engine dynamically.
-        // Height-channel conversion and FEL reconstruction are disabled.
-        // Progressive segment delivery remains off.
-        // Both apps embed the engine framework and its dependency notices.
-        //
-        // AAC-LC MP4 tracks whose timestamps drift from their decoded sample
-        // clock selectively use timestamp-aware resampling (#89). Ordinary AAC
-        // and rounding-only jitter keep stream-copy; SMB and video timing do not change.
-        //
-        // SMB enters AetherEngine only through Plozz's protocol-neutral custom-source
-        // bridge; the engine's legacy SMB URL product is not linked.
-        // 7.48.0 adds VP9 hardware decoding where available, AV1 Dolby Vision,
-        // software-path spatial audio, and bounded MPEG-DASH VOD support.
-        // FFmpegBuild 3.15.0 is owned by the engine.
-        // New host-controlled Now Playing and background retention remain opt-in.
-        // 7.51.0 includes route-selected lossless PCM spatial beds from 7.50.0.
-        // The fork retains Plozz's timing, subtitle, diagnostics and linkage fixes.
-        // Shared SDR/HDR active-picture measurements include host-owned native players.
-        // 7.53.1 corrects remote-HLS buffering, short forward seeks and tvOS MetalFX
-        // availability. FFmpegBuild 3.11.1 adds AV1 forward-keyframe detection.
-        // Audio shaping stays off; the host selects profile-scoped SDR upscaling.
-        // Resume preroll backfill no longer opens a false native-scrub landing watch.
-        // 7.66.0 includes AAC/PCE, subtitle-seek and packet-wait fixes.
-        // FEL curve folding is available for beta on-demand playback; engine-owned Now Playing stays off.
-        // Native media-selection IPC uses bounded off-main readers during media-service stalls.
-        // Selective P7 conversion requires positive MEL/FEL evidence; unknown P7 keeps HDR10.
-        // Buffered direct-rendering PCM supports audio-only sync correction without seeking.
-        // 7.78.0 keeps Plozz's bounded native subtitle reads and gates MetalFX at tvOS 27.2.
-        .package(
-            url: "https://github.com/brandomoore/AetherEngine",
-            revision: "83952cfc9c29a3ef4812a290e46f81526cb986bc",
-            traits: ["DolbyVisionFelCurves"]
-        ),
-        // NOTE: FFmpegBuild (FFmpeg n8.1.x media libraries) and LibDovi (Dolby Vision
-        // RPU parser) are transitive dependencies — AetherEngine declares and
-        // consumes them. Object-audio conversion traits are intentionally disabled.
-        // The retired hybrid-engine target needed
-        // direct FFmpegBuild/LibDovi declarations; current Plozz targets do not
-        // consume those products. AetherEngine owns their version alignment.
+        // Consumed via local Packages/AetherEngineFeatures, which pins upstream
+        // superuser404notfound/AetherEngine exact 7.82.0 with DolbyVisionFelCurves.
+        // FFmpegBuild / LibDovi remain transitive; AetherEngineSMB is not linked.
+        // See docs/playback-engines.md for integration notes.
+        .package(path: "Packages/AetherEngineFeatures"),
             ],
     targets: [
         // MARK: Core
@@ -597,7 +416,7 @@ let package = Package(
                 "CoreNetworking",
                 "MetadataKit",
                 "FeaturePlayback",
-                .product(name: "AetherEngine", package: "AetherEngine"),
+                .product(name: "AetherEngineFeatures", package: "AetherEngineFeatures"),
                 "Libass"
             ]
         ),
@@ -807,7 +626,7 @@ let package = Package(
                 "EnginePlozzigen",
                 "TestSupportNetworking",
                 "TestSupportPerformance",
-                .product(name: "AetherEngine", package: "AetherEngine")],
+                .product(name: "AetherEngineFeatures", package: "AetherEngineFeatures")],
             resources: [.copy("Fixtures"),
                         .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-init.mp4"),
                         .copy("../SubtitlePresentationSupport/Fixtures/hevc-empty-sdtp-0.m4s")]
