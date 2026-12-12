@@ -41,7 +41,7 @@ final class HeroCollectionPickerTests: XCTestCase {
         let provider = PickerProvider()
         let account = ResolvedAccount(account: Account(id: "a", from: provider.session), provider: provider)
         let library = AggregatedLibrary(
-            accountID: "a", accountName: "Viewer", serverName: "Server", providerKind: .silo,
+            accountID: "a", accountName: "Viewer", serverName: "Server", providerKind: .twitch,
             library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
         )
         XCTAssertEqual(
@@ -55,7 +55,7 @@ final class HeroCollectionPickerTests: XCTestCase {
         XCTAssertTrue(HeroCollectionPickerSource.available(libraries: [library], accounts: []).isEmpty)
         XCTAssertEqual(
             HeroCollectionPickerSource.available(libraries: [library], accounts: [account]).map(\.providerKind),
-            [.plex, .plex],
+            [.iptv, .iptv],
             "Every library and account-only source uses the active account's brand."
         )
     }
@@ -65,7 +65,7 @@ final class HeroCollectionPickerTests: XCTestCase {
         let provider = PickerProvider()
         let account = ResolvedAccount(account: Account(id: "a", from: provider.session), provider: provider)
         let library = AggregatedLibrary(
-            accountID: "a", accountName: "Viewer", serverName: "Server", providerKind: .plex,
+            accountID: "a", accountName: "Viewer", serverName: "Server", providerKind: .stremio,
             library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
         )
         XCTAssertEqual(
@@ -120,9 +120,9 @@ final class HeroCollectionPickerTests: XCTestCase {
 }
 
 private actor PickerProvider: MediaProvider, CapabilityReporting {
-    nonisolated let kind: ProviderKind = .plex
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let session = UserSession(
-        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.com")!, provider: .plex),
+        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.com")!, provider: .stremio),
         userID: "user", userName: "Viewer", deviceID: "device", accessToken: "test-token"
     )
     private var fails = true

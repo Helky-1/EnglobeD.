@@ -6,7 +6,7 @@ import CoreModels
 final class HomeAggregatorTests: XCTestCase {
     func testHomePreviewsRetainOneLookaheadWithoutGrowingVisibleRows() async throws {
         let definition = HomeServerRowDefinition(
-            accountID: "account", serverName: "Server", providerKind: .jellyfin,
+            accountID: "account", serverName: "Server", providerKind: .iptv,
             section: .init(id: "shelf", kind: .recommendations)
         )
         let visibility = HomeLibraryVisibility(rowCustomization: .init(
@@ -16,7 +16,7 @@ final class HomeAggregatorTests: XCTestCase {
         for count in [1, 20, 21, 100] {
             let candidates = (0..<count).map { item("item-\($0)") }
             let provider = AggregatorStub(latest: candidates, serverResults: ["shelf": .success(candidates)])
-            let account = resolved("account", user: "User", server: "Server", kind: .jellyfin, provider: provider)
+            let account = resolved("account", user: "User", server: "Server", kind: .iptv, provider: provider)
             let content = await HomeAggregator().unmergedContent(from: [account], visibility: visibility)
             XCTAssertEqual(content.latest.count, min(count, 20))
             XCTAssertEqual(content.recentlyAddedCandidates?.count, min(count, 21))
@@ -30,7 +30,7 @@ final class HomeAggregatorTests: XCTestCase {
     func testServerBatchDiagnosticsPreserveEmbeddedFailuresAndCancellation() async throws {
         let definitions = ["good", "bad"].map {
             HomeServerRowDefinition(
-                accountID: "private-account", serverName: "Private server", providerKind: .jellyfin,
+                accountID: "private-account", serverName: "Private server", providerKind: .iptv,
                 section: ServerHomeSection(id: $0, kind: .recommendations)
             )
         }
@@ -48,7 +48,7 @@ final class HomeAggregatorTests: XCTestCase {
             if let failure { results["bad"] = .failure(failure) }
             let provider = AggregatorStub(serverResults: results)
             let account = resolved("private-account", user: "Private user", server: "Private server",
-                                   kind: .jellyfin, provider: provider)
+                                   kind: .iptv, provider: provider)
             let content = await HomeAggregator().unmergedContent(from: [account], visibility: visibility)
             XCTAssertEqual(content.serverRows.first { $0.definition.section.id == "good" }?.items.first?.id, "kept")
             XCTAssertNotNil(content.serverRows.first { $0.definition.section.id == "bad" }?.failure)
@@ -80,8 +80,8 @@ final class HomeAggregatorTests: XCTestCase {
             latest: [item("j-l1")]
         )
         let accounts = [
-            resolved("acct-plex", user: "Bob", server: "Plex Server", kind: .plex, provider: plex),
-            resolved("acct-jelly", user: "Alice", server: "Jelly Server", kind: .jellyfin, provider: jelly)
+            resolved("acct-plex", user: "Bob", server: "Plex Server", kind: .iptv, provider: plex),
+            resolved("acct-jelly", user: "Alice", server: "Jelly Server", kind: .iptv, provider: jelly)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -100,7 +100,7 @@ final class HomeAggregatorTests: XCTestCase {
         XCTAssertEqual(first.accountID, "acct-plex")
         XCTAssertEqual(first.accountName, "Bob")
         XCTAssertEqual(first.serverName, "Plex Server")
-        XCTAssertEqual(first.providerKind, .plex)
+        XCTAssertEqual(first.providerKind, .iptv)
         XCTAssertEqual(first.key, "acct-plex:L1")
         XCTAssertEqual(first.library.sourceAccountID, "acct-plex")
     }
@@ -113,8 +113,8 @@ final class HomeAggregatorTests: XCTestCase {
         )
         let bad = AggregatorStub.failing()
         let accounts = [
-            resolved("acct-good", user: "A", server: "S1", kind: .jellyfin, provider: good),
-            resolved("acct-bad", user: "B", server: "S2", kind: .plex, provider: bad)
+            resolved("acct-good", user: "A", server: "S1", kind: .iptv, provider: good),
+            resolved("acct-bad", user: "B", server: "S2", kind: .iptv, provider: bad)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -128,8 +128,8 @@ final class HomeAggregatorTests: XCTestCase {
         let plex = AggregatorStub(libraries: [library("L1", "Movies"), library("L2", "Shows")])
         let jelly = AggregatorStub(libraries: [library("L1", "Films")])
         let accounts = [
-            resolved("acct-plex", user: "Bob", server: "Plex", kind: .plex, provider: plex),
-            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .jellyfin, provider: jelly)
+            resolved("acct-plex", user: "Bob", server: "Plex", kind: .iptv, provider: plex),
+            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .iptv, provider: jelly)
         ]
 
         let libraries = await HomeAggregator().libraries(from: accounts)
@@ -146,7 +146,7 @@ final class HomeAggregatorTests: XCTestCase {
                            provider: AggregatorStub(libraries: [library("movies", "Movies")]))
         let offline = resolved("offline", user: "IPTV", server: "Offline", kind: .iptv,
                                provider: AggregatorStub.failing())
-        let emptyServer = resolved("empty", user: "Viewer", server: "Server", kind: .jellyfin,
+        let emptyServer = resolved("empty", user: "Viewer", server: "Server", kind: .iptv,
                                    provider: AggregatorStub(libraries: []))
         let cases: [([ResolvedAccount], Bool)] = [
             ([live], true), ([live, live], true), ([vod], false), ([live, vod], false),
@@ -167,8 +167,8 @@ final class HomeAggregatorTests: XCTestCase {
         let plex = AggregatorStub(libraries: [library("movies-plex", "Movies"), library("anime-plex", "Anime")])
         let jelly = AggregatorStub(libraries: [library("movies-jelly", "Movies")])
         let accounts = [
-            resolved("acct-plex", user: "Bob", server: "Plex", kind: .plex, provider: plex),
-            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .jellyfin, provider: jelly)
+            resolved("acct-plex", user: "Bob", server: "Plex", kind: .iptv, provider: plex),
+            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .iptv, provider: jelly)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -194,8 +194,8 @@ final class HomeAggregatorTests: XCTestCase {
         let a = AggregatorStub(libraries: [library("1", "Movies")])
         let b = AggregatorStub(libraries: [library("1", "Movies")])
         let accounts = [
-            resolved("acct-a", user: "A", server: "Server A", kind: .plex, provider: a),
-            resolved("acct-b", user: "B", server: "Server B", kind: .jellyfin, provider: b)
+            resolved("acct-a", user: "A", server: "Server A", kind: .iptv, provider: a),
+            resolved("acct-b", user: "B", server: "Server B", kind: .iptv, provider: b)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -215,8 +215,8 @@ final class HomeAggregatorTests: XCTestCase {
         let plex = AggregatorStub(continueWatching: [plexCopy])
         let jelly = AggregatorStub(continueWatching: [jellyCopy])
         let accounts = [
-            resolved("acct-plex", user: "Bob", server: "Plex", kind: .plex, provider: plex),
-            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .jellyfin, provider: jelly)
+            resolved("acct-plex", user: "Bob", server: "Plex", kind: .iptv, provider: plex),
+            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .iptv, provider: jelly)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -229,7 +229,7 @@ final class HomeAggregatorTests: XCTestCase {
         XCTAssertEqual(card.sources.first { $0.accountID == "acct-jelly" }?.itemID, "j-dune",
                        "Each server's own item id is retained for playback")
         // Server labels come from the resolved accounts.
-        XCTAssertEqual(card.sources.first?.providerKind, .plex)
+        XCTAssertEqual(card.sources.first?.providerKind, .iptv)
     }
 
     func testContinueWatchingNextUpKeepsItsOwnServersRecencyAcrossMerge() async {
@@ -256,8 +256,8 @@ final class HomeAggregatorTests: XCTestCase {
         let a = AggregatorStub(continueWatching: [aInProgress, aNextUp])
         let b = AggregatorStub(continueWatching: [bInProgress])
         let accounts = [
-            resolved("acct-a", user: "A", server: "S-A", kind: .plex, provider: a),
-            resolved("acct-b", user: "B", server: "S-B", kind: .jellyfin, provider: b)
+            resolved("acct-a", user: "A", server: "S-A", kind: .iptv, provider: a),
+            resolved("acct-b", user: "B", server: "S-B", kind: .iptv, provider: b)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -292,8 +292,8 @@ final class HomeAggregatorTests: XCTestCase {
         let a = AggregatorStub(continueWatching: [xInProgress, yNextUp])
         let b = AggregatorStub(continueWatching: [zInProgress])
         let accounts = [
-            resolved("acct-a", user: "A", server: "S-A", kind: .jellyfin, provider: a),
-            resolved("acct-b", user: "B", server: "S-B", kind: .plex, provider: b)
+            resolved("acct-a", user: "A", server: "S-A", kind: .iptv, provider: a),
+            resolved("acct-b", user: "B", server: "S-B", kind: .iptv, provider: b)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -324,8 +324,8 @@ final class HomeAggregatorTests: XCTestCase {
         let a = AggregatorStub(continueWatching: [aInProgress, aNextUp])
         let b = AggregatorStub(continueWatching: [bInProgress])
         let accounts = [
-            resolved("acct-a", user: "A", server: "S-A", kind: .plex, provider: a),
-            resolved("acct-b", user: "B", server: "S-B", kind: .jellyfin, provider: b)
+            resolved("acct-a", user: "A", server: "S-A", kind: .iptv, provider: a),
+            resolved("acct-b", user: "B", server: "S-B", kind: .iptv, provider: b)
         ]
 
         // Even decades-old next-up episodes remain eligible under the Home default.
@@ -349,8 +349,8 @@ final class HomeAggregatorTests: XCTestCase {
             latest: [item("bl1"), item("bl2"), item("bl3")]
         )
         let accounts = [
-            resolved("acct-a", user: "A", server: "S-A", kind: .jellyfin, provider: a),
-            resolved("acct-b", user: "B", server: "S-B", kind: .plex, provider: b)
+            resolved("acct-a", user: "A", server: "S-A", kind: .iptv, provider: a),
+            resolved("acct-b", user: "B", server: "S-B", kind: .iptv, provider: b)
         ]
 
         let content = await HomeAggregator().content(
@@ -370,7 +370,7 @@ final class HomeAggregatorTests: XCTestCase {
                       providerIDs: ["Tmdb": "\($0 + 1)"])
         }
         let accounts = ["first", "second"].map {
-            resolved($0, user: "User", server: "Server", kind: .jellyfin,
+            resolved($0, user: "User", server: "Server", kind: .iptv,
                      provider: AggregatorStub(latest: candidates))
         }
         let content = await HomeAggregator().content(from: accounts)
@@ -391,7 +391,7 @@ final class HomeAggregatorTests: XCTestCase {
                 "acct-\(index)",
                 user: "U\(index)",
                 server: "S\(index)",
-                kind: .jellyfin,
+                kind: .iptv,
                 provider: DelayedAggregatorStub(
                     itemID: "i\(index)",
                     tracker: tracker,
@@ -425,8 +425,8 @@ final class HomeAggregatorTests: XCTestCase {
         let plex = AggregatorStub(latest: [plexCopy])
         let jelly = AggregatorStub(latest: [jellyCopy])
         let accounts = [
-            resolved("acct-plex", user: "Bob", server: "Plex", kind: .plex, provider: plex),
-            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .jellyfin, provider: jelly)
+            resolved("acct-plex", user: "Bob", server: "Plex", kind: .iptv, provider: plex),
+            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .iptv, provider: jelly)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -450,8 +450,8 @@ final class HomeAggregatorTests: XCTestCase {
         let plex = AggregatorStub(latest: [anime])
         let jelly = AggregatorStub(latest: [live])
         let accounts = [
-            resolved("acct-plex", user: "Bob", server: "Plex", kind: .plex, provider: plex),
-            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .jellyfin, provider: jelly)
+            resolved("acct-plex", user: "Bob", server: "Plex", kind: .iptv, provider: plex),
+            resolved("acct-jelly", user: "Alice", server: "Jelly", kind: .iptv, provider: jelly)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -492,7 +492,7 @@ final class HomeAggregatorTests: XCTestCase {
 
 /// Configurable `MediaProvider` stub for aggregation tests.
 private final class AggregatorStub: MediaProvider, @unchecked Sendable {
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let session: UserSession
     private let stubbedLibraries: [MediaLibrary]
     private let stubbedContinueWatching: [MediaItem]
@@ -513,7 +513,7 @@ private final class AggregatorStub: MediaProvider, @unchecked Sendable {
         self.shouldFail = shouldFail
         self.serverResults = serverResults
         self.session = UserSession(
-            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin),
+            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv),
             userID: "u", userName: "User", deviceID: "d", accessToken: "TOKEN"
         )
     }
@@ -553,7 +553,7 @@ private final class AggregatorStub: MediaProvider, @unchecked Sendable {
 }
 
 private final class DelayedAggregatorStub: MediaProvider, @unchecked Sendable {
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let session: UserSession
     private let itemID: String
     private let tracker: ConcurrencyTracker
@@ -564,7 +564,7 @@ private final class DelayedAggregatorStub: MediaProvider, @unchecked Sendable {
         self.tracker = tracker
         self.delayNanoseconds = delayNanoseconds
         self.session = UserSession(
-            server: MediaServer(id: "s-\(itemID)", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin),
+            server: MediaServer(id: "s-\(itemID)", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv),
             userID: "u-\(itemID)", userName: "User", deviceID: "d-\(itemID)", accessToken: "TOKEN"
         )
     }

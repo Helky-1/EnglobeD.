@@ -11,13 +11,13 @@ final class PendingSyncedServersStoreTests: XCTestCase {
     }
 
     private func desc(_ id: String) -> SyncedAccountDescriptor {
-        SyncedAccountDescriptor(id: id, provider: .jellyfin, serverID: "srv-\(id)",
+        SyncedAccountDescriptor(id: id, provider: .iptv, serverID: "srv-\(id)",
                                 serverName: "Server \(id)", userID: "u", userName: "U")
     }
 
     func testPendingServerBrandingKeepsShareTransportAndSiloIdentitySeparate() {
         var webDAV = desc("webdav")
-        webDAV.provider = .mediaShare
+        webDAV.provider = .iptv
         webDAV.candidateBaseURLs = [URL(string: "https://files.example.com/Documents")!]
         XCTAssertEqual(webDAV.mediaShareTransportKind, .webDAV)
         XCTAssertEqual(
@@ -25,7 +25,7 @@ final class PendingSyncedServersStoreTests: XCTestCase {
             .webDAV
         )
         var silo = desc("silo")
-        silo.provider = .silo
+        silo.provider = .twitch
         silo.candidateBaseURLs = [URL(string: "https://silo.example.com")!]
         XCTAssertNil(silo.mediaShareTransportKind)
         XCTAssertFalse(silo.provider.permitsCredentialTransfer)

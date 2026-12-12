@@ -574,7 +574,7 @@ final class NativeSubtitlePresentationTests: XCTestCase {
         let videoURL = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/embedded.mp4"))
         for (name, codec) in [("full.vtt", "webvtt"), ("sidecar.srt", "srt")] {
             let locator = try AuthenticatedHTTPPlaybackLocator(
-                provider: .jellyfin, accountID: "fixture", credentialRevision: CredentialRevision(),
+                provider: .iptv, accountID: "fixture", credentialRevision: CredentialRevision(),
                 itemID: "fixture", deliveryMode: .directFile, purpose: .subtitle,
                 resource: try AuthenticatedHTTPResource(pathBase: .configuredBaseURL, path: name)
             )
@@ -658,7 +658,7 @@ final class NativeSubtitlePresentationTests: XCTestCase {
         defer { server.stop() }
         let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/master.m3u8"))
         let locator = try AuthenticatedHTTPPlaybackLocator(
-            provider: .jellyfin, accountID: "fixture", credentialRevision: CredentialRevision(),
+            provider: .iptv, accountID: "fixture", credentialRevision: CredentialRevision(),
             itemID: "fixture", deliveryMode: .directFile, purpose: .subtitle,
             resource: try AuthenticatedHTTPResource(pathBase: .configuredBaseURL, path: "full.vtt")
         )

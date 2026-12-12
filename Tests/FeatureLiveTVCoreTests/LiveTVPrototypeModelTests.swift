@@ -92,7 +92,7 @@ final class LiveTVPrototypeModelTests: XCTestCase {
         )
         let model = LiveTVPrototypeModel(channels: [
             grouped, searchChannel("world", 2, "World", category: "Sports"),
-            searchChannel("news", 3, "Daily News", category: "News", source: .jellyfin)
+            searchChannel("news", 3, "Daily News", category: "News", source: .iptv)
         ], preferencesStore: HiddenChannelsFixtureStore())
         XCTAssertEqual(model.categoryChannelCount(nil), 3)
         XCTAssertEqual(model.categoryChannelCount("Sports"), 2)
@@ -103,7 +103,7 @@ final class LiveTVPrototypeModelTests: XCTestCase {
         XCTAssertEqual(model.visibleChannels.count, 1)
         XCTAssertEqual(model.categoryChannelCount("Sports"), 2)
         XCTAssertEqual(model.categoryChannelCount("News"), 2)
-        model.source = .jellyfin
+        model.source = .iptv
         XCTAssertEqual(model.categoryChannelCount(nil), 1)
         XCTAssertEqual(model.browsingCategories.map(\.name), ["News"])
         model.source = nil
@@ -154,7 +154,7 @@ final class LiveTVPrototypeModelTests: XCTestCase {
         let model = LiveTVPrototypeModel(channels: [
             searchChannel("local", 1, "Arena", category: "Sports", sourceID: "first", language: "en", country: "US"),
             searchChannel("world", 2, "World", category: "World Sports", sourceID: "second", language: "fr", country: "FR"),
-            searchChannel("server", 3, "Stadium", category: "Live Sports", source: .jellyfin, sourceID: "server")
+            searchChannel("server", 3, "Stadium", category: "Live Sports", source: .iptv, sourceID: "server")
         ], preferencesStore: HiddenChannelsFixtureStore())
         model.query = "sports"
         XCTAssertEqual(model.matchingCategories, ["Live Sports", "Sports", "World Sports"])
@@ -494,7 +494,7 @@ final class LiveTVPrototypeModelTests: XCTestCase {
         model.sort = .name
         model.query = "CINÉMA"
         model.category = "Movies"
-        model.source = .jellyfin
+        model.source = .iptv
         model.favoritesOnly = true
 
         XCTAssertEqual(model.visibleChannels.map(\.name), ["Cinema Club"])
@@ -1028,7 +1028,7 @@ final class LiveTVPrototypeModelTests: XCTestCase {
         let model = LiveTVPrototypeModel(channels: original)
         let replacement = LiveTVPrototypeChannel(
             id: original[1].id, number: 3, name: "Replacement channel", category: "Movies",
-            symbol: "film", accent: 2, source: .plex, tagline: "Replacement",
+            symbol: "film", accent: 2, source: .iptv, tagline: "Replacement",
             logoURL: URL(string: "https://example.test/logo.png"),
             streamURL: URL(string: "https://example.test/stream.m3u8"),
             guideID: "replacement-guide", guideName: "Replacement guide",

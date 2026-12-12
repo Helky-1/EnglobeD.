@@ -101,14 +101,14 @@ public enum StremioMapping {
             parentTitle: seriesTitle,
             seasonNumber: video.season,
             episodeNumber: video.episode,
+            releaseDate: isFuture ? nil : released,
             seriesID: seriesID,
             seasonID: StremioSeasonID.make(seriesID: seriesID, season: season),
-            releaseDate: isFuture ? nil : released,
             isPlayed: false,
             posterURL: url(video.thumbnail),
             providerIDs: providerIDs(for: video.id),
-            sourceAccountID: accountID,
             locallyValidatedPlayableSource: !isFuture,
+            sourceAccountID: accountID,
             scheduledAirDate: isFuture ? released : nil
         )
         if isFuture {

@@ -64,7 +64,7 @@ final class MultiSourceRowTests: XCTestCase {
     }
 
     func testSavedQueriesAgreeAcrossPreviewHomeAndBrowseForNativeFeeds() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv] {
             let provider = MultiSourceProvider(kind: kind, memberCount: 137)
             let account = ResolvedAccount(account: .init(id: "account", from: provider.session), provider: provider)
             let sources: [HomeContentSource] = [
@@ -396,7 +396,7 @@ final class MultiSourceRowTests: XCTestCase {
     }
 
     func testEveryProviderFeedUsesNativeIDsAndInterleavesInHomeAndBrowse() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv] {
             let provider = MultiSourceProvider(kind: kind)
             let account = ResolvedAccount(account: .init(id: "account", from: provider.session), provider: provider)
             let feeds: [HomeContentSource.Feed] = [
@@ -613,7 +613,7 @@ private actor MultiSourceProvider: HomeLibraryRecentInventoryProviding, Watchlis
     private var newMovie: [MediaItem] = []
     var catalogWaiters: [CheckedContinuation<Void, Never>] = []
 
-    init(kind: ProviderKind = .jellyfin, catalogDelay: Duration = .zero, memberCount: Int = 8,
+    init(kind: ProviderKind = .iptv, catalogDelay: Duration = .zero, memberCount: Int = 8,
          latestGate: AsyncStream<Void>? = nil, collectionGate: AsyncStream<Void>? = nil) {
         self.kind = kind
         self.catalogDelay = catalogDelay

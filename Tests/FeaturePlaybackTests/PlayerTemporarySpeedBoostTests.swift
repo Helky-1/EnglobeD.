@@ -10,7 +10,7 @@ import UIKit
 @MainActor
 final class PlayerTemporarySpeedBoostTests: XCTestCase {
     func testHoldRestoresSelectedSpeedWithoutPersistingForBothProviders() async {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             for selected in [1.0, 1.5] {
                 let (model, engine, preferences) = makeModel(speed: selected, kind: kind)
                 XCTAssertNil(model.beginTemporarySpeedBoost(), "Bring-up is not active playback")
@@ -320,7 +320,7 @@ final class PlayerTemporarySpeedBoostTests: XCTestCase {
 
     private func makeModel(
         speed: Double = 1,
-        kind: ProviderKind = .jellyfin,
+        kind: ProviderKind = .iptv,
         replacement: SpeedBoostEngine? = nil,
         settings: PlaybackSettings = .default
     ) -> (PlayerViewModel, SpeedBoostEngine, SpeedBoostPreferences) {

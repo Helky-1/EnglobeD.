@@ -872,9 +872,9 @@ private struct SongPreviewPlayer: View {
 
 private struct SongPreviewProvider: MediaProvider {
     let origin: URL
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     let session = UserSession(
-        server: .init(id: "preview", name: "Preview", baseURL: URL(string: "https://fixture.invalid")!, provider: .jellyfin),
+        server: .init(id: "preview", name: "Preview", baseURL: URL(string: "https://fixture.invalid")!, provider: .iptv),
         userID: "viewer", userName: "Viewer", deviceID: "preview", accessToken: "fixture"
     )
     func libraries() async throws -> [MediaLibrary] { [] }

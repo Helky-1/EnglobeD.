@@ -36,7 +36,7 @@ final class HomeLiveTVPersistenceTests: XCTestCase {
         XCTAssertTrue(store.load().isEmpty)
     }
 
-    private func account(kind: ProviderKind = .plex) -> Account {
+    private func account(kind: ProviderKind = .iptv) -> Account {
         Account(
             id: "account",
             server: MediaServer(

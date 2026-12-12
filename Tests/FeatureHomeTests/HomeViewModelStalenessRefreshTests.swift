@@ -62,7 +62,7 @@ final class HomeViewModelStalenessRefreshTests: XCTestCase {
         policy: ContinueWatchingPolicy
     ) -> HomeViewModel {
         let server = MediaServer(
-            id: "srv", name: "S", baseURL: URL(string: "http://host")!, provider: .jellyfin
+            id: "srv", name: "S", baseURL: URL(string: "http://host")!, provider: .iptv
         )
         let account = Account(id: "acct", server: server, userID: "u", userName: "U", deviceID: "d")
         return HomeViewModel(
@@ -151,10 +151,10 @@ final class HomeViewModelStalenessRefreshTests: XCTestCase {
 /// Counts resume fetches so a test can tell "Home asked the servers" apart from
 /// "Home decided not to bother".
 private final class CountingResumeProvider: MediaProvider, @unchecked Sendable {
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let session = UserSession(
         server: MediaServer(
-            id: "srv", name: "S", baseURL: URL(string: "http://host")!, provider: .jellyfin
+            id: "srv", name: "S", baseURL: URL(string: "http://host")!, provider: .iptv
         ),
         userID: "u",
         userName: "User",

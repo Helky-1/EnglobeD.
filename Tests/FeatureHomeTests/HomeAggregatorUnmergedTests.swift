@@ -30,7 +30,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
             resumePosition: 300, isPlayed: true, libraryID: "L1"
         )
         let source = MediaSourceRef(
-            accountID: "acct", itemID: movie.id, kind: .movie, providerKind: .silo,
+            accountID: "acct", itemID: movie.id, kind: .movie, providerKind: .twitch,
             resumePosition: 300, isPlayed: true
         )
         let visibility = HomeLibraryVisibility(hideWatchedRecentlyAdded: true)
@@ -342,7 +342,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
         let account = resolved("acct", provider: UnmergedStub())
         let definitions = ["shown", "hidden", "disabled"].map {
             HomeServerRowDefinition(
-                accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+                accountID: "acct", serverName: "Server", providerKind: .iptv,
                 section: .init(id: $0, kind: .recommendations,
                                libraryID: $0 == "disabled" ? "L2" : "L1")
             )
@@ -375,7 +375,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
     func testNativeRowsBatchByAccountAndLibraryWithoutChangingRowOrder() async {
         let definitions = ["one", "two", "three"].enumerated().map { index, id in
             HomeServerRowDefinition(
-                accountID: "acct", serverName: "Server", providerKind: .plex,
+                accountID: "acct", serverName: "Server", providerKind: .stremio,
                 section: .init(id: id, kind: .recommendations, libraryID: index < 2 ? "L1" : "L2")
             )
         }
@@ -396,7 +396,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
     func testAdaptiveCombinedLayoutFetchesBothServersNativeDefaultsAlongsideCommonRows() async {
         let definitions = ["a", "b"].map { account in
             HomeServerRowDefinition(
-                accountID: account, serverName: account, providerKind: .jellyfin,
+                accountID: account, serverName: account, providerKind: .iptv,
                 section: .init(id: "picks", kind: .recommendations, libraryID: "L1")
             )
         }
@@ -427,7 +427,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
 
     func testNativeSectionFailureIsNotASuccessfulEmptyRow() async {
         let definition = HomeServerRowDefinition(
-            accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            accountID: "acct", serverName: "Server", providerKind: .iptv,
             section: .init(id: "offline", kind: .recommendations)
         )
         let provider = UnmergedStub(nativeError: .serverUnreachable)
@@ -455,7 +455,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
         ]
         for (failure, outcome) in cases {
             let definition = HomeServerRowDefinition(
-                accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+                accountID: "acct", serverName: "Server", providerKind: .iptv,
                 section: .init(id: "picks", kind: .recommendations, libraryID: "L1")
             )
             let visibility: HomeLibraryVisibility
@@ -506,7 +506,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
 
     func testNativeNextUpSuppliesDetailHintsAndRespondsToWatchMutations() async {
         let definition = HomeServerRowDefinition(
-            accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            accountID: "acct", serverName: "Server", providerKind: .iptv,
             section: .init(id: "next", kind: .nextUp)
         )
         let episode = MediaItem(id: "episode", title: "Next episode", kind: .episode, seriesID: "show")
@@ -533,11 +533,11 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
         let next = MediaItem(id: "next", title: "Next episode", kind: .episode, libraryID: "shows")
         let blocked = MediaItem(id: "blocked", title: "Excluded", kind: .episode, libraryID: "blocked")
         let definitions: [HomeServerRowDefinition] = [
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "resume", kind: .continueWatching)),
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "nextUp", kind: .nextUp)),
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "picks", kind: .recommendations))
         ]
         for preset in HomeRowCustomization.Defaults.allCases {
@@ -575,9 +575,9 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
         let resume = item("resume")
         let next = MediaItem(id: "next", title: "Next episode", kind: .episode)
         let definitions: [HomeServerRowDefinition] = [
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "resume", kind: .continueWatching)),
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "nextUp", kind: .nextUp))
         ]
         let provider = UnmergedStub(
@@ -610,13 +610,13 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
         let resume = MediaItem(id: "resume", title: "Resume", kind: .movie, resumePosition: 60, libraryID: "hidden")
         let next = MediaItem(id: "next", title: "Next", kind: .episode, libraryID: "hidden")
         let definitions: [HomeServerRowDefinition] = [
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "resume", kind: .continueWatching)),
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "next", kind: .nextUp)),
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "picks", kind: .recommendations)),
-            .init(accountID: "acct", serverName: "Server", providerKind: .jellyfin,
+            .init(accountID: "acct", serverName: "Server", providerKind: .iptv,
                   section: .init(id: "scoped-next", kind: .nextUp, libraryID: "hidden"))
         ]
         let provider = UnmergedStub(
@@ -743,7 +743,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
         MediaLibrary(id: id, title: title, kind: kind)
     }
     private func resolved(_ id: String, provider: any MediaProvider) -> ResolvedAccount {
-        let server = MediaServer(id: "srv-\(id)", name: "S", baseURL: URL(string: "http://host")!, provider: .jellyfin)
+        let server = MediaServer(id: "srv-\(id)", name: "S", baseURL: URL(string: "http://host")!, provider: .iptv)
         let account = Account(id: id, server: server, userID: "u-\(id)", userName: "U", deviceID: "d-\(id)")
         return ResolvedAccount(account: account, provider: provider)
     }
@@ -756,7 +756,7 @@ final class HomeAggregatorUnmergedTests: XCTestCase {
 /// the scoped fetch path; when it's empty the stub behaves Plex-style (the flat
 /// `continueWatching` feed already carries `libraryID`).
 private final class UnmergedStub: MediaProvider, @unchecked Sendable {
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let session: UserSession
     private let stubbedLibraries: [MediaLibrary]
     private let stubbedContinueWatching: [MediaItem]
@@ -811,7 +811,7 @@ private final class UnmergedStub: MediaProvider, @unchecked Sendable {
         self.nativeError = nativeError
         self.enrichRecentlyAdded = enrichRecentlyAdded
         self.session = UserSession(
-            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin),
+            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv),
             userID: "u", userName: "User", deviceID: "d", accessToken: "TOKEN"
         )
     }

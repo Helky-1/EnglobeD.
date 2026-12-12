@@ -21,7 +21,7 @@ final class DiscoveredLibrariesStoreTests: XCTestCase {
         let store = DiscoveredLibrariesStore()
         store.finishRefresh(with: [], unreachableAccountIDs: ["old"], failures: ["old": .unauthorized])
         let cached = AggregatedLibrary(
-            accountID: "new", accountName: "Viewer", serverName: "Server", providerKind: .plex,
+            accountID: "new", accountName: "Viewer", serverName: "Server", providerKind: .stremio,
             library: .init(id: "movies", title: "Movies", kind: .movie)
         )
         store.seed(libraries: [cached], cachedAccountIDs: ["new"], accountIDs: ["new"])
@@ -36,7 +36,7 @@ final class DiscoveredLibrariesStoreTests: XCTestCase {
             accountID: "existing",
             accountName: "Existing",
             serverName: "Server",
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
         )
         let store = DiscoveredLibrariesStore()

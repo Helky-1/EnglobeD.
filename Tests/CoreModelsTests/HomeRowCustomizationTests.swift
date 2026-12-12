@@ -42,7 +42,7 @@ final class HomeRowCustomizationTests: XCTestCase {
         XCTAssertNil(section.contentKey)
         section.contentKey = "/library/sections/1/all?sort=addedAt:desc"
         let definition = HomeServerRowDefinition(
-            accountID: "plex", serverName: "Server", providerKind: .plex, section: section
+            accountID: "plex", serverName: "Server", providerKind: .stremio, section: section
         )
         let settings = HomeRowCustomization(defaults: .custom, serverRows: [definition])
         let restored = try JSONDecoder().decode(
@@ -53,13 +53,13 @@ final class HomeRowCustomizationTests: XCTestCase {
     }
 
     func testSectionCatalogPreservesEveryProviderAndDeduplicatesNativeRows() {
-        let kinds: [ProviderKind] = [.jellyfin, .emby, .plex, .silo, .mediaShare]
+        let kinds: [ProviderKind] = [.iptv, .iptv, .iptv, .twitch, .iptv]
         let libraries = kinds.flatMap { kind in
             [library(kind.rawValue, "movies", provider: kind),
              library(kind.rawValue, "shows", provider: kind, kind: .series)]
         }
         let native = HomeServerRowDefinition(
-            accountID: "silo", serverName: "Silo", providerKind: .silo,
+            accountID: "silo", serverName: "Silo", providerKind: .twitch,
             section: .init(id: "native", kind: .nextUp)
         )
         let catalog = HomeSectionCatalog(libraries: libraries, serverRows: [native, native])
@@ -69,7 +69,7 @@ final class HomeRowCustomizationTests: XCTestCase {
             XCTAssertTrue(catalog.choices.contains { $0.id == .library(source.key, kind: .recentlyAdded) })
             XCTAssertEqual(
                 catalog.choices.contains { $0.id == .library(source.key, kind: .nextUp) },
-                [.jellyfin, .emby, .mediaShare].contains(source.providerKind) && source.library.kind == .series
+                [.iptv, .iptv, .iptv].contains(source.providerKind) && source.library.kind == .series
             )
         }
         XCTAssertTrue(catalog.choices.contains { $0.id == .liveTV })
@@ -131,7 +131,7 @@ final class HomeRowCustomizationTests: XCTestCase {
     func testSectionCatalogExcludesDisabledLibraryAndRetiredChoices() {
         let source = library("a", "movies")
         let native = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .jellyfin,
+            accountID: "a", serverName: "Server", providerKind: .iptv,
             section: .init(id: "latest", kind: .recentlyAdded, libraryID: "movies")
         )
         let catalog = HomeSectionCatalog(libraries: [source], serverRows: [native])
@@ -142,7 +142,7 @@ final class HomeRowCustomizationTests: XCTestCase {
     }
 
     private func library(
-        _ account: String, _ id: String, provider: ProviderKind = .emby, kind: MediaItemKind = .movie
+        _ account: String, _ id: String, provider: ProviderKind = .iptv, kind: MediaItemKind = .movie
     ) -> AggregatedLibrary {
         AggregatedLibrary(
             accountID: account, accountName: account, serverName: "Server",
@@ -233,11 +233,11 @@ final class HomeRowCustomizationTests: XCTestCase {
         XCTAssertEqual(visibility.requestedRowKinds(for: movies), [.recentlyAdded])
         XCTAssertEqual(visibility.requestedRowKinds(for: shows), [.recentlyAdded])
         XCTAssertEqual(
-            visibility.requestedRowKinds(for: library("b", "movies", provider: .plex)),
+            visibility.requestedRowKinds(for: library("b", "movies", provider: .stremio)),
             [.recentlyAdded, .hubs]
         )
         XCTAssertEqual(
-            LibraryHomeRowKind.available(for: library("a", "files", provider: .mediaShare)),
+            LibraryHomeRowKind.available(for: library("a", "files", provider: .iptv)),
             [.recentlyAdded]
         )
         XCTAssertFalse(visibility.isGlobalRowEnabled(.recentlyAdded))
@@ -251,7 +251,7 @@ final class HomeRowCustomizationTests: XCTestCase {
     func testNextUpMergeWorksWithEveryPresetAndRestoresSavedRows() throws {
         let shows = library("a", "shows", kind: .series)
         let next = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .jellyfin,
+            accountID: "a", serverName: "Server", providerKind: .iptv,
             section: .init(id: "native-next", kind: .nextUp)
         )
         let choices = HomeRowChoice.shared + HomeRowChoice.baseRows(for: shows)
@@ -294,7 +294,7 @@ final class HomeRowCustomizationTests: XCTestCase {
     func testEditingWhileMergedPreservesNativeAndLibraryNextUpPositionsAndHiddenChoices() {
         let shows = library("a", "shows", kind: .series)
         let next = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .jellyfin,
+            accountID: "a", serverName: "Server", providerKind: .iptv,
             section: .init(id: "native-next", kind: .nextUp)
         )
         let libraryNext = HomeRowID.library(shows.key, kind: .nextUp)
@@ -461,7 +461,7 @@ final class HomeRowCustomizationTests: XCTestCase {
     }
 
     func testHidingEveryKnownPlexRecommendationStopsItsRequests() {
-        let source = library("a", "movies", provider: .plex)
+        let source = library("a", "movies", provider: .stremio)
         let ids = ["one", "two"].map { HomeRowID.library(key: source.key, section: $0) }
         let visibility = HomeLibraryVisibility(
             rowCustomization: .init(order: ids, hidden: Set(ids))

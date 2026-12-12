@@ -125,7 +125,7 @@ struct NativeSidebarDetailFixture: View {
             let art = await ProductionHomeState.artwork(name: "sidebar-detail", size: CGSize(width: 240, height: 360), color: .systemIndigo)
             let provider = ProductionHomeProvider(poster: art, backdrop: art, logo: art)
             let registry = ProviderRegistry()
-            registry.register(.jellyfin) { _ in provider }
+            registry.register(.iptv) { _ in provider }
             let accounts = AccountStore(secureStore: InMemorySecureStore())
             let account = Account(id: "home-fixture", from: provider.session)
             try! accounts.add(account, token: "fixture")
@@ -1770,7 +1770,7 @@ private struct ProductionHomeProvider: MediaProvider, WatchlistProviding {
     }
     var showsSeriesHubs: Bool { ProcessInfo.processInfo.arguments.contains("--showcase-series-hubs") }
     var hasCarouselEpisode: Bool { ProcessInfo.processInfo.arguments.contains("--carousel-episode") }
-    var kind: ProviderKind { showsSeriesHubs || hasCarouselEpisode ? .plex : .jellyfin }
+    var kind: ProviderKind { showsSeriesHubs || hasCarouselEpisode ? .iptv : .iptv }
     var session: UserSession {
         UserSession(
             server: MediaServer(id: "home-fixture", name: "Fixture", baseURL: backdrop, provider: kind),

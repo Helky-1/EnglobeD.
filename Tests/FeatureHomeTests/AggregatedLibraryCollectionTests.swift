@@ -13,7 +13,7 @@ final class AggregatedLibraryCollectionTests: XCTestCase {
             collection("12", title: "A cuts"),
             MediaItem(id: "member", title: "B movie", kind: .movie)
         ])
-        let info = SourceServerInfo(providerKind: .plex, serverName: "Server", serverID: "same-server")
+        let info = SourceServerInfo(providerKind: .stremio, serverName: "Server", serverID: "same-server")
         let provider = AggregatedLibraryProvider(sources: [
             .init(accountID: "first", containerID: "first-library", provider: first, kind: .movie),
             .init(accountID: "second", containerID: "second-library", provider: second, kind: .movie)
@@ -200,10 +200,10 @@ final class AggregatedLibraryCollectionTests: XCTestCase {
 }
 
 private actor CollectionSourceFixture: MediaProvider, CapabilityReporting {
-    nonisolated let kind: ProviderKind = .plex
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let capabilities: ProviderCapability
     nonisolated let session = UserSession(
-        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.test")!, provider: .plex),
+        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.test")!, provider: .stremio),
         userID: "viewer", userName: "Viewer", deviceID: "device", accessToken: "fixture"
     )
     private var collectionItems: [MediaItem]

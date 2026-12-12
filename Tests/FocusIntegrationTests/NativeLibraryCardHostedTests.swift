@@ -19,7 +19,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
         let library = AggregatedLibrary(
-            accountID: "fixture", accountName: "Viewer", serverName: "Server", providerKind: .jellyfin,
+            accountID: "fixture", accountName: "Viewer", serverName: "Server", providerKind: .iptv,
             library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
         )
         let host = UIHostingController(rootView: AnyView(EmptyView()))
@@ -2247,7 +2247,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         let account = Account(id: UUID().uuidString, from: provider.session)
         let library = AggregatedLibrary(
             accountID: account.id, accountName: "Viewer", serverName: "Server",
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
         )
         let source = LibraryArtworkSource(
@@ -2353,7 +2353,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         var rendered: [Data] = []
         for transport in [MediaShareTransportKind.smb, .webDAV, .nfs] {
             let renderer = ImageRenderer(content:
-                ProviderBrandMark(provider: .mediaShare, size: 32, mediaShareTransport: transport)
+                ProviderBrandMark(provider: .iptv, size: 32, mediaShareTransport: transport)
             )
             rendered.append(try XCTUnwrap(renderer.uiImage?.pngData()))
         }
@@ -2369,7 +2369,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         let metrics = PlozzMetrics(density: .standard)
         func fixture(
             _ name: String, focused: Bool = false, direction: LayoutDirection = .leftToRight,
-            provider: ProviderKind = .jellyfin, transport: MediaShareTransportKind? = nil
+            provider: ProviderKind = .iptv, transport: MediaShareTransportKind? = nil
         ) -> some View {
             SystemPosterCaption(
                 title: .content(name), subtitle: "Server", reservesSubtitleSpace: true,
@@ -2439,14 +2439,14 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         }
         var transports: [Data] = []
         for provider in ProviderKind.allCases {
-            let kinds: [MediaShareTransportKind?] = provider == .mediaShare ? [.smb, .webDAV, .nfs] : [nil]
+            let kinds: [MediaShareTransportKind?] = provider == .iptv ? [.smb, .webDAV, .nfs] : [nil]
             for transport in kinds {
                 host.rootView = fixture("Movies", provider: provider, transport: transport)
                 try await Task.sleep(for: .milliseconds(100))
                 let caption = try XCTUnwrap(descendant(SystemPosterCaption.CaptionView.self, in: window))
                 XCTAssertNotNil(caption.providerBadge)
                 let image = snapshot(window)
-                if provider == .mediaShare { transports.append(try XCTUnwrap(image.pngData())) }
+                if provider == .iptv { transports.append(try XCTUnwrap(image.pngData())) }
                 let attachment = XCTAttachment(image: image)
                 attachment.name = "library-caption-\(provider.rawValue)-\(transport?.rawValue ?? "")"
                 attachment.lifetime = .keepAlways
@@ -2512,7 +2512,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
             for transport in [MediaShareTransportKind.smb, .webDAV, .nfs, .sftp, .ftp] {
                 let renderer = ImageRenderer(content:
                     ProviderBrandMark(
-                        provider: .mediaShare, size: size, showsBackground: false,
+                        provider: .iptv, size: size, showsBackground: false,
                         mediaShareTransport: transport
                     )
                 )
@@ -2535,9 +2535,9 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         }
         let renderer = ImageRenderer(content:
             HStack(spacing: 24) {
-                ProviderBrandMark(provider: .mediaShare, size: 76, showsBackground: false, mediaShareTransport: .smb)
-                ProviderBrandMark(provider: .mediaShare, size: 76, showsBackground: false, mediaShareTransport: .webDAV)
-                ProviderBrandMark(provider: .jellyfin, size: 76, showsBackground: false)
+                ProviderBrandMark(provider: .iptv, size: 76, showsBackground: false, mediaShareTransport: .smb)
+                ProviderBrandMark(provider: .iptv, size: 76, showsBackground: false, mediaShareTransport: .webDAV)
+                ProviderBrandMark(provider: .iptv, size: 76, showsBackground: false)
             }
             .padding(24)
             .background(.gray)
@@ -2574,7 +2574,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         let libraries = (0..<6).map {
             AggregatedLibrary(
                 accountID: "fixture", accountName: "Viewer", serverName: "Server",
-                providerKind: .jellyfin,
+                providerKind: .iptv,
                 library: MediaLibrary(id: String($0), title: "Library \($0)", kind: .movie, imageURL: url)
             )
         }
@@ -2711,7 +2711,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
                 let synthesized = style == .system && aspect == "landscape"
                 let aggregated = AggregatedLibrary(
                     accountID: "fixture", accountName: "Viewer", serverName: "Fixture server",
-                    providerKind: aspect == "transparent" ? .emby : .jellyfin,
+                    providerKind: aspect == "transparent" ? .iptv : .iptv,
                     library: MediaLibrary(
                         id: aspect, title: synthesized ? "Untranslated fallback" : "Movies", kind: .movie,
                         synthesizedName: synthesized ? .movies : nil, imageURL: url
@@ -3030,11 +3030,11 @@ private struct BrowseArtworkHostedPage: View {
 
 private struct BrowseArtworkHostedProvider: MediaProvider {
     let mediaItem: MediaItem
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let session = UserSession(
         server: MediaServer(
             id: "browse-artwork", name: "Server", baseURL: URL(string: "https://example.invalid")!,
-            provider: .jellyfin
+            provider: .iptv
         ),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: ""
     )
@@ -3054,11 +3054,11 @@ private struct BrowseArtworkHostedProvider: MediaProvider {
 
 private struct LibraryCollageHostedProvider: MediaProvider {
     let posterURL: URL
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let session = UserSession(
         server: MediaServer(
             id: "server", name: "Server", baseURL: URL(string: "https://example.invalid")!,
-            provider: .jellyfin
+            provider: .iptv
         ),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: ""
     )

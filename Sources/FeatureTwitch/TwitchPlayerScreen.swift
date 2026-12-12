@@ -33,7 +33,9 @@ public struct TwitchPlayerScreen<Player: View>: View {
         ZStack {
             Color.black.ignoresSafeArea()
             switch session.phase {
-            case .idle, .resolving(let step):
+            case .idle:
+                resolvingView("")
+            case .resolving(let step):
                 resolvingView(step)
             case .ready:
                 playerChrome

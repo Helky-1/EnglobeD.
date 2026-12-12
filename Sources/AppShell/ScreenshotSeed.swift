@@ -111,35 +111,7 @@ enum ScreenshotSeed {
             return
         }
         #endif
-        guard let host = environment["PLOZZ_SHOTS_NFS_HOST"],
-              let export = environment["PLOZZ_SHOTS_NFS_EXPORT"],
-              !host.isEmpty,
-              !export.isEmpty
-        else { return }
-
-        guard appState.accountsProviders.accounts.isEmpty else { return }
-
-        let port = environment["PLOZZ_SHOTS_NFS_PORT"].flatMap(Int.init)
-        let name = environment["PLOZZ_SHOTS_NFS_NAME"] ?? ""
-
-        appState.didConfigureNFSShare(
-            host: host,
-            port: port,
-            exportPath: export,
-            displayName: name
-        )
-
-        appState.confirmFirstRunProfile()
-        appState.finishThemeSelection()
-        FeatureIntroductionStore().markCompleted(.navigationStyles)
-        appState.finishNavigationSelection()
-
-        // Subtitles on. A shot of the subtitle style editor with no caption
-        // under it shows the controls and none of what they control, which is
-        // the whole point of that screen — and whether a caption happens to be
-        // burned in otherwise depends on whether the file's track is flagged
-        // default, which varies per title.
-        appState.profileSettings.subtitleBehaviorModel.settings.subtitleMode = .all
+        // NFS / media-share screenshot seeding is out of Englobed scope.
         #endif
     }
 

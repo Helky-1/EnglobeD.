@@ -219,9 +219,9 @@ private struct LibraryHeldScrollProvider: MediaProvider, CapabilityReporting {
     var capabilities: ProviderCapability {
         collectionsEnabled ? [.video, .libraryCollections, .videoPlaylists] : [.video]
     }
-    let kind: ProviderKind = .plex
+    let kind: ProviderKind = .iptv
     let session = UserSession(
-        server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.test")!, provider: .plex),
+        server: MediaServer(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.test")!, provider: .stremio),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
     )
 

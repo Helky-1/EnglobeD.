@@ -16,7 +16,7 @@ final class HomeViewModelLoadIfNeededTests: XCTestCase {
         provider: FakeMediaProvider,
         currentDisabled: @escaping () -> Set<String>
     ) -> HomeViewModel {
-        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin)
+        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv)
         let account = Account(id: "a", server: server, userID: "u", userName: "Me", deviceID: "d")
         let resolved = ResolvedAccount(account: account, provider: provider)
         return HomeViewModel(
@@ -62,7 +62,7 @@ final class HomeViewModelLoadIfNeededTests: XCTestCase {
     func testPreparedServerLayoutDoesNotRepeatLoadButAnExternalLayoutChangeDoes() async {
         var visibility = HomeLibraryVisibility.default
         let provider = FakeMediaProvider(allItems: [])
-        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin)
+        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv)
         let account = Account(id: "a", server: server, userID: "u", userName: "Me", deviceID: "d")
         var preparations = 0
         let vm = HomeViewModel(
@@ -92,7 +92,7 @@ final class HomeViewModelLoadIfNeededTests: XCTestCase {
     func testMergeFlipTriggersReload() async {
         var merge = true
         let provider = FakeMediaProvider(allItems: [])
-        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin)
+        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv)
         let account = Account(id: "a", server: server, userID: "u", userName: "Me", deviceID: "d")
         let resolved = ResolvedAccount(account: account, provider: provider)
         let vm = HomeViewModel(

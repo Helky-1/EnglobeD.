@@ -39,14 +39,14 @@ final class DetailOpenEnvironmentTests: XCTestCase {
             accountID: "remote",
             itemID: "remote-series",
             kind: .series,
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             locality: .local
         )
         let local = MediaSourceRef(
             accountID: "local",
             itemID: "local-series",
             kind: .series,
-            providerKind: .plex,
+            providerKind: .stremio,
             locality: .remote
         )
 
@@ -123,7 +123,7 @@ final class DetailOpenEnvironmentTests: XCTestCase {
             accountID: "plex-account",
             itemID: "local-rating-key",
             kind: .movie,
-            providerKind: .plex
+            providerKind: .stremio
         )
 
         XCTAssertFalse(DetailOpenEnvironment.isDiscovery(

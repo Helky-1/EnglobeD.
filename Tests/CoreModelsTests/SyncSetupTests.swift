@@ -88,13 +88,13 @@ final class SyncSetupTests: XCTestCase {
     func testDescriptorFromAccountCarriesNoSecretAndKeepsIdentity() {
         let server = MediaServer(
             id: "srv1", name: "Home", baseURL: url("https://jelly.example.com"),
-            provider: .jellyfin, connectionURLs: [url("https://jelly.example.com"), url("http://192.168.1.9:8096")]
+            provider: .iptv, connectionURLs: [url("https://jelly.example.com"), url("http://192.168.1.9:8096")]
         )
         let account = Account(id: "acc1", server: server, userID: "u1", userName: "Brandon", deviceID: "dev-A")
         let desc = SyncedAccountDescriptor(account: account)
 
         XCTAssertEqual(desc.id, "acc1")
-        XCTAssertEqual(desc.provider, .jellyfin)
+        XCTAssertEqual(desc.provider, .iptv)
         XCTAssertEqual(desc.serverID, "srv1")
         XCTAssertEqual(desc.userName, "Brandon")
         XCTAssertEqual(desc.candidateBaseURLs.count, 2)
@@ -116,7 +116,7 @@ final class SyncSetupTests: XCTestCase {
             id: "share:smb://nas/media#guest",
             name: configuration.name,
             baseURL: url("smb://nas/media"),
-            provider: .mediaShare,
+            provider: .iptv,
             mediaShareLibraryConfiguration: configuration
         )
         let descriptor = SyncedAccountDescriptor(
@@ -145,7 +145,7 @@ final class SyncSetupTests: XCTestCase {
           "id":"share:smb://nas/media#guest",
           "name":"Media",
           "baseURL":"smb://nas/media",
-          "provider":"mediaShare"
+          "provider":"iptv"
         }
         """
 
@@ -160,7 +160,7 @@ final class SyncSetupTests: XCTestCase {
     func testLibraryConfigurationChangeIsMeaningfulForSync() {
         let base = SyncedAccountDescriptor(
             id: "share:smb://nas/media#guest",
-            provider: .mediaShare,
+            provider: .iptv,
             serverID: "share:smb://nas/media#guest",
             serverName: "Media",
             userID: "guest",
@@ -189,7 +189,7 @@ final class SyncSetupTests: XCTestCase {
         let configuration = MediaShareLibraryConfiguration(name: "Anime", contentType: .anime)
         let server = MediaServer(
             id: "share:anime", name: "Anime", baseURL: url("webdav+https://nas/media"),
-            provider: .mediaShare, mediaShareLibraryConfiguration: configuration
+            provider: .iptv, mediaShareLibraryConfiguration: configuration
         )
         let descriptor = SyncedAccountDescriptor(account: Account(
             id: server.id, server: server, userID: "guest", userName: "", deviceID: "device"
@@ -222,7 +222,7 @@ final class SyncSetupTests: XCTestCase {
     // MARK: Deterministic account ids (holistic cross-device duplicate prevention)
 
     func testStableIDIsDeterministicForTokenProviders() {
-        let server = MediaServer(id: "plex-machine-1", name: "Brandoland", baseURL: url("https://plex.example"), provider: .plex)
+        let server = MediaServer(id: "plex-machine-1", name: "Brandoland", baseURL: url("https://plex.example"), provider: .stremio)
         let s1 = UserSession(server: server, userID: "u-brandon", userName: "brandon", deviceID: "dev-A", accessToken: "tok1")
         let s2 = UserSession(server: server, userID: "u-brandon", userName: "brandon", deviceID: "dev-B", accessToken: "tok2")
         // Same server+user on two devices / two sign-ins → SAME id (so re-adding
@@ -231,21 +231,21 @@ final class SyncSetupTests: XCTestCase {
     }
 
     func testStableIDDistinguishesUsersServersAndProviders() {
-        let plex = MediaServer(id: "srv", name: "S", baseURL: url("https://x"), provider: .plex)
-        let jelly = MediaServer(id: "srv", name: "S", baseURL: url("https://x"), provider: .jellyfin)
+        let plex = MediaServer(id: "srv", name: "S", baseURL: url("https://x"), provider: .stremio)
+        let jelly = MediaServer(id: "srv", name: "S", baseURL: url("https://x"), provider: .iptv)
         func sid(_ server: MediaServer, _ user: String) -> String {
             Account.stableID(for: UserSession(server: server, userID: user, userName: user, deviceID: "d", accessToken: "t"))
         }
         XCTAssertNotEqual(sid(plex, "a"), sid(plex, "b"))     // different user
         XCTAssertNotEqual(sid(plex, "a"), sid(jelly, "a"))    // different provider
-        let plex2 = MediaServer(id: "srv2", name: "S", baseURL: url("https://x"), provider: .plex)
+        let plex2 = MediaServer(id: "srv2", name: "S", baseURL: url("https://x"), provider: .stremio)
         XCTAssertNotEqual(sid(plex, "a"), sid(plex2, "a"))    // different server
     }
 
     func testStableIDPreservesMediaShareIdentity() {
         // Media shares keep their existing deterministic id (server.id) so persisted
         // credentials aren't orphaned.
-        let share = MediaServer(id: "share:nfs://host:2049/media#guest", name: "Media", baseURL: url("nfs://host/media"), provider: .mediaShare)
+        let share = MediaServer(id: "share:nfs://host:2049/media#guest", name: "Media", baseURL: url("nfs://host/media"), provider: .iptv)
         let session = UserSession(server: share, userID: "guest", userName: "guest", deviceID: "d", accessToken: "")
         XCTAssertEqual(Account.stableID(for: session), "share:nfs://host:2049/media#guest")
     }
@@ -258,7 +258,7 @@ final class SyncSetupTests: XCTestCase {
 
         // A synced descriptor tries to introduce an attacker origin.
         let desc = SyncedAccountDescriptor(
-            id: "acc1", provider: .jellyfin, serverID: "srv1", serverName: "Home",
+            id: "acc1", provider: .iptv, serverID: "srv1", serverName: "Home",
             userID: "u1", userName: "Brandon",
             candidateBaseURLs: [url("https://jelly.example.com"), url("https://evil.example.net")]
         )
@@ -272,7 +272,7 @@ final class SyncSetupTests: XCTestCase {
     func testPendingDeviceMayUseAllCandidatesForFreshSignIn() {
         let auth = LocalAuthorization(id: "acc1", state: .pending, deviceID: "dev-B")
         let desc = SyncedAccountDescriptor(
-            id: "acc1", provider: .plex, serverID: "srv1", serverName: "Home",
+            id: "acc1", provider: .stremio, serverID: "srv1", serverName: "Home",
             userID: "u1", userName: "Brandon",
             candidateBaseURLs: [url("https://plex.example.com"), url("http://10.0.0.5:32400")]
         )
@@ -287,7 +287,7 @@ final class SyncSetupTests: XCTestCase {
             LocalAuthorization.origin(of: url("http://192.168.1.9:8096"))
         ]
         let desc = SyncedAccountDescriptor(
-            id: "acc1", provider: .jellyfin, serverID: "srv1", serverName: "Home",
+            id: "acc1", provider: .iptv, serverID: "srv1", serverName: "Home",
             userID: "u1", userName: "Brandon",
             candidateBaseURLs: [url("https://jelly.example.com"), url("http://192.168.1.9:8096")]
         )

@@ -1,3 +1,9 @@
+# Englobed lean CI — PR / push gate for sideload delivery.
+#
+# Goal: keep PR feedback fast (compile + deterministic guards). Full package and
+# hosted-focus suites live in ci-full.yml (manual / nightly). IPA delivery is
+# Build IPA (workflow_dispatch / tags) or Codemagic englobed-tvos — not this file.
+
 name: CI
 
 on:
@@ -95,7 +101,7 @@ jobs:
       - name: Localization source snapshot
         run: |
           python3 tools/l10n-export-source.py .build/ci-scratch/plozz-l10n-delta.json \
-            --missing-for nl \
+            --missing-for fr \
             --check-snapshot
 
       - name: Retain preflight diagnostics
@@ -162,121 +168,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  package-tests:
-    name: Package tests (${{ matrix.shard }}/3)
-    needs: guards
-    runs-on: xcode-27
-    # GitHub caps a job at 3600s and free runners routinely lost the single
-    # 80-minute matrix job to it. Three shards; together with the two focus
-    # shards this is five macOS jobs, the free-plan concurrency limit.
-    timeout-minutes: 80
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-
-      - name: Prepare isolated build and caches
-        id: prepare
-        uses: ./.github/actions/ci-prepare
-        with:
-          lane: package-tests
-
-      - name: Run package test shard ${{ matrix.shard }} of 3
-        run: |
-          # macOS runners ship bash 3.2: no readarray/mapfile.
-          SELECTED=( $(python3 tools/ci-shards.py package --index "${{ matrix.shard }}" --count 3) )
-          echo "Shard ${{ matrix.shard }}/3: ${#SELECTED[@]} test targets"
-          python3 tools/run-bounded.py 3600 "package test shard" -- \
-            tools/run-tests.sh "${SELECTED[@]}"
-
-      - name: Save successful trusted caches
-        if: ${{ success() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-        uses: ./.github/actions/ci-save
-        with:
-          lane: package-tests
-          build-key: ${{ steps.prepare.outputs.build-key }}
-          build-hit: ${{ steps.prepare.outputs.build-hit }}
-          build-paths: ${{ steps.prepare.outputs.build-paths }}
-
-      - name: Retain test diagnostics
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: package-tests-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: |
-            .build/ci-logs/package-tests
-            .build/test-results
-          if-no-files-found: ignore
-          retention-days: 7
-
-  hosted-focus:
-    name: Hosted focus tests (${{ matrix.shard }}/2)
-    needs: guards
-    runs-on: xcode-27
-    # The whole suite used to run in one 240-minute job, which the runner cap
-    # killed. The focus scheme has a single test bundle, so shards are test
-    # classes, derived from project.yml plus the sources by tools/ci-shards.py.
-    # A cold hosted build alone can take over an hour on a fork cache; keep the
-    # job inside the runner cap with room for setup and diagnostics.
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-
-      - name: Prepare isolated build and caches
-        id: prepare
-        uses: ./.github/actions/ci-prepare
-        with:
-          lane: hosted-focus
-
-      - name: Run hosted focus shard ${{ matrix.shard }} of 3
-        env:
-          PLOZZ_FOCUS_BUILD_TIMEOUT: "5400"
-          PLOZZ_FOCUS_TEST_TIMEOUT: "4800"
-        run: |
-          SELECTED=( $(python3 tools/ci-shards.py focus --index "${{ matrix.shard }}" --count 2) )
-          echo "Shard ${{ matrix.shard }}/2: ${#SELECTED[@]} test classes"
-          tools/run-focus-tests.sh "${SELECTED[@]}"
-
-      - name: Save successful trusted caches
-        if: ${{ success() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-        uses: ./.github/actions/ci-save
-        with:
-          lane: hosted-focus
-          build-key: ${{ steps.prepare.outputs.build-key }}
-          build-hit: ${{ steps.prepare.outputs.build-hit }}
-          build-paths: ${{ steps.prepare.outputs.build-paths }}
-
-      - name: Retain test diagnostics
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: hosted-focus-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: |
-            .build/ci-logs/hosted-focus
-            .build/focus-test-results
-          if-no-files-found: ignore
-          retention-days: 7
-
   # Keep the existing required-check name. Default `needs` handling would skip
   # this job after a failed/cancelled preflight, which must never look green.
   build-and-test:
     name: Build and test tvOS app
-    needs: [guards, app-build, package-tests, hosted-focus]
+    needs: [guards, app-build]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require every CI lane to succeed
+      - name: Require lean CI lanes to succeed
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
@@ -285,7 +186,7 @@ jobs:
           import os
           import sys
 
-          expected = {"guards", "app-build", "package-tests", "hosted-focus"}
+          expected = {"guards", "app-build"}
           needs = json.loads(os.environ["NEEDS_JSON"])
           if set(needs) != expected:
               sys.exit("Missing or unexpected CI dependency")
@@ -293,5 +194,7 @@ jobs:
                     if result.get("result") != "success"}
           if failed:
               sys.exit(f"CI lanes did not all succeed: {failed}")
-          print("All guards, app compilation, full package tests, and hosted tests passed.")
+          print("Lean CI passed: guards + tvOS simulator build.")
+          print("Full package/focus suites: workflow CI Full (manual/nightly).")
+          print("IPA: workflow Build IPA or Codemagic englobed-tvos.")
           PY

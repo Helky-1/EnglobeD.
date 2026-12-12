@@ -64,7 +64,7 @@ final class LibraryInventoryStoreTests: XCTestCase {
             { (account: inout Account) in account.id = "other" },
             { (account: inout Account) in account.server.id = "other" },
             { (account: inout Account) in account.userID = "other" },
-            { (account: inout Account) in account.server.provider = .emby },
+            { (account: inout Account) in account.server.provider = .iptv },
             { (account: inout Account) in account.server.baseURL = URL(string: "https://other.invalid")! },
             { (account: inout Account) in account.credentialRevision = CredentialRevision() }
         ] {
@@ -75,7 +75,7 @@ final class LibraryInventoryStoreTests: XCTestCase {
         XCTAssertNil(store.load(for: account(source.account, revision: CredentialRevision())))
 
         var plex = source.account
-        plex.server.provider = .plex
+        plex.server.provider = .iptv
         let viewer = account(plex, viewer: "child", revision: CredentialRevision())
         _ = try await store.refresh(for: viewer) { [.init(id: "kids", title: "Kids", kind: .movie)] }
         XCTAssertEqual(
@@ -138,7 +138,7 @@ final class LibraryInventoryStoreTests: XCTestCase {
             MediaLibrary(id: "shows", title: "Shows", kind: .series)
         ]
         let localLibraries = [serverLibraries[0], MediaLibrary(id: "offline.movies", title: "Downloads", kind: .movie)]
-        for kind in [ProviderKind.jellyfin, .emby, .plex] {
+        for kind in [ProviderKind.iptv, .iptv, .stremio] {
             var metadata = account().account
             metadata.server.provider = kind
             let online = account(metadata)
@@ -242,7 +242,7 @@ final class LibraryInventoryStoreTests: XCTestCase {
         sharesInventory: Bool = true
     ) -> ResolvedAccount {
         let metadata = metadata ?? Account(
-            server: .init(id: "server", name: "Server", baseURL: URL(string: "https://fixture.invalid")!, provider: .jellyfin),
+            server: .init(id: "server", name: "Server", baseURL: URL(string: "https://fixture.invalid")!, provider: .iptv),
             userID: "viewer", userName: "Viewer", deviceID: "fixture"
         )
         return .init(

@@ -4,7 +4,7 @@ import XCTest
 final class LocalRemuxModelsTests: XCTestCase {
     private func descriptor(video: MediaSourceMetadata.VideoStream) throws -> LocalRemuxSourceDescriptor {
         LocalRemuxSourceDescriptor(
-            itemID: "item", provider: .jellyfin,
+            itemID: "item", provider: .iptv,
             originalSource: .publicURL(try SecretFreeURLSource(url: URL(string: "https://example.test/movie.mkv")!)),
             sourceMetadata: .init(container: "mkv", video: video)
         )

@@ -167,17 +167,17 @@ final class HomeContentStoreTests: XCTestCase {
         [
             AggregatedLibrary(
                 accountID: "plex", accountName: "Viewer", serverName: "Plex",
-                providerKind: .plex,
+                providerKind: .stremio,
                 library: MediaLibrary(id: "plex:collections:1", title: "Collections in Movies", kind: .collection)
             ),
             AggregatedLibrary(
                 accountID: "plex", accountName: "Viewer", serverName: "Plex",
-                providerKind: .plex,
+                providerKind: .stremio,
                 library: MediaLibrary(id: "1", title: "Movies", kind: .movie)
             ),
             AggregatedLibrary(
                 accountID: "emby", accountName: "Viewer", serverName: "Emby",
-                providerKind: .emby,
+                providerKind: .iptv,
                 library: MediaLibrary(id: "boxsets", title: "Collections", kind: .collection)
             )
         ]

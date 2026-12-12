@@ -128,8 +128,17 @@ public actor AddonAggregator {
             }
         }
 
+        let transport = self.transport
+        let cache = self.cache
+        let logger = self.logger
         let results = await mapJobs(jobs, id: { $0.addon.manifest.id }) { job in
-            let client = self.makeClient(for: job.addon)
+            let client = AddonClient(
+                transportURL: job.addon.transportUrl,
+                transport: transport,
+                cache: cache,
+                logger: logger,
+                addonID: job.addon.manifest.id
+            )
             return try await client.catalog(
                 type: job.catalog.type,
                 id: job.catalog.id,
@@ -175,8 +184,17 @@ public actor AddonAggregator {
                 idPrefix: id
             )
         }
+        let transport = self.transport
+        let cache = self.cache
+        let logger = self.logger
         let results = await mapJobs(capable, id: { $0.manifest.id }) { addon in
-            let client = self.makeClient(for: addon)
+            let client = AddonClient(
+                transportURL: addon.transportUrl,
+                transport: transport,
+                cache: cache,
+                logger: logger,
+                addonID: addon.manifest.id
+            )
             return try await client.subtitles(type: type, id: id, extra: extra)
         }
         var items: [SubtitleItem] = []
@@ -204,8 +222,17 @@ public actor AddonAggregator {
                 idPrefix: id
             )
         }
+        let transport = self.transport
+        let cache = self.cache
+        let logger = self.logger
         let results = await mapJobs(capable, id: { $0.manifest.id }) { addon -> AddonStreams in
-            let client = self.makeClient(for: addon)
+            let client = AddonClient(
+                transportURL: addon.transportUrl,
+                transport: transport,
+                cache: cache,
+                logger: logger,
+                addonID: addon.manifest.id
+            )
             let streams = try await client.streams(type: type, id: id)
             let resolved = streams.map { stream in
                 ResolvedStream(
@@ -309,12 +336,15 @@ public actor AddonAggregator {
         id: String,
         extra: [String: String] = [:]
     ) async -> AggregatedResult<MetaPreview> {
+        let transport = self.transport
+        let cache = self.cache
+        let logger = self.logger
         let results = await mapJobs(transportURLs, id: { $0 }) { urlString in
             let client = AddonClient(
                 transportURL: urlString,
-                transport: self.transport,
-                cache: self.cache,
-                logger: self.logger
+                transport: transport,
+                cache: cache,
+                logger: logger
             )
             return try await client.catalog(type: type, id: id, extra: extra)
         }
@@ -326,12 +356,15 @@ public actor AddonAggregator {
         type: String,
         id: String
     ) async -> StreamResolution {
+        let transport = self.transport
+        let cache = self.cache
+        let logger = self.logger
         let results = await mapJobs(transportURLs, id: { $0 }) { urlString -> AddonStreams in
             let client = AddonClient(
                 transportURL: urlString,
-                transport: self.transport,
-                cache: self.cache,
-                logger: self.logger
+                transport: transport,
+                cache: cache,
+                logger: logger
             )
             let manifest = try await client.manifest()
             let streams = try await client.streams(type: type, id: id)

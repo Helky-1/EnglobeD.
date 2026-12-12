@@ -162,8 +162,9 @@ final class OnboardingFlowTests: XCTestCase {
     }
 
     func testCompletedStoreMigrationWritesFlagForExistingUser() {
-        let defaults = UserDefaults(suiteName: "englobeD.onboarding.tests.\(UUID().uuidString)")!
-        defer { defaults.removePersistentDomain(forName: defaults.suiteName!) }
+        let suiteName = "englobeD.onboarding.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = OnboardingCompletedStore(defaults: defaults)
         XCTAssertFalse(store.hasStoredValue)
         XCTAssertFalse(store.isCompleted)
@@ -180,16 +181,18 @@ final class OnboardingFlowTests: XCTestCase {
     }
 
     func testCompletedStoreMigrationNoOpWhenSignedOut() {
-        let defaults = UserDefaults(suiteName: "englobeD.onboarding.tests.\(UUID().uuidString)")!
-        defer { defaults.removePersistentDomain(forName: defaults.suiteName!) }
+        let suiteName = "englobeD.onboarding.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = OnboardingCompletedStore(defaults: defaults)
         XCTAssertFalse(store.migrateIfNeeded(isSignedIn: false))
         XCTAssertFalse(store.hasStoredValue)
     }
 
     func testCompletedStoreDoesNotRemigrate() {
-        let defaults = UserDefaults(suiteName: "englobeD.onboarding.tests.\(UUID().uuidString)")!
-        defer { defaults.removePersistentDomain(forName: defaults.suiteName!) }
+        let suiteName = "englobeD.onboarding.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = OnboardingCompletedStore(defaults: defaults)
         store.setCompleted(false)
         XCTAssertFalse(store.migrateIfNeeded(isSignedIn: true))

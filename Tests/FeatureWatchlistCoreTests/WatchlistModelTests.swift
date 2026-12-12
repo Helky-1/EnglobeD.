@@ -926,7 +926,7 @@ final class WatchlistModelTests: XCTestCase {
             presentation: MediaAliasPresentation(title: "Newer", year: 2021)
         )
         let binding = MediaAliasProviderBindingKey(
-            providerKind: .plex,
+            providerKind: .stremio,
             accountDescriptorID: "account",
             providerItemID: "global"
         )!

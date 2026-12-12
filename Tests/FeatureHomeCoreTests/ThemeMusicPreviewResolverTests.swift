@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class ThemeMusicPreviewResolverTests: XCTestCase {
     func testFindsThemeThroughEitherProviderAndUsesSeriesForEpisodes() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv] {
             let provider = PreviewProvider(kind: kind, themeID: "series")
             let episode = MediaItem(id: "episode", title: "Episode", kind: .episode, seriesID: "series")
                 .taggingSource("active")
@@ -19,7 +19,7 @@ final class ThemeMusicPreviewResolverTests: XCTestCase {
     }
 
     func testSkipsOtherAccountsAndDeduplicatesSeriesLookups() async throws {
-        let provider = PreviewProvider(kind: .plex, themeID: "movie")
+        let provider = PreviewProvider(kind: .iptv, themeID: "movie")
         let hidden = MediaItem(id: "private", title: "Private", kind: .movie).taggingSource("other")
         let series = MediaItem(id: "series", title: "Series", kind: .series).taggingSource("active")
         let episode = MediaItem(id: "episode", title: "Episode", kind: .episode, seriesID: "series")
@@ -35,7 +35,7 @@ final class ThemeMusicPreviewResolverTests: XCTestCase {
     }
 
     func testNoThemeLookupIsBoundedAndMissingContentNeedsNoProviderRequest() async throws {
-        let provider = PreviewProvider(kind: .jellyfin)
+        let provider = PreviewProvider(kind: .iptv)
         let items = (0..<20).map {
             MediaItem(id: "\($0)", title: "Movie", kind: .movie).taggingSource("active")
         }
@@ -54,7 +54,7 @@ final class ThemeMusicPreviewResolverTests: XCTestCase {
     }
 
     func testProviderFailureIsNotReportedAsNoAvailableTheme() async throws {
-        let provider = PreviewProvider(kind: .plex, shouldFail: true)
+        let provider = PreviewProvider(kind: .iptv, shouldFail: true)
         do {
             _ = try await ThemeMusicPreviewResolver.resolve(
                 content: .init(latest: [MediaItem(id: "movie", title: "Movie", kind: .movie).taggingSource("active")]),

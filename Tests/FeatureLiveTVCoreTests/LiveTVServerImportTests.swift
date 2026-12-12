@@ -185,7 +185,7 @@ final class LiveTVServerImportTests: XCTestCase {
         let secondProvider = ServerImportProvider(channels: [channel()], programs: [program()])
         let contexts = [
             first.accountID: authorized(first, firstProvider),
-            second.accountID: authorized(second, secondProvider, kind: .plex)
+            second.accountID: authorized(second, secondProvider, kind: .iptv)
         ]
         let imports = LiveTVPrototypeImportModel(
             configuration: LiveTVSourcesConfiguration(servers: [first, second]),
@@ -303,7 +303,7 @@ final class LiveTVServerImportTests: XCTestCase {
             availability: ServerLiveTVAvailability(status: .unsupportedPlaybackMode, channelCount: 1),
             channels: [channel()], programs: [program()]
         )
-        let context = authorized(server, provider, kind: .plex)
+        let context = authorized(server, provider, kind: .iptv)
         let imports = LiveTVPrototypeImportModel(
             configuration: LiveTVSourcesConfiguration(servers: [server]), serverProviderResolver: { _ in context }
         )
@@ -601,7 +601,7 @@ final class LiveTVServerImportTests: XCTestCase {
         let saved = try XCTUnwrap(store.load())
 
         func seeded(_ snapshot: LiveTVLastSeenSnapshot, _ source: LiveTVServerSource,
-                    kind: LiveTVPrototypeSource = .jellyfin) async -> Int {
+                    kind: LiveTVPrototypeSource = .iptv) async -> Int {
             let started = expectation(description: "Lineup read suspended")
             let provider = ServerImportProvider(channels: lineup, suspended: .channels, started: started)
             let context = authorized(source, provider, kind: kind)
@@ -621,11 +621,11 @@ final class LiveTVServerImportTests: XCTestCase {
         XCTAssertEqual(seededForSameAccount, 1)
         let seededForOtherAccount = await seeded(saved, source(accountID: "other"))
         XCTAssertEqual(seededForOtherAccount, 0)
-        let seededForOtherKind = await seeded(saved, server, kind: .plex)
+        let seededForOtherKind = await seeded(saved, server, kind: .iptv)
         XCTAssertEqual(seededForOtherKind, 0)
         let entry = saved.sources[0].entries[0]
         let renamed = LiveTVLastSeenSnapshot(sources: [.init(
-            sourceID: server.id, accountID: server.accountID, kind: .jellyfin,
+            sourceID: server.id, accountID: server.accountID, kind: .iptv,
             entries: [.init(nativeID: "another", channel: entry.channel)], viewerScopeID: saved.sources[0].viewerScopeID
         )], browse: saved.browse)
         let seededWithChangedIdentifier = await seeded(renamed, server)
@@ -634,7 +634,7 @@ final class LiveTVServerImportTests: XCTestCase {
 
     func testLastSeenRowsDistinguishEffectiveViewerChangesFromSessionRotationForPlexJellyfinAndEmby() async throws {
         let server = source()
-        for kind: LiveTVPrototypeSource in [.plex, .jellyfin, .emby] {
+        for kind: LiveTVPrototypeSource in [.iptv, .plozz] {
             let store = LastSeenMemoryStore()
             let firstContext = authorized(
                 server, ServerImportProvider(channels: [channel()]), kind: kind,
@@ -681,7 +681,7 @@ final class LiveTVServerImportTests: XCTestCase {
 
     func testLegacyAndEmptySnapshotViewerScopesCannotRestoreRows() throws {
         let server = source()
-        for kind: LiveTVPrototypeSource in [.plex, .jellyfin, .emby] {
+        for kind: LiveTVPrototypeSource in [.iptv, .plozz] {
             let context = authorized(server, ServerImportProvider(channels: [channel()]), kind: kind)
             let catalog = try LiveTVServerCatalog(source: server, context: context, channels: [channel()])
             let entry = LiveTVLastSeenSnapshot.Entry(nativeID: "native", channel: catalog.channels[0])
@@ -707,12 +707,12 @@ final class LiveTVServerImportTests: XCTestCase {
     func testViewerChangeWhileSnapshotLoadIsSuspendedRejectsPreviousRows() async throws {
         let server = source()
         let oldContext = authorized(
-            server, ServerImportProvider(channels: [channel()]), kind: .plex,
+            server, ServerImportProvider(channels: [channel()]), kind: .iptv,
             authorizationID: "home-one-session", viewerScopeID: "home-one"
         )
         let catalog = try LiveTVServerCatalog(source: server, context: oldContext, channels: [channel()])
         let rows = LiveTVLastSeenSnapshot(sources: [.init(
-            sourceID: server.id, accountID: server.accountID, kind: .plex,
+            sourceID: server.id, accountID: server.accountID, kind: .iptv,
             entries: [.init(nativeID: "native", channel: catalog.channels[0])], viewerScopeID: "home-one"
         )], browse: .init(categories: ["Live TV"], categoryCounts: ["Live TV": 1], totalCount: 1))
         let loadStarted = expectation(description: "Snapshot load suspended")
@@ -728,7 +728,7 @@ final class LiveTVServerImportTests: XCTestCase {
         let reload = Task { await imports.reload(into: model, forceServerRefresh: false) }
         await fulfillment(of: [loadStarted], timeout: 2)
         authorization.contexts[server.accountID] = authorized(
-            server, provider, kind: .plex, authorizationID: "home-two-session", viewerScopeID: "home-two"
+            server, provider, kind: .iptv, authorizationID: "home-two-session", viewerScopeID: "home-two"
         )
         await store.resume()
         await fulfillment(of: [lineupStarted], timeout: 2)
@@ -1076,7 +1076,7 @@ final class LiveTVServerImportTests: XCTestCase {
 
     private func authorized(
         _ source: LiveTVServerSource, _ provider: ServerImportProvider,
-        kind: LiveTVPrototypeSource = .jellyfin, authorizationID: String = "active-profile",
+        kind: LiveTVPrototypeSource = .iptv, authorizationID: String = "active-profile",
         viewerScopeID: String? = "same-profile-account-server-viewer"
     ) -> LiveTVAuthorizedServerProvider {
         LiveTVAuthorizedServerProvider(

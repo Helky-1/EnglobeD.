@@ -38,7 +38,7 @@ final class CollectionSectionLoadingTests: XCTestCase {
     }
 
     func testBothProvidersKeepCollectionOrderAndBoundRequests() async throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let provider = SectionProvider(kind: kind)
             let account = ResolvedAccount(account: Account(id: "account", from: provider.session), provider: provider)
             var section = section()
@@ -127,7 +127,7 @@ final class CollectionSectionLoadingTests: XCTestCase {
 
     func testServerCollectionCoversUseUniformAutoShapeAndPerRowOverrides() throws {
         let definition = HomeServerRowDefinition(
-            accountID: "account", serverName: "Server", providerKind: .jellyfin,
+            accountID: "account", serverName: "Server", providerKind: .iptv,
             section: .init(id: "recent-collections", kind: .recentlyAdded, title: "Movie Collections")
         )
         let covers = (0..<3).map {
@@ -199,7 +199,7 @@ final class CollectionSectionLoadingTests: XCTestCase {
 
     @MainActor
     func testHomeDiagnosticsPublishFailureEmptyAndRecoveryForBothProviders() async throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let provider = SectionProvider(kind: kind, failure: .serverUnreachable)
             let account = ResolvedAccount(account: Account(id: "account", from: provider.session), provider: provider)
             let settings = visibility(section())
@@ -275,7 +275,7 @@ final class CollectionSectionLoadingTests: XCTestCase {
         let provider = SectionProvider()
         let account = ResolvedAccount(account: Account(id: "account", from: provider.session), provider: provider)
         let library = AggregatedLibrary(
-            accountID: "account", accountName: "Viewer", serverName: "Server", providerKind: .plex,
+            accountID: "account", accountName: "Viewer", serverName: "Server", providerKind: .stremio,
             library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
         )
         let recent = HomeRowID.library(library.key, kind: .recentlyAdded)
@@ -312,10 +312,10 @@ final class CollectionSectionLoadingTests: XCTestCase {
 
     @MainActor
     func testServerWarningOrderingAndStaleCollectionSourceSuppression() throws {
-        let provider = SectionProvider(kind: .jellyfin)
+        let provider = SectionProvider(kind: .iptv)
         let account = ResolvedAccount(account: Account(id: "account", from: provider.session), provider: provider)
         let server = HomeServerRowDefinition(
-            accountID: "account", serverName: "Server", providerKind: .jellyfin,
+            accountID: "account", serverName: "Server", providerKind: .iptv,
             section: .init(id: "custom", kind: .recommendations, title: "Top picks")
         )
         let section = section()
@@ -352,7 +352,7 @@ private actor SectionProvider: MediaProvider {
     private var pageOverride: MediaPage?
     private(set) var requests: [PageRequest] = []
 
-    init(kind: ProviderKind = .plex, failure: AppError? = nil, pageOverride: MediaPage? = nil, viewer: String = "viewer") {
+    init(kind: ProviderKind = .iptv, failure: AppError? = nil, pageOverride: MediaPage? = nil, viewer: String = "viewer") {
         self.kind = kind
         self.failure = failure
         self.pageOverride = pageOverride

@@ -18,7 +18,7 @@ final class ManualServerConnectionTests: XCTestCase {
             .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
             .clientCertificateRejected, .clientCertificateRequired, .cancelled, .badURL
         ]
-        for provider in [ProviderKind.jellyfin, .emby] {
+        for provider in [ProviderKind.iptv, .iptv] {
             for code in fallbackCodes + terminalCodes {
                 let configuration = URLSessionConfiguration.ephemeral
                 configuration.protocolClasses = [ManualDiscoveryTransportProtocol.self]
@@ -51,7 +51,7 @@ final class ManualServerConnectionTests: XCTestCase {
     }
 
     func testDiagnosticReportRetainsFailedCandidatesAndSuccessfulFallback() async throws {
-        for provider in [ProviderKind.jellyfin, .emby] {
+        for provider in [ProviderKind.iptv, .iptv] {
             let diagnostics = ServerConnectionDiagnostics()
             let http = ManualConnectionHTTP(replies: ["http://private.example:8096": .server])
             let validator = ServerValidator(provider: provider, http: http, diagnostics: diagnostics)
@@ -109,7 +109,7 @@ final class ManualServerConnectionTests: XCTestCase {
     }
 
     func testBareAndHTTPAddressesFindHTTPSBeforeSignInForBothProviders() async throws {
-        for provider in [ProviderKind.jellyfin, .emby] {
+        for provider in [ProviderKind.iptv, .iptv] {
             for raw in ["media.example/jf", "http://media.example/jf"] {
                 let http = ManualConnectionHTTP(replies: ["https://media.example/jf": .server])
                 let store = ManualConnectionStore()
@@ -261,7 +261,7 @@ final class ManualServerConnectionTests: XCTestCase {
     }
 
     private func model(
-        provider: ProviderKind = .jellyfin, http: ManualConnectionHTTP, store: ManualConnectionStore
+        provider: ProviderKind = .iptv, http: ManualConnectionHTTP, store: ManualConnectionStore
     ) -> ServerPickerViewModel {
         ServerPickerViewModel(provider: provider, discovery: NoManualConnectionDiscovery(),
                               validator: ServerValidator(provider: provider, http: http), store: store)

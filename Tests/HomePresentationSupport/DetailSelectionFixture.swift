@@ -30,7 +30,7 @@ struct DetailSelectionFixture: View {
         _probe = State(initialValue: probe)
         let series = ProcessInfo.processInfo.arguments.contains("--selection-series")
         let single = ProcessInfo.processInfo.arguments.contains("--selection-single")
-        let providers = (single ? [ProviderKind.plex] : [.plex, .jellyfin]).map {
+        let providers = (single ? [ProviderKind.stremio] : [.iptv, .iptv]).map {
             DetailSelectionProvider(kind: $0, series: series, probe: probe)
         }
         self.providers = providers

@@ -1,0 +1,118 @@
+# Englobed full validation suite — optional / nightly.
+#
+# Not required for IPA delivery. Run manually or on schedule after the lean CI
+# (ci.yml) is green. Package + hosted-focus shards saturate free-plan macOS
+# concurrency; keep them off the PR critical path.
+
+name: CI Full
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 05:15 UTC — off peak for EU evening sideload work
+    - cron: "15 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-full-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GIT_CONFIG_PARAMETERS: "'safe.bareRepository=all'"
+
+jobs:
+  package-tests:
+    name: Package tests (${{ matrix.shard }}/3)
+    runs-on: xcode-27
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prepare isolated build and caches
+        id: prepare
+        uses: ./.github/actions/ci-prepare
+        with:
+          lane: package-tests
+
+      - name: Run package test shard ${{ matrix.shard }} of 3
+        run: |
+          SELECTED=( $(python3 tools/ci-shards.py package --index "${{ matrix.shard }}" --count 3) )
+          echo "Shard ${{ matrix.shard }}/3: ${#SELECTED[@]} test targets"
+          python3 tools/run-bounded.py 3600 "package test shard" -- \
+            tools/run-tests.sh "${SELECTED[@]}"
+
+      - name: Save successful trusted caches
+        if: ${{ success() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+        uses: ./.github/actions/ci-save
+        with:
+          lane: package-tests
+          build-key: ${{ steps.prepare.outputs.build-key }}
+          build-hit: ${{ steps.prepare.outputs.build-hit }}
+          build-paths: ${{ steps.prepare.outputs.build-paths }}
+
+      - name: Retain test diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-tests-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            .build/ci-logs/package-tests
+            .build/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  hosted-focus:
+    name: Hosted focus tests (${{ matrix.shard }}/2)
+    runs-on: xcode-27
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prepare isolated build and caches
+        id: prepare
+        uses: ./.github/actions/ci-prepare
+        with:
+          lane: hosted-focus
+
+      - name: Run hosted focus shard ${{ matrix.shard }} of 2
+        env:
+          PLOZZ_FOCUS_BUILD_TIMEOUT: "5400"
+          PLOZZ_FOCUS_TEST_TIMEOUT: "4800"
+        run: |
+          SELECTED=( $(python3 tools/ci-shards.py focus --index "${{ matrix.shard }}" --count 2) )
+          echo "Shard ${{ matrix.shard }}/2: ${#SELECTED[@]} test classes"
+          tools/run-focus-tests.sh "${SELECTED[@]}"
+
+      - name: Save successful trusted caches
+        if: ${{ success() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+        uses: ./.github/actions/ci-save
+        with:
+          lane: hosted-focus
+          build-key: ${{ steps.prepare.outputs.build-key }}
+          build-hit: ${{ steps.prepare.outputs.build-hit }}
+          build-paths: ${{ steps.prepare.outputs.build-paths }}
+
+      - name: Retain test diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: hosted-focus-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            .build/ci-logs/hosted-focus
+            .build/focus-test-results
+          if-no-files-found: ignore
+          retention-days: 7

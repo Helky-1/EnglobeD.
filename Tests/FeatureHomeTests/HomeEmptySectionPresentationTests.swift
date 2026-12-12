@@ -6,7 +6,7 @@ import CoreModels
 final class HomeEmptySectionPresentationTests: XCTestCase {
     private func definition(_ id: String, account: String = "server") -> HomeServerRowDefinition {
         .init(
-            accountID: account, serverName: "Media server", providerKind: .silo,
+            accountID: account, serverName: "Media server", providerKind: .twitch,
             section: .init(id: id, kind: .recommendations, title: id)
         )
     }

@@ -59,7 +59,7 @@ final class NavigationDestinationLayoutTests: XCTestCase {
             accountID: "account",
             accountName: "Account",
             serverName: "Server",
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             library: MediaLibrary(
                 id: id,
                 title: id,

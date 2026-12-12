@@ -14,7 +14,7 @@ private enum MultiviewFixtureCatalog {
         LiveTVPrototypeChannel(
             id: "sports-\($0)", number: $0, name: "Sports \($0)",
             category: ProcessInfo.processInfo.arguments.contains("--multiview-categories") && $0 > 2 ? "News" : "Sports",
-            symbol: "tv", accent: $0, source: delaysPreparation && $0 == 2 ? .jellyfin : .iptv, tagline: "",
+            symbol: "tv", accent: $0, source: delaysPreparation && $0 == 2 ? .iptv : .iptv, tagline: "",
             streamURL: URL(string: "https://example.invalid/sports-\($0).m3u8")!,
             configuredSourceID: delaysPreparation && $0 == 2 ? "fixture" : nil
         )
@@ -80,7 +80,7 @@ private final class MultiviewFixtureState {
         makePreparation: { [pendingProvider] in
             LiveTVPlaybackPreparation(serverProviderResolver: { _ in
                 LiveTVAuthorizedServerProvider(
-                    accountID: "fixture", authorizationID: "fixture", kind: .jellyfin,
+                    accountID: "fixture", authorizationID: "fixture", kind: .iptv,
                     provider: pendingProvider
                 )
             })

@@ -21,3 +21,23 @@ public struct DisabledTraktScrobbler: TraktScrobbling {
 public enum TraktScrobbleError: Error, Equatable, Sendable {
     case unidentifiableItem
 }
+
+/// Lightweight identity check used by the watch outbox after TraktService was
+/// removed from Englobed. Mirrors the old `TraktScrobbler.canIdentify` gate so
+/// episode recovery can still pull series provider IDs when needed.
+public enum TraktScrobbleIdentity {
+    public static func canIdentify(_ item: MediaItem) -> Bool {
+        let ids = Dictionary(uniqueKeysWithValues: item.providerIDs.map {
+            ($0.key.lowercased(), $0.value)
+        })
+        let hasExternalID = ["imdb", "tmdb", "tvdb", "trakt"].contains { ids[$0] != nil }
+        switch item.kind {
+        case .movie:
+            return hasExternalID
+        case .episode:
+            return hasExternalID && item.seasonNumber != nil && item.episodeNumber != nil
+        default:
+            return false
+        }
+    }
+}

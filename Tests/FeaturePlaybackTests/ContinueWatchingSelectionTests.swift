@@ -187,9 +187,9 @@ final class ContinueWatchingSelectionTests: XCTestCase {
     }
 
     private struct ContinueWatchingTestProvider: MediaProvider {
-        let kind = ProviderKind.jellyfin
+        let kind = ProviderKind.iptv
         let session = UserSession(
-            server: .init(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.invalid")!, provider: .jellyfin),
+            server: .init(id: "fixture", name: "Fixture", baseURL: URL(string: "https://fixture.invalid")!, provider: .iptv),
             userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
         )
         func libraries() async throws -> [MediaLibrary] { [] }

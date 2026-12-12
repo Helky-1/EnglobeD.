@@ -1,3 +1,4 @@
+import CoreModels
 import EnginePlozzigen
 import FeaturePlayback
 import FeatureTwitch
@@ -51,10 +52,10 @@ private struct TwitchLivePlayerHost: View {
                     onReturnToGuide: {
                         session.cancel()
                     },
-                    isAudible: session.isPlayerAudible,
                     onPlaybackFailed: { _ in
                         session.markEnded(message: "Playback failed.")
-                    }
+                    },
+                    isAudible: session.isPlayerAudible
                 )
                 .id("\(session.stream.id)-\(url.absoluteString)-\(session.selectedQualityID ?? "auto")")
             } else {

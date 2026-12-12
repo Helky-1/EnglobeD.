@@ -5,7 +5,7 @@ import XCTest
 final class AdaptiveHomeDefaultsTests: XCTestCase {
     private func source(
         _ accountID: String, serverID: String = "server", userID: String = "viewer",
-        provider: ProviderKind = .jellyfin
+        provider: ProviderKind = .iptv
     ) -> (ResolvedAccount, AdaptiveHomeProvider) {
         let server = MediaServer(
             id: serverID, name: serverID, baseURL: URL(string: "https://media.example")!,
@@ -154,8 +154,8 @@ final class AdaptiveHomeDefaultsTests: XCTestCase {
     func testChangingViewerClearsPreviousFailureWhileNewRequestIsPending() async {
         let (model, suite) = model()
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let (a, first) = source("a", provider: .plex)
-        let (_, second) = source("a", provider: .plex)
+        let (a, first) = source("a", provider: .stremio)
+        let (_, second) = source("a", provider: .stremio)
         await first.setError(.unauthorized)
         await model.prepareServerDefaults(accounts: [
             ResolvedAccount(account: a.account, provider: first, plexHomeUserID: "first")
@@ -176,8 +176,8 @@ final class AdaptiveHomeDefaultsTests: XCTestCase {
     func testReturningToFreshCacheClearsAnotherViewersFailureWithoutRefetching() async {
         let (model, suite) = model()
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let (a, first) = source("a", provider: .plex)
-        let (_, second) = source("a", provider: .plex)
+        let (a, first) = source("a", provider: .stremio)
+        let (_, second) = source("a", provider: .stremio)
         let firstViewer = ResolvedAccount(account: a.account, provider: first, plexHomeUserID: "first")
         let secondViewer = ResolvedAccount(account: a.account, provider: second, plexHomeUserID: "second")
         let now = Date(timeIntervalSince1970: 1_000)
@@ -194,7 +194,7 @@ final class AdaptiveHomeDefaultsTests: XCTestCase {
     func testPlexHomeViewerChangeInvalidatesFreshLayoutWithUnchangedAccountUser() async {
         let (model, suite) = model()
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let (a, backend) = source("a", provider: .plex)
+        let (a, backend) = source("a", provider: .stremio)
         func viewer(_ id: String) -> ResolvedAccount {
             ResolvedAccount(account: a.account, provider: backend, plexHomeUserID: id)
         }
@@ -216,8 +216,8 @@ final class AdaptiveHomeDefaultsTests: XCTestCase {
     func testEffectiveCredentialChangeCannotJoinOrPublishSupersededDiscovery() async {
         let (model, suite) = model()
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let (a, old) = source("a", provider: .plex)
-        let (_, current) = source("a", provider: .plex)
+        let (a, old) = source("a", provider: .stremio)
+        let (_, current) = source("a", provider: .stremio)
         await old.setLayout(.init(sections: [.init(id: "old", kind: .recommendations)], source: .server))
         await old.suspend()
         let oldRequest = Task { await model.prepareServerDefaults(accounts: [
@@ -243,7 +243,7 @@ final class AdaptiveHomeDefaultsTests: XCTestCase {
     func testEffectiveCredentialRotationInvalidatesFreshLayout() async {
         let (model, suite) = model()
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let (a, backend) = source("a", provider: .plex)
+        let (a, backend) = source("a", provider: .stremio)
         await backend.setLayout(.init(sections: [.init(id: "old", kind: .recommendations)], source: .server))
         await model.prepareServerDefaults(accounts: [a])
         await backend.setLayout(.init(sections: [.init(id: "current", kind: .recommendations)], source: .server))
@@ -258,7 +258,7 @@ final class AdaptiveHomeDefaultsTests: XCTestCase {
     func testSameViewerCacheSurvivesRelaunchAndEphemeralCredentialRevision() async {
         let (model, suite) = model()
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let (a, backend) = source("a", provider: .plex)
+        let (a, backend) = source("a", provider: .stremio)
         await backend.setLayout(.init(sections: [.init(id: "known", kind: .recommendations)], source: .server))
         await model.prepareServerDefaults(accounts: [
             ResolvedAccount(account: a.account, provider: backend, plexHomeUserID: "child")
@@ -280,8 +280,8 @@ final class AdaptiveHomeDefaultsTests: XCTestCase {
     func testReturningToFreshViewerCacheFencesAnotherViewersPendingRequest() async {
         let (model, suite) = model()
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let (a, first) = source("a", provider: .plex)
-        let (_, second) = source("a", provider: .plex)
+        let (a, first) = source("a", provider: .stremio)
+        let (_, second) = source("a", provider: .stremio)
         let firstViewer = ResolvedAccount(account: a.account, provider: first, plexHomeUserID: "first")
         let secondViewer = ResolvedAccount(account: a.account, provider: second, plexHomeUserID: "second")
         await first.setLayout(.init(sections: [.init(id: "first", kind: .recommendations)], source: .server))
@@ -311,8 +311,8 @@ final class AdaptiveHomeDefaultsTests: XCTestCase {
     func testProviderIsPartOfPhysicalServerIdentity() async {
         let (model, suite) = model()
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let (a, _) = source("a", provider: .jellyfin)
-        let (b, _) = source("b", provider: .plex)
+        let (a, _) = source("a", provider: .iptv)
+        let (b, _) = source("b", provider: .stremio)
         await model.prepareServerDefaults(accounts: [a, b])
         XCTAssertEqual(model.visibility.rowCustomization?.resolvedDefaults?.mode, .combined)
     }

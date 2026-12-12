@@ -17,7 +17,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
             transcodeReasons: ["SubtitleCodecNotSupported", "private-token", "SubtitleCodecNotSupported"]
         )
         journal.record(.resolved, session: UUID(), attempt: UUID(),
-                       facts: .init(provider: .jellyfin, request: request))
+                       facts: .init(provider: .iptv, request: request))
         await journal.flush()
         let restored = PlaybackDiagnosticJournal(url: url)
         let report = await restored.report()
@@ -62,7 +62,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
         request.streamingOptions = .init(
             quality: try .custom(maximumHeight: 720, bitrateKbps: 2_345), codec: .preferHEVC
         )
-        let facts = PlaybackDiagnosticJournal.Facts(provider: .plex, engine: .plozzigen, request: request)
+        let facts = PlaybackDiagnosticJournal.Facts(provider: .stremio, engine: .plozzigen, request: request)
         for event: PlaybackDiagnosticJournal.Event in [.requested, .loading, .firstFrame, .stopped] {
             journal.record(event, session: session, attempt: attempt, facts: facts, elapsed: 1.25)
         }
@@ -101,7 +101,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
         )
         journal.record(
             .failureEvidence, session: UUID(), attempt: UUID(),
-            facts: .init(provider: .jellyfin, engine: .native),
+            facts: .init(provider: .iptv, engine: .native),
             failure: .init(.playback(.init(kind: .unknown, domain: .coreMedia, code: -12889))),
             stage: .opening, evidence: evidence
         )
@@ -117,7 +117,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
     func testOlderJournalWithoutOptionalEvidenceAndQualityStillRestores() async throws {
         let url = try location()
         let journal = PlaybackDiagnosticJournal(url: url)
-        journal.record(.failed, session: UUID(), attempt: UUID(), facts: .init(provider: .jellyfin))
+        journal.record(.failed, session: UUID(), attempt: UUID(), facts: .init(provider: .iptv))
         await journal.flush()
         let restored = PlaybackDiagnosticJournal(url: url)
         let report = await restored.report()
@@ -133,14 +133,14 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
         let journal = PlaybackDiagnosticJournal(url: url)
         let bad = PlaybackFailureEvidence(nativeErrors: [.init(domain: "private domain", code: Int.max)])
         journal.record(
-            .failureEvidence, session: UUID(), attempt: UUID(), facts: .init(provider: .jellyfin), evidence: bad
+            .failureEvidence, session: UUID(), attempt: UUID(), facts: .init(provider: .iptv), evidence: bad
         )
         let rejected = await journal.report()
         XCTAssertTrue(rejected.contains("storage=invalidEvidence"))
         XCTAssertTrue(try decode(rejected).entries.isEmpty)
         let entry = PlaybackDiagnosticJournal.Entry(
             timestamp: Date(), build: "62", session: UUID(), attempt: UUID(), event: .failureEvidence,
-            facts: .init(provider: .jellyfin), elapsedMilliseconds: 1, positionSeconds: nil, route: nil, failure: nil,
+            facts: .init(provider: .iptv), elapsedMilliseconds: 1, positionSeconds: nil, route: nil, failure: nil,
             phase: nil, liveFailure: nil, stopReason: nil, stage: .opening, evidence: bad, pipeline: nil
         )
         try JSONEncoder().encode(PlaybackDiagnosticJournal.Journal(entries: [entry])).write(to: url)
@@ -174,7 +174,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
         )
         for elapsed in [Double.nan, .infinity, -1, Double.greatestFiniteMagnitude] {
             journal.record(.failed, session: UUID(), attempt: UUID(),
-                           facts: .init(provider: .emby, request: request), elapsed: elapsed, position: elapsed)
+                           facts: .init(provider: .iptv, request: request), elapsed: elapsed, position: elapsed)
         }
         await journal.flush()
         let report = await journal.report()
@@ -192,7 +192,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
         let url = try location()
         let journal = PlaybackDiagnosticJournal(url: url)
         DispatchQueue.concurrentPerform(iterations: 2_000) { _ in
-            journal.record(.loading, session: UUID(), attempt: UUID(), facts: .init(provider: .plex))
+            journal.record(.loading, session: UUID(), attempt: UUID(), facts: .init(provider: .stremio))
         }
         await journal.flush()
         let value = try decode(await journal.report())
@@ -205,14 +205,14 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
         let url = try location()
         let clock = JournalTestClock()
         let first = PlaybackDiagnosticJournal(url: url, clock: { clock.now() })
-        first.record(.failed, session: UUID(), attempt: UUID(), facts: .init(provider: .jellyfin))
+        first.record(.failed, session: UUID(), attempt: UUID(), facts: .init(provider: .iptv))
         await first.flush()
         clock.advance(PlaybackDiagnosticJournal.retention + 1)
         let restored = PlaybackDiagnosticJournal(url: url, clock: { clock.now() })
         let value = try decode(await restored.report())
         XCTAssertTrue(value.entries.isEmpty)
         XCTAssertEqual(value.discarded, 1)
-        restored.record(.loading, session: UUID(), attempt: UUID(), facts: .init(provider: .plex))
+        restored.record(.loading, session: UUID(), attempt: UUID(), facts: .init(provider: .stremio))
         await restored.flush()
         clock.advance(PlaybackDiagnosticJournal.retention + 1)
         let expired = try decode(await restored.report())
@@ -239,7 +239,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
         let fresh = await journal.report()
         XCTAssertTrue(fresh.contains("storage=ok\n"))
         XCTAssertTrue(try decode(fresh).entries.isEmpty)
-        journal.record(.firstFrame, session: UUID(), attempt: UUID(), facts: .init(provider: .silo), position: 72.9)
+        journal.record(.firstFrame, session: UUID(), attempt: UUID(), facts: .init(provider: .twitch), position: 72.9)
         await journal.flush()
         let restored = PlaybackDiagnosticJournal(url: url)
         let report = await restored.report()
@@ -253,7 +253,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
         let directory = try location()
         try Data("not a directory".utf8).write(to: directory)
         let journal = PlaybackDiagnosticJournal(url: directory.appendingPathComponent("journal.json"))
-        journal.record(.failed, session: UUID(), attempt: UUID(), facts: .init(provider: .plex))
+        journal.record(.failed, session: UUID(), attempt: UUID(), facts: .init(provider: .stremio))
         await journal.flush()
         let report = await journal.report()
         XCTAssertTrue(report.contains("storage=writeFailed"))
@@ -263,7 +263,7 @@ final class PlaybackDiagnosticJournalTests: XCTestCase {
     func testFlushCancelsDelayedWriteRatherThanRecreatingRemovedDirectory() async throws {
         let url = try location()
         let journal = PlaybackDiagnosticJournal(url: url)
-        journal.record(.stopped, session: UUID(), attempt: UUID(), facts: .init(provider: .plex))
+        journal.record(.stopped, session: UUID(), attempt: UUID(), facts: .init(provider: .stremio))
         await journal.flush()
         try FileManager.default.removeItem(at: url)
         try await Task.sleep(for: .milliseconds(350))

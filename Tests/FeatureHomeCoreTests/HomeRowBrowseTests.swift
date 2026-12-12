@@ -29,7 +29,7 @@ final class HomeRowBrowseTests: XCTestCase {
         let provider = BrowseFactoryProvider(all)
         let account = ResolvedAccount(account: Account(id: "account", from: provider.session), provider: provider)
         let server = HomeServerRowDefinition(
-            accountID: "account", serverName: "Server", providerKind: .plex,
+            accountID: "account", serverName: "Server", providerKind: .stremio,
             section: .init(id: "resume", kind: .continueWatching)
         )
         let row = HomePresentationRow(
@@ -57,7 +57,7 @@ final class HomeRowBrowseTests: XCTestCase {
     }
 
     func testBrowserRetainsResolvedCollectionCoverShapeForBothProviders() async throws {
-        for providerKind in [ProviderKind.plex, .jellyfin] {
+        for providerKind in [ProviderKind.stremio, .iptv] {
             let definition = HomeServerRowDefinition(
                 accountID: "account", serverName: "Server", providerKind: providerKind,
                 section: .init(id: "collections", kind: .recommendations, title: "Collections")
@@ -222,7 +222,7 @@ final class HomeRowBrowseTests: XCTestCase {
         let provider = BrowseFactoryProvider(items(65), browseID: browseID)
         let account = ResolvedAccount(account: Account(id: "account", from: provider.session), provider: provider)
         let definition = HomeServerRowDefinition(
-            accountID: "account", serverName: "Server", providerKind: .plex,
+            accountID: "account", serverName: "Server", providerKind: .stremio,
             section: .init(id: "curated", kind: .recommendations, libraryID: "movies", contentKey: "/old-seed")
         )
         let visibility = HomeLibraryVisibility(rowCustomization: .init(
@@ -295,7 +295,7 @@ final class HomeRowBrowseTests: XCTestCase {
                 row = .init(choice: choice, source: .home(.init(kind: .recentlyAdded)))
             case "server":
                 let server = HomeServerRowDefinition(
-                    accountID: "account", serverName: "Server", providerKind: .plex,
+                    accountID: "account", serverName: "Server", providerKind: .stremio,
                     section: .init(id: "latest", kind: .recentlyAdded, libraryID: "movies")
                 )
                 row = .init(choice: .init(serverRow: server), source: .library(HomeServerRow(definition: server).row))
@@ -348,7 +348,7 @@ final class HomeRowBrowseTests: XCTestCase {
     }
 
     private var movieLibrary: AggregatedLibrary {
-        .init(accountID: "account", accountName: "Viewer", serverName: "Server", providerKind: .plex,
+        .init(accountID: "account", accountName: "Viewer", serverName: "Server", providerKind: .stremio,
               library: .init(id: "movies", title: "Movies", kind: .movie))
     }
 
@@ -660,9 +660,9 @@ private actor Pages {
 }
 
 private actor BrowseFactoryProvider: MediaProvider {
-    nonisolated let kind = ProviderKind.plex
+    nonisolated let kind = ProviderKind.stremio
     nonisolated let session = UserSession(
-        server: .init(id: "server", name: "Server", baseURL: URL(string: "https://media.test")!, provider: .plex),
+        server: .init(id: "server", name: "Server", baseURL: URL(string: "https://media.test")!, provider: .stremio),
         userID: "viewer", userName: "Viewer", deviceID: "device", accessToken: "test-token"
     )
     let media: [MediaItem]

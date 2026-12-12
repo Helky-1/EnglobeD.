@@ -11,8 +11,8 @@ final class HomeAggregatorWatchlistTests: XCTestCase {
         let a = WatchlistStub(watchlist: [item("a-w1"), item("a-w2")])
         let b = WatchlistStub(watchlist: [item("b-w1")])
         let accounts = [
-            resolved("acct-a", kind: .jellyfin, provider: a),
-            resolved("acct-b", kind: .jellyfin, provider: b)
+            resolved("acct-a", kind: .iptv, provider: a),
+            resolved("acct-b", kind: .iptv, provider: b)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -27,8 +27,8 @@ final class HomeAggregatorWatchlistTests: XCTestCase {
         let withList = WatchlistStub(watchlist: [item("w1")])
         let without = PlainStub()
         let accounts = [
-            resolved("acct-list", kind: .jellyfin, provider: withList),
-            resolved("acct-plain", kind: .plex, provider: without)
+            resolved("acct-list", kind: .iptv, provider: withList),
+            resolved("acct-plain", kind: .iptv, provider: without)
         ]
 
         let content = await HomeAggregator().content(from: accounts)
@@ -37,7 +37,7 @@ final class HomeAggregatorWatchlistTests: XCTestCase {
 
     func testWatchlistEmptyWhenFetchFails() async {
         let failing = WatchlistStub(watchlist: [], shouldFail: true)
-        let accounts = [resolved("acct-x", kind: .jellyfin, provider: failing)]
+        let accounts = [resolved("acct-x", kind: .iptv, provider: failing)]
         let content = await HomeAggregator().content(from: accounts)
         XCTAssertTrue(content.watchlist.isEmpty)
     }
@@ -55,7 +55,7 @@ final class HomeAggregatorWatchlistTests: XCTestCase {
 
 /// A provider that also conforms to `WatchlistProviding`.
 private final class WatchlistStub: MediaProvider, WatchlistProviding, @unchecked Sendable {
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let session: UserSession
     private let stubbed: [MediaItem]
     private let shouldFail: Bool
@@ -64,7 +64,7 @@ private final class WatchlistStub: MediaProvider, WatchlistProviding, @unchecked
         self.stubbed = watchlist
         self.shouldFail = shouldFail
         self.session = UserSession(
-            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin),
+            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv),
             userID: "u", userName: "User", deviceID: "d", accessToken: "TOKEN"
         )
     }
@@ -91,9 +91,9 @@ private final class WatchlistStub: MediaProvider, WatchlistProviding, @unchecked
 
 /// A provider with no watchlist capability.
 private final class PlainStub: MediaProvider, @unchecked Sendable {
-    let kind: ProviderKind = .plex
+    let kind: ProviderKind = .iptv
     let session = UserSession(
-        server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://host")!, provider: .plex),
+        server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://host")!, provider: .stremio),
         userID: "u", userName: "User", deviceID: "d", accessToken: "TOKEN"
     )
     func libraries() async throws -> [MediaLibrary] { [] }

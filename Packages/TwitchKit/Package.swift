@@ -1,4 +1,4 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2
 import PackageDescription
 
 /// Twitch Helix + Device Flow + HLS proxies / Usher + IRC chat (tvOS).

@@ -135,7 +135,7 @@ final class ScrubPreviewLoaderTests: XCTestCase {
             for: resolvedURL
         )
         let locator = try scrubLocator(
-            provider: .jellyfin,
+            provider: .iptv,
             path: "Videos/item/Trickplay/320/0.jpg"
         )
         let resolver = RecordingScrubResolver(url: resolvedURL)
@@ -172,7 +172,7 @@ final class ScrubPreviewLoaderTests: XCTestCase {
             for: resolvedURL
         )
         let locator = try scrubLocator(
-            provider: .plex,
+            provider: .stremio,
             path: "library/parts/42/indexes/sd"
         )
         let resolver = RecordingScrubResolver(url: resolvedURL)

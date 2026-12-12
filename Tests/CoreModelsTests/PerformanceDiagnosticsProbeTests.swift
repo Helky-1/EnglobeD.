@@ -22,7 +22,7 @@ final class PerformanceDiagnosticsProbeTests: XCTestCase {
             defer { try? FileManager.default.removeItem(at: directory) }
             let url = directory.appendingPathComponent("journal.json")
             let journal = enabled ? PlaybackDiagnosticJournal(url: url) : nil
-            let facts = PlaybackDiagnosticJournal.Facts(provider: .plex, engine: .plozzigen)
+            let facts = PlaybackDiagnosticJournal.Facts(provider: .stremio, engine: .plozzigen)
             let events: [PlaybackDiagnosticJournal.Event] = [
                 .requested, .resolved, .loading, .loaded, .firstFrame,
                 .failed, .compatibilityRetry, .releaseStarted, .releaseFinished, .stopped
@@ -72,7 +72,7 @@ final class PerformanceDiagnosticsProbeTests: XCTestCase {
             defer { diagnostics.stop() }
             var accepted = 0
             for _ in 0..<10_000 {
-                if let span = diagnostics.begin(.serverRequest, provider: .plex, metrics: .init(requests: 1)) {
+                if let span = diagnostics.begin(.serverRequest, provider: .stremio, metrics: .init(requests: 1)) {
                     accepted += 1
                     span.finish(.succeeded, metrics: .init(bytes: 4_096), httpStatus: 200)
                 }
@@ -95,7 +95,7 @@ final class PerformanceDiagnosticsProbeTests: XCTestCase {
         diagnostics.start()
         defer { diagnostics.stop() }
         for _ in 0..<PerformanceDiagnostics.maximumRecent {
-            diagnostics.begin(.serverRequest, provider: .plex)?.finish(.succeeded, httpStatus: 200)
+            diagnostics.begin(.serverRequest, provider: .stremio)?.finish(.succeeded, httpStatus: 200)
             diagnostics.begin(.homePublish)?.finish(.succeeded)
         }
         let home = try XCTUnwrap(diagnostics.beginHomeObservation())
@@ -107,12 +107,12 @@ final class PerformanceDiagnosticsProbeTests: XCTestCase {
         }
         home.stop()
         for _ in 0..<PerformanceDiagnostics.maximumSlow {
-            let span = diagnostics.begin(.homeMerge, provider: .jellyfin, metrics: .init(items: 100))
+            let span = diagnostics.begin(.homeMerge, provider: .iptv, metrics: .init(items: 100))
             clock.advance()
             span?.finish(.succeeded)
         }
         let active = (0..<PerformanceDiagnostics.maximumActive).compactMap { _ in
-            diagnostics.begin(.homeLoad, provider: .plex, metrics: .init(accounts: 4))
+            diagnostics.begin(.homeLoad, provider: .stremio, metrics: .init(accounts: 4))
         }
         defer { active.forEach { $0.finish(.cancelled) } }
         try await PerformanceProbe.measure(self, scenario: "diagnostics-snapshot") {

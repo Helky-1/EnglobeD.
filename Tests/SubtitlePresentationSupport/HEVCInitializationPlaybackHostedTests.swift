@@ -72,7 +72,7 @@ final class HEVCInitializationPlaybackHostedTests: XCTestCase {
         var request = PlaybackRequest(
             item: .init(id: "synthetic-hevc", title: "Synthetic HEVC", kind: .movie, runtime: 6),
             streamURL: base.appendingPathComponent("master.m3u8"),
-            playSessionID: "fixture", isTranscoding: true, sourceProvider: .emby
+            playSessionID: "fixture", isTranscoding: true, sourceProvider: .iptv
         )
         request.streamingOptions = .init(quality: .low)
         request.negotiatedStreamingVideoCodec = .hevc

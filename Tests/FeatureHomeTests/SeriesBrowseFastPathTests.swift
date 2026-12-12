@@ -23,8 +23,8 @@ final class SeriesBrowseFastPathTests: XCTestCase {
     }
 
     func testHomeBatchesParentIDsAcrossRowsWithoutLosingCrossServerMerging() async throws {
-        let first = FakeMediaProvider(allItems: [], kind: .emby, accountID: "first")
-        let second = FakeMediaProvider(allItems: [], kind: .jellyfin, accountID: "second")
+        let first = FakeMediaProvider(allItems: [], kind: .iptv, accountID: "first")
+        let second = FakeMediaProvider(allItems: [], kind: .iptv, accountID: "second")
         let firstEpisode = episode("first-episode", seriesID: "first-show")
         let secondEpisode = episode("second-episode", seriesID: "second-show")
         first.continueWatchingItems = [firstEpisode]
@@ -79,7 +79,7 @@ final class SeriesBrowseFastPathTests: XCTestCase {
 
     func testHomeProvidersWithoutBatchCapabilityKeepTheirExistingIdentityLookup() async {
         let show = MediaItem(id: "show", title: "Show", kind: .series, providerIDs: ["Tvdb": "100"])
-        let provider = FakeMediaProvider(allItems: [show], kind: .plex)
+        let provider = FakeMediaProvider(allItems: [show], kind: .iptv)
         provider.continueWatchingItems = [episode("episode", seriesID: show.id)]
         let content = await HomeAggregator().content(from: [resolved("account", provider: provider)])
         XCTAssertEqual(content.continueWatching.first?.providerIDs["SeriesTvdb"], "100")
@@ -89,7 +89,7 @@ final class SeriesBrowseFastPathTests: XCTestCase {
     func testDetailUsesFreshScopedResumeWithoutRequestingTheGlobalFeed() async {
         let show = MediaItem(id: "show", title: "Show", kind: .series, overview: "Overview")
         let season = MediaItem(id: "season-4", title: "Season 4", kind: .season, seasonNumber: 4)
-        let base = FakeMediaProvider(allItems: [show], kind: .emby)
+        let base = FakeMediaProvider(allItems: [show], kind: .iptv)
         base.childrenByParent = [show.id: [season]]
         let provider = FastBrowseProvider(
             base: base, resume: .success(episode("resume", seriesID: show.id))

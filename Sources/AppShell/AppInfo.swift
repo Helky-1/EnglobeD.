@@ -9,7 +9,7 @@ public enum AppInfo {
     }
 
     /// HTTP User-Agent for outbound requests: `Englobed/x.y (tvOS)`.
-    public static var userAgent: String {
+    public static var userAgent: String {  // l10n:content — technical User-Agent header, never translated
         "Englobed/\(marketingVersion) (tvOS)"
     }
 

@@ -137,7 +137,7 @@ final class NativePlaybackLifecycleTests: XCTestCase {
             item: .init(id: "reopen", title: "Reopen fixture", kind: .movie),
             streamURL: URL(fileURLWithPath: "/dev/null"),
             sourceMetadata: .init(video: .init(codec: "h264")),
-            sourceProvider: .jellyfin
+            sourceProvider: .iptv
         )
     }
 
@@ -145,7 +145,7 @@ final class NativePlaybackLifecycleTests: XCTestCase {
         .init(
             item: .init(id: "replacement", title: "Replacement fixture", kind: .movie),
             playbackSource: .authenticatedHTTP(try .init(
-                provider: .jellyfin, accountID: "fixture", credentialRevision: CredentialRevision(),
+                provider: .iptv, accountID: "fixture", credentialRevision: CredentialRevision(),
                 itemID: "replacement", deliveryMode: .directFile, purpose: .mediaStream,
                 resource: .init(pathBase: .configuredBaseURL, path: "Videos/replacement/stream")
             ))

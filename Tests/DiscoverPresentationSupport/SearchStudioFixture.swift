@@ -2,9 +2,9 @@ import CoreModels
 import Foundation
 
 struct SearchStudioFixture: LibraryStudioProviding {
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     let session = UserSession(server: .init(id: "fixture", name: "Library",
-                                            baseURL: URL(string: "https://studio.example.invalid")!, provider: .jellyfin),
+                                            baseURL: URL(string: "https://studio.example.invalid")!, provider: .iptv),
                               userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture")
     let studio = LibraryStudio(id: "studio", name: "Pixar")
     let movie = MediaItem(id: "up", title: "Up", kind: .movie, libraryID: "movies")

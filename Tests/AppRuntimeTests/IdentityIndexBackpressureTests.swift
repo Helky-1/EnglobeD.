@@ -64,10 +64,10 @@ private final class BackpressureIndexStore: IdentityIndexStoring, @unchecked Sen
 }
 
 private actor ThrottledIndexProvider: MediaProvider {
-    nonisolated let kind = ProviderKind.silo
+    nonisolated let kind = ProviderKind.twitch
     nonisolated let catalogIdentityRequiresEnrichment = true
     nonisolated let session = UserSession(
-        server: .init(id: "silo", name: "Fixture", baseURL: URL(string: "https://silo.test")!, provider: .silo),
+        server: .init(id: "silo", name: "Fixture", baseURL: URL(string: "https://silo.test")!, provider: .twitch),
         userID: "user", userName: "Fixture", deviceID: "fixture", accessToken: "fixture"
     )
     private let failsPage: Bool

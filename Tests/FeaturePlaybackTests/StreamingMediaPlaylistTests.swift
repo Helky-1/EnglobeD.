@@ -184,7 +184,7 @@ final class StreamingMediaPlaylistTests: XCTestCase {
     private func managedRequest() -> PlaybackRequest {
         var request = PlaybackRequest(
             item: .init(id: "item", title: "Fixture", kind: .movie), streamURL: master,
-            playSessionID: "one", isTranscoding: true, sourceProvider: .emby
+            playSessionID: "one", isTranscoding: true, sourceProvider: .iptv
         )
         request.streamingOptions = .init(quality: .low)
         request.streamingSessionID = "one"

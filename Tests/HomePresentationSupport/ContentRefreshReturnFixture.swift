@@ -154,7 +154,7 @@ private final class RefreshReturnProvider: MediaProvider, SeriesResumeProviding,
         self.latestGate = latestGate
     }
     func advanceServerState() { lock.withLock { advanced = true } }
-    var kind: ProviderKind { .jellyfin }
+    var kind: ProviderKind { .iptv }
     var session: UserSession {
         UserSession(
             server: .init(id: "refresh-fixture", name: "Refresh fixture",

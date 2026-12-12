@@ -48,7 +48,7 @@ public struct StremioAddonsSettingsView: View {
             .padding(.vertical, 8)
         }
         .focusScope(focusScope)
-        .tvOSPrefersDefaultFocus(!model.descriptors.isEmpty, in: focusScope)
+        .prefersDefaultFocus(!model.descriptors.isEmpty, in: focusScope)
         .defaultFocus($focusedRefresh, model.descriptors.isEmpty)
         .task(id: model.accountID) { model.startLoading() }
         .onDisappear { model.cancel() }
@@ -68,8 +68,8 @@ public struct StremioAddonsSettingsView: View {
             sections: model.sections,
             disabledSectionTitle: Self.disabledSectionTitle,
             disabledPlaceholder: Self.disabledPlaceholder,
-            requiredEnabled: model.requiredDisabled,
             isLifting: $isReordering,
+            requiredEnabled: model.requiredDisabled,
             visibilityActions: .enableDisable,
             row: { transportURL in
                 let descriptor = model.descriptor(for: transportURL)
@@ -86,7 +86,7 @@ public struct StremioAddonsSettingsView: View {
             onChange: { model.persist($0) }
         )
         .disabled(model.isRefreshing)
-        .tvOSFocusSection()
+        .focusSection()
     }
 
     private static let pageTitle = LocalizedStringResource(

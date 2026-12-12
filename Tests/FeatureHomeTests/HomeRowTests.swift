@@ -72,7 +72,7 @@ final class HomeRowTests: XCTestCase {
             accountID: account,
             accountName: account,
             serverName: "Server",
-            providerKind: .plex,
+            providerKind: .stremio,
             library: MediaLibrary(id: id, title: title, kind: .movie).taggingSource(account)
         )
     }
@@ -257,7 +257,7 @@ final class HomeRowTests: XCTestCase {
 
     func testServerAndCollectionRefreshKeepsUsableCardsInteractive() {
         let definition = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .plex,
+            accountID: "a", serverName: "Server", providerKind: .stremio,
             section: .init(id: "recent", kind: .recentlyAdded, libraryID: "movies")
         )
         let collection = CollectionSection(source: .init(

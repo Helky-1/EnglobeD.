@@ -9,11 +9,11 @@ final class SearchDiagnosticJournalTests: XCTestCase {
         XCTAssertFalse(journal.export(scope: DiagnosticExportScope()).enabled)
         journal.start()
         let search = try XCTUnwrap(journal.beginSearch())
-        let source = try XCTUnwrap(search.source(index: 0, provider: .silo, limit: 40, disabledLibraries: 0))
+        let source = try XCTUnwrap(search.source(index: 0, provider: .twitch, limit: 40, disabledLibraries: 0))
         XCTAssertEqual(journal.export(scope: DiagnosticExportScope()).entries.first?.facts.outcome, .running)
         journal.stop()
         journal.start()
-        XCTAssertNil(search.source(index: 1, provider: .plex, limit: 40, disabledLibraries: 0))
+        XCTAssertNil(search.source(index: 1, provider: .stremio, limit: 40, disabledLibraries: 0))
         source.libraries(available: 4, excluded: 1)
         source.finish(error: .unauthorized)
         XCTAssertTrue(journal.export(scope: DiagnosticExportScope()).entries.isEmpty)
@@ -25,8 +25,8 @@ final class SearchDiagnosticJournalTests: XCTestCase {
         let journal = SearchDiagnosticJournal()
         journal.start()
         let search = try XCTUnwrap(journal.beginSearch())
-        let first = try XCTUnwrap(search.source(index: 0, provider: .silo, limit: 40, disabledLibraries: 3))
-        let second = try XCTUnwrap(search.source(index: 1, provider: .plex, limit: 40, disabledLibraries: 0))
+        let first = try XCTUnwrap(search.source(index: 0, provider: .twitch, limit: 40, disabledLibraries: 3))
+        let second = try XCTUnwrap(search.source(index: 1, provider: .stremio, limit: 40, disabledLibraries: 0))
         first.finish(error: .unknown("private-search private-token private-server"))
         second.finish(resultCount: 7)
         first.finish(resultCount: 10)
@@ -47,14 +47,14 @@ final class SearchDiagnosticJournalTests: XCTestCase {
         journal.start()
         let search = try XCTUnwrap(journal.beginSearch())
         for index in 0..<40 {
-            let source = try XCTUnwrap(search.source(index: index, provider: .silo, limit: 40, disabledLibraries: 0))
+            let source = try XCTUnwrap(search.source(index: index, provider: .twitch, limit: 40, disabledLibraries: 0))
             source.finish(resultCount: 0)
         }
         var pending: [SearchDiagnosticJournal.Source] = []
         for index in 0..<32 {
-            pending.append(try XCTUnwrap(search.source(index: index, provider: .plex, limit: 40, disabledLibraries: 0)))
+            pending.append(try XCTUnwrap(search.source(index: index, provider: .stremio, limit: 40, disabledLibraries: 0)))
         }
-        XCTAssertNil(search.source(index: 32, provider: .plex, limit: 40, disabledLibraries: 0))
+        XCTAssertNil(search.source(index: 32, provider: .stremio, limit: 40, disabledLibraries: 0))
         let report = journal.export(scope: DiagnosticExportScope())
         XCTAssertEqual(report.entries.count, 64)
         XCTAssertEqual(report.dropped, 9)
@@ -68,7 +68,7 @@ final class SearchDiagnosticJournalTests: XCTestCase {
     func testPagesAndRequestsKeepBoundedTailAndTotalCounts() throws {
         let journal = SearchDiagnosticJournal()
         journal.start()
-        let source = try XCTUnwrap(journal.beginSearch()?.source(index: 0, provider: .silo, limit: 400, disabledLibraries: 2))
+        let source = try XCTUnwrap(journal.beginSearch()?.source(index: 0, provider: .twitch, limit: 400, disabledLibraries: 2))
         source.libraries(available: 3, excluded: 2)
         source.beginLibrary(index: 1)
         for index in 0..<20 {

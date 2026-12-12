@@ -20,7 +20,7 @@ final class TitleIdentityTests: XCTestCase {
         IndexedSource(
             accountID: account,
             itemID: itemID,
-            providerKind: .plex,
+            providerKind: .stremio,
             kind: kind,
             normalizedTitle: MediaItemIdentity.normalizedTitle(title),
             year: year

@@ -50,7 +50,7 @@ final class LiveTVProgramSearchTests: XCTestCase {
     }
 
     func testExplicitSearchIDsCannotReintroduceManuallyOrScanHiddenChannels() async throws {
-        let channels = [channel("manual", source: .plex), channel("scan", source: .plozz), channel("shown", source: .emby)]
+        let channels = [channel("manual", source: .iptv), channel("scan", source: .plozz), channel("shown", source: .iptv)]
         let model = LiveTVPrototypeModel(now: now, channels: channels)
         try model.replacePrograms(channels.map { program($0.id, channelID: $0.id, title: "Needle") })
         XCTAssertTrue(model.hideChannel(channels[0]))
@@ -64,8 +64,13 @@ final class LiveTVProgramSearchTests: XCTestCase {
     }
 
     func testPublishedCachedServerAndLibraryProgrammesAreSearchableWithoutIPTVOrNetworking() async throws {
-        let kinds: [LiveTVPrototypeSource] = [.jellyfin, .plex, .emby, .plozz, .iptv]
-        let channels = kinds.map { channel($0.rawValue, source: $0) }
+        // Englobed LiveTV prototype sources are iptv + plozz only; keep distinct IDs.
+        let channels = [
+            channel("server-a", source: .plozz),
+            channel("server-b", source: .plozz),
+            channel("library", source: .plozz),
+            channel("iptv-excluded", source: .iptv),
+        ]
         let model = LiveTVPrototypeModel(now: now, channels: channels)
         try model.replacePrograms(channels.map { program($0.id, channelID: $0.id, title: "Morning Report") })
         let loader = ProgramSearchNoNetworkLoader()
@@ -74,14 +79,14 @@ final class LiveTVProgramSearchTests: XCTestCase {
             query: "mor rep", range: .init(start: now, duration: 3_600),
             allowedChannelIDs: model.programmeSearchChannelIDs, catalog: model
         )
-        XCTAssertEqual(Set(found.map(\.channelID)), ["jellyfin", "plex", "emby", "plozz"])
+        XCTAssertEqual(Set(found.map(\.channelID)), ["server-a", "server-b", "library"])
         let requests = await loader.requests
         XCTAssertEqual(requests, 0)
     }
 
     func testNativeAllowedIDsAreAppliedBeforeTheResultLimit() async throws {
         let model = LiveTVPrototypeModel(now: now, channels: [
-            channel("denied", source: .plex), channel("allowed", source: .plozz)
+            channel("denied", source: .iptv), channel("allowed", source: .plozz)
         ])
         let early = (0..<600).map {
             program("early-\($0)", channelID: "denied", title: "Needle", offset: Double($0))
@@ -123,7 +128,7 @@ final class LiveTVProgramSearchTests: XCTestCase {
     }
 
     func testUnchangedProgrammePublicationDoesNotAdvanceModelRevision() throws {
-        let model = LiveTVPrototypeModel(now: now, channels: [channel("native", source: .emby)])
+        let model = LiveTVPrototypeModel(now: now, channels: [channel("native", source: .iptv)])
         let programs = [program("slot", channelID: "native", title: "Title")]
         try model.replacePrograms(programs)
         let revision = model.catalogRevision

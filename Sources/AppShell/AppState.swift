@@ -954,7 +954,7 @@ public final class AppState {
         )
         self.tmdbUserKeyModel = TMDBUserKeyModel(
             store: TMDBUserKeyStore(secureStore: KeychainStore(service: "com.plozz.app.household")),
-            validator: { _ in false },
+            validator: { _ in .unreachable },
             onCredentialSuperseded: { _ in }
         )
         self.systemBridge = systemBridge ?? Self.makeDefaultSystemBridge()
@@ -1097,14 +1097,7 @@ public final class AppState {
             plexHomeUsers.ensurePlexIdentityForActiveProfile()
         }
 
-        // Bring up CloudKit config auto-sync (no-op unless the Sync & Setup flag is
-        // on) and start observing local config changes to publish them.
-        self.wetrakrService.onConnectionChanged = { [weak self] in
-            Task {
-                guard let self, let destination = self.wetrakrService.watchlistDestination else { return }
-                await self.trackerWatchlistConnectionChanged(destination: destination)
-            }
-        }
+        // WeTrakr / tracker watchlist destinations are out of Englobed scope.
         prepareMediaAliasLedger()
         startCloudSyncIfEnabled()
         englobedOnboarding.migrateIfNeeded(isSignedIn: hasStremioAccount)
@@ -1980,7 +1973,6 @@ public final class AppState {
 
     /// Removes one account; the last removal onboards only server-only installs.
     public func removeAccount(id: String) {
-        let removedAccount = accountsProviders.accounts.first { $0.id == id }
         plexHomeUsers.preserveLegacyOrigins(beforeRemoving: [id])
         do {
             try accountsProviders.accountStore.remove(id: id)
@@ -1994,8 +1986,6 @@ public final class AppState {
         }
         var pending = PendingSyncedServersStore()
         pending.ignore(id)
-        if let removedAccount {        }
-        if let shareAccountKey {        }
         plexHomeUsers.forgetAccount(id)
         // The "who are you here?" question is persisted and gates the watchlist
         // import. With the account gone nothing can ask it, so an entry left
@@ -2029,11 +2019,6 @@ public final class AppState {
         let confirmedRemovedAccounts = removedAccounts.filter {
             !retainedAccountIDs.contains($0.id)
         }
-        let confirmedShareAccountKeys = shareAccountKeys.filter {
-            !retainedAccountIDs.contains($0)
-        }
-        confirmedShareAccountKeys.forEach {        }
-        for accountKey in confirmedShareAccountKeys {        }
         var releasedIdentityGate = false
         for account in confirmedRemovedAccounts {
             plexHomeUsers.forgetAccount(account.id)
@@ -2071,15 +2056,7 @@ public final class AppState {
             PlozzLog.auth.error("First-run reset could not remove every account")
         }
         accountsProviders.reloadAccounts()
-        let retainedAccountIDs = Set(accountsProviders.accounts.map(\.id))
-        let confirmedRemovedAccounts = removedAccounts.filter {
-            !retainedAccountIDs.contains($0.id)
-        }
-        let confirmedShareAccountKeys = shareAccountKeys.filter {
-            !retainedAccountIDs.contains($0)
-        }
-        confirmedShareAccountKeys.forEach {        }
-        for accountKey in confirmedShareAccountKeys {        }
+        _ = removedAccounts
         guard accountsProviders.accounts.isEmpty else {
             apply(.accountsChanged(accountsProviders.accounts))
             return false

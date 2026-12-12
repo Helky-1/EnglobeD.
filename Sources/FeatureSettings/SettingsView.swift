@@ -1102,6 +1102,9 @@ public struct SettingsView: View {
             PlexLinkedUserDetailView(scope: context.librariesScope, accountID: accountID)
         case .serverUser, .server:
             personalSources
+        case .seerr, .seerUserPicker:
+            // Seerr is out of Englobed scope (Stremio + IPTV + Twitch only).
+            ContentUnavailableView("Setting unavailable", systemImage: "magnifyingglass")
         }
     }
 

@@ -136,7 +136,7 @@ final class HomeViewModelNewResumeReloadTests: XCTestCase {
     }
 
     func testProviderStyleNextUpMovesIntoResumeAndRefreshesAfterCompletion() async throws {
-        let provider = FakeMediaProvider(allItems: [], kind: .emby)
+        let provider = FakeMediaProvider(allItems: [], kind: .iptv)
         provider.libraryItems = [.init(id: "shows", title: "Shows", kind: .series)]
         provider.separatesHomeResume = true
         let episode = MediaItem(id: "e1", title: "Episode", kind: .episode, seriesID: "show")
@@ -180,7 +180,7 @@ final class HomeViewModelNewResumeReloadTests: XCTestCase {
     }
 
     func testChangingCombinedHomeToProviderRowsDoesNotCarryUnstartedEpisodesIntoResume() async {
-        let provider = FakeMediaProvider(allItems: [], kind: .jellyfin)
+        let provider = FakeMediaProvider(allItems: [], kind: .iptv)
         provider.libraryItems = [.init(id: "shows", title: "Shows", kind: .series)]
         provider.separatesHomeResume = true
         let episode = MediaItem(id: "next", title: "Next", kind: .episode, seriesID: "show")
@@ -319,7 +319,7 @@ final class HomeViewModelNewResumeReloadTests: XCTestCase {
     }
 
     func testCompletedEpisodeRefreshesNextUpWithoutWaitingForAnotherHomeAppearance() async {
-        for kind in [ProviderKind.emby, .jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .iptv, .stremio] {
             for merged in [true, false] {
                 let provider = FakeMediaProvider(allItems: [], kind: kind)
                 let finished = MediaItem(
@@ -355,7 +355,7 @@ final class HomeViewModelNewResumeReloadTests: XCTestCase {
     }
 
     func testCompletionFromOutsideHomeRefreshesEvenWhenHomeWasEmpty() async {
-        let provider = FakeMediaProvider(allItems: [], kind: .emby)
+        let provider = FakeMediaProvider(allItems: [], kind: .iptv)
         let vm = makeViewModel(provider: provider)
         await vm.load()
         let next = MediaItem(id: "next", title: "Next", kind: .episode, seriesID: "show")
@@ -460,7 +460,7 @@ final class HomeViewModelNewResumeReloadTests: XCTestCase {
     }
 
     func testServerConfirmationFetchesNextUpAfterEarlyRefreshWasTooSoon() async throws {
-        for kind in [ProviderKind.emby, .jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .iptv, .stremio] {
             let provider = FakeMediaProvider(allItems: [], kind: kind)
             let episode = MediaItem(id: "e3", title: "Episode 3", kind: .episode, sourceAccountID: "a")
             provider.continueWatchingItems = [episode]
@@ -517,7 +517,7 @@ final class HomeViewModelNewResumeReloadTests: XCTestCase {
     }
 
     func testOffscreenModelReceivesCompletionAndConfirmationWithoutAHomeView() async throws {
-        let provider = FakeMediaProvider(allItems: [], kind: .emby)
+        let provider = FakeMediaProvider(allItems: [], kind: .iptv)
         let episode = MediaItem(id: "e3", title: "Episode 3", kind: .episode, sourceAccountID: "a")
         provider.continueWatchingItems = [episode]
         let vm = makeViewModel(provider: provider)

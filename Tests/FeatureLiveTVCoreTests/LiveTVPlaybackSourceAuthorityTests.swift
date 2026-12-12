@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class LiveTVPlaybackSourceAuthorityTests: XCTestCase {
     func testNativeSourceDisableRemovalAndAccountReplacementOverrideRetainedCatalog() throws {
-        for kind: LiveTVPrototypeSource in [.plex, .jellyfin, .emby, .iptv] {
+        for kind: LiveTVPrototypeSource in [.iptv, .plozz] {
             let fixture = try fixture()
             let configuration = LiveTVSourcesConfiguration(servers: [
                 LiveTVServerSource(id: "server-source", name: "Server", accountID: "account")
@@ -35,7 +35,7 @@ final class LiveTVPlaybackSourceAuthorityTests: XCTestCase {
             LiveTVServerSource(id: "server-source", name: "Server", accountID: "account")
         ])
         try fixture.sources.save(configuration)
-        let channel = nativeChannel(kind: .plex)
+        let channel = nativeChannel(kind: .iptv)
         XCTAssertTrue(fixture.context.requiresApproval)
         XCTAssertTrue(fixture.authority.allows(channel, configuration: configuration))
         fixture.contextHolder.value = nil

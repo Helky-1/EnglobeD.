@@ -7,7 +7,7 @@ final class PlaybackPreparationDiagnosticsTests: XCTestCase {
     func testFailureReachesRecentActivityWithoutPrivateErrorDetails() async throws {
         let before = Set(PlozzLog.recentEntries(limit: 500).map(\.id))
         do {
-            let _: Int = try await PlaybackPreparationDiagnostics.capture(provider: .jellyfin, operation: .versions) {
+            let _: Int = try await PlaybackPreparationDiagnostics.capture(provider: .iptv, operation: .versions) {
                 HTTPResponseDiagnostics.recordRequest(.init(
                     route: .playbackInventory, method: "GET", elapsedMilliseconds: 10_005,
                     httpStatus: nil, urlErrorCode: -1001, bytes: 0, format: .unknown,
@@ -52,11 +52,11 @@ final class PlaybackPreparationDiagnosticsTests: XCTestCase {
         let before = Set(PlozzLog.recentEntries(limit: 500).map(\.id))
         let scope = DiagnosticExportScope()
         let beforeAttempts = try exportedAttempts(scope: scope)
-        let value = try await PlaybackPreparationDiagnostics.capture(provider: .plex, operation: .versions) { 7 }
+        let value = try await PlaybackPreparationDiagnostics.capture(provider: .stremio, operation: .versions) { 7 }
         XCTAssertEqual(value, 7)
         for error: any Error in [AppError.cancelled, CancellationError()] {
             do {
-                let _: Int = try await PlaybackPreparationDiagnostics.capture(provider: .emby, operation: .detailVersions) {
+                let _: Int = try await PlaybackPreparationDiagnostics.capture(provider: .iptv, operation: .detailVersions) {
                     throw error
                 }
                 XCTFail("Cancellation must still throw.")
@@ -78,7 +78,7 @@ final class PlaybackPreparationDiagnosticsTests: XCTestCase {
         ] {
             let before = Set(PlozzLog.recentEntries(limit: 500).map(\.id))
             PlaybackPreparationDiagnostics.identityFailure(
-                provider: .jellyfin, operation: .versions, expectedID: "private-item",
+                provider: .iptv, operation: .versions, expectedID: "private-item",
                 expectedKind: .movie, expectedAccountID: "private-account",
                 resolved: MediaItem(id: id, title: "private-title", kind: kind, sourceAccountID: account)
             )

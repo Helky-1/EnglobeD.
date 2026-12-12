@@ -589,7 +589,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             fresh.mediaInfo = nil
             fresh.filePresentationEvidence = .catalog(match ? "viewer-revision" : "different-revision")
             fresh.resumePosition = 75
-            let provider = FakeMediaProvider(allItems: [fresh], kind: .jellyfin)
+            let provider = FakeMediaProvider(allItems: [fresh], kind: .iptv)
             let vm = ItemDetailViewModel(provider: provider, itemID: fresh.id, initialItem: known,
                                          sourceAccountID: "account", onlineTrailerResolver: { _ in [] })
             await vm.load()
@@ -612,7 +612,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testAllProvidersFillDetailGapsAfterHydrationWithoutReplacingServerCrew() async {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby, .silo, .mediaShare] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv, .twitch, .iptv] {
             let director = MediaPerson(id: "server-director", name: "Server director", kind: "Director")
             let item = MediaItem(
                 id: "movie", title: "Movie", kind: .movie, overview: "Server plot",
@@ -643,7 +643,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testFrenchNativeMetadataSurvivesEnglishSeedsAndExternalEnrichment() async throws {
-        for kind: ProviderKind in [.jellyfin, .plex, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let show = MediaItem(
                 id: "show-fr", title: "Titre FR", kind: .series, overview: "Description FR",
                 genres: ["Genre FR"], allowsTitleBasedMetadataMatching: false, sourceAccountID: "account"
@@ -715,8 +715,8 @@ final class ItemDetailViewModelTests: XCTestCase {
         first.continueWatchingItems = [current]
         second.continueWatchingItems = [stale]
         let sources = [
-            MediaSourceRef(accountID: "b", itemID: b.id, kind: .series, providerKind: .jellyfin),
-            MediaSourceRef(accountID: "a", itemID: a.id, kind: .series, providerKind: .jellyfin),
+            MediaSourceRef(accountID: "b", itemID: b.id, kind: .series, providerKind: .iptv),
+            MediaSourceRef(accountID: "a", itemID: a.id, kind: .series, providerKind: .iptv),
         ]
         let environment = DetailOpenEnvironment(
             resolveProvider: { $0 == "b" ? second : first },
@@ -929,7 +929,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             },
             resolveOptionalProvider: { _ in provider },
             identitySources: { item in [
-                MediaSourceRef(accountID: "a", itemID: "a-\(item.kind)", kind: item.kind, providerKind: .jellyfin)
+                MediaSourceRef(accountID: "a", itemID: "a-\(item.kind)", kind: item.kind, providerKind: .iptv)
             ] },
             crossServerSourceResolver: nil, onlineTrailerResolver: { _ in [] }
         )
@@ -984,7 +984,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             resolveProvider: { $0 == "b" ? second : first },
             resolveOptionalProvider: { $0 == "b" ? second : first },
             identitySources: { _ in [
-                MediaSourceRef(accountID: "a", itemID: wrong.id, kind: .series, providerKind: .jellyfin)
+                MediaSourceRef(accountID: "a", itemID: wrong.id, kind: .series, providerKind: .iptv)
             ] }, crossServerSourceResolver: nil, onlineTrailerResolver: { _ in [] }
         )
         let model = try environment.makeViewModel(for: native, libraryOrigin: nil)
@@ -1026,7 +1026,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         let first = FakeMediaProvider(allItems: [], accountID: "a")
         let second = FakeMediaProvider(allItems: [b], accountID: "b")
         let thin = [a, b].map {
-            MediaSourceRef(accountID: $0.sourceAccountID!, itemID: $0.id, kind: .movie, providerKind: .jellyfin)
+            MediaSourceRef(accountID: $0.sourceAccountID!, itemID: $0.id, kind: .movie, providerKind: .iptv)
         }
         var merged = a
         merged.sources = [
@@ -1179,7 +1179,7 @@ final class ItemDetailViewModelTests: XCTestCase {
 
     func testCancelledDetailEnrichmentCannotPublishLateCrew() async {
         let item = MediaItem(id: "movie", title: "Movie", kind: .movie, overview: "Plot")
-        let provider = FakeMediaProvider(allItems: [item], kind: .jellyfin)
+        let provider = FakeMediaProvider(allItems: [item], kind: .iptv)
         let entered = AsyncGate()
         let release = AsyncGate()
         let vm = ItemDetailViewModel(
@@ -1213,7 +1213,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                 seasonNumber: 4, episodeNumber: 1, seriesID: show.id,
                 seasonID: season.id, resumePosition: 867
             )
-            let provider = FakeMediaProvider(allItems: [show], kind: .plex)
+            let provider = FakeMediaProvider(allItems: [show], kind: .iptv)
             provider.childrenByParent = [show.id: [season]]
             provider.continueWatchingItems = [resume]
             let gate = AsyncGate()
@@ -1261,7 +1261,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testGoToShowPublishesSeasonsWhileResumeLookupIsStillPending() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv] {
             let show = MediaItem(id: "show", title: "Show", kind: .series, sourceAccountID: "account")
             let seasons = [1, 4].map { (number: Int) in
                 MediaItem(id: "s\(number)", title: "Season \(number)", kind: .season, seasonNumber: number)
@@ -1272,7 +1272,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                 sourceAccountID: "account"
             )
             let target = try XCTUnwrap(episode.navigationTarget(for: .goToSeason))
-            let provider: FakeMediaProvider = kind == .plex
+            let provider: FakeMediaProvider = kind == .iptv
                 ? FakeMediaProvider(allItems: [show], kind: kind)
                 : SeriesResumeFakeProvider(allItems: [show], kind: kind)
             provider.childrenByParent = [show.id: seasons, "s4": [episode]]
@@ -1399,7 +1399,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testDetailFactorySeedsTheCurrentEpisodeAndMovieProgressBeforeAnyLoad() throws {
-        let provider = FakeMediaProvider(allItems: [], kind: .plex)
+        let provider = FakeMediaProvider(allItems: [], kind: .iptv)
         let show = MediaItem(id: "show", title: "Show", kind: .series, sourceAccountID: "plex")
         let episode = MediaItem(
             id: "s4e1", title: "Resume", kind: .episode,
@@ -1444,7 +1444,7 @@ final class ItemDetailViewModelTests: XCTestCase {
 
     func testResumeSeedFromAnotherAccountOrSeriesIsRejected() {
         let show = MediaItem(id: "show", title: "Show", kind: .series, sourceAccountID: "plex")
-        let provider = FakeMediaProvider(allItems: [], kind: .plex)
+        let provider = FakeMediaProvider(allItems: [], kind: .iptv)
         for (account, seriesID) in [("other", "show"), ("plex", "other-show")] {
             let resume = MediaItem(
                 id: "episode", title: "Episode", kind: .episode,
@@ -1459,7 +1459,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testSeriesEntryFactoriesKeepHeaderAndPlaybackSubjectsSeparate() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby, .silo, .mediaShare] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv, .twitch, .iptv] {
             let show = MediaItem(
                 id: "show", title: "Village stories", kind: .series, overview: "The whole show.",
                 ratings: [.init(source: .imdb, value: 8.7, scale: .outOfTen)],
@@ -1563,7 +1563,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         )
         await cache.store(.init(item: show, children: seasons), for: "plex|show")
         let gate = AsyncGate()
-        let provider = FakeMediaProvider(allItems: [show], kind: .plex)
+        let provider = FakeMediaProvider(allItems: [show], kind: .iptv)
         provider.itemGate = [show.id: { await gate.wait() }]
         provider.childrenByParent = [show.id: seasons]
         provider.continueWatchingItems = [resume]
@@ -1611,9 +1611,9 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testExternalDetailResolvesOwnedMovieAndSeriesWithoutAnIndex() async {
-        for providerKind in [ProviderKind.plex, .jellyfin] {
+        for providerKind in [ProviderKind.stremio, .iptv] {
             for kind in [MediaItemKind.movie, .series] {
-                let ids = providerKind == .plex
+                let ids = providerKind == .iptv
                     ? ["PlexGuid": "plex://\(kind == .series ? "show" : "movie")/global-id"]
                     : ["Tmdb": "84958"]
                 let seed = MediaItem(
@@ -1707,7 +1707,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                 ]
                 let provider = FakeMediaProvider(
                     allItems: [owned, valid] + (searchFindsWrong ? [wrong] : []),
-                    kind: .plex, accountID: "account"
+                    kind: .iptv, accountID: "account"
                 )
                 let hits = (searchFindsWrong ? [wrong] : []) + (includeValid ? [valid] : [])
                 let searched = expectation(description: "Completed ownership search")
@@ -1748,7 +1748,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         wrong.id = "wrong"
         wrong.providerIDs["Imdb"] = "tt222"
         wrong.isPlayed = true
-        let provider = FakeMediaProvider(allItems: [owned, wrong], kind: .plex, accountID: "account")
+        let provider = FakeMediaProvider(allItems: [owned, wrong], kind: .iptv, accountID: "account")
         let vm = ItemDetailViewModel(
             provider: provider, itemID: owned.id, initialItem: owned, sourceAccountID: "account",
             onlineTrailerResolver: { _ in [] }, playableVideoIDResolver: { _ in nil },
@@ -1777,7 +1777,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         let snapshot = await index.snapshot()
         var freshB = b
         freshB.providerIDs["Imdb"] = "tt222"
-        let provider = FakeMediaProvider(allItems: [a, freshB, c], kind: .plex, accountID: "account")
+        let provider = FakeMediaProvider(allItems: [a, freshB, c], kind: .iptv, accountID: "account")
         let environment = DetailOpenEnvironment(
             resolveProvider: { _ in provider }, resolveOptionalProvider: { _ in provider },
             identitySources: { snapshot.sourceRefs(for: $0) },
@@ -1828,7 +1828,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         let ownRef = MediaSourceRef(accountID: "account", itemID: "owned", kind: .movie)
         await cache.store(.init(item: cached, children: [], seasonEpisodes: [:], sources: [ownRef]),
                           for: "account|owned")
-        let provider = FakeMediaProvider(allItems: [owned], kind: .plex, accountID: "account")
+        let provider = FakeMediaProvider(allItems: [owned], kind: .iptv, accountID: "account")
         let gate = AsyncGate()
         let vm = ItemDetailViewModel(
             provider: provider, itemID: owned.id, initialItem: owned, sourceAccountID: "account",
@@ -1862,7 +1862,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         var sparse = owned
         sparse.providerIDs = ["Imdb": "tt111"]
         let searchHit = sparse
-        let provider = FakeMediaProvider(allItems: [owned], kind: .plex, accountID: "account")
+        let provider = FakeMediaProvider(allItems: [owned], kind: .iptv, accountID: "account")
         let index = IdentityIndex()
         await index.ingest([owned], accountID: "account")
         let snapshot = await index.snapshot()
@@ -1906,7 +1906,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             id: "series-tvdb-420600", title: seed.title, kind: .series,
             productionYear: 2024, providerIDs: ["Tmdb": "202879", "Tvdb": "420600"]
         )
-        let provider = FakeMediaProvider(allItems: [owned], kind: .silo)
+        let provider = FakeMediaProvider(allItems: [owned], kind: .iptv)
         provider.itemGate = [owned.id: { nativeStarted.fulfill(); await nativeGate.wait() }]
         provider.childrenByParent = [owned.id: [season("s1", "Season 1")]]
         let vm = ItemDetailViewModel(
@@ -1924,7 +1924,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             alternateProviderResolver: { $0 == "silo" ? provider : nil },
             crossServerSourceResolver: { item in
                 guard item.providerID(.tmdb) == "202879" else { return .init() }
-                return .init(sources: [MediaSourceRef(accountID: "silo", itemID: owned.id, kind: .series, providerKind: .silo)])
+                return .init(sources: [MediaSourceRef(accountID: "silo", itemID: owned.id, kind: .series, providerKind: .twitch)])
             }
         )
         let load = Task { await vm.load() }
@@ -1986,7 +1986,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             id: "owned", title: "Movie", kind: .movie, overview: "Library overview",
             providerIDs: ["Tmdb": "123"]
         )
-        let provider = FakeMediaProvider(allItems: [owned], kind: .plex, accountID: "account")
+        let provider = FakeMediaProvider(allItems: [owned], kind: .iptv, accountID: "account")
         let vm = ItemDetailViewModel(
             provider: nil, itemID: seed.id, initialItem: seed, isDiscoveryItem: true,
             externalMetadataResolver: { _, region in
@@ -2000,7 +2000,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             trailerCache: TrailerResolutionCache(),
             alternateProviderResolver: { $0 == "account" ? provider : nil },
             crossServerSourceResolver: { _ in .init(sources: [
-                MediaSourceRef(accountID: "account", itemID: owned.id, kind: .movie, providerKind: .plex)
+                MediaSourceRef(accountID: "account", itemID: owned.id, kind: .movie, providerKind: .stremio)
             ]) }
         )
         defer { vm.suspendEnrichment() }
@@ -2372,7 +2372,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testStaleIndexCannotRouteAnExternalIDToThePrimaryProvider() throws {
-        let primary = FakeMediaProvider(allItems: [], kind: .plex, accountID: "primary")
+        let primary = FakeMediaProvider(allItems: [], kind: .iptv, accountID: "primary")
         let removed = MediaSourceRef(accountID: "removed", itemID: "42", kind: .movie)
         let environment = DetailOpenEnvironment(
             resolveProvider: { _ in
@@ -2396,7 +2396,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testExternalDetailSelectsTheSurvivingIndexedCopyUsingItsOwnID() throws {
-        let live = FakeMediaProvider(allItems: [], kind: .jellyfin, accountID: "live")
+        let live = FakeMediaProvider(allItems: [], kind: .iptv, accountID: "live")
         let environment = DetailOpenEnvironment(
             resolveProvider: { accountID in
                 XCTAssertEqual(accountID, "live")
@@ -2422,7 +2422,7 @@ final class ItemDetailViewModelTests: XCTestCase {
 
     func testDetailSelectionSkipsRemovedSourcesWithoutSendingTheirItemIDToAnotherServer() async throws {
         let native = MediaItem(id: "live-id", title: "Saved", kind: .movie, sourceAccountID: "live")
-        let live = FakeMediaProvider(allItems: [native], kind: .jellyfin, accountID: "live")
+        let live = FakeMediaProvider(allItems: [native], kind: .iptv, accountID: "live")
         var item = MediaItem(id: "old-id", title: "Saved", kind: .movie, sourceAccountID: "removed")
         item.sources = [
             MediaSourceRef(accountID: "removed", itemID: "old-id", kind: .movie, locality: .local),
@@ -2450,7 +2450,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testSeriesContextResolvesItsOriginWhenTheSeedHasNoSource() throws {
-        let provider = FakeMediaProvider(allItems: [], kind: .plex, accountID: "origin")
+        let provider = FakeMediaProvider(allItems: [], kind: .iptv, accountID: "origin")
         var requested: [String?] = []
         let environment = DetailOpenEnvironment(
             resolveProvider: { accountID in
@@ -2817,7 +2817,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                 )
             ]
         )
-        let provider = FakeMediaProvider(allItems: [item], kind: .mediaShare)
+        let provider = FakeMediaProvider(allItems: [item], kind: .iptv)
         provider.supplementalFactsByItem[item.id] = ProbedStreamFacts(
             videoWidth: 3840,
             videoHeight: 2160,
@@ -2857,7 +2857,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                 container: "mp4", sourceRevision: "hdr-r1",
                 video: .init(codec: "hevc", videoRangeType: "HDR10"),
                 audio: .init(codec: "eac3", profile: "Dolby Atmos")))
-        let provider = FakeMediaProvider(allItems: [item], kind: .emby)
+        let provider = FakeMediaProvider(allItems: [item], kind: .iptv)
         let gate = AsyncGate()
         provider.supplementalFactsGate = { await gate.wait() }
         provider.supplementalFactsByItem[item.id] = .init(videoRangeType: "HDR10Plus")
@@ -2885,7 +2885,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                       audioProfile: "Dolby Atmos", sourceMetadata: metadata),
                 .init(id: "alternate.mkv", videoRange: "SDR")
             ])
-        let provider = FakeMediaProvider(allItems: [item], kind: .mediaShare)
+        let provider = FakeMediaProvider(allItems: [item], kind: .iptv)
         let gate = AsyncGate()
         provider.supplementalFactsGate = { await gate.wait() }
         provider.supplementalFactsByItem[item.id] = .init(videoRangeType: "HDR10Plus")
@@ -2913,7 +2913,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                 video: .init(codec: "hevc", width: 3840, height: 2160, videoRangeType: "DOVI"),
                 audio: .init(codec: "eac3", channels: 6)),
             versions: [.init(id: "movie.mkv", videoRange: "DOVI")])
-        let provider = FakeMediaProvider(allItems: [item], kind: .mediaShare)
+        let provider = FakeMediaProvider(allItems: [item], kind: .iptv)
         provider.supplementalFactsByItem[item.id] = .init(videoRangeType: "HDR10Plus", audioIsAtmos: true)
         let vm = ItemDetailViewModel(
             provider: provider, itemID: item.id,
@@ -2935,8 +2935,8 @@ final class ItemDetailViewModelTests: XCTestCase {
                 video: .init(codec: "h264", width: 1920, height: 1080, videoRangeType: "SDR"),
                 audio: .init(codec: "eac3", profile: "Dolby Atmos", channels: 6)),
             sourceAccountID: "new")
-        let old = FakeMediaProvider(allItems: [oldItem], kind: .mediaShare, accountID: "old")
-        let new = FakeMediaProvider(allItems: [newItem], kind: .mediaShare, accountID: "new")
+        let old = FakeMediaProvider(allItems: [oldItem], kind: .iptv, accountID: "old")
+        let new = FakeMediaProvider(allItems: [newItem], kind: .iptv, accountID: "new")
         let gate = AsyncGate()
         let returned = LockedFlag()
         old.supplementalFactsGate = {
@@ -2977,7 +2977,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             var cached = fresh
             cached.mediaInfo?.sourceRevision = "share-r1"
             cached.mediaInfo?.video?.videoRangeType = "DOVI"
-            let provider = FakeMediaProvider(allItems: [fresh], kind: .mediaShare)
+            let provider = FakeMediaProvider(allItems: [fresh], kind: .iptv)
             let vm = ItemDetailViewModel(
                 provider: provider, itemID: fresh.id, initialItem: cached,
                 onlineTrailerResolver: { _ in [] }, playableVideoIDResolver: { _ in nil },
@@ -3000,7 +3000,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             var cached = fresh
             cached.mediaInfo?.sourceRevision = "hdr-r1"
             cached.mediaInfo?.video?.videoRangeType = "HDR10Plus"
-            let provider = FakeMediaProvider(allItems: [fresh], kind: .emby)
+            let provider = FakeMediaProvider(allItems: [fresh], kind: .iptv)
             let vm = ItemDetailViewModel(
                 provider: provider, itemID: fresh.id, initialItem: cached,
                 onlineTrailerResolver: { _ in [] }, playableVideoIDResolver: { _ in nil },
@@ -3121,8 +3121,8 @@ final class ItemDetailViewModelTests: XCTestCase {
             ),
             sourceAccountID: "emby"
         )
-        let plex = FakeMediaProvider(allItems: [plexItem], kind: .plex)
-        let emby = FakeMediaProvider(allItems: [embyItem], kind: .emby)
+        let plex = FakeMediaProvider(allItems: [plexItem], kind: .iptv)
+        let emby = FakeMediaProvider(allItems: [embyItem], kind: .iptv)
         emby.supplementalFactsByItem["emby-movie"] = ProbedStreamFacts(
             audioCodec: "eac3",
             audioChannels: 6,
@@ -3172,12 +3172,12 @@ final class ItemDetailViewModelTests: XCTestCase {
         )
         let smb = FakeMediaProvider(
             allItems: [smbItem],
-            kind: .mediaShare,
+            kind: .iptv,
             accountID: "smb"
         )
         let webDAV = FakeMediaProvider(
             allItems: [webDAVItem],
-            kind: .mediaShare,
+            kind: .iptv,
             accountID: "webdav"
         )
         smb.supplementalFactsByItem["movie"] = ProbedStreamFacts(
@@ -3305,8 +3305,8 @@ final class ItemDetailViewModelTests: XCTestCase {
             runtime: 1_000, sourceAccountID: "share",
             versions: [MediaVersion(id: "fresh-file", height: 2160)]
         )
-        let plex = FakeMediaProvider(allItems: [primary], kind: .plex)
-        let share = FakeMediaProvider(allItems: [alternate], kind: .mediaShare)
+        let plex = FakeMediaProvider(allItems: [primary], kind: .iptv)
+        let share = FakeMediaProvider(allItems: [alternate], kind: .iptv)
         let gate = AsyncGate()
         share.itemGate = [alternate.id: { await gate.wait() }]
         let vm = ItemDetailViewModel(
@@ -3352,8 +3352,8 @@ final class ItemDetailViewModelTests: XCTestCase {
             id: "share-movie", title: "Movie", kind: .movie,
             overview: "Fixture", sourceAccountID: "share"
         )
-        let plex = FakeMediaProvider(allItems: [primary], kind: .plex)
-        let share = FakeMediaProvider(allItems: [alternate], kind: .mediaShare)
+        let plex = FakeMediaProvider(allItems: [primary], kind: .iptv)
+        let share = FakeMediaProvider(allItems: [alternate], kind: .iptv)
         let gate = AsyncGate()
         plex.supplementalFactsGate = { await gate.wait() }
         plex.supplementalFactsByItem[primary.id] = .init(
@@ -3587,7 +3587,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testHomeEpisodeEntryCanToggleWatchedRepeatedlyWithoutReopening() async throws {
-        for kind: ProviderKind in [.plex, .jellyfin] {
+        for kind: ProviderKind in [.iptv, .iptv] {
             for hasResumeSeed in [false, true] {
                 let account = kind.rawValue
                 let series = MediaItem(id: "series", title: "Series", kind: .series)
@@ -3645,7 +3645,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         episodes[1].overview = "Local plot"
         episodes[2].episodeNumberEnd = 4
         episodes[3].episodeOrdering = .dvd
-        let provider = FakeMediaProvider(allItems: [series, season] + episodes, kind: .mediaShare)
+        let provider = FakeMediaProvider(allItems: [series, season] + episodes, kind: .iptv)
         provider.childrenByParent = [series.id: [season], season.id: episodes]
         let vm = ItemDetailViewModel(
             provider: provider, itemID: series.id, metadataLanguage: "fr", sourceAccountID: "share",
@@ -3817,7 +3817,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testDiscoveryPreservesServerLabelsForSeparateSignInsOnTheSameServer() async {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let primary = MediaItem(
                 id: "movie", title: "Movie", kind: .movie, resumePosition: 30,
                 sourceAccountID: "first", versions: [.init(id: "current-file")]
@@ -3876,9 +3876,9 @@ final class ItemDetailViewModelTests: XCTestCase {
     func testSeededSourceLabelsUseExactAccountsAndPreserveKnownDisplayNames() async {
         let primary = MediaItem(id: "movie", title: "Movie", kind: .movie, sourceAccountID: "first")
         let alternate = primary.taggingSource("second")
-        let first = FakeMediaProvider(allItems: [primary], kind: .plex, serverName: "Plex library")
+        let first = FakeMediaProvider(allItems: [primary], kind: .iptv, serverName: "Plex library")
         let second = FakeMediaProvider(
-            allItems: [alternate], kind: .jellyfin, serverName: "Jellyfin library", userName: "Bob"
+            allItems: [alternate], kind: .iptv, serverName: "Jellyfin library", userName: "Bob"
         )
         let vm = ItemDetailViewModel(
             provider: first, itemID: "movie", sourceAccountID: "first",
@@ -3896,7 +3896,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         XCTAssertEqual(vm.sources.map(\.accountID), ["first", "second"])
         XCTAssertEqual(vm.sources.map(\.displayName), ["Plex library", "Known server label"])
         XCTAssertEqual(vm.sources.map(\.accountName), ["Alice", "Known user"])
-        XCTAssertEqual(vm.sources.map(\.providerKind), [.plex, .jellyfin])
+        XCTAssertEqual(vm.sources.map(\.providerKind), [.iptv, .iptv])
     }
 
     func testSnapshotSourceLabelsAreRepairedBeforeLiveDetailReturns() async {
@@ -3914,10 +3914,10 @@ final class ItemDetailViewModelTests: XCTestCase {
             for: "first|movie"
         )
         let first = FakeMediaProvider(
-            allItems: [primary], kind: .plex, accountID: "shared-server", serverName: "Family library"
+            allItems: [primary], kind: .iptv, accountID: "shared-server", serverName: "Family library"
         )
         let second = FakeMediaProvider(
-            allItems: [alternate], kind: .plex, accountID: "shared-server",
+            allItems: [alternate], kind: .iptv, accountID: "shared-server",
             serverName: "Family library", userName: "Bob"
         )
         let release = AsyncGate()
@@ -3933,7 +3933,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         await waitUntil { vm.sources.count == 2 }
         XCTAssertEqual(vm.sources.map(\.displayName), ["Family library", "Family library"])
         XCTAssertEqual(vm.sources.map(\.accountName), ["Alice", "Bob"])
-        XCTAssertEqual(vm.sources.map(\.providerKind), [.plex, .plex])
+        XCTAssertEqual(vm.sources.map(\.providerKind), [.iptv, .iptv])
         release.open()
         await loading.value
         XCTAssertEqual(vm.currentSourceForDisplay?.displayName, "Family library")
@@ -4845,12 +4845,12 @@ final class ItemDetailViewModelTests: XCTestCase {
                                 providerIDs: ["Tmdb": "438631"],
                                 sourceAccountID: "jelly")
         let siblingRef = MediaSourceRef(accountID: "jelly", itemID: "p2",
-                                        providerKind: .jellyfin,
+                                        providerKind: .iptv,
                                         versions: [MediaVersion(id: "synth:p2", height: 2160,
                                                                 sourceItemID: "p2",
                                                                 sourceAccountID: "jelly")])
         let primaryRef = MediaSourceRef(accountID: "jelly", itemID: "p1",
-                                        providerKind: .jellyfin,
+                                        providerKind: .iptv,
                                         versions: [MediaVersion(id: "synth:p1", height: 720,
                                                                 sourceItemID: "p1",
                                                                 sourceAccountID: "jelly")])
@@ -4958,9 +4958,9 @@ final class ItemDetailViewModelTests: XCTestCase {
         let primary = MediaItem(id: "p1", title: "Dune", kind: .movie, productionYear: 2021,
                                 providerIDs: ["Tmdb": "438631"],
                                 sourceAccountID: "jelly")
-        let primaryRef = MediaSourceRef(accountID: "jelly", itemID: "p1", providerKind: .jellyfin)
-        let sameAccountSibling = MediaSourceRef(accountID: "jelly", itemID: "p2", providerKind: .jellyfin)
-        let disabledServerSibling = MediaSourceRef(accountID: "plex", itemID: "p3", providerKind: .plex)
+        let primaryRef = MediaSourceRef(accountID: "jelly", itemID: "p1", providerKind: .iptv)
+        let sameAccountSibling = MediaSourceRef(accountID: "jelly", itemID: "p2", providerKind: .iptv)
+        let disabledServerSibling = MediaSourceRef(accountID: "plex", itemID: "p3", providerKind: .stremio)
         let snapshot = DetailSnapshotCache.Snapshot(
             item: primary, children: [], seasonEpisodes: [:],
             sources: [primaryRef, sameAccountSibling, disabledServerSibling]
@@ -4996,8 +4996,8 @@ final class ItemDetailViewModelTests: XCTestCase {
         let cache = DetailSnapshotCache(directory: tempDir)
 
         let primary = MediaItem(id: "p1", title: "Dune", kind: .movie, sourceAccountID: "jelly")
-        let primaryRef = MediaSourceRef(accountID: "jelly", itemID: "p1", providerKind: .jellyfin)
-        let crossServerSibling = MediaSourceRef(accountID: "plex", itemID: "p3", providerKind: .plex)
+        let primaryRef = MediaSourceRef(accountID: "jelly", itemID: "p1", providerKind: .iptv)
+        let crossServerSibling = MediaSourceRef(accountID: "plex", itemID: "p3", providerKind: .stremio)
         let snapshot = DetailSnapshotCache.Snapshot(
             item: primary, children: [], seasonEpisodes: [:],
             sources: [primaryRef, crossServerSibling]
@@ -5042,7 +5042,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         )
         await cache.store(snapshot, for: "share|show")
 
-        let provider = FakeMediaProvider(allItems: [show, seasonItem, liveEpisode], kind: .jellyfin)
+        let provider = FakeMediaProvider(allItems: [show, seasonItem, liveEpisode], kind: .iptv)
         provider.childrenByParent = [
             show.id: [seasonItem],
             seasonItem.id: [liveEpisode, missingEpisode]
@@ -5215,7 +5215,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         rich.resumePosition = 0
         rich.mediaInfo = metadata
         rich.versions = [MediaVersion(id: "file42", sourceMetadata: metadata)]
-        let provider = FakeMediaProvider(allItems: [show, rich], kind: .silo)
+        let provider = FakeMediaProvider(allItems: [show, rich], kind: .iptv)
         let gate = AsyncGate()
         provider.childrenByParent = ["show": [season("s1", "Season 1")], "s1": [sparse]]
         provider.childrenGate = ["s1": { _ in await gate.wait() }]
@@ -5257,8 +5257,8 @@ final class ItemDetailViewModelTests: XCTestCase {
         oldEpisode.mediaInfo = MediaSourceMetadata(video: .init(height: 2160, videoRangeType: "HDR10"))
         var newEpisode = sparse
         newEpisode.mediaInfo = MediaSourceMetadata(video: .init(height: 1080, videoRangeType: "SDR"))
-        let oldProvider = FakeMediaProvider(allItems: [show, oldEpisode], kind: .silo)
-        let newProvider = FakeMediaProvider(allItems: [show, newEpisode], kind: .silo)
+        let oldProvider = FakeMediaProvider(allItems: [show, oldEpisode], kind: .iptv)
+        let newProvider = FakeMediaProvider(allItems: [show, newEpisode], kind: .iptv)
         oldProvider.childrenByParent = ["show": []]
         newProvider.childrenByParent = ["show": []]
         let gate = AsyncGate()
@@ -5786,7 +5786,7 @@ private final class LockedCounter: @unchecked Sendable {
 final class ThemeMusicSourceResolutionTests: XCTestCase {
     func testAuthenticatedThemeResolvesAtPlaybackBoundary() async throws {
         let locator = try AuthenticatedHTTPPlaybackLocator(
-            provider: .plex,
+            provider: .stremio,
             accountID: "account",
             credentialRevision: CredentialRevision(rawValue: UUID()),
             itemID: "movie",

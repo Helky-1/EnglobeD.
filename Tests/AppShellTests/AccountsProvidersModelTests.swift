@@ -52,13 +52,13 @@ final class AccountsProvidersModelTests: XCTestCase {
         return defaults
     }
 
-    private func account(id: String, host: String, provider: ProviderKind = .jellyfin) -> Account {
+    private func account(id: String, host: String, provider: ProviderKind = .iptv) -> Account {
         Account(
             id: id,
             server: MediaServer(
                 id: "srv-\(id)",
                 name: host,
-                baseURL: URL(string: provider == .mediaShare ? "smb://\(host)/media" : "https://\(host)")!,
+                baseURL: URL(string: provider == .iptv ? "smb://\(host)/media" : "https://\(host)")!,
                 provider: provider
             ),
             userID: "user-\(id)",
@@ -117,8 +117,8 @@ final class AccountsProvidersModelTests: XCTestCase {
             secureStore: secrets, mediaCredentialVault: MediaCredentialVault(secureStore: secrets),
             credentialJournal: try CredentialMutationJournal(store: DurableLocalStateStore(secureStore: InMemorySecureStore()))
         )
-        for (id, kind) in [("plex", ProviderKind.plex), ("jellyfin", .jellyfin), ("emby", .emby),
-                           ("disabled", .plex), ("removed", .emby), ("share", .mediaShare)] {
+        for (id, kind) in [("plex", ProviderKind.stremio), ("jellyfin", .iptv), ("emby", .iptv),
+                           ("disabled", .iptv), ("removed", .iptv), ("share", .iptv)] {
             try original.add(account(id: id, host: "\(id).example", provider: kind), token: "fixture-\(id)")
         }
         original.setActiveAccountIDs(["plex", "jellyfin", "emby", "removed", "share"])
@@ -133,7 +133,7 @@ final class AccountsProvidersModelTests: XCTestCase {
             let hub = AccountsProvidersModel(accountStore: store, registry: ProviderRegistry(),
                                              profilesModel: ProfilesModel(store: profileStore), removedAccountIDs: { ["removed"] })
             hub.tokenResolver = { store.token(for: $0) }
-            for kind in [ProviderKind.plex, .emby, .jellyfin] {
+            for kind in [ProviderKind.stremio, .iptv, .iptv] {
                 hub.registry.register(kind) { LiveTVAccountsTestProvider(session: $0.session) }
             }
             hub.reloadAccounts()
@@ -150,7 +150,7 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     private func makeHistoryModel() throws -> (AccountsProvidersModel, ProfilesModel) {
         let (model, store, profiles) = try makeModel(accountIDs: [("server", "server.test")])
-        try store.add(account(id: "a", host: "share.test", provider: .mediaShare), token: "fixture")
+        try store.add(account(id: "a", host: "share.test", provider: .iptv), token: "fixture")
         profiles.setActiveAccountIDs(["a", "server"], for: profiles.activeProfileID)
         model.reloadAccounts()
         return (model, profiles)
@@ -165,7 +165,7 @@ final class AccountsProvidersModelTests: XCTestCase {
             applier: AppShellWatchMutationApplier(resolveProvider: { _ in nil })
         )
         let index = IdentityIndexSnapshot(byIdentity: [
-            .external(source: "tmdb", value: "550"): [.init(accountID: "a", itemID: "movie", providerKind: .mediaShare, kind: .movie)]
+            .external(source: "tmdb", value: "550"): [.init(accountID: "a", itemID: "movie", providerKind: .iptv, kind: .movie)]
         ])
         let session = model.makeTrackerHistoryImportSession(
             tracker: tracker, reconciler: reconciler, syncStore: store,
@@ -176,7 +176,7 @@ final class AccountsProvidersModelTests: XCTestCase {
 
         func testAuthenticatedArtworkRejectsHiddenAccountsAndChangedCredentials() async throws {
             let (model, store, profiles) = try makeModel(accountIDs: [("a", "a.test")])
-            model.registry.register(.jellyfin) { LiveTVAccountsTestProvider(session: $0.session) }
+            model.registry.register(.iptv) { LiveTVAccountsTestProvider(session: $0.session) }
             model.tokenResolver = { _ in "fixture" }
             store.setActiveAccountIDs(["a"])
             profiles.setActiveAccountIDs(["a"], for: profiles.activeProfileID)
@@ -210,7 +210,7 @@ final class AccountsProvidersModelTests: XCTestCase {
         func testAuthenticatedArtworkCannotPublishAfterAProfileSwitch() async throws {
             let (model, store, profiles) = try makeModel(accountIDs: [("a", "a.test")])
             let other = profiles.add(name: "Other", activeAccountIDs: ["a"])
-            model.registry.register(.jellyfin) { context in
+            model.registry.register(.iptv) { context in
                 LiveTVAccountsTestProvider(session: context.session, artwork: {
                     await MainActor.run {
                         profiles.select(other.id)
@@ -239,7 +239,7 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     func testMembershipChangesRetainUnrelatedProvidersAcrossTwentyServers() throws {
         let (model, store, profiles) = try makeModel(accountIDs: [])
-        let kinds: [ProviderKind] = [.mediaShare, .plex, .jellyfin, .emby]
+        let kinds: [ProviderKind] = [.iptv, .iptv, .iptv, .iptv]
         for index in 0..<20 {
             try store.add(
                 account(id: "source-\(index)", host: "source-\(index).test", provider: kinds[index % kinds.count]),
@@ -291,7 +291,7 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     func testAddressOnlyReloadUpdatesRetainedProviderWithoutEvictingOtherSignIns() throws {
         let (model, store, _) = try makeModel(accountIDs: [("a", "a.test"), ("b", "b.test")])
-        model.registry.register(.jellyfin) { LiveTVAccountsTestProvider(session: $0.session) }
+        model.registry.register(.iptv) { LiveTVAccountsTestProvider(session: $0.session) }
         model.tokenResolver = { _ in "fixture-token" }
         model.reloadAccounts()
         let first = try XCTUnwrap(model.provider(forAccountID: "a") as? LiveTVAccountsTestProvider)
@@ -314,14 +314,14 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     func testReloadPreservesUnchangedSharesAndRetiresChangedOrDisabledShares() throws {
         let (model, store, profiles) = try makeModel(accountIDs: [])
-        let smb = account(id: "smb", host: "smb.test", provider: .mediaShare)
-        var webDAV = account(id: "webdav", host: "webdav.test", provider: .mediaShare)
+        let smb = account(id: "smb", host: "smb.test", provider: .iptv)
+        var webDAV = account(id: "webdav", host: "webdav.test", provider: .iptv)
         webDAV.server.baseURL = URL(string: "https://webdav.test/media")!
         try store.add(smb, token: "original")
         try store.addMediaShare(webDAV, credential: .init(transport: .webDAV, authentication: .anonymous))
         let profileID = profiles.activeProfileID
         profiles.setActiveAccountIDs([smb.id, webDAV.id], for: profileID)
-        model.registry.register(.mediaShare) { LiveTVAccountsTestProvider(session: $0.session) }
+        model.registry.register(.iptv) { LiveTVAccountsTestProvider(session: $0.session) }
         model.tokenResolver = { store.token(for: $0) }
         model.reloadAccounts()
         let originalSMB = try XCTUnwrap(model.provider(forAccountID: smb.id) as? LiveTVAccountsTestProvider)
@@ -379,7 +379,7 @@ final class AccountsProvidersModelTests: XCTestCase {
     }
 
     func testUnknownSyncedIdentityOnlyGatesWhenAnActivePlexAccountArrives() throws {
-        for provider in [ProviderKind.plex, .iptv, .jellyfin, .emby, .silo, .mediaShare] {
+        for provider in [ProviderKind.stremio, .iptv, .iptv, .iptv, .twitch, .iptv] {
             let (model, store, profiles) = try makeModel(accountIDs: [])
             let profileID = profiles.activeProfileID
             profiles.applySyncedMembership(
@@ -398,7 +398,7 @@ final class AccountsProvidersModelTests: XCTestCase {
             )
             model.reloadAccounts()
             XCTAssertEqual(model.activeAccountIDs, ["arriving"])
-            XCTAssertEqual(model.activeProfileAwaitsIdentity, provider == .plex)
+            XCTAssertEqual(model.activeProfileAwaitsIdentity, provider == .iptv)
             XCTAssertEqual(profiles.activeProfile.pendingIdentityAccountIDs, ["arriving"])
 
             profiles.setActiveAccountIDs([], for: profileID)
@@ -406,7 +406,7 @@ final class AccountsProvidersModelTests: XCTestCase {
             XCTAssertFalse(model.activeProfileAwaitsIdentity)
             profiles.setActiveAccountIDs(["arriving"], for: profileID)
             model.reloadAccounts()
-            XCTAssertEqual(model.activeProfileAwaitsIdentity, provider == .plex)
+            XCTAssertEqual(model.activeProfileAwaitsIdentity, provider == .iptv)
 
             let other = profiles.add(name: "Other", activeAccountIDs: ["arriving"])
             profiles.select(other.id)
@@ -414,7 +414,7 @@ final class AccountsProvidersModelTests: XCTestCase {
             XCTAssertFalse(model.activeProfileAwaitsIdentity)
             profiles.select(profileID)
             model.reloadAccounts()
-            XCTAssertEqual(model.activeProfileAwaitsIdentity, provider == .plex)
+            XCTAssertEqual(model.activeProfileAwaitsIdentity, provider == .iptv)
 
             var answered = profiles.activeProfile
             answered.resolveAccountAwaitingIdentity("arriving")
@@ -436,7 +436,7 @@ final class AccountsProvidersModelTests: XCTestCase {
     }
 
     func testPendingMediaCredentialsDoNotRedirectStartupToLiveTV() throws {
-        for provider in [ProviderKind.plex, .jellyfin, .emby, .silo, .mediaShare] {
+        for provider in [ProviderKind.stremio, .iptv, .iptv, .twitch, .iptv] {
             for includesIPTV in [false, true] {
                 let (model, store, profiles) = try makeModel(accountIDs: [])
                 try store.add(account(id: "media", host: "media.example", provider: provider), token: "fixture")
@@ -514,16 +514,16 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     func testStagedPlexIsNotAGrantAndFirstRunRetryRemainsAvailable() throws {
         let (model, store, profiles) = try makeModel(accountIDs: [])
-        let plex = account(id: "plex", host: "plex.example", provider: .plex)
+        let plex = account(id: "plex", host: "plex.example", provider: .stremio)
         try model.beginSourceAuthentication()
         try store.add(plex, token: "fixture")
         try model.connectAuthenticatedSource(plex)
         model.reloadAccounts()
         XCTAssertTrue(model.activeAccountIDs.isEmpty)
         XCTAssertTrue(try model.needsPlexConnectionDecision(for: plex.id))
-        XCTAssertTrue(try model.beginsFirstRun(adding: .plex))
+        XCTAssertTrue(try model.beginsFirstRun(adding: .iptv))
         try profiles.addSourceMemberships([plex.id], for: profiles.activeProfileID)
-        XCTAssertFalse(try model.beginsFirstRun(adding: .plex))
+        XCTAssertFalse(try model.beginsFirstRun(adding: .iptv))
         XCTAssertFalse(try model.needsPlexConnectionDecision(for: plex.id))
     }
 
@@ -569,8 +569,8 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     func testPickerLockUsesEachProfilesResolvedPlexSources() throws {
         let (model, store, profiles) = try makeModel(accountIDs: [])
-        try store.add(account(id: "plex", host: "plex.example", provider: .plex), token: "fixture")
-        try store.add(account(id: "silo", host: "silo.example", provider: .silo), token: "fixture")
+        try store.add(account(id: "plex", host: "plex.example", provider: .stremio), token: "fixture")
+        try store.add(account(id: "silo", host: "silo.example", provider: .twitch), token: "fixture")
         store.setActiveAccountIDs(["plex", "silo"])
         var target = profiles.add(name: "Silo")
         target = target.settingHomeUserBinding(
@@ -635,7 +635,7 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     func testDeletingLastSelectedAccountCannotStartExcludedShareWorkAndReaddRestoresOnlyIt() throws {
         let (model, store, profiles) = try makeModel(accountIDs: [("selected", "selected.example")])
-        try store.add(account(id: "share", host: "share.invalid", provider: .mediaShare), token: "fixture")
+        try store.add(account(id: "share", host: "share.invalid", provider: .iptv), token: "fixture")
         store.setActiveAccountIDs(["selected", "share"])
         profiles.setActiveAccountIDs(["selected"], for: profiles.activeProfileID)
         model.reloadAccounts()
@@ -685,7 +685,7 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     func testLiveTVNeverFallsBackToAnExcludedAccount() throws {
         let (model, store, profiles) = try makeModel(accountIDs: [("a", "a.example.com"), ("b", "b.example.com")])
-        model.registry.register(.jellyfin) { LiveTVAccountsTestProvider(session: $0.session) }
+        model.registry.register(.iptv) { LiveTVAccountsTestProvider(session: $0.session) }
         model.tokenResolver = { _ in "fixture-effective-user-token" }
         store.setActiveAccountIDs(["a", "b"])
         profiles.setActiveAccountIDs(["a"], for: profiles.activeProfileID)
@@ -735,7 +735,7 @@ final class AccountsProvidersModelTests: XCTestCase {
     }
 
     func testLiveTVUsesEffectiveCredentialsAndInvalidatesTheirIdentity() throws {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let (model, store, profiles) = try makeModel(accountIDs: [])
             let originalAccount = account(id: "a", host: "a.example.com", provider: kind)
             try store.add(originalAccount, token: "fixture-effective-user-token")
@@ -777,7 +777,7 @@ final class AccountsProvidersModelTests: XCTestCase {
     }
 
     func testLiveTVViewerScopeChangesWithServerAndServerUserForPlexJellyfinAndEmby() throws {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let (model, store, profiles) = try makeModel(accountIDs: [])
             var current = account(id: "a", host: "a.example.com", provider: kind)
             model.registry.register(kind) { LiveTVAccountsTestProvider(session: $0.session) }
@@ -800,7 +800,7 @@ final class AccountsProvidersModelTests: XCTestCase {
     }
 
     func testLiveTVMissingCredentialsAndEmptyRequiredViewerIdentityFailClosed() throws {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             for missing in ["account", "server", "server-user"] {
                 let (model, store, profiles) = try makeModel(accountIDs: [])
                 var invalid = account(id: missing == "account" ? "" : "a", host: "a.test", provider: kind)
@@ -827,7 +827,7 @@ final class AccountsProvidersModelTests: XCTestCase {
     }
 
     private func assertLateLiveTVResponseIsFenced(suspendSnapshot: Bool) async throws {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let (hub, store, profiles) = try makeModel(accountIDs: [])
             var current = account(id: "a", host: "a.test", provider: kind)
             try store.add(current, token: "fixture")
@@ -910,7 +910,7 @@ final class AccountsProvidersModelTests: XCTestCase {
 
     func testLiveTVResolverIsBoundToTheProfileThatCreatedIt() throws {
         let (model, store, profiles) = try makeModel(accountIDs: [("a", "a.example.com")])
-        model.registry.register(.jellyfin) { LiveTVAccountsTestProvider(session: $0.session) }
+        model.registry.register(.iptv) { LiveTVAccountsTestProvider(session: $0.session) }
         model.tokenResolver = { _ in "fixture-effective-user-token" }
         store.setActiveAccountIDs(["a"])
         profiles.setActiveAccountIDs(["a"], for: profiles.activeProfileID)

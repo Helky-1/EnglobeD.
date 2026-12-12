@@ -7,7 +7,7 @@ import CoreNetworking
 
 @MainActor
 final class ServerAddressesTests: XCTestCase {
-    private func account(_ provider: ProviderKind = .jellyfin) -> Account {
+    private func account(_ provider: ProviderKind = .iptv) -> Account {
         Account(
             id: "account", server: MediaServer(id: "server", name: "Home",
                 baseURL: URL(string: "https://original.test/base")!, provider: provider),
@@ -15,50 +15,49 @@ final class ServerAddressesTests: XCTestCase {
         )
     }
 
-    func testAddRemovePreserveCredentialIdentityAndInactiveSelection() async throws {
-        for provider in [ProviderKind.jellyfin, .emby, .plex] {
+    func testAddIsUnsupportedForEnglobedSources() async throws {
+        for provider in [ProviderKind.iptv, .stremio, .twitch] {
             let saved = account(provider)
             let store = AccountStore(secureStore: InMemorySecureStore())
             try store.add(saved, token: "existing-credential")
-            store.setActiveAccountIDs([])
             let http = AddressVerificationHTTP(provider: provider)
-            var changes = 0
-            let model = ServerAddressesModel(account: saved, store: store, http: http,
-                isAuthorized: { true }, onChanged: { changes += 1 })
+            let model = ServerAddressesModel(
+                account: saved, store: store, http: http,
+                isAuthorized: { true }, onChanged: { XCTFail("Must not mutate addresses") }
+            )
             model.address = "http://192.168.1.50:8096/alternate"
             await model.add()
-            XCTAssertNil(model.errorMessage)
-            let updated = try XCTUnwrap(store.loadAccounts().first)
-            XCTAssertEqual(updated.id, saved.id)
-            XCTAssertEqual(updated.server.id, saved.server.id)
-            XCTAssertEqual(updated.server.baseURL, saved.server.baseURL)
-            XCTAssertEqual(updated.credentialRevision, saved.credentialRevision)
-            XCTAssertEqual(updated.userID, saved.userID)
-            XCTAssertEqual(store.token(for: saved.id), "existing-credential")
-            XCTAssertEqual(store.activeAccountIDs(), [])
-            XCTAssertEqual(updated.server.alternateConnectionURLs?.count, 1)
-            let requests = await http.requests
-            XCTAssertTrue(requests.allSatisfy { $0.headers["Authorization"] == nil && $0.headers["X-Plex-Token"] == nil })
-            XCTAssertTrue(requests.allSatisfy { $0.redirectPolicy == .sameOrigin })
-            model.remove(try XCTUnwrap(model.alternatives.first))
+            XCTAssertNotNil(model.errorMessage)
+            XCTAssertEqual(store.loadAccounts(), [saved])
             XCTAssertNil(store.loadAccounts().first?.server.alternateConnectionURLs)
-            XCTAssertEqual(changes, 2)
+            let requests = await http.requests
+            XCTAssertTrue(requests.isEmpty)
         }
     }
 
-    func testWrongServerAndRevokedManagementCannotSave() async throws {
-        for allowed in [true, false] {
-            let saved = account()
-            let store = AccountStore(secureStore: InMemorySecureStore())
-            try store.add(saved, token: "original")
-            let model = ServerAddressesModel(account: saved, store: store,
-                http: AddressVerificationHTTP(provider: .jellyfin, serverID: "different"),
-                isAuthorized: { allowed }, onChanged: { XCTFail("Must not save") })
-            model.address = "https://alternate.test"
-            await model.add()
-            XCTAssertEqual(store.loadAccounts(), [saved])
-            if allowed { XCTAssertNotNil(model.errorMessage) }
-        }
+    func testPairingCompletionStaysUnsupported() async throws {
+        let saved = account(.twitch)
+        let store = AccountStore(secureStore: InMemorySecureStore())
+        try store.add(saved, token: "original-login")
+        let http = AddressVerificationHTTP(provider: .twitch)
+        let model = ServerAddressesModel(
+            account: saved, store: store, http: http,
+            isAuthorized: { true }, onChanged: { XCTFail("Must not mutate addresses") }
+        )
+        let verified = UserSession(
+            server: saved.server,
+            userID: saved.userID,
+            userName: saved.userName,
+            deviceID: saved.deviceID,
+            accessToken: "verification-access"
+        )
+        await model.completePairing(verified)
+        XCTAssertNotNil(model.errorMessage)
+        XCTAssertNil(model.pairingServer)
+        XCTAssertEqual(store.loadAccounts(), [saved])
+        XCTAssertEqual(store.token(for: saved.id), "original-login")
+        let requests = await http.requests
+        XCTAssertTrue(requests.isEmpty)
     }
 
     func testRemovedOrConcurrentlyChangedAccountCannotBeOverwritten() throws {
@@ -80,106 +79,45 @@ final class ServerAddressesTests: XCTestCase {
             "https://server.test#fragment", "ftp://server.test", "file:///tmp/server",
             "https://server.test:0", "https://server.test/../elsewhere"
         ] {
-            XCTAssertThrowsError(try ServerAddressesModel.normalizedAddress(raw, provider: .jellyfin), raw)
+            XCTAssertThrowsError(try ServerAddressesModel.normalizedAddress(raw, provider: .iptv), raw)
         }
-        XCTAssertEqual(try ServerAddressesModel.normalizedAddress("192.168.1.50", provider: .silo).absoluteString,
-                       "http://192.168.1.50:8090")
+        XCTAssertEqual(
+            try ServerAddressesModel.normalizedAddress("192.168.1.50", provider: .twitch).absoluteString,
+            "http://192.168.1.50:8096"
+        )
     }
 
     func testOldMetadataDecodesAndApprovedAliasesStayOutOfSync() throws {
         let original = account()
-        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(original.server)) as? [String: Any])
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(original.server)) as? [String: Any]
+        )
         object.removeValue(forKey: "alternateConnectionURLs")
-        let restored = try JSONDecoder().decode(MediaServer.self, from: JSONSerialization.data(withJSONObject: object))
+        let restored = try JSONDecoder().decode(
+            MediaServer.self, from: JSONSerialization.data(withJSONObject: object)
+        )
         XCTAssertNil(restored.alternateConnectionURLs)
         var updated = original
         updated.server.alternateConnectionURLs = [URL(string: "http://192.168.1.50:8096")!]
         XCTAssertEqual(SyncedAccountDescriptor(account: updated), SyncedAccountDescriptor(account: original))
     }
 
-    func testCancelledRevokedOrRemovedAccountCannotSaveAfterVerificationReturns() async throws {
-        for change in ["cancel", "permission", "remove"] {
-            let saved = account()
-            let store = AccountStore(secureStore: InMemorySecureStore())
-            try store.add(saved, token: "original")
-            let http = AddressVerificationHTTP(provider: .jellyfin, hold: true)
-            var authorized = true
-            let model = ServerAddressesModel(account: saved, store: store, http: http,
-                isAuthorized: { authorized }, onChanged: { XCTFail("Stale operation saved") })
-            model.address = "https://alternate.test"
-            let task = Task { await model.add() }
-            await http.waitUntilRequested()
-            if change == "cancel" { model.cancel(); task.cancel() }
-            if change == "permission" { authorized = false }
-            if change == "remove" { try store.remove(id: saved.id) }
-            await http.release()
-            await task.value
-            XCTAssertTrue(model.alternatives.isEmpty)
-            XCTAssertNil(store.loadAccounts().first?.server.alternateConnectionURLs)
-        }
-    }
-
-    func testSiloMismatchCancellationOrCleanupFailureNeverApprovesAddress() async throws {
-        for mismatch in ["installation", "user", "device", "url", "cancel", "cleanup"] {
-            let saved = account(.silo)
-            let store = AccountStore(secureStore: InMemorySecureStore())
-            try store.add(saved, token: "original-login")
-            let http = AddressVerificationHTTP(provider: .silo, fails: mismatch == "cleanup")
-            let model = ServerAddressesModel(account: saved, store: store, http: http,
-                isAuthorized: { true }, onChanged: { XCTFail("Invalid pairing saved") })
-            model.address = "https://alternate.test"
-            await model.add()
-            var verified = try verificationSession(server: XCTUnwrap(model.pairingServer), saved: saved)
-            switch mismatch {
-            case "installation": verified.server.id = "different"
-            case "user": verified.userID = "different"
-            case "device": verified.deviceID = "different"
-            case "url": verified.server.baseURL = URL(string: "https://different.test")!
-            case "cancel": model.cancel()
-            default: break
-            }
-            await model.completePairing(verified)
-            XCTAssertTrue(model.alternatives.isEmpty)
-            XCTAssertEqual(store.loadAccounts(), [saved])
-            XCTAssertEqual(store.token(for: saved.id), "original-login")
-            let requests = await http.requests
-            XCTAssertEqual(requests.map(\.path), ["/api/v2/auth/logout"])
-            XCTAssertEqual(requests.first?.headers["Authorization"], "Bearer verification-access")
-        }
-    }
-
-    func testSiloDoesNotSendSavedCredentialBeforePairingAndKeepsOriginalLogin() async throws {
-        let saved = account(.silo)
+    func testRemoveClearsStoredAlternativesWithoutNetwork() throws {
+        let saved = account()
         let store = AccountStore(secureStore: InMemorySecureStore())
-        try store.add(saved, token: "original-login")
-        let http = AddressVerificationHTTP(provider: .silo)
-        let model = ServerAddressesModel(account: saved, store: store, http: http,
-            isAuthorized: { true }, onChanged: {})
-        model.address = "https://alternate.test"
-        await model.add()
-        let beforePairing = await http.requests
-        XCTAssertTrue(beforePairing.isEmpty)
-        XCTAssertEqual(store.loadAccounts(), [saved])
-        let server = try XCTUnwrap(model.pairingServer)
-        let verified = try verificationSession(server: server, saved: saved)
-        await model.completePairing(verified)
-        XCTAssertNil(model.errorMessage)
-        XCTAssertEqual(model.alternatives, [server.baseURL])
-        XCTAssertEqual(store.token(for: saved.id), "original-login")
-        XCTAssertEqual(store.loadAccounts().first?.credentialRevision, saved.credentialRevision)
-        let requests = await http.requests
-        XCTAssertEqual(requests.map(\.path), ["/api/v2/auth/logout"])
-        XCTAssertEqual(requests.first?.headers["Authorization"], "Bearer verification-access")
-    }
-
-    private func verificationSession(server: MediaServer, saved: Account) throws -> UserSession {
-        let tokens = try JSONDecoder().decode(SiloTokenPair.self, from: Data(
-            #"{"access_token":"verification-access","refresh_token":"verification-refresh","expires_in":3600,"user":{"id":"user","username":"Viewer"}}"#.utf8))
-        let profile = try JSONDecoder().decode(SiloProfile.self, from: Data(
-            #"{"id":"profile","name":"Viewer","has_pin":false,"is_child":false}"#.utf8))
-        let raw = try SiloCredential(tokens: tokens, profile: profile, profileToken: nil).encoded()
-        return UserSession(server: server, userID: saved.userID, userName: saved.userName,
-                           deviceID: saved.deviceID, accessToken: raw)
+        try store.add(saved, token: "original")
+        let first = URL(string: "https://first.test")!
+        try store.updateServerAddresses(expected: saved, alternatives: [first])
+        var accountWithAlt = try XCTUnwrap(store.loadAccounts().first)
+        var changes = 0
+        let model = ServerAddressesModel(
+            account: accountWithAlt, store: store,
+            http: AddressVerificationHTTP(provider: .iptv),
+            isAuthorized: { true }, onChanged: { changes += 1 }
+        )
+        model.remove(first)
+        XCTAssertNil(store.loadAccounts().first?.server.alternateConnectionURLs)
+        XCTAssertEqual(changes, 1)
     }
 }
 
@@ -197,11 +135,17 @@ private actor AddressVerificationHTTP: HTTPClient {
         self.hold = hold
         self.fails = fails
     }
+
     func waitUntilRequested() async {
         if pending != nil { return }
         await withCheckedContinuation { observer = $0 }
     }
-    func release() { pending?.resume(); pending = nil }
+
+    func release() {
+        pending?.resume()
+        pending = nil
+    }
+
     func send(_ endpoint: Endpoint, baseURL: URL) async throws -> (Data, HTTPURLResponse) {
         requests.append(endpoint)
         if hold {
@@ -212,9 +156,11 @@ private actor AddressVerificationHTTP: HTTPClient {
             }
         }
         if fails { throw AppError.serverUnreachable }
-        let object: [String: Any] = provider == .plex
+        let object: [String: Any] = provider == .iptv
             ? ["MediaContainer": ["machineIdentifier": serverID]] : ["Id": serverID]
-        return (try JSONSerialization.data(withJSONObject: object),
-                HTTPURLResponse(url: baseURL, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        return (
+            try JSONSerialization.data(withJSONObject: object),
+            HTTPURLResponse(url: baseURL, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        )
     }
 }

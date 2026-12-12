@@ -1263,7 +1263,7 @@ final class ArtworkSettingsHostedTests: XCTestCase {
         let account = ResolvedAccount(account: Account(id: "a", from: provider.session), provider: provider)
         let libraries = ["movies", "shows"].map {
             AggregatedLibrary(
-                accountID: "a", accountName: "Viewer", serverName: "Server", providerKind: .silo,
+                accountID: "a", accountName: "Viewer", serverName: "Server", providerKind: .twitch,
                 library: MediaLibrary(id: $0, title: $0 == "movies" ? "Movies" : "Shows", kind: $0 == "movies" ? .movie : .series)
             )
         }
@@ -1486,7 +1486,7 @@ final class ArtworkSettingsHostedTests: XCTestCase {
         let account = ResolvedAccount(account: Account(id: "a", from: provider.session), provider: provider)
         let library = AggregatedLibrary(
             accountID: "a", accountName: "Viewer", serverName: "Server",
-            providerKind: .silo,
+            providerKind: .twitch,
             library: MediaLibrary(id: "movies", title: "Movies with a very long library name that must wrap without clipping", kind: .movie)
         )
         try await withScreen(content: NavigationStack {
@@ -2216,7 +2216,7 @@ final class ArtworkSettingsHostedTests: XCTestCase {
             AggregatedLibrary(
                 accountID: index.isMultiple(of: 2) ? "plex" : "jellyfin",
                 accountName: "Viewer", serverName: index.isMultiple(of: 2) ? "Plex" : "Jellyfin",
-                providerKind: index.isMultiple(of: 2) ? .plex : .jellyfin,
+                providerKind: index.isMultiple(of: 2) ? .iptv : .iptv,
                 library: MediaLibrary(id: "library-\(index)", title: name, kind: index == 1 ? .series : .movie)
             )
         }
@@ -2417,9 +2417,9 @@ private struct HeroLocaleHostedControls: View {
 private struct HeroPickerHostedProvider: MediaProvider, CapabilityReporting {
     let empty: Bool
     var collectionCount = 1
-    let kind: ProviderKind = .silo
+    let kind: ProviderKind = .twitch
     let session = UserSession(
-        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.com")!, provider: .silo),
+        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://example.com")!, provider: .twitch),
         userID: "viewer", userName: "Viewer", deviceID: "device", accessToken: "fixture"
     )
     var capabilities: ProviderCapability { [.personalCollections, .libraryCollections] }

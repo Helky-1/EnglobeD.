@@ -85,7 +85,7 @@ final class HomeRuntimeScopeTests: XCTestCase {
                 id: "server-\(id)",
                 name: id,
                 baseURL: URL(string: "https://\(id).example.test")!,
-                provider: .jellyfin
+                provider: .iptv
             ),
             userID: "user-\(id)",
             userName: id,

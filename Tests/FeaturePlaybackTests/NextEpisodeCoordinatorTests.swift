@@ -17,7 +17,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     private func makeSUT(
-        providerKind: ProviderKind = .plex,
+        providerKind: ProviderKind = .iptv,
         next: MediaItem? = MediaItem(id: "next-1", title: "Next", kind: .episode, runtime: 1_400),
         showUpNextCard: Bool = true,
         probe: (@Sendable (PlaybackRequest) async -> SourceDynamicRange?)? = nil
@@ -67,7 +67,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     // MARK: - prefetch (one-shot, eager vs windowed)
 
     func testEagerPrefetchFiresOnceAndCaches() async {
-        let (sut, host, _, _) = makeSUT(providerKind: .plex)
+        let (sut, host, _, _) = makeSUT(providerKind: .stremio)
         host.resolveResult = prefetched(itemID: "next-1")
         sut.startNextEpisodePrefetch(trigger: "eager")
         await waitUntil { sut.prefetchedNext != nil }
@@ -81,7 +81,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testFailedPrefetchDoesNotReArm() async {
-        let (sut, host, _, _) = makeSUT(providerKind: .jellyfin)
+        let (sut, host, _, _) = makeSUT(providerKind: .iptv)
         host.resolveError = TestError.boom
         sut.startNextEpisodePrefetch(trigger: "eager")
         await waitUntil { host.resolveCallCount == 1 }
@@ -93,7 +93,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testWindowedPrefetchNoOpForIdempotentProvider() async {
-        let (sut, host, engine, _) = makeSUT(providerKind: .plex)
+        let (sut, host, engine, _) = makeSUT(providerKind: .stremio)
         engine.duration = 100
         engine._currentTime = 50 // near end
         sut.maybeStartWindowedNextPrefetch()
@@ -102,7 +102,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testWindowedPrefetchFiresWhenNearEndForJellyfin() async {
-        let (sut, host, engine, _) = makeSUT(providerKind: .jellyfin)
+        let (sut, host, engine, _) = makeSUT(providerKind: .iptv)
         engine.duration = 100
         engine._currentTime = 50 // remaining 50 <= 90 lead
         host.resolveResult = prefetched(itemID: "next-1")
@@ -112,7 +112,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testWindowedPrefetchNoOpWhenNotNearEnd() async {
-        let (sut, host, engine, _) = makeSUT(providerKind: .jellyfin)
+        let (sut, host, engine, _) = makeSUT(providerKind: .iptv)
         engine.duration = 1_000
         engine._currentTime = 0 // remaining 1000 > 90, window closed
         sut.maybeStartWindowedNextPrefetch()
@@ -121,7 +121,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testSiloNeverOpensAnIdleSessionBeforeHandoff() async {
-        let (sut, host, engine, provider) = makeSUT(providerKind: .silo)
+        let (sut, host, engine, provider) = makeSUT(providerKind: .twitch)
         host.currentEngineKind = .plozzigen
         host.authoritativeRange = .dolbyVision
         host.resolveResult = prefetched(itemID: "next-1", engineKind: .plozzigen)
@@ -145,7 +145,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     // MARK: - consume / release
 
     func testConsumePrefetchHitClearsAndReturns() async {
-        let (sut, host, _, _) = makeSUT(providerKind: .plex)
+        let (sut, host, _, _) = makeSUT(providerKind: .stremio)
         host.resolveResult = prefetched(itemID: "next-1")
         sut.startNextEpisodePrefetch(trigger: "eager")
         await waitUntil { sut.prefetchedNext != nil }
@@ -157,7 +157,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testConsumePrefetchMissKeeps() async {
-        let (sut, host, _, _) = makeSUT(providerKind: .plex)
+        let (sut, host, _, _) = makeSUT(providerKind: .stremio)
         host.resolveResult = prefetched(itemID: "next-1")
         sut.startNextEpisodePrefetch(trigger: "eager")
         await waitUntil { sut.prefetchedNext != nil }
@@ -167,7 +167,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testReleaseOrphanedPrefetchReportsStopForJellyfin() async {
-        let (sut, host, _, provider) = makeSUT(providerKind: .jellyfin)
+        let (sut, host, _, provider) = makeSUT(providerKind: .iptv)
         host.resolveResult = prefetched(itemID: "next-1")
         sut.startNextEpisodePrefetch(trigger: "eager")
         await waitUntil { sut.prefetchedNext != nil }
@@ -179,7 +179,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testReleaseOrphanedPrefetchNoOpForIdempotentProvider() async {
-        let (sut, host, _, provider) = makeSUT(providerKind: .plex)
+        let (sut, host, _, provider) = makeSUT(providerKind: .stremio)
         host.resolveResult = prefetched(itemID: "next-1")
         sut.startNextEpisodePrefetch(trigger: "eager")
         await waitUntil { sut.prefetchedNext != nil }
@@ -195,7 +195,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
         for id in ["previous", "another-season"] {
             for range in [SourceDynamicRange.dolbyVision, .hdr10, .sdr, nil] {
                 let (sut, host, engine, _) = makeSUT(
-                    providerKind: .mediaShare, probe: { _ in range }
+                    providerKind: .iptv, probe: { _ in range }
                 )
                 host.currentEngineKind = .plozzigen
                 host.authoritativeRange = .dolbyVision
@@ -212,7 +212,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testPreparedNextIsReusedWithoutASecondResolveOrProbe() async {
-        let (sut, host, _, _) = makeSUT(providerKind: .mediaShare, probe: { _ in .dolbyVision })
+        let (sut, host, _, _) = makeSUT(providerKind: .iptv, probe: { _ in .dolbyVision })
         host.currentEngineKind = .plozzigen
         host.authoritativeRange = .dolbyVision
         host.resolveResult = prefetched(itemID: "next-1", engineKind: .plozzigen)
@@ -227,7 +227,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
 
     func testInFlightNextIsJoinedInsteadOfOpeningAnotherSession() async throws {
         let gate = HandoffProbeGate()
-        let (sut, host, _, _) = makeSUT(providerKind: .jellyfin, probe: { _ in await gate.wait() })
+        let (sut, host, _, _) = makeSUT(providerKind: .iptv, probe: { _ in await gate.wait() })
         host.currentEngineKind = .plozzigen
         host.authoritativeRange = .dolbyVision
         host.resolveResult = prefetched(itemID: "next-1", engineKind: .plozzigen)
@@ -243,7 +243,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testChangedVersionDoesNotConsumeThePreviousVersionPrefetch() async {
-        let (sut, host, _, provider) = makeSUT(providerKind: .jellyfin, probe: { _ in .dolbyVision })
+        let (sut, host, _, provider) = makeSUT(providerKind: .iptv, probe: { _ in .dolbyVision })
         host.currentEngineKind = .plozzigen
         host.authoritativeRange = .dolbyVision
         host.resolveResult = prefetched(itemID: "next-1", engineKind: .plozzigen)
@@ -263,7 +263,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
 
     func testCancelledJoinReleasesTheInFlightNextSessionOnce() async throws {
         let gate = HandoffProbeGate()
-        let (sut, host, _, provider) = makeSUT(providerKind: .jellyfin, probe: { _ in await gate.wait() })
+        let (sut, host, _, provider) = makeSUT(providerKind: .iptv, probe: { _ in await gate.wait() })
         host.currentEngineKind = .plozzigen
         host.authoritativeRange = .dolbyVision
         host.resolveResult = prefetched(itemID: "next-1", engineKind: .plozzigen)
@@ -295,7 +295,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
 
     func testCancelledOnDemandProbeReleasesTheUnadoptedSession() async throws {
         let gate = HandoffProbeGate()
-        let (sut, host, engine, provider) = makeSUT(providerKind: .jellyfin, probe: { _ in await gate.wait() })
+        let (sut, host, engine, provider) = makeSUT(providerKind: .iptv, probe: { _ in await gate.wait() })
         host.currentEngineKind = .plozzigen
         host.authoritativeRange = .dolbyVision
         host.resolveResult = prefetched(itemID: "previous", engineKind: .plozzigen)
@@ -532,7 +532,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     func testUpdateUpNextCardBuildsWhenEnabled() {
         let controls = PlayerControlsModel()
         let engine = UpNextSpyEngine()
-        let provider = UpNextRecordingProvider(kind: .plex)
+        let provider = UpNextRecordingProvider(kind: .iptv)
         let host = SpyNextEpisodeHost(engine: engine, provider: provider)
         host.nextEpisodeCandidate = MediaItem(id: "n", title: "Next", kind: .episode,
                                               parentTitle: "Show", seasonNumber: 1, episodeNumber: 2)
@@ -549,7 +549,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     func testUpdateUpNextCardClearsWhenDisabled() {
         let controls = PlayerControlsModel()
         let engine = UpNextSpyEngine()
-        let provider = UpNextRecordingProvider(kind: .plex)
+        let provider = UpNextRecordingProvider(kind: .iptv)
         let host = SpyNextEpisodeHost(engine: engine, provider: provider)
         host.nextEpisodeCandidate = MediaItem(id: "n", title: "N", kind: .episode)
         retainedHosts.append(host)
@@ -639,7 +639,7 @@ private actor UpNextRecordingProvider: MediaProvider {
     nonisolated let session = UserSession(
         server: MediaServer(
             id: "server", name: "Server",
-            baseURL: URL(string: "https://example.test")!, provider: .jellyfin),
+            baseURL: URL(string: "https://example.test")!, provider: .iptv),
         userID: "user", userName: "User", deviceID: "device", accessToken: "token")
 
     private(set) var stopReports: [PlaybackProgress] = []

@@ -26,7 +26,9 @@ public enum StremioDates: Sendable {
         from container: KeyedDecodingContainer<Key>,
         forKey key: Key
     ) -> Date? {
-        guard container.contains(key), !(try? container.decodeNil(forKey: key)) ?? true else {
+        guard container.contains(key) else { return nil }
+        // `decodeNil` throws when the key is absent; treat a failed probe as non-nil.
+        if (try? container.decodeNil(forKey: key)) == true {
             return nil
         }
         if let string = try? container.decode(String.self, forKey: key) {

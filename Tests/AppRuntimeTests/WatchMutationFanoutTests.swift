@@ -103,7 +103,7 @@ final class WatchMutationFanoutTests: XCTestCase {
     }
 
     func testUnwatchedResetFansOutOnlyToTheSameTitle() throws {
-        let peer = MediaSourceRef(accountID: "plex", itemID: "px", providerKind: .plex)
+        let peer = MediaSourceRef(accountID: "plex", itemID: "px", providerKind: .stremio)
         let movie = makeItem()
         let intent = try XCTUnwrap(WatchMutationFactory.playedToggle(
             item: movie, played: false, primaryAccountID: nil, additionalSources: [peer]
@@ -209,7 +209,7 @@ final class WatchMutationFanoutTests: XCTestCase {
                 accountID: "plex-account",
                 itemID: "46132",
                 kind: .movie,
-                providerKind: .plex
+                providerKind: .stremio
             )
         ]
 
@@ -263,7 +263,7 @@ final class WatchMutationFanoutTests: XCTestCase {
                 accountID: "plex-account",
                 itemID: "46132",
                 kind: .episode,
-                providerKind: .plex
+                providerKind: .stremio
             )
         ]
 

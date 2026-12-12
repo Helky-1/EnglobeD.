@@ -77,7 +77,7 @@ def pre_push(root, updates):
                 ["tools/l10n-guard.sh"],
                 [sys.executable, "tools/l10n-sync.py", "--validate-only"],
                 [sys.executable, "tools/l10n-export-source.py", delta.name,
-                 "--missing-for", "nl", "--check-snapshot"],
+                 "--missing-for", "fr", "--check-snapshot"],
             ):
                 subprocess.run(command, cwd=root, env=env, pass_fds=fds, check=True, timeout=1200)
             print("✓ Pre-main localization gate passed.", flush=True)

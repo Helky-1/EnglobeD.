@@ -4,7 +4,7 @@ import XCTest
 final class PlaybackHarnessTests: XCTestCase {
     func testConfigurationIncludesSiloButRejectsLocalShares() throws {
         XCTAssertNoThrow(try configuration(provider: "silo").validate())
-        XCTAssertThrowsError(try configuration(provider: "mediaShare").validate())
+        XCTAssertThrowsError(try configuration(provider: "iptv").validate())
         for provider in ["jellyfin", "plex", "emby"] {
             XCTAssertNoThrow(try configuration(provider: provider).validate())
         }

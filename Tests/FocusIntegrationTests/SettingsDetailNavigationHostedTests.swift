@@ -338,9 +338,9 @@ final class SettingsDetailNavigationHostedTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let libraries: [AggregatedLibrary] = [
             .init(accountID: "plex", accountName: "Viewer", serverName: "Plex",
-                  providerKind: .plex, library: .init(id: "movies", title: "Plex Movies", kind: .movie)),
+                  providerKind: .stremio, library: .init(id: "movies", title: "Plex Movies", kind: .movie)),
             .init(accountID: "jellyfin", accountName: "Viewer", serverName: "Jellyfin",
-                  providerKind: .jellyfin, library: .init(id: "shows", title: "Jellyfin Shows", kind: .series))
+                  providerKind: .iptv, library: .init(id: "shows", title: "Jellyfin Shows", kind: .series))
         ]
         let scope = ProfileLibrariesScope(
             accounts: [], activeProfile: Profile(id: "viewer", name: "Viewer"),

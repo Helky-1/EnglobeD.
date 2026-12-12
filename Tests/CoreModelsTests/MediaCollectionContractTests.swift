@@ -26,11 +26,11 @@ final class MediaCollectionContractTests: XCTestCase {
 }
 
 private struct CollectionUnsupportedProvider: MediaProvider, CapabilityReporting {
-    let kind: ProviderKind = .mediaShare
+    let kind: ProviderKind = .iptv
     let session = UserSession(
         server: MediaServer(
             id: "server", name: "Server",
-            baseURL: URL(string: "https://media.example")!, provider: .mediaShare
+            baseURL: URL(string: "https://media.example")!, provider: .iptv
         ),
         userID: "user", userName: "Viewer", deviceID: "device", accessToken: ""
     )

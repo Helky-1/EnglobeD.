@@ -52,7 +52,7 @@ final class ServerToggleTests: XCTestCase {
             let authenticatedHTTPOrigin: URL
 
             init(
-                kind: ProviderKind = .mediaShare,
+                kind: ProviderKind = .iptv,
                 session: UserSession,
                 authenticatedHTTPOrigin: URL? = nil
             ) {
@@ -109,7 +109,7 @@ final class ServerToggleTests: XCTestCase {
                     id: "share:host/media",
                     name: "Media",
                     baseURL: URL(string: "smb://host/media")!,
-                    provider: .mediaShare
+                    provider: .iptv
                 ),
                 userID: "guest",
                 userName: "",
@@ -121,7 +121,7 @@ final class ServerToggleTests: XCTestCase {
             let secondProfile = profiles.add(name: "Second", activeAccountIDs: [account.id])
             let recorder = ContextRecorder()
             let registry = ProviderRegistry()
-            registry.register(.mediaShare) { context in
+            registry.register(.iptv) { context in
                 recorder.append(context)
                 return StubProvider(session: context.session)
             }
@@ -154,7 +154,7 @@ final class ServerToggleTests: XCTestCase {
                     id: "plex-server",
                     name: "Plex",
                     baseURL: URL(string: "https://plex.example.test:32400")!,
-                    provider: .plex
+                    provider: .stremio
                 ),
                 userID: "owner",
                 userName: "Owner",
@@ -164,10 +164,10 @@ final class ServerToggleTests: XCTestCase {
             let persistedAccount = try XCTUnwrap(accountStore.loadAccounts().first)
             let recorder = ContextRecorder()
             let registry = ProviderRegistry()
-            registry.register(.plex) { context in
+            registry.register(.iptv) { context in
                 recorder.append(context)
                 return StubProvider(
-                    kind: .plex,
+                    kind: .iptv,
                     session: context.session,
                     authenticatedHTTPOrigin: URL(
                         string: "https://reachable.plex.test:32400"
@@ -217,7 +217,7 @@ final class ServerToggleTests: XCTestCase {
                 path: "/video/:/transcode/universal/start.m3u8"
             )
             let firstLocator = try AuthenticatedHTTPPlaybackLocator(
-                provider: .plex,
+                provider: .stremio,
                 accountID: account.id,
                 credentialRevision: firstContext.credentialRevision,
                 itemID: "item",
@@ -314,7 +314,7 @@ final class ServerToggleTests: XCTestCase {
                 id: "srv-\(id)",
                 name: host,
                 baseURL: URL(string: "https://\(host)")!,
-                provider: .jellyfin
+                provider: .iptv
             ),
             userID: "user-\(id)",
             userName: "User \(id)",
@@ -419,7 +419,7 @@ final class ServerToggleTests: XCTestCase {
     func testPlexSourceToggleScopesPINWithoutChangingSavedUserOrLibraryVisibility() async throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         var plexAccount = account(id: "plex", host: "plex.example.test")
-        plexAccount.server.provider = .plex
+        plexAccount.server.provider = .iptv
         try store.add(plexAccount, token: "owner-token")
         let profiles = ProfilesModel(store: ProfileStore(defaults: makeDefaults()))
         let binding = PlexHomeUserBinding(homeUserID: "parent", name: "Parent", requiresPIN: true,
@@ -482,7 +482,7 @@ final class ServerToggleTests: XCTestCase {
             ]
         )
         let locator = try AuthenticatedHTTPPlaybackLocator(
-            provider: .jellyfin,
+            provider: .iptv,
             accountID: initial.id,
             credentialRevision: initial.credentialRevision,
             itemID: "item",
@@ -539,7 +539,7 @@ final class ServerToggleTests: XCTestCase {
                 id: "share:retained",
                 name: "Retained NAS",
                 baseURL: URL(string: "smb://nas.local/media")!,
-                provider: .mediaShare
+                provider: .iptv
             ),
             userID: "guest",
             userName: "",

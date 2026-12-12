@@ -28,7 +28,7 @@ final class HTTPResponseDiagnosticsTests: XCTestCase {
         XCTAssertEqual(response.path, "Items.[0].Id")
         XCTAssertEqual(response.expected, .string)
         let report = LibraryLoadDiagnostic(
-            provider: .plex, failures: [.init(section: .recommendations, error: .decoding, responses: captured.responses)]
+            provider: .stremio, failures: [.init(section: .recommendations, error: .decoding, responses: captured.responses)]
         )
         XCTAssertFalse(report.supportText.contains("private"))
     }
@@ -73,7 +73,7 @@ final class HTTPResponseDiagnosticsTests: XCTestCase {
             route: .other, httpStatus: 200, bytes: 20, payload: .object, error: error
         )
         XCTAssertEqual(response.path, "<field>")
-        let report = PlaybackDiagnosticReport.library(.init(provider: .jellyfin, failures: [
+        let report = PlaybackDiagnosticReport.library(.init(provider: .iptv, failures: [
             .init(section: .recentlyAdded, error: .unknown("private secret"), responses: [response])
         ]))
         XCTAssertTrue(report.supportText.contains("failure_0.reason=unknown"))
@@ -116,7 +116,7 @@ final class HTTPResponseDiagnosticsTests: XCTestCase {
         XCTAssertTrue(success.paging.isEmpty)
         XCTAssertEqual(try success.result.get(), 1)
         let report = PlaybackDiagnosticReport.library(.init(
-            provider: .emby, operation: .libraryBrowse,
+            provider: .iptv, operation: .libraryBrowse,
             failures: [.init(section: .collections, error: .invalidResponse, paging: failure.paging)]
         ))
         XCTAssertTrue(report.supportText.contains("operation=libraryBrowse"))
@@ -141,7 +141,7 @@ final class HTTPResponseDiagnosticsTests: XCTestCase {
         }
         XCTAssertEqual(failed.transport.count, 4)
         XCTAssertTrue(failed.transport.allSatisfy { $0.route == .collectionMembers && $0.urlErrorCode == -1001 })
-        let report = LibraryLoadDiagnostic(provider: .jellyfin, operation: .libraryBrowse, failures: [
+        let report = LibraryLoadDiagnostic(provider: .iptv, operation: .libraryBrowse, failures: [
             .init(section: .collections, error: .serverUnreachable, transport: failed.transport)
         ])
         XCTAssertTrue(report.supportText.contains("transport_0.url_error_code=-1001"))
@@ -190,7 +190,7 @@ final class HTTPResponseDiagnosticsTests: XCTestCase {
             throw AppError.invalidResponse
         }
         XCTAssertEqual(captured.http, Array(repeating: .init(route: .continueWatchingItems, httpStatus: 503), count: 4))
-        let report = LibraryLoadDiagnostic(provider: .plex, operation: .homeContinueWatching, failures: [
+        let report = LibraryLoadDiagnostic(provider: .stremio, operation: .homeContinueWatching, failures: [
             .init(section: .continueWatching, error: .unknown("private-token"), http: captured.http)
         ])
         XCTAssertTrue(report.supportText.contains("operation=homeContinueWatching"))

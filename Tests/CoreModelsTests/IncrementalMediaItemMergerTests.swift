@@ -16,7 +16,7 @@ final class IncrementalMediaItemMergerTests: XCTestCase {
                       providerIDs: ["Tmdb": "123"], sourceAccountID: $0)
         }
         let info: (String) -> SourceServerInfo? = {
-            SourceServerInfo(providerKind: .plex, serverName: "Server", accountName: $0, serverID: "same-server")
+            SourceServerInfo(providerKind: .stremio, serverName: "Server", accountName: $0, serverID: "same-server")
         }
         for expose in [false, true] {
             var revision = 0
@@ -302,7 +302,7 @@ final class IncrementalMediaItemMergerTests: XCTestCase {
     func testSameServerTwoAccountsCollapseByServerScopedItemID() {
         let info: (String) -> SourceServerInfo? = { accountID in
             SourceServerInfo(
-                providerKind: .jellyfin,
+                providerKind: .iptv,
                 serverName: "Home",
                 accountName: accountID,
                 serverID: "server-1"

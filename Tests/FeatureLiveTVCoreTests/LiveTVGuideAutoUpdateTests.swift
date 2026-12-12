@@ -37,7 +37,7 @@ final class LiveTVGuideAutoUpdateTests: XCTestCase {
             resolver: { id -> LiveTVAuthorizedServerProvider? in
                 if id == "iptv" { return .init(accountID: id, authorizationID: "a", kind: .iptv, provider: iptv) }
                 if id == "server" {
-                    return .init(accountID: id, authorizationID: "b", kind: .jellyfin, provider: server)
+                    return .init(accountID: id, authorizationID: "b", kind: .iptv, provider: server)
                 }
                 return nil
             },

@@ -11,7 +11,7 @@ final class LiveTVChannelOrganizationTests: XCTestCase {
             channel("english", country: "GB", language: "English"),
             channel("other", country: "FR", language: "fr"),
             channel("unknown"),
-            channel("server", source: .plex)
+            channel("server", source: .iptv)
         ]
         let model = LiveTVPrototypeModel(channels: channels)
         XCTAssertTrue(model.setRegionalFilter(.init(isEnabled: true, countries: ["United States"], languages: ["eng"])))

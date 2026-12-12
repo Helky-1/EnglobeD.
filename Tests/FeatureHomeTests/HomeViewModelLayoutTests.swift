@@ -8,7 +8,7 @@ import CoreModels
 @MainActor
 final class HomeViewModelLayoutTests: XCTestCase {
     private func makeAccount() -> ResolvedAccount {
-        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .jellyfin)
+        let server = MediaServer(id: "srv", name: "Home", baseURL: URL(string: "http://host")!, provider: .iptv)
         let account = Account(id: "a", server: server, userID: "u", userName: "Me", deviceID: "d")
         return ResolvedAccount(account: account, provider: FakeMediaProvider(allItems: []))
     }

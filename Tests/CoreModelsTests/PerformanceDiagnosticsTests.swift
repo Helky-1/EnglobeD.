@@ -19,7 +19,7 @@ final class PerformanceDiagnosticsTests: XCTestCase {
         let diagnostics = PerformanceDiagnostics(uptime: { clock.now() })
         diagnostics.start()
         clock.advance(milliseconds: 10)
-        let first = try XCTUnwrap(diagnostics.begin(.homeLoad, provider: .plex, metrics: .init(accounts: 2)))
+        let first = try XCTUnwrap(diagnostics.begin(.homeLoad, provider: .stremio, metrics: .init(accounts: 2)))
         clock.advance(milliseconds: 20)
         let second = try XCTUnwrap(diagnostics.begin(.serverRequest, metrics: .init(requests: 1)))
         clock.advance(milliseconds: 1_000)
@@ -30,7 +30,7 @@ final class PerformanceDiagnosticsTests: XCTestCase {
         XCTAssertEqual(snapshot.active.map(\.elapsedMilliseconds), [1_020, 1_000])
         XCTAssertEqual(snapshot.active.map(\.activeAtStart), [1, 2])
         XCTAssertEqual(snapshot.active.first?.startedOnMain, Thread.isMainThread)
-        XCTAssertEqual(snapshot.active.first?.provider, .plex)
+        XCTAssertEqual(snapshot.active.first?.provider, .iptv)
         XCTAssertEqual(snapshot.active.first?.metrics.accounts, 2)
         XCTAssertTrue(snapshot.active.allSatisfy { $0.outcome == nil })
         XCTAssertTrue(snapshot.recent.isEmpty)
@@ -83,7 +83,7 @@ final class PerformanceDiagnosticsTests: XCTestCase {
     func testStopClearsStateAndFencesOldSpansAcrossRestartAndIDReuse() throws {
         let diagnostics = PerformanceDiagnostics()
         diagnostics.start()
-        let old = try XCTUnwrap(diagnostics.begin(.homeLoad, provider: .plex, metrics: .init(items: 8)))
+        let old = try XCTUnwrap(diagnostics.begin(.homeLoad, provider: .stremio, metrics: .init(items: 8)))
         diagnostics.stop()
         XCTAssertNil(diagnostics.snapshot())
         old.finish(.failed, networkCode: -1001)
@@ -200,14 +200,14 @@ final class PerformanceDiagnosticsTests: XCTestCase {
     func testTaskLocalProviderIsInheritedButExplicitProviderWins() throws {
         let diagnostics = PerformanceDiagnostics()
         diagnostics.start()
-        PerformanceDiagnostics.$provider.withValue(.plex) {
+        PerformanceDiagnostics.$provider.withValue(.iptv) {
             diagnostics.begin(.homeFetch)?.finish(.succeeded)
-            diagnostics.begin(.serverDecode, provider: .jellyfin)?.finish(.succeeded)
+            diagnostics.begin(.serverDecode, provider: .iptv)?.finish(.succeeded)
         }
         diagnostics.begin(.homePublish)?.finish(.succeeded)
         let records = try XCTUnwrap(diagnostics.snapshot()).recent
-        XCTAssertEqual(records.first { $0.operation == .homeFetch }?.provider, .plex)
-        XCTAssertEqual(records.first { $0.operation == .serverDecode }?.provider, .jellyfin)
+        XCTAssertEqual(records.first { $0.operation == .homeFetch }?.provider, .iptv)
+        XCTAssertEqual(records.first { $0.operation == .serverDecode }?.provider, .iptv)
         XCTAssertNil(records.first { $0.operation == .homePublish }?.provider)
         XCTAssertNil(PerformanceDiagnostics.provider)
     }

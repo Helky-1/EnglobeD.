@@ -10,7 +10,7 @@ install_apple_build_lease_traps
 source tools/lib/swift-package-storage.sh
 configure_plozz_package_resolution "${PLOZZ_FOCUS_PACKAGES:-${PLOZZ_CLONED_SOURCE_PACKAGES:-$PWD/.build/package-workspaces/focus-tests}}"
 
-if [[ ! -f Plozz.xcodeproj/project.pbxproj ]]; then
+if [[ ! -f Englobed.xcodeproj/project.pbxproj ]]; then
   tools/generate-project.sh
 fi
 if [[ -z "${PLOZZ_SIM_ID:-}" ]]; then
@@ -30,7 +30,7 @@ RESULTS="${PLOZZ_FOCUS_RESULTS:-$PWD/.build/focus-test-results}"
 mkdir -p "$RESULTS"
 RUN_DIR="$(mktemp -d "$RESULTS/Run-XXXXXXXX")"
 BUILD_ARGS=(
-  -project Plozz.xcodeproj -scheme PlozzFocusTests
+  -project Englobed.xcodeproj -scheme PlozzFocusTests
   -destination "platform=tvOS Simulator,id=$PLOZZ_SIM_ID"
   -parallel-testing-enabled NO
   -derivedDataPath "${PLOZZ_FOCUS_DERIVED_DATA:-$PWD/.build/focus-shared-root-derived-data}"

@@ -1117,9 +1117,9 @@ private final class LibraryPlaybackStateFixture {
 }
 
 private actor LibraryPlaybackProviderFixture: LibraryChannelPlaybackProviding {
-    let kind = ProviderKind.jellyfin
+    let kind = ProviderKind.iptv
     nonisolated let session = UserSession(
-        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://server.invalid")!, provider: .jellyfin),
+        server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://server.invalid")!, provider: .iptv),
         userID: "user", userName: "User", deviceID: "device", accessToken: "fixture"
     )
     let state: LibraryPlaybackStateFixture

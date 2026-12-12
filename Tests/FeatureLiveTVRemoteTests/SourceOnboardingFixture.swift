@@ -177,8 +177,8 @@ private struct SourceSmokeSourcesPane: View {
         LiveTVSourcesView(
             store: sources, imports: catalog?.imports, presentation: presentation,
             serverChoices: ProcessInfo.processInfo.arguments.contains("--server-sources") ? [
-                .init(id: "plex-account", name: "Media room", userName: "Viewer", kind: .plex),
-                .init(id: "jellyfin-account", name: "Media room", userName: "Viewer", kind: .jellyfin)
+                .init(id: "plex-account", name: "Media room", userName: "Viewer", kind: .iptv),
+                .init(id: "jellyfin-account", name: "Media room", userName: "Viewer", kind: .iptv)
             ] : [],
             createChannel: automatic == nil ? nil : { managesChannels = true },
             scanCoordinator: catalog?.scans, settingsPreferences: settingsPreferences,

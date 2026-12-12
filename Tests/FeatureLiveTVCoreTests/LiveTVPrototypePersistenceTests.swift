@@ -113,7 +113,7 @@ final class LiveTVPrototypePersistenceTests: XCTestCase {
         model.toggleFavorite("0")
         model.query = "No channel matches this query"
         model.category = "Missing category"
-        model.source = .plex
+        model.source = .iptv
         model.playlistSourceID = "missing-source"
         model.language = "Missing language"
         model.country = "Missing country"

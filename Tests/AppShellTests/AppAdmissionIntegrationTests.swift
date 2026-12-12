@@ -11,7 +11,7 @@ import XCTest
 
 private struct OnboardingLibraryProvider: MediaProvider {
     let session: UserSession
-    var kind: ProviderKind { .plex }
+    var kind: ProviderKind { .iptv }
     func libraries() async throws -> [MediaLibrary] {
         guard session.accessToken == "viewer-server" else { throw AppError.unauthorized }
         return [.init(id: "movies", title: "Movies", kind: .movie)]
@@ -69,7 +69,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
         standalone: Bool = false,
         profileSetupComplete: Bool = false,
         withAccount: Bool = false,
-        accountProvider: ProviderKind = .jellyfin,
+        accountProvider: ProviderKind = .iptv,
         profileSecrets: (any SecureStoring)? = nil
     ) throws -> Harness {
         let suite = "AppAdmissionIntegrationTests.\(UUID().uuidString)"
@@ -90,7 +90,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
                 server: MediaServer(
                     id: "server",
                     name: "Server",
-                    baseURL: URL(string: accountProvider == .mediaShare
+                    baseURL: URL(string: accountProvider == .iptv
                         ? "smb://server.example/media" : "https://server.example")!,
                     provider: accountProvider
                 ),
@@ -193,7 +193,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
         let app = harness.state
         app.bootstrap()
         let viewer = app.createProfileForSetup(.init(id: nil, name: "Family", avatarSymbol: "star", colorIndex: 2), isKids: false)
-        let server = MediaServer(id: "personal", name: "Personal", baseURL: URL(string: "https://personal.example")!, provider: .jellyfin)
+        let server = MediaServer(id: "personal", name: "Personal", baseURL: URL(string: "https://personal.example")!, provider: .iptv)
         app.selectServer(server)
         let session = UserSession(server: server, userID: "mine", userName: "Mine", deviceID: "fixture", accessToken: "fixture")
         XCTAssertTrue(app.didAuthenticate(session))
@@ -267,7 +267,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     }
 
     func testSkippingSourceInvalidatesAnInFlightPlexRosterLookup() async throws {
-        let harness = try makeHarness(standalone: true, profileSetupComplete: true, withAccount: true, accountProvider: .plex)
+        let harness = try makeHarness(standalone: true, profileSetupComplete: true, withAccount: true, accountProvider: .iptv)
         let app = harness.state
         app.bootstrap()
         let viewer = app.createProfileForSetup(.init(id: nil, name: "Viewer", avatarSymbol: "person", colorIndex: 0), isKids: false)
@@ -292,7 +292,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     }
 
     func testAddingSavedInactivePlexFromSettingsContinuesToViewerSelection() async throws {
-        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .plex)
+        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .iptv)
         let app = harness.state
         let account = try XCTUnwrap(harness.accounts.loadAccounts().first)
         app.bootstrap()
@@ -302,7 +302,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
         XCTAssertNil(harness.profiles.storedActiveAccountIDs(for: harness.profiles.activeProfileID))
         let viewer = PlexHomeUser(id: "viewer", name: "Viewer", requiresPIN: false)
         app.plexHomeUsers.plexHomeUsersFetch = { _, _ in [viewer] }
-        app.addAccount(provider: .plex)
+        app.addAccount(provider: .stremio)
         XCTAssertTrue(app.didAuthenticate(account.session(token: "renewed")))
         let pending = try await waitForPlexChooser(in: app)
         XCTAssertEqual(pending.users, [viewer])
@@ -313,7 +313,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
 
     func testPlexEnrollmentAfterAnUnreadableLaunchPreservesTheHouseholdAndRequiresItsPIN() async throws {
         let secure = AdmissionMembershipStore()
-        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .plex, profileSecrets: secure)
+        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .iptv, profileSecrets: secure)
         let login = try XCTUnwrap(harness.accounts.loadAccounts().first)
         let ownerID = harness.profiles.activeProfileID
         harness.profiles.setActiveAccountIDs([], for: ownerID)
@@ -343,7 +343,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
         XCTAssertTrue(unlocked)
         XCTAssertTrue(app.permitsSourceSetup(generation: profiles.selectionGeneration))
         app.plexHomeUsers.plexHomeUsersFetch = { _, _ in [.init(id: "managed", name: "Managed", requiresPIN: true)] }
-        app.addAccount(provider: .plex)
+        app.addAccount(provider: .stremio)
         XCTAssertTrue(app.didAuthenticate(login.session(token: "renewed")))
         let choice = try await waitForPlexChooser(in: app)
         XCTAssertEqual(choice.applyToAccountIDs, [login.id])
@@ -416,7 +416,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     }
 
     func testPlexChooserBackCloseAndRelaunchKeepOnlyTheInitiatingProfilesSignIn() async throws {
-        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .plex)
+        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .iptv)
         let app = harness.state
         let store = ProfileSetupCheckpointStore(defaults: harness.defaults)
         let login = try XCTUnwrap(harness.accounts.loadAccounts().first)
@@ -477,7 +477,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     }
 
     func testStagedPlexNeverAdoptsAnEmptyRosterOrRotatedCredentials() async throws {
-        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .plex)
+        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .iptv)
         let app = harness.state
         let store = ProfileSetupCheckpointStore(defaults: harness.defaults)
         let login = try XCTUnwrap(harness.accounts.loadAccounts().first)
@@ -512,7 +512,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     }
 
     private func checkNewProfilePlexLogin(connectAll: Bool) async throws {
-        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .plex)
+        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .iptv)
         let app = harness.state
         let account = try XCTUnwrap(harness.accounts.loadAccounts().first)
         let original = harness.profiles.activeProfileID
@@ -563,9 +563,9 @@ final class AppAdmissionIntegrationTests: XCTestCase {
         harness.state.plexHomeUsers.plexHomeUsersFetch = { _, _ in users }
         harness.state.plexHomeUsers.plexHomeUserSwitch = { user, _, _, _ in "cloud-\(user)" }
         harness.state.plexHomeUsers.plexServerTokenResolve = { _, _, _ in "server-token" }
-        harness.state.addAccount(provider: .plex)
+        harness.state.addAccount(provider: .stremio)
         XCTAssertTrue(harness.state.didAuthenticate(.init(
-            server: .init(id: "server", name: "Server", baseURL: URL(string: "https://server.example")!, provider: .plex),
+            server: .init(id: "server", name: "Server", baseURL: URL(string: "https://server.example")!, provider: .stremio),
             userID: "owner", userName: "Owner", deviceID: "fixture", accessToken: "fixture-owner"
         )))
         for _ in 0..<200 {
@@ -601,7 +601,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     func testPlexLibrarySelectionAuthenticatesChosenViewerBeforeDiscovery() async throws {
         for protected in [false, true] {
             let harness = try makeHarness()
-            harness.state.accountsProviders.registry.register(.plex) {
+            harness.state.accountsProviders.registry.register(.iptv) {
                 OnboardingLibraryProvider(session: $0.session)
             }
             harness.state.bootstrap()
@@ -619,9 +619,9 @@ final class AppAdmissionIntegrationTests: XCTestCase {
                 XCTAssertEqual(token, "viewer-cloud")
                 return "viewer-server"
             }
-            harness.state.addAccount(provider: .plex)
+            harness.state.addAccount(provider: .stremio)
             XCTAssertTrue(harness.state.didAuthenticate(.init(
-                server: .init(id: "server", name: "Server", baseURL: URL(string: "https://server.example")!, provider: .plex),
+                server: .init(id: "server", name: "Server", baseURL: URL(string: "https://server.example")!, provider: .stremio),
                 userID: "owner", userName: "Owner", deviceID: "fixture", accessToken: "owner-token"
             )))
             for _ in 0..<200 {
@@ -670,7 +670,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     }
 
     func testPendingPlexHomeIdentityKeepsNavigationWithoutAuthorizingProviderAccess() throws {
-        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .plex)
+        let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .iptv)
         harness.profiles.update(harness.profiles.activeProfile.settingHomeUserBinding(
             .init(homeUserID: "viewer", name: "Viewer", requiresPIN: true),
             forPlexAccount: "media-account"
@@ -717,7 +717,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
         let harness = try makeHarness(profileSetupComplete: true, withAccount: true)
         let id = harness.profiles.activeProfileID
         harness.profiles.setActiveAccountIDs(["media-account"], for: id)
-        harness.state.accountsProviders.registry.register(.jellyfin) { OnboardingLibraryProvider(session: $0.session) }
+        harness.state.accountsProviders.registry.register(.iptv) { OnboardingLibraryProvider(session: $0.session) }
         XCTAssertNil(harness.state.topShelfViewer)
         harness.state.bootstrap()
         let viewer = try XCTUnwrap(harness.state.topShelfViewer)
@@ -751,7 +751,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
 
     func testPlexReconnectPreservesLegacyAccountProfileBindingsAndLibrarySelections() throws {
         for batch in [false, true] {
-            let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .plex)
+            let harness = try makeHarness(profileSetupComplete: true, withAccount: true, accountProvider: .iptv)
             let original = try XCTUnwrap(harness.accounts.loadAccounts().first)
             let profileID = harness.profiles.activeProfileID
             harness.profiles.update(harness.profiles.activeProfile.settingHomeUserBinding(
@@ -794,7 +794,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     }
 
     func testSyncedUnknownIdentityDoesNotBlockKnownNonPlexSources() throws {
-        for provider in [ProviderKind.iptv, .jellyfin, .emby, .silo, .mediaShare] {
+        for provider in [ProviderKind.iptv, .iptv, .iptv, .twitch, .iptv] {
             let harness = try makeHarness(
                 profileSetupComplete: true, withAccount: true, accountProvider: provider
             )
@@ -875,7 +875,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
         profile.lock = ProfileLock.make(pin: "2468", iterations: 1)
         harness.profiles.update(profile)
         harness.profiles.noteProfileUnlocked(profile.id)
-        harness.state.accountsProviders.registry.register(.jellyfin) { OnboardingLibraryProvider(session: $0.session) }
+        harness.state.accountsProviders.registry.register(.iptv) { OnboardingLibraryProvider(session: $0.session) }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let files = TopShelfStore.SnapshotFiles(directory: directory)

@@ -15,7 +15,7 @@ final class LibraryCollectionModeTests: XCTestCase {
     }
 
     func testSharedTabArrangementReconcilesSelectionWithoutChangingProviderCapabilities() async {
-        for providerKind: ProviderKind in [.plex, .jellyfin, .emby, .silo] {
+        for providerKind: ProviderKind in [.iptv, .iptv, .iptv, .twitch] {
             let settings = LibraryPresentationSettingsModel(
                 store: LibraryPresentationSettingsStore(defaults: defaults, namespace: providerKind.rawValue)
             )
@@ -103,7 +103,7 @@ final class LibraryCollectionModeTests: XCTestCase {
     }
 
     func testEveryBackendUsesLibraryScopedCollectionsAndStartsInRecommended() async {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby, .silo] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv, .twitch] {
             let provider = LibraryModeProvider(kind: kind)
             let model = model(provider)
             XCTAssertEqual(model.contentMode, .recommended)
@@ -123,7 +123,7 @@ final class LibraryCollectionModeTests: XCTestCase {
     }
 
     func testMixedLibraryDefaultsToTitlesAndCanReturnFromDirectFolders() async {
-        let provider = LibraryModeProvider(kind: .emby)
+        let provider = LibraryModeProvider(kind: .iptv)
         let mixed = model(provider, kind: .mixedLibrary)
         XCTAssertEqual(mixed.contentMode, .titles)
         await mixed.loadFirstPageIfNeeded()
@@ -136,7 +136,7 @@ final class LibraryCollectionModeTests: XCTestCase {
     }
 
     func testEmbyFolderModeRoutesEachDirectoryButNotTheMovieToAnotherGrid() async throws {
-        let provider = LibraryModeProvider(kind: .emby)
+        let provider = LibraryModeProvider(kind: .iptv)
         let mixed = model(provider, kind: .mixedLibrary)
         let films = MediaItem(id: "films", title: "Films", kind: .folder).taggingSource("emby-user")
         XCTAssertNil(mixed.childFolderLibrary(for: films))
@@ -243,7 +243,7 @@ final class LibraryCollectionModeTests: XCTestCase {
     }
 
     func testRecommendationDecodingFailureIdentifiesTheFailedSectionForEveryProvider() async throws {
-        for kind: ProviderKind in [.jellyfin, .emby, .plex, .silo] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv, .twitch] {
             let watching = MediaItem(id: "watching", title: "Watching", kind: .movie, libraryID: "real-library")
             let provider = LibraryModeProvider(kind: kind, watchingItems: [watching])
             await provider.setHubError(.decoding)
@@ -566,7 +566,7 @@ final class LibraryCollectionModeTests: XCTestCase {
     }
 
     func testCollectionShapeIsStableAcrossPagingAndOverridesDoNotRefetchOrAffectMembers() async {
-        for kind: ProviderKind in [.jellyfin, .emby, .plex] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv] {
             let provider = LibraryModeProvider(
                 kind: kind, collectionCount: 30, collectionCoverRatios: [16.0 / 9, 16.0 / 9, 16.0 / 9, 16.0 / 9]
             )
@@ -693,7 +693,7 @@ final class LibraryCollectionModeTests: XCTestCase {
     }
 
     func testBrowseFailuresOfferDetailsAcrossProvidersAndClearOnModeChanges() async throws {
-        for kind: ProviderKind in [.jellyfin, .emby, .plex, .silo] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv, .twitch] {
             let provider = LibraryModeProvider(kind: kind, supportsPlaylists: true)
             let model = model(provider)
             for (mode, section) in [
@@ -989,7 +989,7 @@ private actor LibraryModeProvider: MediaProvider, CapabilityReporting {
     private(set) var requestedHubLibraries: [String] = []
 
     init(
-        kind: ProviderKind = .jellyfin,
+        kind: ProviderKind = .iptv,
         accountID: String = "server",
         supportsCollections: Bool = true,
         supportsPlaylists: Bool = false,

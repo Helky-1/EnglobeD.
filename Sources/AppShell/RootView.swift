@@ -320,7 +320,8 @@ public struct RootView: View {
         if flow.isPickingAppearanceForNewProfile { requests.append(.profileAppearance) }
         if pendingFeatureIntroduction != nil { requests.append(.introduction) }
         if releaseNotes.hasPendingStartupNotes { requests.append(.releaseNotes) }
-        if showSyncErasure        if providerSetupRouter.addressAccount != nil { requests.append(.serverAddresses) }
+        if showSyncErasure { requests.append(.syncErasure) }
+        if providerSetupRouter.addressAccount != nil { requests.append(.serverAddresses) }
         if providerSetupRouter.reauthenticationAccount != nil { requests.append(.accountRecovery) }
         return requests
     }
@@ -375,124 +376,167 @@ public struct RootView: View {
         rootPresentation.update(requests)
     }
 
-    @ViewBuilder
-    private var rootPresentationContent: some View {
+    private var rootCoverPresented: Binding<Bool> {
+        Binding(
+            get: { rootPresentation.isPresented },
+            set: { if !$0 { rootPresentation.dismiss() } }
+        )
+    }
+
+    private var rootedPresentationCover: AnyView {
+        let reduceTransparency = appState.profileSettings.transparencyModel.preference.reducesTransparency(
+            systemReduceTransparency: systemReduceTransparency
+        )
+        return AnyView(
+            rootPresentationContent
+                .environment(\.themePalette, resolvedPalette)
+                .environment(\.gradientBackgroundsEnabled, appState.profileSettings.themeModel.gradientEnabled)
+                .environment(\.colorScheme, resolvedPalette.isLight ? .light : .dark)
+                .environment(\.plozzReduceTransparency, reduceTransparency)
+                .environment(appState.profilesModel)
+        )
+    }
+
+    private var rootPresentationContent: AnyView {
         switch rootPresentation.active {
         case .accessGate:
-            ProfileAccessGateView(appState: appState)
+            return AnyView(ProfileAccessGateView(appState: appState))
         case .serverIdentity:
             if let id = appState.profileFlow.pendingIdentityAccountID {
-                ProfileServerIdentityPromptView(
-                    appState: appState, accountID: id,
-                    onDecline: { appState.profileFlow.declineIdentityPrompt(for: id) }
+                return AnyView(
+                    ProfileServerIdentityPromptView(
+                        appState: appState, accountID: id,
+                        onDecline: { appState.profileFlow.declineIdentityPrompt(for: id) }
+                    )
                 )
             }
+            return AnyView(EmptyView())
         case .profileLock:
             if let profile = appState.profileFlow.pendingLockOfferProfile {
-                ProfileLockOfferView(
-                    profile: profile, syncEnabled: SyncSetupFeatureFlag().isEnabled,
-                    validatePlexPIN: { await appState.plexHomeUsers.validatePlexPIN($0, forProfile: profile.id) },
-                    onComplete: {
-                        appState.setLock($0, forProfile: profile.id)
-                        appState.profileFlow.dismissLockOffer()
-                    },
-                    onSkip: { appState.profileFlow.dismissLockOffer() }
+                return AnyView(
+                    ProfileLockOfferView(
+                        profile: profile, syncEnabled: SyncSetupFeatureFlag().isEnabled,
+                        validatePlexPIN: { await appState.plexHomeUsers.validatePlexPIN($0, forProfile: profile.id) },
+                        onComplete: {
+                            appState.setLock($0, forProfile: profile.id)
+                            appState.profileFlow.dismissLockOffer()
+                        },
+                        onSkip: { appState.profileFlow.dismissLockOffer() }
+                    )
                 )
             }
+            return AnyView(EmptyView())
         case .introduction:
             if let introduction = pendingFeatureIntroduction {
                 switch introduction {
                 case .navigationStyles:
-                    SelectNavigationStyleView(appState: appState) { dismissFeatureIntroduction(introduction) }
+                    return AnyView(
+                        SelectNavigationStyleView(appState: appState) {
+                            dismissFeatureIntroduction(introduction)
+                        }
+                    )
                 default:
-                    EmptyView()
+                    return AnyView(EmptyView())
                 }
             }
+            return AnyView(EmptyView())
         case .releaseNotes:
-            ReleaseNotesStartupView(model: releaseNotes)
+            return AnyView(ReleaseNotesStartupView(model: releaseNotes))
         case .profileAppearance:
-            NewProfileAppearanceFlowView(
-                appState: appState, deviceColorScheme: systemColorScheme,
-                onComplete: {
-                    completeAppearanceIntroductions()
-                    appState.finishNewProfileAppearanceSelection()
-                }
-            )
-        case .sendSetup:
-            EmptyView()
-        case .receiveSetup:
-            EmptyView()
-        case .syncErasure:
-            AppLanguageScope(model: appState.profileSettings.appLanguageModel) {
-                SyncEraseDataView(
-                    profileID: appState.profilesModel.activeProfileID,
-                    isAllowed: !appState.profilesModel.activeProfile.isKids
-                        && !appState.profileFlow.managementRequiresParentalPIN,
-                    status: SyncStatusProvider { SyncStatusPresentation(summary: "Unavailable", isSyncing: false) },
-                    erase: { appState.eraseCloudSyncData() }
+            return AnyView(
+                NewProfileAppearanceFlowView(
+                    appState: appState, deviceColorScheme: systemColorScheme,
+                    onComplete: {
+                        completeAppearanceIntroductions()
+                        appState.finishNewProfileAppearanceSelection()
+                    }
                 )
-            }
-            .plozzDialogSurface()
+            )
+        case .sendSetup, .receiveSetup, .newServer, nil:
+            return AnyView(EmptyView())
+        case .syncErasure:
+            return AnyView(
+                AppLanguageScope(model: appState.profileSettings.appLanguageModel) {
+                    SyncEraseDataView(
+                        profileID: appState.profilesModel.activeProfileID,
+                        isAllowed: !appState.profilesModel.activeProfile.isKids
+                            && !appState.profileFlow.managementRequiresParentalPIN,
+                        status: SyncStatusProvider {
+                            SyncStatusPresentation(summary: "Unavailable", isSyncing: false)
+                        },
+                        erase: { appState.eraseCloudSyncData() }
+                    )
+                }
+                .plozzDialogSurface()
+            )
         case .serverAddresses:
             if let account = providerSetupRouter.addressAccount {
                 let profileID = appState.profilesModel.activeProfileID
-                ServerAddressesView(
-                    account: account, store: appState.accountsProviders.accountStore,
-                    isAuthorized: {
-                        appState.profilesModel.activeProfileID == profileID
-                            && appState.isActiveProfileAuthorized && !appState.profileFlow.managementRequiresParentalPIN
-                            && appState.accountsProviders.activeAccountIDs.contains(account.id)
-                    },
-                    onChanged: { appState.accountsProviders.reloadAccounts(updatingServerAddressesFor: account.id) }
-                )
-                .plozzDialogSurface()
-            }
-        case .accountRecovery:
-            if let account = providerSetupRouter.reauthenticationAccount {
-                AccountReauthenticationView(
-                    model: appState.accountsProviders.makeAccountReauthentication(
-                        account: account, profilePINOnly: providerSetupRouter.profilePINOnly,
+                return AnyView(
+                    ServerAddressesView(
+                        account: account, store: appState.accountsProviders.accountStore,
                         isAuthorized: {
-                            appState.isLiveTVProfileAuthorized
+                            appState.profilesModel.activeProfileID == profileID
+                                && appState.isActiveProfileAuthorized
                                 && !appState.profileFlow.managementRequiresParentalPIN
                                 && appState.accountsProviders.activeAccountIDs.contains(account.id)
                         },
-                        onComplete: {
-                            providerSetupRouter.reauthenticationAccount = nil
-                            appState.plexHomeUsers.ensurePlexIdentityForActiveProfile()
+                        onChanged: {
+                            appState.accountsProviders.reloadAccounts(updatingServerAddressesFor: account.id)
                         }
-                    ),
-                    onCancel: { providerSetupRouter.reauthenticationAccount = nil }
-                ) { model in
-                    if account.server.provider == .stremio {
-                        StremioSignInView(
-                            deviceID: model.deviceID,
-                            reconnecting: account.session(
-                                token: appState.accountsProviders.accountStore.token(for: account.id) ?? ""
-                            ),
-                            showsCancelButton: true,
-                            onAuthenticated: model.complete,
-                            onCancel: {
-                                model.cancel()
-                                providerSetupRouter.reauthenticationAccount = nil
-                            }
-                        )
-                    } else {
-                        AuthView(
-                            server: account.server, deviceID: model.deviceID, verificationOnly: true,
-                            onAuthenticated: model.complete,
-                            onCancel: {
-                                model.cancel()
-                                providerSetupRouter.reauthenticationAccount = nil
-                            }
-                        )
-                    }
-                }
+                    )
+                    .plozzDialogSurface()
+                )
             }
-        case .newServer:
-            EmptyView()
-        case nil:
-            EmptyView()
+            return AnyView(EmptyView())
+        case .accountRecovery:
+            if let account = providerSetupRouter.reauthenticationAccount {
+                return AnyView(accountRecoveryCover(for: account))
+            }
+            return AnyView(EmptyView())
+        }
+    }
+
+    @ViewBuilder
+    private func accountRecoveryCover(for account: Account) -> some View {
+        AccountReauthenticationView(
+            model: appState.accountsProviders.makeAccountReauthentication(
+                account: account, profilePINOnly: providerSetupRouter.profilePINOnly,
+                isAuthorized: {
+                    appState.isLiveTVProfileAuthorized
+                        && !appState.profileFlow.managementRequiresParentalPIN
+                        && appState.accountsProviders.activeAccountIDs.contains(account.id)
+                },
+                onComplete: {
+                    providerSetupRouter.reauthenticationAccount = nil
+                    appState.plexHomeUsers.ensurePlexIdentityForActiveProfile()
+                }
+            ),
+            onCancel: { providerSetupRouter.reauthenticationAccount = nil }
+        ) { model in
+            if account.server.provider == .stremio {
+                StremioSignInView(
+                    deviceID: model.deviceID,
+                    reconnecting: account.session(
+                        token: appState.accountsProviders.accountStore.token(for: account.id) ?? ""
+                    ),
+                    showsCancelButton: true,
+                    onAuthenticated: model.complete,
+                    onCancel: {
+                        model.cancel()
+                        providerSetupRouter.reauthenticationAccount = nil
+                    }
+                )
+            } else {
+                AuthView(
+                    server: account.server, deviceID: model.deviceID, verificationOnly: true,
+                    onAuthenticated: model.complete,
+                    onCancel: {
+                        model.cancel()
+                        providerSetupRouter.reauthenticationAccount = nil
+                    }
+                )
+            }
         }
     }
 
@@ -1049,167 +1093,161 @@ public struct RootView: View {
 
     private var appContent: some View {
         let _ = plozzPrintChanges { Self._printChanges() }
+        // Bound cover + lifecycle separately: one nested ModifiedContent chain
+        // overflows Swift's type checker on this root view.
+        return AnyView(appContentLifecycle)
+    }
+
+    private var appContentWithCover: some View {
         let requests = presentationRequests
         return AnyView(themedContent)
-        // Resumes setup that was abandoned part-way — quit mid-flow, or synced
-        // from a device where it was never finished. The gate is persisted, so a
-        // profile left behind it would otherwise never import a watchlist at all.
-        .task { appState.profileFlow.resumeSetupIfNeeded() }
-        .task(id: featureIntroductionStartupReady) {
-            if featureIntroductionStartupReady {
-                pendingFeatureIntroduction = nextFeatureIntroduction
-            }
-        }
-        .task(id: releaseNotesStartupReady) {
-            if releaseNotesStartupReady {
-                releaseNotes.prepareForStartup()
-                startupNotesPrepared = true
-            }
-        }
-        .onChange(of: requests, initial: true) { _, _ in
-            updateRootPresentation()
-        }
-        .plozzFullScreenCover(
-            isPresented: Binding(
-                get: { rootPresentation.isPresented },
-                set: { if !$0 { rootPresentation.dismiss() } }
-            ),
-            onDismiss: rootPresentationDidDismiss
-        ) {
-            rootPresentationContent
-                .environment(\.themePalette, resolvedPalette)
-                .environment(\.gradientBackgroundsEnabled, appState.profileSettings.themeModel.gradientEnabled)
-                .environment(\.colorScheme, resolvedPalette.isLight ? .light : .dark)
-                .environment(\.plozzReduceTransparency,
-                    appState.profileSettings.transparencyModel.preference.reducesTransparency(
-                        systemReduceTransparency: systemReduceTransparency
-                    ))
-                .environment(appState.profilesModel)
-        }
-        .task {
-            while case .launching = appState.state {
-                let namespace = appState.profilesModel.activeNamespace
-                await HomeContentPrewarmer.shared.prepare {
-                    HomeContentStore(namespace: namespace)
+            // Resumes setup that was abandoned part-way — quit mid-flow, or synced
+            // from a device where it was never finished. The gate is persisted, so a
+            // profile left behind it would otherwise never import a watchlist at all.
+            .task { appState.profileFlow.resumeSetupIfNeeded() }
+            .task(id: featureIntroductionStartupReady) {
+                if featureIntroductionStartupReady {
+                    pendingFeatureIntroduction = nextFeatureIntroduction
                 }
-                guard !Task.isCancelled else { return }
-                guard namespace == appState.profilesModel.activeNamespace else { continue }
-                if case .launching = appState.state { appState.bootstrap() }
             }
-            appState.topShelfPublication.start()
-            ScreenshotSeed.applyIfRequested(to: appState)
-            appState.drainWatchOutbox()
-            reconcileCrashReporting()
-        }
-        .onChange(of: appState.crashReportingModel.isEnabled) { _, _ in
-            reconcileCrashReporting()
-        }
-        .onChange(of: appState.isActiveProfileAuthorized) { _, authorized in
-            if authorized { appState.retryWatchOutboxIfAllowed() }
-        }
-        .onChange(of: appState.profilesModel.activeProfileID) { _, _ in
-            appState.retryWatchOutboxIfAllowed()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: MainThreadStallProbe.contextDidChange)) { _ in
-        }
-        .onReceive(NotificationCenter.default.publisher(for: PlayerMarkerPreviewRequest.notification)) { _ in
-            if PlayerMarkerPreviewRequest.isAvailable, DeveloperModeModel.shared.isEnabled,
-               !appState.profilesModel.activeProfile.isKids {
-                showsMarkerPreview = true
+            .task(id: releaseNotesStartupReady) {
+                if releaseNotesStartupReady {
+                    releaseNotes.prepareForStartup()
+                    startupNotesPrepared = true
+                }
             }
-        }
-        .onChange(of: DeveloperModeModel.shared.isEnabled) { _, enabled in
-            if !enabled { showsMarkerPreview = false }
-        }
-        .onChange(of: appState.state, initial: true) { _, _ in
-            #if DEBUG && os(tvOS)
-            if PlayerMarkerPreviewRequest.isRequested() {
-                HandoffDiagnostics.emit("player MARKER_PREVIEW_ROUTE requested=\(showsMarkerPreview) \(MarkerPreviewLibrarySource.gateSummary(appState))")
+            .onChange(of: requests, initial: true) { _, _ in
+                updateRootPresentation()
             }
-            #endif
-        }
-        // Scene-phase side effects live in a zero-size child, NOT here.
-        //
-        // Reading `@Environment(\.scenePhase)` in this view made every phase
-        // change re-evaluate RootView — and RootView is the root, so that cascades
-        // through MainTabView, HomeTab and the whole ItemDetailView subtree.
-        // Measured on the Apple TV: 800ms-1s main-thread stalls, arriving well
-        // after whatever the viewer had actually done. The phase is only ever used
-        // to FIRE things, never to build anything, so nothing here needs to depend
-        // on it.
-        .background(
-            ColorSchemeMirror { scheme in
-                // Guarded: an unconditional assignment would reinstate the very
-                // invalidation this exists to remove.
-                if systemColorScheme != scheme { systemColorScheme = scheme }
+            .plozzFullScreenCover(
+                isPresented: rootCoverPresented,
+                onDismiss: rootPresentationDidDismiss
+            ) {
+                rootedPresentationCover
             }
-        )
-        .background(
-            ContentRefreshLifecycleReader(coordinator: contentRefreshCoordinator)
-        )
-        .background(
-            ScenePhaseEffects(
-                onPhaseChange: { phase in
-                    let externalDeparture = ExternalPlaybackRuntime.shared.consumeForegroundDeparture(
-                        forProfile: appState.profilesModel.activeProfileID
-                    )
-                    let shouldLock = foregroundProtection.shouldLock(
-                        after: phase,
-                        leavingForExternalPlayer: externalDeparture,
-                        delay: appState.profileFlow.foregroundReturnDelay
-                    )
-                    if shouldLock || (phase == .background && appState.profileFlow.isForegroundLocked) {
-                        appState.lockBrowsingForForegroundIfNeeded()
+    }
+
+    private var appContentLifecycle: some View {
+        AnyView(appContentWithCover)
+            .task {
+                while case .launching = appState.state {
+                    let namespace = appState.profilesModel.activeNamespace
+                    await HomeContentPrewarmer.shared.prepare {
+                        HomeContentStore(namespace: namespace)
                     }
-                    if phase == .background { appState.topShelfPublication.prepareForHomeScreen() }
-                },
-                onBackgroundWorkAllowed: { allowed in
-                    appState.setWatchRetryActive(allowed)
-                    appState.accountsProviders.setTrackerHistorySyncForeground(allowed)
-                    if allowed { Task { await appState.synchronizeTrackerHistoryOnForeground() } }
-                },
-                onBecameActive: {
-                    appState.accountsProviders.refreshProfilePhotos()
-                    appState.retryUnconfirmedCredentials()
-                    appState.drainWatchOutbox()
-                    // Pull the latest synced config when the app comes to the
-                    // foreground (tvOS push is best-effort), so profile/setting
-                    // changes made elsewhere show up promptly instead of waiting
-                    // for a manual sync.
-                    appState.syncCloudOnForeground()
+                    guard !Task.isCancelled else { return }
+                    guard namespace == appState.profilesModel.activeNamespace else { continue }
+                    if case .launching = appState.state { appState.bootstrap() }
+                }
+                appState.topShelfPublication.start()
+                ScreenshotSeed.applyIfRequested(to: appState)
+                appState.drainWatchOutbox()
+                reconcileCrashReporting()
+            }
+            .onChange(of: appState.crashReportingModel.isEnabled) { _, _ in
+                reconcileCrashReporting()
+            }
+            .onChange(of: appState.isActiveProfileAuthorized) { _, authorized in
+                if authorized { appState.retryWatchOutboxIfAllowed() }
+            }
+            .onChange(of: appState.profilesModel.activeProfileID) { _, _ in
+                appState.retryWatchOutboxIfAllowed()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: MainThreadStallProbe.contextDidChange)) { _ in
+            }
+            .onReceive(NotificationCenter.default.publisher(for: PlayerMarkerPreviewRequest.notification)) { _ in
+                if PlayerMarkerPreviewRequest.isAvailable, DeveloperModeModel.shared.isEnabled,
+                   !appState.profilesModel.activeProfile.isKids {
+                    showsMarkerPreview = true
+                }
+            }
+            .onChange(of: DeveloperModeModel.shared.isEnabled) { _, enabled in
+                if !enabled { showsMarkerPreview = false }
+            }
+            .onChange(of: appState.state, initial: true) { _, _ in
+                #if DEBUG && os(tvOS)
+                if PlayerMarkerPreviewRequest.isRequested() {
+                    HandoffDiagnostics.emit("player MARKER_PREVIEW_ROUTE requested=\(showsMarkerPreview) \(MarkerPreviewLibrarySource.gateSummary(appState))")
+                }
+                #endif
+            }
+            // Scene-phase side effects live in a zero-size child, NOT here.
+            //
+            // Reading `@Environment(\.scenePhase)` in this view made every phase
+            // change re-evaluate RootView — and RootView is the root, so that cascades
+            // through MainTabView, HomeTab and the whole ItemDetailView subtree.
+            // Measured on the Apple TV: 800ms-1s main-thread stalls, arriving well
+            // after whatever the viewer had actually done. The phase is only ever used
+            // to FIRE things, never to build anything, so nothing here needs to depend
+            // on it.
+            .background(
+                ColorSchemeMirror { scheme in
+                    // Guarded: an unconditional assignment would reinstate the very
+                    // invalidation this exists to remove.
+                    if systemColorScheme != scheme { systemColorScheme = scheme }
                 }
             )
-        )
-        .externalPlayerSupport(
-            context: { appState.externalPlaybackContext() },
-            legacySettings: { appState.profileSettings.playbackModel.settings.externalPlayer },
-            onProgress: { try await appState.finishExternalPlayback($0) }
-        )
-        // Window-level HDR/DV exit veil: a black layer above Home that the player
-        // raises (via the injected `DisplayVeilModel`) just before it dismisses, so
-        // black survives the dismiss and keeps covering the screen through the TV's
-        // slow physical panel switch. Always returns to 0 (settle+buffer, no-settle
-        // fallback, or the safety cap), so it can never strand the user on black.
-        .overlay {
-            Color.black
-                .opacity(displayVeil.veilOpacity)
-                .ignoresSafeArea()
-                .allowsHitTesting(displayVeil.veilOpacity > 0.01)
-                // No `.animation` here on purpose. `engage()` must snap to black
-                // instantly so the player's dismiss lands on an already-opaque
-                // window veil and Home never shows through, and `lower()` owns its
-                // own fade-out transaction (at a duration that suits the handshake
-                // being hidden). A conditional modifier here would fight both.
-        }
-        .modifier(RootDisplaySettleObserver { displayVeil.displayDidSettle() })
-        .displayModeSwitchDiagnostics()
-        // Per-profile Night Shift: a warm/dim screen tint that multiplies the
-        // whole app (player included) on the active profile's schedule. Installed
-        // at the app root so it floats above every screen and modal cover. The
-        // model is rebuilt on profile switch by AppState, so each profile gets its
-        // own tint without re-architecting this call site.
-        .installNightShiftOverlay(appState.profileSettings.nightShiftModel)
-        .modifier(ReducedMotion())
+            .background(
+                ContentRefreshLifecycleReader(coordinator: contentRefreshCoordinator)
+            )
+            .background(
+                ScenePhaseEffects(
+                    onPhaseChange: { phase in
+                        let externalDeparture = ExternalPlaybackRuntime.shared.consumeForegroundDeparture(
+                            forProfile: appState.profilesModel.activeProfileID
+                        )
+                        let shouldLock = foregroundProtection.shouldLock(
+                            after: phase,
+                            leavingForExternalPlayer: externalDeparture,
+                            delay: appState.profileFlow.foregroundReturnDelay
+                        )
+                        if shouldLock || (phase == .background && appState.profileFlow.isForegroundLocked) {
+                            appState.lockBrowsingForForegroundIfNeeded()
+                        }
+                        if phase == .background { appState.topShelfPublication.prepareForHomeScreen() }
+                    },
+                    onBackgroundWorkAllowed: { allowed in
+                        appState.setWatchRetryActive(allowed)
+                        appState.accountsProviders.setTrackerHistorySyncForeground(allowed)
+                        if allowed { Task { await appState.synchronizeTrackerHistoryOnForeground() } }
+                    },
+                    onBecameActive: {
+                        appState.accountsProviders.refreshProfilePhotos()
+                        appState.retryUnconfirmedCredentials()
+                        appState.drainWatchOutbox()
+                    }
+                )
+            )
+            .externalPlayerSupport(
+                context: { appState.externalPlaybackContext() },
+                legacySettings: { appState.profileSettings.playbackModel.settings.externalPlayer },
+                onProgress: { try await appState.finishExternalPlayback($0) }
+            )
+            // Window-level HDR/DV exit veil: a black layer above Home that the player
+            // raises (via the injected `DisplayVeilModel`) just before it dismisses, so
+            // black survives the dismiss and keeps covering the screen through the TV's
+            // slow physical panel switch. Always returns to 0 (settle+buffer, no-settle
+            // fallback, or the safety cap), so it can never strand the user on black.
+            .overlay {
+                Color.black
+                    .opacity(displayVeil.veilOpacity)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(displayVeil.veilOpacity > 0.01)
+                    // No `.animation` here on purpose. `engage()` must snap to black
+                    // instantly so the player's dismiss lands on an already-opaque
+                    // window veil and Home never shows through, and `lower()` owns its
+                    // own fade-out transaction (at a duration that suits the handshake
+                    // being hidden). A conditional modifier here would fight both.
+            }
+            .modifier(RootDisplaySettleObserver { displayVeil.displayDidSettle() })
+            .displayModeSwitchDiagnostics()
+            // Per-profile Night Shift: a warm/dim screen tint that multiplies the
+            // whole app (player included) on the active profile's schedule. Installed
+            // at the app root so it floats above every screen and modal cover. The
+            // model is rebuilt on profile switch by AppState, so each profile gets its
+            // own tint without re-architecting this call site.
+            .installNightShiftOverlay(appState.profileSettings.nightShiftModel)
+            .modifier(ReducedMotion())
     }
 
     private func foregroundProfileGate(onUnlock: @escaping () -> Void) -> some View {
@@ -1862,10 +1900,6 @@ struct ProfileAccessGateView: View {
         let pending = Self.pendingStep(appState)
         guard profileTransition != nil else { return pending }
         if profileTransition?.isSource == false { return retainedStep }
-        if case .profile = retainedStep, case .selectPlexUser = pending,
-           appState.plexHomeUsers.plexPINEntryAvailability == .checking {
-            return retainedStep
-        }
         // The outgoing identity must survive cancellation long enough to move
         // back to its tile; clearing authorization must still disable its keys.
         return pending ?? retainedStep

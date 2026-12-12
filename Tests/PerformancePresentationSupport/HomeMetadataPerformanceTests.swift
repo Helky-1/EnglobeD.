@@ -11,7 +11,7 @@ import XCTest
 final class HomeMetadataPerformanceTests: XCTestCase {
     func testPerformanceContinueWatchingRefresh() async throws {
         try await PerformanceProbe.measure(self, scenario: "home-continue-watching-refresh") {
-            let fixture = try PublicationFixture(itemCount: 8, peoplePerItem: 4, kind: .jellyfin)
+            let fixture = try PublicationFixture(itemCount: 8, peoplePerItem: 4, kind: .iptv)
             defer { fixture.model.invalidate() }
             try await fixture.load()
             var changed = fixture.snapshots[0]
@@ -80,7 +80,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
 
     func testPerformanceHomeMetadataPublication() async throws {
         try PerformanceProbe.requireEnabled()
-        let fixture = try PublicationFixture(itemCount: 200, peoplePerItem: 32, kind: .mediaShare)
+        let fixture = try PublicationFixture(itemCount: 200, peoplePerItem: 32, kind: .iptv)
         try await fixture.load()
         fixture.observeState()
 
@@ -173,7 +173,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
     }
 
     private func measureObservedHomeMetadata(scenario: String) async throws {
-        let fixture = try PublicationFixture(itemCount: 200, peoplePerItem: 32, kind: .mediaShare)
+        let fixture = try PublicationFixture(itemCount: 200, peoplePerItem: 32, kind: .iptv)
         try await fixture.load()
         let row = try await RowFixture(items: [], model: fixture.model)
         defer { row.close() }
@@ -260,7 +260,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
     }
 
     func testHomeSilentRefreshPublishesMetadataChangesForEveryBackend() async throws {
-        for kind: ProviderKind in [.plex, .jellyfin, .emby, .mediaShare, .iptv] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv, .iptv, .iptv] {
             let fixture = try PublicationFixture(itemCount: 8, peoplePerItem: 4, kind: kind)
             try await fixture.load()
             var expected = fixture.snapshots[0]
@@ -299,7 +299,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
     func testHomeDiagnosticsPreserveAccountCountsAndMeasurePublishedContent() async throws {
         PerformanceDiagnostics.shared.start()
         defer { PerformanceDiagnostics.shared.stop() }
-        let fixture = try PublicationFixture(itemCount: 8, peoplePerItem: 4, kind: .emby)
+        let fixture = try PublicationFixture(itemCount: 8, peoplePerItem: 4, kind: .iptv)
         try await fixture.load()
         let content = try XCTUnwrap(fixture.model.state.value)
         let snapshot = try XCTUnwrap(PerformanceDiagnostics.shared.snapshot())
@@ -313,7 +313,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
                        (content.continueWatching + content.latest + content.watchlist).reduce(0) {
                            $0 + $1.people.count
                        })
-        XCTAssertTrue(records.contains { $0.operation == .homeFetch && $0.provider == .emby })
+        XCTAssertTrue(records.contains { $0.operation == .homeFetch && $0.provider == .iptv })
         XCTAssertTrue(records.contains { $0.operation == .homePublish && $0.startedOnMain })
         XCTAssertTrue(snapshot.active.isEmpty)
         let text = String(decoding: try JSONEncoder().encode(snapshot), as: UTF8.self)
@@ -334,7 +334,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
     func testHomeDiagnosticsBoundOptionalCreditCountingForLargeFeeds() async throws {
         PerformanceDiagnostics.shared.start()
         defer { PerformanceDiagnostics.shared.stop() }
-        let fixture = try PublicationFixture(itemCount: 2_049, peoplePerItem: 1, kind: .plex)
+        let fixture = try PublicationFixture(itemCount: 2_049, peoplePerItem: 1, kind: .iptv)
         try await fixture.load()
         let content = try XCTUnwrap(fixture.model.state.value)
         XCTAssertEqual(content.continueWatching.count, 2_049)
@@ -345,7 +345,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
     }
 
     func testHomePublicationPreservesMembershipOrderAndLibraryMetadata() async throws {
-        let fixture = try PublicationFixture(itemCount: 8, peoplePerItem: 4, kind: .plex)
+        let fixture = try PublicationFixture(itemCount: 8, peoplePerItem: 4, kind: .iptv)
         try await fixture.load()
         let previous = try XCTUnwrap(fixture.model.state.value)
         fixture.observeState()

@@ -18,7 +18,7 @@ final class EmbeddedChapterTests: XCTestCase {
             streamURL: selected, isTranscoding: true
         )
         request.localRemuxSource = .init(
-            itemID: request.item.id, provider: .plex,
+            itemID: request.item.id, provider: .stremio,
             originalSource: .publicURL(try .init(url: original)),
             sourceMetadata: .init(container: "mkv", video: .init(codec: "h264"))
         )

@@ -166,7 +166,7 @@ private final class ServerViewerFixture {
     init(defaults: UserDefaults) throws {
         account = Account(
             id: "plex",
-            server: MediaServer(id: "server", name: "Plex", baseURL: URL(string: "https://plex.invalid")!, provider: .plex),
+            server: MediaServer(id: "server", name: "Plex", baseURL: URL(string: "https://plex.invalid")!, provider: .stremio),
             userID: "owner", userName: "Owner", deviceID: "device"
         )
         let store = AccountStore(secureStore: InMemorySecureStore())
@@ -174,7 +174,7 @@ private final class ServerViewerFixture {
         profiles = ProfilesModel(store: ProfileStore(defaults: defaults))
         let registry = ProviderRegistry()
         let receipts = receipts
-        registry.register(.plex) { context in
+        registry.register(.iptv) { context in
             ServerViewerProvider(session: context.session, receipts: receipts)
         }
         accounts = AccountsProvidersModel(accountStore: store, registry: registry, profilesModel: profiles)
@@ -263,7 +263,7 @@ private actor ServerViewerReceipts {
 }
 
 private struct ServerViewerProvider: MediaProvider, WatchStateProviding, ResumeStateWriting {
-    let kind = ProviderKind.plex
+    let kind = ProviderKind.stremio
     let session: UserSession
     let receipts: ServerViewerReceipts
     func setPlayed(_ played: Bool, itemID: String) async throws {

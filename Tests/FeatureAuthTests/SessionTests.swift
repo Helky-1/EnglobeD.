@@ -3,7 +3,7 @@ import CoreModels
 @testable import FeatureAuthCore
 
 final class SessionStateMachineTests: XCTestCase {
-    private let server = MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .jellyfin)
+    private let server = MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .iptv)
     private func account(_ id: String = "a1") -> Account {
         Account(id: id, server: server, userID: "u", userName: "A", deviceID: "d")
     }
@@ -375,7 +375,7 @@ final class AccountStoreTests: XCTestCase {
         return UserDefaults(suiteName: suite)!
     }
 
-    private let server = MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .jellyfin)
+    private let server = MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .iptv)
 
     private let preEmbyAccountJSON = """
     [
@@ -385,7 +385,7 @@ final class AccountStoreTests: XCTestCase {
           "id":"jf-server",
           "name":"Jellyfin Home",
           "baseURL":"http://jellyfin.local:8096",
-          "provider":"jellyfin"
+          "provider":"iptv"
         },
         "userID":"jf-user",
         "userName":"Alice",
@@ -399,7 +399,7 @@ final class AccountStoreTests: XCTestCase {
           "id":"plex-server",
           "name":"Plex Home",
           "baseURL":"https://plex.example.com",
-          "provider":"plex"
+          "provider":"stremio"
         },
         "userID":"plex-user",
         "userName":"Bob",
@@ -413,7 +413,7 @@ final class AccountStoreTests: XCTestCase {
           "id":"share:server/media",
           "name":"Media Share",
           "baseURL":"smb://server/media",
-          "provider":"mediaShare"
+          "provider":"stremio"
         },
         "userID":"guest",
         "userName":"",
@@ -440,9 +440,8 @@ final class AccountStoreTests: XCTestCase {
             "share-account"
         ])
         XCTAssertEqual(accounts.map(\.server.provider), [
-            .jellyfin,
-            .plex,
-            .mediaShare
+            .iptv, .stremio,
+            .stremio
         ])
     }
 
@@ -450,7 +449,7 @@ final class AccountStoreTests: XCTestCase {
         let accounts = try JSONDecoder().decode(
             [Account].self,
             from: Data(preEmbyAccountJSON.utf8)
-        ).filter { $0.server.provider != .mediaShare }
+        ).filter { $0.id != "share-account" }
         let encoded = try JSONEncoder().encode(accounts)
         let secure = InMemorySecureStore()
         try secure.setString(
@@ -575,7 +574,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "share:server/media",
                 name: "Media",
                 baseURL: URL(string: "smb://server/media")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: username.isEmpty ? "guest" : username,
             userName: username,
@@ -645,7 +644,7 @@ final class AccountStoreTests: XCTestCase {
     }
 
     func testAuthenticatedSessionReusesLegacyIdentityAndPreservesAccountChoices() throws {
-        for provider in [ProviderKind.plex, .jellyfin, .emby] {
+        for provider in [ProviderKind.stremio, .iptv, .iptv] {
             let store = AccountStore(secureStore: InMemorySecureStore())
             var server = MediaServer(
                 id: "server", name: "Old name", baseURL: URL(string: "https://old.example")!,
@@ -684,7 +683,7 @@ final class AccountStoreTests: XCTestCase {
     func testRepeatedAuthenticationKeepsRevisionAndAllowsOtherUsersOnTheSameServer() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         let server = MediaServer(
-            id: "same-server", name: "Library", baseURL: URL(string: "https://server.example")!, provider: .plex
+            id: "same-server", name: "Library", baseURL: URL(string: "https://server.example")!, provider: .stremio
         )
         let owner = UserSession(
             server: server, userID: "owner", userName: "Same display name",
@@ -703,7 +702,7 @@ final class AccountStoreTests: XCTestCase {
         let otherUser = try store.registerAuthenticatedSession(other)
         other.server.id = "other-server"
         let otherServer = try store.registerAuthenticatedSession(other)
-        other.server.provider = .jellyfin
+        other.server.provider = .iptv
         let otherProvider = try store.registerAuthenticatedSession(other)
         XCTAssertEqual(store.loadAccounts().count, 4)
         XCTAssertEqual(Set(store.activeAccountIDs()), [
@@ -716,7 +715,7 @@ final class AccountStoreTests: XCTestCase {
     func testAuthenticationDoesNotDeletePreviouslySavedDuplicateBindings() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         let server = MediaServer(
-            id: "server", name: "Library", baseURL: URL(string: "https://server.example")!, provider: .plex
+            id: "server", name: "Library", baseURL: URL(string: "https://server.example")!, provider: .stremio
         )
         let session = UserSession(
             server: server, userID: "owner", userName: "Owner", deviceID: "device", accessToken: "NEW"
@@ -775,7 +774,7 @@ final class AccountStoreTests: XCTestCase {
     func testPlexRecoveryReplacesExactLegacyAccountWithoutChangingSelections() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         var original = account("legacy")
-        original.server.provider = .plex
+        original.server.provider = .iptv
         original.server.alternateConnectionURLs = [URL(string: "https://approved.example")!]
         let session = original.session(token: "NEW")
         let duplicate = Account(id: Account.stableID(for: session), from: session)
@@ -798,7 +797,7 @@ final class AccountStoreTests: XCTestCase {
     func testPlexRecoveryRejectsDifferentIdentityRemovedAndReplacedAccounts() throws {
         let store = AccountStore(secureStore: InMemorySecureStore())
         var original = account("legacy")
-        original.server.provider = .plex
+        original.server.provider = .iptv
         try store.add(original, token: "OLD")
         let session = original.session(token: "NEW")
         var wrongUser = session
@@ -806,7 +805,7 @@ final class AccountStoreTests: XCTestCase {
         var wrongServer = session
         wrongServer.server.id = "another-server"
         var wrongProvider = session
-        wrongProvider.server.provider = .jellyfin
+        wrongProvider.server.provider = .iptv
         for invalid in [wrongUser, wrongServer, wrongProvider] {
             XCTAssertThrowsError(try store.replaceAuthenticatedSession(invalid, expected: original))
             XCTAssertEqual(store.token(for: original.id), "OLD")
@@ -1182,7 +1181,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1235,7 +1234,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1277,7 +1276,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav-mismatch",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1331,7 +1330,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "active-webdav-mismatch",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1388,7 +1387,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1438,7 +1437,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav-authoritative",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1492,7 +1491,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav-orphan-pointer",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1545,7 +1544,7 @@ final class AccountStoreTests: XCTestCase {
                 id: managed.id,
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1580,7 +1579,7 @@ final class AccountStoreTests: XCTestCase {
                 id: staleSMB.id,
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1614,7 +1613,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1710,7 +1709,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "sftp:server/media",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/media")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1749,7 +1748,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "sftp:server/media",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/media")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1794,7 +1793,7 @@ final class AccountStoreTests: XCTestCase {
                     id: id,
                     name: "SFTP",
                     baseURL: URL(string: "sftp://server/\(id)")!,
-                    provider: .mediaShare
+                    provider: .stremio
                 ),
                 userID: "alice",
                 userName: "alice",
@@ -1834,7 +1833,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "removing",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/removing")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1865,7 +1864,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "second",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/second")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1897,7 +1896,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "sftp-lost",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/media")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1981,7 +1980,7 @@ final class SessionStoreTests: XCTestCase {
     }
 
     private let session = UserSession(
-        server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .jellyfin),
+        server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://h")!, provider: .iptv),
         userID: "u1", userName: "Alice", deviceID: "dev1", accessToken: "TOPSECRET"
     )
 

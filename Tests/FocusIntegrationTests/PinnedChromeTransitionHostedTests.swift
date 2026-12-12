@@ -13,7 +13,7 @@ final class PinnedChromeTransitionHostedTests: XCTestCase {
     func testOfflineServerChipFitsLongNamesAndRendersInFailureState() async throws {
         let server = MediaServer(
             id: "offline", name: "Living Room Plex Server - Family Movies",
-            baseURL: URL(string: "https://example.test")!, provider: .plex)
+            baseURL: URL(string: "https://example.test")!, provider: .stremio)
         let chip = UIHostingController(rootView: ServerIdentityChip(server: server))
         let size = chip.sizeThatFits(in: CGSize(width: 400, height: 1000))
         XCTAssertLessThanOrEqual(size.width, 400)
@@ -537,7 +537,7 @@ final class PinnedChromeTransitionHostedTests: XCTestCase {
             model.entries = (0..<libraryCount).map { index in
                 let library = AggregatedLibrary(
                     accountID: "fixture", accountName: "Fixture", serverName: "Fixture",
-                    providerKind: .jellyfin,
+                    providerKind: .iptv,
                     library: MediaLibrary(id: "\(index)", title: "Library \(index)", kind: .movie)
                 )
                 return NavigationRailLibraryEntry(key: library.key, library: library)

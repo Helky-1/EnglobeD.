@@ -452,7 +452,7 @@ final class IPTVPlaybackHostedTests: XCTestCase {
                 item: .init(id: "reopen", title: "Reopen fixture", kind: .movie),
                 streamURL: file,
                 sourceMetadata: .init(video: .init(codec: "h264")),
-                sourceProvider: cycle.isMultiple(of: 2) ? .jellyfin : .plex
+                sourceProvider: cycle.isMultiple(of: 2) ? .iptv : .iptv
             ), startPosition: cycle.isMultiple(of: 2) ? 0 : 3)
             let player = try XCTUnwrap(engine.underlyingPlayer)
             let item = try XCTUnwrap(player.currentItem)

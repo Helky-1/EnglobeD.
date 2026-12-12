@@ -112,7 +112,7 @@ final class PlaybackSourceSelectionTests: XCTestCase {
             accountID: "plex-account",
             itemID: "46498",
             kind: .movie,
-            providerKind: .plex
+            providerKind: .stremio
         )
 
         let selected = PlaybackSourceSelection.bestPlayItem(
@@ -143,7 +143,7 @@ final class PlaybackSourceSelectionTests: XCTestCase {
             accountID: "plex-account",
             itemID: "46124",
             kind: .series,
-            providerKind: .plex
+            providerKind: .stremio
         )
 
         let selected = PlaybackSourceSelection.bestPlayItem(
@@ -172,7 +172,7 @@ final class PlaybackSourceSelectionTests: XCTestCase {
             accountID: "plex-account",
             itemID: "46124",
             kind: .series,
-            providerKind: .plex
+            providerKind: .stremio
         )
 
         XCTAssertEqual(episode.selectingSource(seriesRef).id, "46132")
@@ -191,7 +191,7 @@ final class PlaybackSourceSelectionTests: XCTestCase {
         let untyped = MediaSourceRef(
             accountID: "plex-account",
             itemID: "46498",
-            providerKind: .plex
+            providerKind: .stremio
         )
 
         XCTAssertEqual(movie.selectingSource(untyped).id, "46498")
@@ -210,14 +210,14 @@ extension PlaybackSourceSelectionTests {
             accountID: "sister-jellyfin",
             itemID: "ep-remote",
             kind: .episode,
-            providerKind: .jellyfin
+            providerKind: .iptv
         )
         remote.locality = .remote
         var local = MediaSourceRef(
             accountID: "my-plex",
             itemID: "ep-local",
             kind: .episode,
-            providerKind: .plex
+            providerKind: .stremio
         )
         local.locality = .local
 
@@ -246,14 +246,14 @@ extension PlaybackSourceSelectionTests {
             accountID: "sister-jellyfin",
             itemID: "ep-remote",
             kind: .episode,
-            providerKind: .jellyfin
+            providerKind: .iptv
         )
         remote.locality = .remote
         var local = MediaSourceRef(
             accountID: "my-plex",
             itemID: "ep-local",
             kind: .episode,
-            providerKind: .plex
+            providerKind: .stremio
         )
         local.locality = .local
 

@@ -14,12 +14,12 @@ import Vision
 import XCTest
 
 private struct ContinueWatchingChannelsProvider: MediaProvider {
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let account = Account(
         id: "continue-watching-fixture",
         server: MediaServer(
             id: "server", name: "Fixture",
-            baseURL: URL(string: "https://fixture.invalid")!, provider: .jellyfin
+            baseURL: URL(string: "https://fixture.invalid")!, provider: .iptv
         ),
         userID: "viewer", userName: "Viewer", deviceID: "fixture"
     )
@@ -1414,9 +1414,9 @@ final class HomeRowArrangementHostedTests: XCTestCase {
     }
 
     func testCollectionChooserShowsBrandedLibrarySourceLines() async throws {
-        let accounts = [ProviderKind.plex, .jellyfin].map { kind in
+        let accounts = [ProviderKind.stremio, .iptv].map { kind in
             let provider = HomeSettingsLibraryProvider(
-                name: kind == .plex ? "Plex server" : "Jellyfin server", kind: kind,
+                name: kind == .iptv ? "Plex server" : "Jellyfin server", kind: kind,
                 capabilities: [.video, .libraryCollections]
             )
             return ResolvedAccount(account: Account(from: provider.session), provider: provider)
@@ -1492,7 +1492,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
         )
         let issue = HomeSectionIssue(
             choice: choice, reason: .failed(.serverUnreachable),
-            serverName: "Living room server", providerKind: .jellyfin
+            serverName: "Living room server", providerKind: .iptv
         )
         try await withWindow {
             HomeSectionStatusView(issue: issue, onRetry: {})
@@ -1520,7 +1520,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
         )
         let issue = HomeSectionIssue(
             choice: .init(id: .server(accountID: "fixture", section: "empty"), title: "Collection row", isProviderDefault: true),
-            reason: .empty, serverName: "Collection server", providerKind: .jellyfin
+            reason: .empty, serverName: "Collection server", providerKind: .iptv
         )
         for pinned in [false, true] {
             try await withWindow {
@@ -1572,7 +1572,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
     }
 
     func testPersonalCollectionSourceUsesCurrentAccountBrand() throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let provider = HomeSettingsLibraryProvider(name: "Collection server", kind: kind)
             let account = ResolvedAccount(account: Account(from: provider.session), provider: provider)
             let section = CollectionSection(source: .init(
@@ -1744,7 +1744,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
     }
 
     func testCollectionEditorKeepsGlobalSnapshotTitlesWhenRecommendationFails() async throws {
-        let provider = HomeSettingsLibraryProvider(name: "Preview server", kind: .plex)
+        let provider = HomeSettingsLibraryProvider(name: "Preview server", kind: .iptv)
         let account = ResolvedAccount(account: .init(id: "preview-account", from: provider.session), provider: provider)
         let recommendation = HomeContentSource(
             feed: .recommendation(sectionID: "missing-shelf", kind: .movie),
@@ -1766,7 +1766,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
         let libraries = [
             AggregatedLibrary(
                 accountID: account.account.id, accountName: "Viewer", serverName: "Preview server",
-                providerKind: .plex, library: .init(id: "movies", title: "Movies", kind: .movie)
+                providerKind: .stremio, library: .init(id: "movies", title: "Movies", kind: .movie)
             )
         ]
         try await withWindow {
@@ -2309,7 +2309,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
     }
 
     func testAddRowShowsDiscoveryFailureAndClearsItAfterRecovery() async throws {
-        for kind in [ProviderKind.jellyfin, .plex] {
+        for kind in [ProviderKind.iptv, .stremio] {
             let suite = "HomeAddRecovery.\(UUID())"
             let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             defer { defaults.removePersistentDomain(forName: suite) }
@@ -2367,7 +2367,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
             visibility.useRowDefaults(.matchServer)
             let requested = expectation(description: "Native layout discovery remains pending")
             let provider = HomeSettingsLibraryProvider(
-                name: "Slow server", kind: .plex,
+                name: "Slow server", kind: .iptv,
                 homeLayout: .init(
                     sections: [.init(id: "native", kind: .recommendations)], source: .promotedHubs
                 ),
@@ -2531,7 +2531,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
         let visibility = HomeLibraryVisibilityModel(store: HomeLibraryVisibilityStore(defaults: defaults))
         visibility.useRowDefaults(.combined)
         let provider = HomeSettingsLibraryProvider(
-            name: "Recovered server", homeError: .serverUnreachable, kind: .plex,
+            name: "Recovered server", homeError: .serverUnreachable, kind: .iptv,
             homeLayout: .init(sections: [.init(id: "native", kind: .recommendations)], source: .promotedHubs)
         )
         let account = ResolvedAccount(account: Account(from: provider.session), provider: provider)
@@ -3316,13 +3316,13 @@ final class HomeRowArrangementHostedTests: XCTestCase {
         let store = HomeLibraryVisibilityStore(defaults: defaults, namespace: "viewer")
         let visibility = HomeLibraryVisibilityModel(store: store)
         let accounts = ["Alpha", "Beta"].map { name in
-            let provider = HomeSettingsLibraryProvider(name: name, kind: .mediaShare)
+            let provider = HomeSettingsLibraryProvider(name: name, kind: .iptv)
             return ResolvedAccount(account: Account(from: provider.session), provider: provider)
         }
         let libraries = accounts.map {
             AggregatedLibrary(
                 accountID: $0.account.id, accountName: "Viewer", serverName: "Server",
-                providerKind: .mediaShare,
+                providerKind: .iptv,
                 library: MediaLibrary(id: $0.account.server.name, title: "\($0.account.server.name) Movies", kind: .movie)
             )
         }
@@ -3367,7 +3367,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
                         isLifting: .constant(false),
                         row: {
                             .init(
-                                title: Text(verbatim: $0), providerKind: .jellyfin,
+                                title: Text(verbatim: $0), providerKind: .iptv,
                                 subtitle: Text("Movies"), providerMarkInSubtitle: true
                             )
                         }, onChange: { _ in }
@@ -3463,13 +3463,13 @@ final class HomeRowArrangementHostedTests: XCTestCase {
                 + "settings merge; the shared mark view is covered by CoreUI tests."
         )
         let sources: [(ProviderKind, MediaShareTransportKind?)] =
-            [ProviderKind.jellyfin, .plex, .emby, .silo, .iptv].map { ($0, nil) }
-            + MediaShareTransportKind.allCases.map { (.mediaShare, $0) }
-            + [(.plex, nil)]
+            [ProviderKind.iptv, .stremio, .iptv, .twitch, .iptv].map { ($0, nil) }
+            + MediaShareTransportKind.allCases.map { (.iptv, $0) }
+            + [(.iptv, nil)]
         let choices = sources.enumerated().map { index, source in
             if index == sources.count - 1 {
                 return HomeRowChoice(serverRow: .init(
-                    accountID: "server", serverName: "Native server", providerKind: .plex,
+                    accountID: "server", serverName: "Native server", providerKind: .stremio,
                     section: .init(id: "native", kind: .recommendations)
                 ))
             }
@@ -3558,7 +3558,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
                     row: { _ in
                         .init(
                             title: Text("Recently Added"), symbolName: "rectangle.grid.1x2",
-                            providerKind: .jellyfin, subtitle: Text("Movies"),
+                            providerKind: .iptv, subtitle: Text("Movies"),
                             providerMarkInSubtitle: secondary
                         )
                     },
@@ -3815,7 +3815,7 @@ private actor HomeSettingsLibraryProvider: MediaProvider, CapabilityReporting {
 
     init(
         name: String, isOffline: Bool = false, homeError: AppError? = nil,
-        libraryTitle: String = "Movies", kind: ProviderKind = .jellyfin,
+        libraryTitle: String = "Movies", kind: ProviderKind = .iptv,
         holdsLibraries: Bool = false, homeLayout: ServerHomeLayout? = nil,
         holdsHome: Bool = false, onFirstHomeRequest: (@Sendable () -> Void)? = nil,
         collectionItems: [MediaItem] = [], onCollectionRequest: (@Sendable () -> Void)? = nil,

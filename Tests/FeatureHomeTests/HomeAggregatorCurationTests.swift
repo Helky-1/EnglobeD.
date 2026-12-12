@@ -17,7 +17,7 @@ final class HomeAggregatorCurationTests: XCTestCase {
 
     private func resolved(_ id: String, provider: any MediaProvider) -> ResolvedAccount {
         let server = MediaServer(
-            id: "srv-\(id)", name: "S", baseURL: URL(string: "http://host")!, provider: .jellyfin
+            id: "srv-\(id)", name: "S", baseURL: URL(string: "http://host")!, provider: .iptv
         )
         let account = Account(id: id, server: server, userID: "u-\(id)", userName: "U", deviceID: "d-\(id)")
         return ResolvedAccount(account: account, provider: provider)
@@ -148,7 +148,7 @@ final class HomeAggregatorCurationTests: XCTestCase {
 
 /// Minimal provider returning a fixed resume feed.
 private final class ResumeStub: MediaProvider, @unchecked Sendable {
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     private let stubbedContinueWatching: [MediaItem]
     private let stubbedWatchlist: [MediaItem]
 
@@ -160,7 +160,7 @@ private final class ResumeStub: MediaProvider, @unchecked Sendable {
     var session: UserSession {
         UserSession(
             server: MediaServer(
-                id: "srv", name: "S", baseURL: URL(string: "http://host")!, provider: .jellyfin
+                id: "srv", name: "S", baseURL: URL(string: "http://host")!, provider: .iptv
             ),
             userID: "u", userName: "User", deviceID: "d", accessToken: "TOKEN"
         )

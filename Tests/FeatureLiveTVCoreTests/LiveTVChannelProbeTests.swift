@@ -223,7 +223,7 @@ final class LiveTVChannelProbeTests: XCTestCase {
     }
 
     func testOnlyConfiguredIPTVIsEligibleAndCancellationPropagates() async throws {
-        for source in [LiveTVPrototypeSource.jellyfin, .plex, .emby, .plozz] {
+        for source in [LiveTVPrototypeSource.iptv, .iptv, .iptv, .plozz] {
             let channel = scanChannel(source: source)
             XCTAssertThrowsError(try LiveTVChannelScanTarget(
                 channel: channel, policy: LiveTVScanOriginPolicy(streamURL: channel.streamURL!)

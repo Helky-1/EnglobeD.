@@ -21,9 +21,9 @@ final class ServerGroupingTests: XCTestCase {
     /// They must now be two distinct servers.
     func testSMBAndWebDAVOnSameHostAreDistinctServers() {
         let smb = account(id: "share:192.168.68.71/media#guest",
-                          url: "smb://192.168.68.71/Media", provider: .mediaShare)
+                          url: "smb://192.168.68.71/Media", provider: .iptv)
         let dav = account(id: "webdav:http://192.168.68.71:8384/",
-                          url: "http://192.168.68.71:8384/", provider: .mediaShare)
+                          url: "http://192.168.68.71:8384/", provider: .iptv)
 
         let groups = serverGroups(from: [smb, dav])
         XCTAssertEqual(groups.count, 2, "SMB and WebDAV shares on one host must be separate server rows")
@@ -32,8 +32,8 @@ final class ServerGroupingTests: XCTestCase {
 
     /// Two WebDAV shares on different ports of the same host are different servers.
     func testTwoWebDAVSharesDifferentPortsAreDistinct() {
-        let a = account(id: "a", url: "http://192.168.68.71:8384/", provider: .mediaShare)
-        let b = account(id: "b", url: "http://192.168.68.71:9000/", provider: .mediaShare)
+        let a = account(id: "a", url: "http://192.168.68.71:8384/", provider: .iptv)
+        let b = account(id: "b", url: "http://192.168.68.71:9000/", provider: .iptv)
         XCTAssertNotEqual(serverKey(for: a), serverKey(for: b))
         XCTAssertEqual(serverGroups(from: [a, b]).count, 2)
     }
@@ -43,9 +43,9 @@ final class ServerGroupingTests: XCTestCase {
     /// one media server.
     func testTwoUsersOfSameShareGroupTogether() {
         let brandon = account(id: "share#brandon", url: "smb://192.168.68.71/Media",
-                              provider: .mediaShare, user: "brandon")
+                              provider: .iptv, user: "brandon")
         let sister = account(id: "share#sister", url: "smb://192.168.68.71/Media",
-                             provider: .mediaShare, user: "sister")
+                             provider: .iptv, user: "sister")
         let groups = serverGroups(from: [brandon, sister])
         XCTAssertEqual(groups.count, 1)
         XCTAssertEqual(groups.first?.accounts.count, 2)
@@ -55,8 +55,8 @@ final class ServerGroupingTests: XCTestCase {
     /// providers were already distinguished; confirm the share special-case
     /// didn't regress that).
     func testMediaServerAndShareOnSameHostStayDistinct() {
-        let jelly = account(id: "j", url: "https://192.168.68.71:8096", provider: .jellyfin)
-        let dav = account(id: "d", url: "http://192.168.68.71:8384/", provider: .mediaShare)
+        let jelly = account(id: "j", url: "https://192.168.68.71:8096", provider: .iptv)
+        let dav = account(id: "d", url: "http://192.168.68.71:8384/", provider: .iptv)
         XCTAssertNotEqual(serverKey(for: jelly), serverKey(for: dav))
         XCTAssertEqual(serverGroups(from: [jelly, dav]).count, 2)
     }
@@ -76,12 +76,12 @@ final class ServerGroupingTests: XCTestCase {
     }
 
     func testLibraryPickerGroupsSMBRootsByEndpointAndExactLoginOnly() {
-        let a = account(id: "concerts", url: "smb://NAS.local/Concerts", provider: .mediaShare, user: "viewer")
-        let b = account(id: "videos", url: "smb://nas.local:445/Video", provider: .mediaShare, user: "viewer")
-        let other = account(id: "other", url: "smb://nas.local/Concerts", provider: .mediaShare, user: "other")
-        let port = account(id: "port", url: "smb://nas.local:1445/Concerts", provider: .mediaShare, user: "viewer")
-        let dav = account(id: "dav", url: "https://nas.local/Concerts", provider: .mediaShare, user: "viewer")
-        let namedGuest = account(id: "named", url: "smb://nas.local/Archive", provider: .mediaShare)
+        let a = account(id: "concerts", url: "smb://NAS.local/Concerts", provider: .iptv, user: "viewer")
+        let b = account(id: "videos", url: "smb://nas.local:445/Video", provider: .iptv, user: "viewer")
+        let other = account(id: "other", url: "smb://nas.local/Concerts", provider: .iptv, user: "other")
+        let port = account(id: "port", url: "smb://nas.local:1445/Concerts", provider: .iptv, user: "viewer")
+        let dav = account(id: "dav", url: "https://nas.local/Concerts", provider: .iptv, user: "viewer")
+        let namedGuest = account(id: "named", url: "smb://nas.local/Archive", provider: .iptv)
         var anonymous = namedGuest
         anonymous.id = "anonymous"
         anonymous.userName = ""
@@ -95,7 +95,7 @@ final class ServerGroupingTests: XCTestCase {
     func testSMBPickerNamesSingleViewAndKeepsMixedCategoryKeys() {
         func choice(_ id: String, _ name: MediaLibrary.SynthesizedName) -> AggregatedLibrary {
             AggregatedLibrary(accountID: "concerts", accountName: "", serverName: "Concerts",
-                              providerKind: .mediaShare, transportKind: .smb,
+                              providerKind: .iptv, transportKind: .smb,
                               library: MediaLibrary(id: id, title: id, kind: .folder, synthesizedName: name))
         }
         let files = choice("files", .browseFiles), movie = choice("movies", .movies), tv = choice("tv", .tvShows)
@@ -109,10 +109,10 @@ final class ServerGroupingTests: XCTestCase {
     }
 
     func testGroupDerivesTransportKindFromScheme() {
-        let smb = account(id: "s", url: "smb://192.168.68.71/Media", provider: .mediaShare)
-        let dav = account(id: "d", url: "http://192.168.68.71:8384/", provider: .mediaShare)
-        let davs = account(id: "ds", url: "https://nas.local/dav", provider: .mediaShare)
-        let jelly = account(id: "j", url: "https://192.168.68.71:8096", provider: .jellyfin)
+        let smb = account(id: "s", url: "smb://192.168.68.71/Media", provider: .iptv)
+        let dav = account(id: "d", url: "http://192.168.68.71:8384/", provider: .iptv)
+        let davs = account(id: "ds", url: "https://nas.local/dav", provider: .iptv)
+        let jelly = account(id: "j", url: "https://192.168.68.71:8096", provider: .iptv)
 
         XCTAssertEqual(serverGroups(from: [smb]).first?.transportKind, .smb)
         XCTAssertEqual(serverGroups(from: [dav]).first?.transportKind, .webDAV)

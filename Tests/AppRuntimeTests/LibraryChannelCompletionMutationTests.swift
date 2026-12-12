@@ -10,7 +10,7 @@ final class LibraryChannelCompletionMutationTests: XCTestCase {
     }
 
     private var additionalSources: [MediaSourceRef] {
-        [MediaSourceRef(accountID: "other", itemID: "other-movie", kind: .movie, providerKind: .plex)]
+        [MediaSourceRef(accountID: "other", itemID: "other-movie", kind: .movie, providerKind: .stremio)]
     }
 
     func testCompletionPreservesCanonicalFanoutWithoutAnyResumeOperation() throws {

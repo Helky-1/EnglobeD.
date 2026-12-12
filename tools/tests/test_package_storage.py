@@ -70,10 +70,10 @@ class PackageStorageTests(unittest.TestCase):
         self.assertIn('cmp -s "$canonical_package_lock" "$workspace_package_lock"', source)
 
     def test_shell_writers_use_locked_private_package_storage(self) -> None:
+        # Englobed ships tvOS sideload only — no deploy-ios.sh / Fastlane writers.
         writers = {
             "tools/run-tests.sh": ".build/test-derived-data",
             "tools/deploy-tv.sh": ".build/package-workspaces/deploy-tv",
-            "tools/deploy-ios.sh": ".build/package-workspaces/deploy-ios",
             "tools/capture-shots.sh": ".build/package-workspaces/capture-shots-",
         }
         for path, private_root in writers.items():
@@ -95,20 +95,9 @@ class PackageStorageTests(unittest.TestCase):
         self.assertNotIn("${{ runner.temp }}", workflow)
         self.assertIn('configure_plozz_package_resolution "$PLOZZ_CLONED_SOURCE_PACKAGES"', workflow)
 
-        fastfile = self.source("fastlane/Fastfile")
-        self.assertIn(".build\", \"package-workspaces\", \"fastlane", fastfile)
-        for option in (
-            "cloned_source_packages_path:",
-            "package_cache_path:",
-            "disable_package_automatic_updates: true",
-            "skip_package_repository_fetches: true",
-            "skip_package_dependencies_resolution: false",
-            "**swift_package_build_options(target)",
-        ):
-            self.assertIn(option, fastfile)
-        self.assertNotIn("swift_package_xcargs", fastfile)
-        for flag in REQUIRED_FLAGS:
-            self.assertNotIn(flag, fastfile)
+        # Fastlane / TestFlight packaging is out of Englobed delivery scope.
+        self.assertFalse((ROOT / "fastlane/Fastfile").exists())
+        self.assertFalse((ROOT / "tools/deploy-ios.sh").exists())
 
     def test_ci_package_storage_is_initialized_on_the_runner(self) -> None:
         workflow = self.source(".github/workflows/ci.yml")

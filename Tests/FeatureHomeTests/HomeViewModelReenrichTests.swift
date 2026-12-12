@@ -72,7 +72,7 @@ final class HomeViewModelReenrichTests: XCTestCase {
         box: SourcesBox,
         isLoadingAllowed: @escaping @MainActor () -> Bool = { true }
     ) -> HomeViewModel {
-        let server = MediaServer(id: "srv-a", name: "Local", baseURL: URL(string: "http://host")!, provider: .jellyfin)
+        let server = MediaServer(id: "srv-a", name: "Local", baseURL: URL(string: "http://host")!, provider: .iptv)
         let account = Account(id: "a", server: server, userID: "u", userName: "Me", deviceID: "d")
         let resolved = ResolvedAccount(account: account, provider: provider)
         return HomeViewModel(
@@ -93,7 +93,7 @@ final class HomeViewModelReenrichTests: XCTestCase {
         await vm.load()
         allowed = false
         vm.cancelPendingLoad()
-        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "twin", providerKind: .plex)]])
+        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "twin", providerKind: .stremio)]])
         await vm.reenrich()
         XCTAssertFalse(vm.state.value?.continueWatching.first?.sources.contains { $0.accountID == "b" } == true)
         allowed = true
@@ -117,8 +117,8 @@ final class HomeViewModelReenrichTests: XCTestCase {
         // The index warms: account "b" (a second server) turns out to host the same title.
         box.set([
             "m1": [
-                MediaSourceRef(accountID: "a", itemID: "m1", providerKind: .jellyfin),
-                MediaSourceRef(accountID: "b", itemID: "m1-on-b", providerKind: .plex)
+                MediaSourceRef(accountID: "a", itemID: "m1", providerKind: .iptv),
+                MediaSourceRef(accountID: "b", itemID: "m1-on-b", providerKind: .stremio)
             ]
         ])
         await vm.reenrich()
@@ -171,7 +171,7 @@ final class HomeViewModelReenrichTests: XCTestCase {
         let box = SourcesBox()
         let vm = makeViewModel(provider: provider, box: box)
         await vm.load()
-        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "twin", providerKind: .plex)]])
+        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "twin", providerKind: .stremio)]])
         let gate = LookupGate(started: expectation(description: "Old snapshot merging"))
         box.blockNextLookup(gate)
         defer { gate.open() }
@@ -198,7 +198,7 @@ final class HomeViewModelReenrichTests: XCTestCase {
         let box = SourcesBox()
         let vm = makeViewModel(provider: provider, box: box)
         await vm.load()
-        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "old-twin", providerKind: .plex)]])
+        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "old-twin", providerKind: .stremio)]])
         let gate = LookupGate(started: expectation(description: "Old content merging"))
         box.blockNextLookup(gate)
         defer { gate.open() }
@@ -222,7 +222,7 @@ final class HomeViewModelReenrichTests: XCTestCase {
         let vm = makeViewModel(provider: provider, box: box)
         await vm.load()
         let before = vm.state.value
-        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "twin", providerKind: .plex)]])
+        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "twin", providerKind: .stremio)]])
         let gate = LookupGate(started: expectation(description: "Cancellable lookup started"))
         box.blockNextLookup(gate)
         defer { gate.open() }
@@ -250,7 +250,7 @@ final class HomeViewModelReenrichTests: XCTestCase {
         vm.scheduleReenrich { obsoleteCallback.fulfill() }
         await fulfillment(of: [gate.started], timeout: 2)
 
-        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "twin", providerKind: .plex)]])
+        box.set(["m1": [MediaSourceRef(accountID: "b", itemID: "twin", providerKind: .stremio)]])
         let latestCallback = expectation(description: "Latest pass settled")
         vm.scheduleReenrich { latestCallback.fulfill() }
         await fulfillment(of: [latestCallback], timeout: 2)

@@ -1138,7 +1138,7 @@ private final class CoordinatorFixture {
     let scope = CoordinatorFixtureScope()
     let provider: CoordinatorFixtureProvider
 
-    init(kind: LiveTVPrototypeSource = .jellyfin, replies: [String: [CoordinatorFixtureProvider.Reply]] = [:]) {
+    init(kind: LiveTVPrototypeSource = .iptv, replies: [String: [CoordinatorFixtureProvider.Reply]] = [:]) {
         let provider = CoordinatorFixtureProvider(replies)
         self.provider = provider
         let channels = ["iptv", "one", "two"].enumerated().map { index, id in

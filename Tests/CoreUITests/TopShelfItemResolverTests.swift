@@ -7,11 +7,11 @@ final class TopShelfItemResolverTests: XCTestCase {
     func testBothActionsResolveOnlyTheirExplicitAccountWithCollidingIDs() async throws {
         let calls = Calls()
         let accounts = [
-            account("plex", kind: .plex) { id in
+            account("plex", kind: .iptv) { id in
                 await calls.append("plex")
                 return MediaItem(id: id, title: "Plex title", kind: .movie)
             },
-            account("jellyfin", kind: .jellyfin) { id in
+            account("jellyfin", kind: .iptv) { id in
                 await calls.append("jellyfin")
                 return MediaItem(id: id, title: "Jellyfin title", kind: .movie)
             }
@@ -29,8 +29,8 @@ final class TopShelfItemResolverTests: XCTestCase {
 
     func testMissingOrFailingExplicitAccountNeverFallsBack() async {
         let accounts = [
-            account("plex", kind: .plex) { _ in throw AppError.notFound },
-            account("jellyfin", kind: .jellyfin) { id in
+            account("plex", kind: .iptv) { _ in throw AppError.notFound },
+            account("jellyfin", kind: .iptv) { id in
                 XCTFail("Do not resolve a scoped ID on another server")
                 return MediaItem(id: id, title: "Wrong title", kind: .movie)
             }
@@ -49,8 +49,8 @@ final class TopShelfItemResolverTests: XCTestCase {
 
     func testLegacyUnscopedLinksStillSearchActiveAccounts() async throws {
         let accounts = [
-            account("plex", kind: .plex) { _ in throw AppError.notFound },
-            account("jellyfin", kind: .jellyfin) { id in MediaItem(id: id, title: "Found", kind: .movie) }
+            account("plex", kind: .iptv) { _ in throw AppError.notFound },
+            account("jellyfin", kind: .iptv) { id in MediaItem(id: id, title: "Found", kind: .movie) }
         ]
         let item = try await TopShelfItemResolver.resolve(.init(id: "1"), accounts: accounts)
         XCTAssertEqual(item.sourceAccountID, "jellyfin")
@@ -58,7 +58,7 @@ final class TopShelfItemResolverTests: XCTestCase {
 
     func testCancelledProviderCompletionCannotReturnAnItem() async {
         let gate = Gate()
-        let accounts = [account("plex", kind: .plex) { _ in await gate.fetch() }]
+        let accounts = [account("plex", kind: .iptv) { _ in await gate.fetch() }]
         let task = Task {
             try await TopShelfItemResolver.resolve(.init(id: "1", accountID: "plex"), accounts: accounts)
         }
@@ -74,7 +74,7 @@ final class TopShelfItemResolverTests: XCTestCase {
     }
 
     func testMismatchedProviderItemIsRejected() async {
-        let accounts = [account("plex", kind: .plex) { _ in MediaItem(id: "wrong", title: "Wrong", kind: .movie) }]
+        let accounts = [account("plex", kind: .iptv) { _ in MediaItem(id: "wrong", title: "Wrong", kind: .movie) }]
         do {
             _ = try await TopShelfItemResolver.resolve(.init(id: "1", accountID: "plex"), accounts: accounts)
             XCTFail("Expected invalid response")

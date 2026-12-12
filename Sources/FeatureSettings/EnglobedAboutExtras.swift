@@ -2,17 +2,24 @@
 import SwiftUI
 import CoreModels
 import CoreUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
-/// Englobed-specific About extras: derivative notice, third-party licences, diagnostics copy.
+/// Englobed-specific About extras: derivative notice, third-party licences, diagnostics.
+/// tvOS has no general pasteboard — diagnostics are revealed in-place (no secrets).
 struct EnglobedAboutExtras: View {
     let version: String
     let build: String
 
-    @State private var copied = false
+    @State private var showsDiagnostics = false
     @Environment(\.themePalette) private var palette
+
+    // Machine-readable diagnostics — not UI copy for translation.
+    private var diagnosticsText: String {  // l10n:content
+        """
+        Englobed \(version) (build \(build))
+        tvOS \(ProcessInfo.processInfo.operatingSystemVersionString)
+        Bundle \(Bundle.main.bundleIdentifier ?? "unknown")
+        """
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -49,30 +56,25 @@ struct EnglobedAboutExtras: View {
             .buttonStyle(SettingsFocusButtonStyle())
 
             Button {
-                copyDiagnostics()
+                showsDiagnostics.toggle()
             } label: {
                 Label(
-                    copied ? "Copied" : "Copy diagnostic information",
-                    systemImage: copied ? "checkmark" : "doc.on.doc"
+                    showsDiagnostics ? "Hide diagnostic information" : "Show diagnostic information",
+                    systemImage: showsDiagnostics ? "chevron.up" : "doc.text.magnifyingglass"
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(SettingsFocusButtonStyle())
-            .accessibilityHint(Text("Copies version and build details without secrets."))
+            .accessibilityHint(Text("Shows version and build details without secrets."))
+
+            if showsDiagnostics {
+                Text(verbatim: diagnosticsText)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(palette.secondaryText)
+                    .accessibilityLabel(Text("Diagnostic information"))
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func copyDiagnostics() {
-        let text = """
-        Englobed \(version) (build \(build))
-        tvOS \(ProcessInfo.processInfo.operatingSystemVersionString)
-        Bundle \(Bundle.main.bundleIdentifier ?? "unknown")
-        """
-        #if canImport(UIKit)
-        UIPasteboard.general.string = text
-        #endif
-        copied = true
     }
 }
 
@@ -102,7 +104,7 @@ struct EnglobedThirdPartyLicensesView: View {
         .background { SettingsPageBackground() }
     }
 
-    private func license(_ title: String, body: String) -> some View {
+    private func license(_ title: String, body: String) -> some View {  // l10n:content — third-party license title/body, deliberately English
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: title).font(.headline)
             Text(verbatim: body)

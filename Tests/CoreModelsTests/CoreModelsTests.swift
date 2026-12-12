@@ -94,7 +94,7 @@ final class SubtitleStyleCodableTests: XCTestCase {
 final class UserSessionRedactionTests: XCTestCase {
     func testDescriptionRedactsToken() {
         let session = UserSession(
-            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://x")!, provider: .jellyfin),
+            server: MediaServer(id: "s", name: "Home", baseURL: URL(string: "http://x")!, provider: .iptv),
             userID: "u", userName: "Alice", deviceID: "d", accessToken: "SUPERSECRET"
         )
         XCTAssertFalse(session.description.contains("SUPERSECRET"))
@@ -133,18 +133,18 @@ final class HandoffDiagnosticsRedactionTests: XCTestCase {
 }
 
 final class ProviderKindTests: XCTestCase {
-    func testDedicatedServersAreFirstClassProviders() {
-        XCTAssertEqual(Set(ProviderKind.allCases), [.jellyfin, .emby, .plex, .silo, .iptv, .mediaShare, .subsonic])
-        XCTAssertEqual(ProviderKind.allCases, [.jellyfin, .plex, .emby, .silo, .iptv, .mediaShare, .subsonic])
-        XCTAssertEqual(ProviderKind.jellyfin.displayName, "Jellyfin")
-        XCTAssertEqual(ProviderKind.emby.displayName, "Emby")
-        XCTAssertEqual(ProviderKind.plex.displayName, "Plex")
-        XCTAssertEqual(ProviderKind.silo.displayName, "Silo")
-        XCTAssertEqual(ProviderKind.subsonic.displayName, "Navidrome (Subsonic)")
-        XCTAssertFalse(ProviderKind.subsonic.usesMediaBrowserAPI)
-        XCTAssertFalse(ProviderKind.silo.usesMediaBrowserAPI)
-        XCTAssertEqual(ProviderKind.mediaShare.displayName, "Media Share")
-        XCTAssertTrue(ProviderKind.emby.usesMediaBrowserAPI)
+    func testEnglobedProvidersAreIPTVStremioAndTwitch() {
+        XCTAssertEqual(Set(ProviderKind.allCases), [.iptv, .stremio, .twitch])
+        XCTAssertEqual(ProviderKind.allCases, [.iptv, .stremio, .twitch])
+        XCTAssertEqual(ProviderKind.functionalCases, [.iptv, .stremio])
+        XCTAssertEqual(ProviderKind.iptv.displayName, "IPTV")
+        XCTAssertEqual(ProviderKind.stremio.displayName, "Stremio")
+        XCTAssertEqual(ProviderKind.twitch.displayName, "Twitch")
+        XCTAssertFalse(ProviderKind.iptv.usesMediaBrowserAPI)
+        XCTAssertFalse(ProviderKind.stremio.usesMediaBrowserAPI)
+        XCTAssertFalse(ProviderKind.twitch.usesMediaBrowserAPI)
+        XCTAssertFalse(ProviderKind.iptv.isMusicOnlyProvider)
+        XCTAssertFalse(ProviderKind.allCases.contains(where: \.isRetiredManagedMediaKind))
     }
 }
 

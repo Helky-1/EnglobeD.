@@ -194,7 +194,7 @@ final class StremioProviderTests: XCTestCase {
 
     private func makeAddonsPayload(searchable: Bool) throws -> Data {
         let searchExtra = searchable
-            ? """,{"name":"search","isRequired":false}"""
+            ? #",{"name":"search","isRequired":false}"#
             : ""
         let json = """
         {"result":{"addons":[{

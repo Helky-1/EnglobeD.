@@ -14,7 +14,7 @@ final class LiveTVPlaybackPreparationTests: XCTestCase {
     ) -> LiveTVPrototypeChannel {
         LiveTVPrototypeChannel(
             id: "ui-\(id)", number: 1, name: "Fixture channel", category: "Fixture",
-            symbol: "tv", accent: 0, source: sourceKind ?? (server ? .jellyfin : .iptv), tagline: "",
+            symbol: "tv", accent: 0, source: sourceKind ?? (server ? .iptv : .iptv), tagline: "",
             streamURL: url.flatMap(URL.init(string:)), httpHeaders: headers,
             configuredSourceID: server ? "server-source" : "playlist"
         )
@@ -38,7 +38,7 @@ final class LiveTVPlaybackPreparationTests: XCTestCase {
         closeEntered: XCTestExpectation? = nil,
         closeGate: PreparationFixtureGate? = nil,
         preconnectEntered: XCTestExpectation? = nil,
-        providerKind: ProviderKind = .jellyfin
+        providerKind: ProviderKind = .iptv
     ) throws -> PreparationFixtureLease {
         PreparationFixtureLease(
             source: .authenticatedHTTP(try AuthenticatedHTTPPlaybackLocator(
@@ -1580,7 +1580,7 @@ private final class PreparationFixtureScope {
     var accountEnabled = true
     var enabledSources: Set<String> = ["playlist", "server-source"]
     var provider: (any ServerLiveTVProviding)?
-    var kind: LiveTVPrototypeSource = .jellyfin
+    var kind: LiveTVPrototypeSource = .iptv
     var authorizationID: String { "\(profileID)|\(homeUserID)" }
 
     init(provider: (any ServerLiveTVProviding)? = nil) {

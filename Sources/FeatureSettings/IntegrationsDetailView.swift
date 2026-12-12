@@ -103,7 +103,7 @@ struct AttributionsDetailView: View {
 }
 
 private struct AttributionCard: View {
-    let title: String
+    let title: String  // l10n:content — third-party project name from attributions, deliberately English
     let text: String
     var licenses: [PlozzAttributionLicense] = []
 

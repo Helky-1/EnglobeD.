@@ -107,7 +107,7 @@ final class DetailPlaybackPreparationTests: XCTestCase {
                 server: MediaServer(
                     id: "server", name: "Server",
                     baseURL: try XCTUnwrap(URL(string: "\(scheme)://example.invalid/share")),
-                    provider: .mediaShare
+                    provider: .iptv
                 ),
                 userID: "user", userName: "User", deviceID: "device"
             )
@@ -121,7 +121,7 @@ final class DetailPlaybackPreparationTests: XCTestCase {
                 credentialRevision: revision, isAuthorized: false
             ))
             var otherProvider = account
-            otherProvider.server.provider = .jellyfin
+            otherProvider.server.provider = .iptv
             XCTAssertNil(DetailPlaybackPreparationScope(
                 webDAVAccount: otherProvider, profileID: "profile", authorizationID: "authorization",
                 credentialRevision: revision, isAuthorized: true
@@ -730,11 +730,11 @@ private actor PreparationProvider: MediaProvider {
         let itemID: String
         let mediaSourceID: String
     }
-    nonisolated let kind = ProviderKind.mediaShare
+    nonisolated let kind = ProviderKind.iptv
     nonisolated let session = UserSession(
         server: MediaServer(
             id: "server", name: "Server", baseURL: URL(string: "https://example.invalid")!,
-            provider: .mediaShare
+            provider: .iptv
         ),
         userID: "user", userName: "User", deviceID: "device", accessToken: ""
     )

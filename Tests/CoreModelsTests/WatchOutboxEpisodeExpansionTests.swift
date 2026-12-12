@@ -73,7 +73,7 @@ final class WatchOutboxEpisodeExpansionTests: XCTestCase {
     func testEpisodeExpandsToTwinAndConvergesBothServers() async throws {
         let applier = ExpandingFakeApplier()
         applier.expansion = WatchTargetExpansion(
-            targets: [WatchMutationTarget(accountID: "B", itemID: "B-ep", providerKind: .plex)]
+            targets: [WatchMutationTarget(accountID: "B", itemID: "B-ep", providerKind: .stremio)]
         )
         let reconciler = WatchStateReconciler(store: InMemoryWatchMutationStore(), applier: applier)
 
@@ -176,7 +176,7 @@ final class WatchOutboxEpisodeExpansionTests: XCTestCase {
     func testInconclusiveRetriesNeverRewriteATwinAlreadyWritten() async throws {
         let applier = ExpandingFakeApplier()
         applier.expansion = WatchTargetExpansion(
-            targets: [WatchMutationTarget(accountID: "B", itemID: "B-ep", providerKind: .plex)],
+            targets: [WatchMutationTarget(accountID: "B", itemID: "B-ep", providerKind: .stremio)],
             inconclusiveAccountIDs: ["C"]
         )
         let reconciler = WatchStateReconciler(store: InMemoryWatchMutationStore(), applier: applier)
@@ -195,7 +195,7 @@ final class WatchOutboxEpisodeExpansionTests: XCTestCase {
 
         // The missing server comes back and resolves: only it is written.
         applier.expansion = WatchTargetExpansion(targets: [
-            WatchMutationTarget(accountID: "B", itemID: "B-ep", providerKind: .plex),
+            WatchMutationTarget(accountID: "B", itemID: "B-ep", providerKind: .stremio),
             WatchMutationTarget(accountID: "C", itemID: "C-ep"),
         ])
         await reconciler.drain()

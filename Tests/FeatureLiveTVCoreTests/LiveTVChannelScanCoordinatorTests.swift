@@ -31,7 +31,7 @@ final class LiveTVChannelScanCoordinatorTests: XCTestCase {
         let catalog = try LiveTVChannelScanSource(source: playlist, channels: [
             scanChannel(id: "imported"),
             scanChannel(id: "other", sourceID: "other-source"),
-            scanChannel(id: "server", source: .plex),
+            scanChannel(id: "server", source: .iptv),
             scanChannel(id: "library", source: .plozz)
         ])
         XCTAssertEqual(catalog.targets.map(\.id), ["imported"])

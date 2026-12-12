@@ -77,7 +77,7 @@ final class DiagnosticExportTests: XCTestCase {
         )
         request.serverName = "Private server"
         request.streamingSessionID = "private-session"
-        let facts = PlaybackDiagnosticJournal.Facts(provider: .plex, engine: .plozzigen, request: request)
+        let facts = PlaybackDiagnosticJournal.Facts(provider: .stremio, engine: .plozzigen, request: request)
         recorder.record(.loading, session: session, attempt: attempt, facts: facts)
         recorder.record(.failed, session: session, attempt: attempt, facts: facts, elapsed: 1.25,
                         failure: .init(.serverHTTP(503)))

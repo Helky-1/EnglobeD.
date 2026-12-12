@@ -37,8 +37,8 @@ final class WatchFanOutParityTests: XCTestCase {
     /// BOTH origins (the Plex-as-destination leg that was the live bug).
     func testFactoryTargetsEqualSnapshotTargetsBothOrigins() async {
         let index = IdentityIndex()
-        await index.ingest([movie("jf-1", account: "jf")], accountID: "jf", serverInfo: server(.jellyfin))
-        await index.ingest([movie("px-1", account: "plex")], accountID: "plex", serverInfo: server(.plex))
+        await index.ingest([movie("jf-1", account: "jf")], accountID: "jf", serverInfo: server(.iptv))
+        await index.ingest([movie("px-1", account: "plex")], accountID: "plex", serverInfo: server(.iptv))
         let snapshot = await index.snapshot()
 
         for origin in [movie("jf-1", account: "jf"), movie("px-1", account: "plex")] {
@@ -64,10 +64,10 @@ final class WatchFanOutParityTests: XCTestCase {
     /// mutation reaches every matching copy with no provider-specific fan-out.
     func testPlayedToggleCarriesAllKnownAccounts() async {
         let index = IdentityIndex()
-        await index.ingest([movie("1", account: "jf-mine")], accountID: "jf-mine", serverInfo: server(.jellyfin))
-        await index.ingest([movie("2", account: "jf-sis")], accountID: "jf-sis", serverInfo: server(.jellyfin))
-        await index.ingest([movie("3", account: "plex-sis")], accountID: "plex-sis", serverInfo: server(.plex))
-        await index.ingest([movie("4", account: "smb")], accountID: "smb", serverInfo: server(.mediaShare))
+        await index.ingest([movie("1", account: "jf-mine")], accountID: "jf-mine", serverInfo: server(.iptv))
+        await index.ingest([movie("2", account: "jf-sis")], accountID: "jf-sis", serverInfo: server(.iptv))
+        await index.ingest([movie("3", account: "plex-sis")], accountID: "plex-sis", serverInfo: server(.iptv))
+        await index.ingest([movie("4", account: "smb")], accountID: "smb", serverInfo: server(.iptv))
         let snapshot = await index.snapshot()
 
         let played = movie("1", account: "jf-mine") // entered from one server's row
@@ -115,9 +115,9 @@ final class WatchFanOutParityTests: XCTestCase {
             sourceAccountID: "smb"
         )
         episode.sources = [
-            MediaSourceRef(accountID: "smb", itemID: "s2e5", providerKind: .mediaShare),
+            MediaSourceRef(accountID: "smb", itemID: "s2e5", providerKind: .iptv),
             // Regression: show-level IDs had attached S1E1 as a peer of S2E5.
-            MediaSourceRef(accountID: "smb", itemID: "s1e1", providerKind: .mediaShare)
+            MediaSourceRef(accountID: "smb", itemID: "s1e1", providerKind: .iptv)
         ]
 
         XCTAssertEqual(
@@ -125,10 +125,10 @@ final class WatchFanOutParityTests: XCTestCase {
                 for: episode,
                 primaryAccountID: "smb",
                 additionalSources: [
-                    MediaSourceRef(accountID: "plex", itemID: "wrong-episode", providerKind: .plex)
+                    MediaSourceRef(accountID: "plex", itemID: "wrong-episode", providerKind: .stremio)
                 ]
             ),
-            [WatchMutationTarget(accountID: "smb", itemID: "s2e5", providerKind: .mediaShare)],
+            [WatchMutationTarget(accountID: "smb", itemID: "s2e5", providerKind: .iptv)],
             "Episode peers must come only from exact season/episode expansion"
         )
     }
@@ -138,8 +138,8 @@ final class WatchFanOutParityTests: XCTestCase {
     /// complete set, sourced from the index snapshot.
     func testPlaybackStopFanOutIsIdenticalAcrossOrigins() async {
         let index = IdentityIndex()
-        await index.ingest([movie("jf-9", account: "jf")], accountID: "jf", serverInfo: server(.jellyfin))
-        await index.ingest([movie("px-9", account: "plex")], accountID: "plex", serverInfo: server(.plex))
+        await index.ingest([movie("jf-9", account: "jf")], accountID: "jf", serverInfo: server(.iptv))
+        await index.ingest([movie("px-9", account: "plex")], accountID: "plex", serverInfo: server(.iptv))
         let snapshot = await index.snapshot()
 
         func stopTargets(from origin: MediaItem, primary: String) -> Set<String> {
@@ -176,7 +176,7 @@ final class WatchFanOutParityTests: XCTestCase {
             sourceAccountID: "remote-plex"
         )
         // Partial index union: title known ONLY on a different account.
-        let additional = [MediaSourceRef(accountID: "local-plex", itemID: "6950", providerKind: .plex)]
+        let additional = [MediaSourceRef(accountID: "local-plex", itemID: "6950", providerKind: .stremio)]
         let targets = Set(
             WatchMutationFactory.targets(
                 for: origin,
@@ -207,10 +207,10 @@ final class WatchFanOutParityTests: XCTestCase {
             providerIDs: ["Tmdb": "438631"],
             sourceAccountID: "origin"
         )
-        // Warm snapshot knows the origin account's kind (.jellyfin) plus peers.
+        // Warm snapshot knows the origin account's kind (.iptv) plus peers.
         let warm = [
-            MediaSourceRef(accountID: "origin", itemID: "origin-item", providerKind: .jellyfin),
-            MediaSourceRef(accountID: "plex", itemID: "plex-item", providerKind: .plex)
+            MediaSourceRef(accountID: "origin", itemID: "origin-item", providerKind: .iptv),
+            MediaSourceRef(accountID: "plex", itemID: "plex-item", providerKind: .stremio)
         ]
         let warmTargets = WatchMutationFactory.targets(
             for: origin,
@@ -219,10 +219,10 @@ final class WatchFanOutParityTests: XCTestCase {
         )
         XCTAssertEqual(
             warmTargets.first { $0.accountID == "origin" }?.providerKind,
-            .jellyfin,
+            .iptv,
             "Warm origin must carry the providerKind the snapshot knows, not nil"
         )
-        XCTAssertEqual(warmTargets.first { $0.accountID == "plex" }?.providerKind, .plex)
+        XCTAssertEqual(warmTargets.first { $0.accountID == "plex" }?.providerKind, .iptv)
 
         // Cold index: origin absent from every source ⇒ kind genuinely unknown.
         let coldTargets = WatchMutationFactory.targets(

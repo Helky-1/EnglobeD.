@@ -165,12 +165,12 @@ private actor UpcomingCapturePhases {
 }
 
 private struct UpcomingCaptureProvider: MediaProvider {
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     var session: UserSession {
         .init(
             server: .init(
                 id: "upcoming-capture", name: "Preview",
-                baseURL: URL(string: "https://upcoming-preview.example.invalid")!, provider: .jellyfin
+                baseURL: URL(string: "https://upcoming-preview.example.invalid")!, provider: .iptv
             ),
             userID: "preview", userName: "Preview", deviceID: "fixture", accessToken: "fixture"
         )

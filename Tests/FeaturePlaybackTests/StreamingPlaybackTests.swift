@@ -938,7 +938,7 @@ final class StreamingPlaybackTests: XCTestCase {
         XCTAssertEqual(model.streamingNegotiatedVideoCodec, .h264)
         engine.currentTime = 95
         model.setPaused(true)
-        engine.streamingFailure = .init(kind: .hdrConversionUnconfirmed, domain: .coreMedia, code: -12927, provider: .emby)
+        engine.streamingFailure = .init(kind: .hdrConversionUnconfirmed, domain: .coreMedia, code: -12927, provider: .iptv)
         engine.onFailure?(.invalidResponse)
         await wait { model.phase == .ready && engine.positions.count == 2 }
         let calls = await provider.calls
@@ -1253,7 +1253,7 @@ final class StreamingPlaybackTests: XCTestCase {
     func testOrdinaryServerHLSRecoveryPinsTheServerSelectedVersion() async throws {
         func source(_ version: String) throws -> PlaybackSource {
             .authenticatedHTTP(try .init(
-                provider: .plex, accountID: "account", credentialRevision: CredentialRevision(),
+                provider: .stremio, accountID: "account", credentialRevision: CredentialRevision(),
                 itemID: "movie", mediaSourceID: version, deliveryMode: .serverTranscode,
                 purpose: .mediaStream,
                 resource: try .init(pathBase: .configuredBaseURL, path: "master.m3u8")
@@ -1486,7 +1486,7 @@ final class StreamingPlaybackTests: XCTestCase {
     func testConfirmedHDRConversionFailureDoesNotRepeatAnIdenticalH264Attempt() async {
         let (model, engine, provider) = make(capabilities: .init(supportsHEVC: false))
         await model.load()
-        let failure = StreamingPlaybackFailure(kind: .hdrConversion, domain: .coreMedia, code: -12927, provider: .emby)
+        let failure = StreamingPlaybackFailure(kind: .hdrConversion, domain: .coreMedia, code: -12927, provider: .iptv)
         engine.streamingFailure = failure
         engine.onFailure?(.invalidResponse)
         await wait { if case .failed = model.phase { return true }; return false }
@@ -1686,7 +1686,7 @@ final class StreamingPlaybackTests: XCTestCase {
         let (model, engine, provider) = make(options: nil)
         await model.load()
         engine.currentTime = 125
-        let failure = StreamingPlaybackFailure(kind: .unavailable, httpStatus: 410, provider: .silo)
+        let failure = StreamingPlaybackFailure(kind: .unavailable, httpStatus: 410, provider: .twitch)
         engine.streamingFailure = failure
         engine.onFailure?(.unknown("https://private.test?token=secret"))
         await wait { if case .failed = model.phase { return true }; return false }
@@ -2045,7 +2045,7 @@ final class StreamingPlaybackTests: XCTestCase {
         let provider = QualityPlaybackProvider()
         let france = MediaTrack(id: 0, kind: .audio, displayTitle: "VFF", language: "fr", isDefault: true)
         let canada = MediaTrack(id: 1, kind: .audio, displayTitle: "VFQ", language: "fr")
-        await provider.setMovieTracks([france, canada], source: .silo)
+        await provider.setMovieTracks([france, canada], source: .iptv)
         var firstStream = france, secondStream = canada
         firstStream.id = 1
         secondStream.id = 2
@@ -2083,7 +2083,7 @@ final class StreamingPlaybackTests: XCTestCase {
             MediaTrack(id: 0, kind: .audio, displayTitle: "VFF", language: "fr"),
             MediaTrack(id: 1, kind: .audio, displayTitle: "VFQ", language: "fr")
         ]
-        await provider.setMovieTracks(tracks, source: .silo)
+        await provider.setMovieTracks(tracks, source: .iptv)
         let engine = QualityEngine()
         engine.didLoad = { [weak engine] in
             engine?.audioTracks = tracks.map { row in
@@ -2383,9 +2383,9 @@ private actor QualityPlaybackProvider: StreamingQualityProviding, StreamingSessi
         let forceTranscode: Bool
     }
     struct Report: Sendable { let progress: PlaybackProgress; let event: PlaybackEvent }
-    nonisolated let kind: ProviderKind = .plex
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let session = UserSession(
-        server: .init(id: "server", name: "Server", baseURL: URL(string: "https://fixture.test")!, provider: .plex),
+        server: .init(id: "server", name: "Server", baseURL: URL(string: "https://fixture.test")!, provider: .stremio),
         userID: "user", userName: "User", deviceID: "device", accessToken: "fixture"
     )
     private(set) var calls: [Call] = []
@@ -2497,7 +2497,7 @@ private actor QualityPlaybackProvider: StreamingQualityProviding, StreamingSessi
                         ] : [.init(id: 6, kind: .subtitle, displayTitle: "English", language: "eng")],
                         isTranscoding: true,
                         sourceMetadata: sourceRange.map { .init(video: .init(videoRangeType: $0)) },
-                        sourceProvider: plexSubtitleRenditions ? .plex : nil)
+                        sourceProvider: plexSubtitleRenditions ? .iptv : nil)
         if burnedSubtitle { request.burnedInSubtitleTrackID = 6 }
         request.scrubStillSource = scrubStillSource
         request.chapters = chapters

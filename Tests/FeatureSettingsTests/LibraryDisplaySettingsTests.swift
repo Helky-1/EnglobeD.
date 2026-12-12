@@ -8,7 +8,7 @@ import XCTest
 final class LibraryDisplaySettingsTests: XCTestCase {
     func testCollectionDirectoriesExposeCoversWithoutRecommendedRows() throws {
         try withModel { model in
-            for provider: ProviderKind in [.jellyfin, .emby, .plex, .silo] {
+            for provider: ProviderKind in [.iptv, .iptv, .iptv, .twitch] {
                 let page = page(kind: .collection, provider: provider, model: model, capable: false)
                 XCTAssertTrue(page.showsCollectionCovers)
                 XCTAssertFalse(page.showsRecommendedRows)
@@ -57,7 +57,7 @@ final class LibraryDisplaySettingsTests: XCTestCase {
     }
 
     private func page(
-        kind: MediaItemKind, provider: ProviderKind = .jellyfin,
+        kind: MediaItemKind, provider: ProviderKind = .iptv,
         model: LibraryPresentationSettingsModel, capable: Bool = true, libraryID: String = "library"
     ) -> LibraryDisplaySettingsView {
         let provider = CoverSettingsProvider(kind: provider, supportsCollections: capable)

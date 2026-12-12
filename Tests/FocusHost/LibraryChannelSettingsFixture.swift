@@ -65,7 +65,7 @@ struct LibraryChannelSettingsFixture: View {
                 store: LibraryChannelDefinitionStore(secureStore: InMemorySecureStore(), namespace: namespace),
                 snapshotStore: LibraryChannelSnapshotStore(databaseURL: nil)
             )
-            service.setContexts([ProviderKind.jellyfin, .plex].map { kind in
+            service.setContexts([ProviderKind.iptv, .stremio].map { kind in
                 .init(
                     accountID: kind.rawValue, authorizationID: "fixture",
                     provider: ChannelSettingsProvider(kind: kind), allowedLibraryIDs: ["movies"]

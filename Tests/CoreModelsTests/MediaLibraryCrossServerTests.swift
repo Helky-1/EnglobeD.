@@ -17,7 +17,7 @@ final class MediaLibraryCrossServerTests: XCTestCase {
         let decoded = try JSONDecoder().decode(MediaLibrary.self, from: JSONEncoder().encode(first))
         XCTAssertTrue(decoded.isServerCollectionDirectory)
         let aggregated = AggregatedLibrary(
-            accountID: "first", accountName: "Viewer", serverName: "Server", providerKind: .jellyfin, library: first
+            accountID: "first", accountName: "Viewer", serverName: "Server", providerKind: .iptv, library: first
         )
         XCTAssertTrue(LibraryHomeRowKind.available(for: aggregated).isEmpty)
         XCTAssertTrue(HomeLibraryVisibility.default.isEnabled(aggregated.key))

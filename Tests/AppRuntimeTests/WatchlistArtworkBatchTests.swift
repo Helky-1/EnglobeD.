@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class WatchlistArtworkBatchTests: XCTestCase {
     func testBatchMatchesIndependentRehydrationAcrossAccountsSizesAndProvenance() async throws {
-        for kind in [ProviderKind.plex, .jellyfin, .emby] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv] {
             let host = try await UniversalWatchlistHostDouble(providerKind: kind)
             var secondAccount = try XCTUnwrap(host.accountsProviders.accounts.first)
             secondAccount.id = "second"

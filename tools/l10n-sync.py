@@ -96,8 +96,8 @@ PLATFORMS = {
     # COMPILE, and a device destination drags in provisioning. A per-branch app id
     # cannot auto-provision iCloud/Push/Associated Domains, so a device build here
     # would fail on signing long before it emitted a single string.
+    # Englobed is tvOS-only — no iOS extraction target.
     "tvos": ("Plozz", "generic/platform=tvOS Simulator"),
-    "ios": ("PlozziOS", "generic/platform=iOS Simulator"),
 }
 
 # `.stringsdata` we must never feed into the APP catalog.
@@ -324,7 +324,6 @@ ANY_PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?(?:(?:ll)?d|@|f|#@[A-Za-z0-9_]+@)")
 # in it has to stay identical to the Info.plist it mirrors.
 INFOPLIST_PAIRS = [
     (Path("App/Resources/InfoPlist.xcstrings"), Path("App/Resources/Info.plist")),
-    (Path("App/PlozziOS/InfoPlist.xcstrings"), Path("App/PlozziOS/Info.plist")),
 ]
 
 # Keys the system shows to a user, as opposed to configuration.

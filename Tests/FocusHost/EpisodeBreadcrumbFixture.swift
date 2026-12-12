@@ -304,7 +304,7 @@ private struct EpisodeBreadcrumbProvider: MediaProvider {
     let castCount: Int
     let relatedCount: Int
 
-    var kind: ProviderKind { .jellyfin }
+    var kind: ProviderKind { .iptv }
     var session: UserSession {
         UserSession(
             server: MediaServer(id: "breadcrumb-account", name: "Fixture",

@@ -102,7 +102,7 @@ final class LibraryFailureRecoveryHostedTests: XCTestCase {
                 id: id,
                 server: MediaServer(
                     id: id, name: id.capitalized,
-                    baseURL: try XCTUnwrap(URL(string: "nfs://127.0.0.1/\(id)")), provider: .mediaShare
+                    baseURL: try XCTUnwrap(URL(string: "nfs://127.0.0.1/\(id)")), provider: .iptv
                 ),
                 userID: "", userName: "", deviceID: "fixture"
             )
@@ -110,7 +110,7 @@ final class LibraryFailureRecoveryHostedTests: XCTestCase {
         let libraries = accounts.map { account in
             AggregatedLibrary(
                 accountID: account.id, accountName: "", serverName: account.server.name,
-                providerKind: .mediaShare,
+                providerKind: .iptv,
                 library: .init(id: "movies", title: "Movies", kind: .movie)
             )
         }
@@ -191,7 +191,7 @@ final class LibraryFailureRecoveryHostedTests: XCTestCase {
             .first { $0.activationState == .foregroundActive })
         let previous = scene.windows.first(where: \.isKeyWindow)
         let server = MediaServer(
-            id: "silo", name: "Silo Test", baseURL: URL(string: "https://silo.example.test")!, provider: .silo
+            id: "silo", name: "Silo Test", baseURL: URL(string: "https://silo.example.test")!, provider: .twitch
         )
         let account = Account(id: "silo", server: server, userID: "viewer", userName: "Viewer", deviceID: "test")
         let suite = "LibraryFailurePresentation.\(UUID().uuidString)"

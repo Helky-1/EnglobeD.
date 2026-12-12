@@ -28,7 +28,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-UI_DIRS = ["Sources/AppShelliOS", "Sources/CoreUI", "Sources/FeatureHome", "Sources/HeroUI"]
+UI_DIRS = ["Sources/AppShell", "Sources/CoreUI", "Sources/FeatureHome", "Sources/HeroUI"]
 
 # A view that mints a "loading" flag by waiting is the anti-pattern.
 ARMED_PATTERN = re.compile(

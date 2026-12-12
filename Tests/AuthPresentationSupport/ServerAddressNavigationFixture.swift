@@ -15,7 +15,7 @@ struct ServerAddressNavigationFixture: View {
         var server = MediaServer(id: "fixture", name: "Example media server",
                                  baseURL: URL(string: plex
                                     ? "https://192-168-68-71.0123456789abcdef0123456789abcdef.plex.direct:32400"
-                                    : "https://media.example.test")!, provider: plex ? .plex : .jellyfin)
+                                    : "https://media.example.test")!, provider: plex ? .iptv : .iptv)
         if plex {
             server.alternateConnectionURLs = [URL(string: "https://media.example.test/plex")!]
         }

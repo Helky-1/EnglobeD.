@@ -436,7 +436,7 @@ final class AggregatedLibraryTests: XCTestCase {
             accountID: accountID,
             accountName: "Alice",
             serverName: "Home",
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             library: MediaLibrary(id: libraryID, title: "Movies", kind: .movie)
         )
     }

@@ -25,10 +25,10 @@ struct AddedProfileSetupFixture: View {
         app.bootstrap()
         let viewer = app.createProfileForSetup(.init(id: nil, name: "Remote viewer", avatarSymbol: "star", colorIndex: 2), isKids: false)
         if ProcessInfo.processInfo.arguments.contains("--connected-setup-libraries") {
-            let provider = ChannelSettingsProvider(kind: .jellyfin, catalog: (1...8).map {
+            let provider = ChannelSettingsProvider(kind: .iptv, catalog: (1...8).map {
                 MediaLibrary(id: "library-\($0)", title: "Library \($0)", kind: .movie)
             }, libraryGate: FixtureLoadGate(notificationKey: "PLOZZ_SETUP_LIBRARIES_NOTIFICATION"))
-            registry.register(.jellyfin) { _ in provider }
+            registry.register(.iptv) { _ in provider }
             app.beginFirstProfileSourceIfNeeded(for: viewer.id)
             app.selectServer(provider.session.server)
             precondition(app.didAuthenticate(provider.session))
@@ -84,7 +84,7 @@ struct SetupSummaryFixture: View {
 
     private let groups = SyncedServerAccountGroup.groups(from: (0..<25).map { index in
         SyncedAccountDescriptor(
-            id: "account-\(index)", provider: index.isMultiple(of: 2) ? .jellyfin : .plex,
+            id: "account-\(index)", provider: index.isMultiple(of: 2) ? .iptv : .iptv,
             serverID: "server-\(index)",
             serverName: String(format: "Server %02d with a long library name", index),
             userID: "viewer", userName: "Viewer", candidateBaseURLs: []

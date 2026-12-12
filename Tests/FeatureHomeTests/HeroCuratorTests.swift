@@ -1696,7 +1696,7 @@ final class HeroRandomLibrarySelectionTests: XCTestCase {
             accountID: accountID,
             accountName: accountID,
             serverName: accountID,
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             library: MediaLibrary(id: libraryID, title: libraryID, kind: kind)
         )
     }

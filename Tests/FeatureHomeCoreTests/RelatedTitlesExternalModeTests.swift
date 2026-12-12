@@ -101,7 +101,7 @@ final class RelatedTitlesExternalModeTests: XCTestCase {
             let source = IndexedSource(
                 accountID: item.sourceAccountID ?? "library-account",
                 itemID: item.id,
-                providerKind: .jellyfin,
+                providerKind: .iptv,
                 kind: item.kind,
                 normalizedTitle: MediaItemIdentity.normalizedTitle(item.title),
                 year: item.productionYear

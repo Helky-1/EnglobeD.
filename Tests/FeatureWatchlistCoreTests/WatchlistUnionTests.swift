@@ -21,7 +21,7 @@ final class WatchlistUnionTests: XCTestCase {
         let entry = try XCTUnwrap(NativeWatchlistEntry(
             aliasID: alias, kind: .movie,
             presentation: .init(title: "Movie", releaseDate: released), index: 0,
-            ownedSource: .init(accountID: "server", itemID: "owned", kind: .movie, providerKind: .plex),
+            ownedSource: .init(accountID: "server", itemID: "owned", kind: .movie, providerKind: .stremio),
             ownedPresentation: .init(title: "Owned Movie"),
             addedAt: added
         ))
@@ -100,7 +100,7 @@ final class WatchlistUnionTests: XCTestCase {
             var native = NativeWatchlistView()
             native.applySuccess(destinationID: plex, entries: [try XCTUnwrap(.init(
                 aliasID: record.id, kind: .movie, presentation: .init(title: "Movie", year: 2023), index: 0,
-                ownedSource: owned ? .init(accountID: "server", itemID: "owned", kind: .movie, providerKind: .plex) : nil,
+                ownedSource: owned ? .init(accountID: "server", itemID: "owned", kind: .movie, providerKind: .stremio) : nil,
                 ownedPresentation: owned ? .init(title: "Owned", releaseDate: ownedDate) : nil
             ))])
             let union = WatchlistUnion(snapshot: .empty, nativeView: native, aliasSnapshot: aliases, enabledDestinationIDs: [plex])
@@ -459,7 +459,7 @@ final class WatchlistUnionTests: XCTestCase {
             ))
             let presentation = MediaAliasPresentation(title: "Same Title", year: 2020)
             let source = MediaSourceRef(
-                accountID: "server", itemID: "second-film", kind: kind, providerKind: .plex
+                accountID: "server", itemID: "second-film", kind: kind, providerKind: .stremio
             )
             var native = NativeWatchlistView()
             native.applySuccess(destinationID: plex, entries: [
@@ -610,7 +610,7 @@ final class WatchlistUnionTests: XCTestCase {
             accountID: "account",
             itemID: "owned",
             kind: .movie,
-            providerKind: .plex
+            providerKind: .stremio
         )
         var nativeView = NativeWatchlistView()
         nativeView.applySuccess(
@@ -705,7 +705,7 @@ final class WatchlistPresentationRetargetTests: XCTestCase {
             accountID: "plex-account",
             itemID: "library-rating-key",
             kind: .movie,
-            providerKind: .plex
+            providerKind: .stremio
         )
 
         let resolved = WatchlistPresentationResolver.resolve(
@@ -799,7 +799,7 @@ final class WatchlistPresentationRetargetTests: XCTestCase {
                         accountID: "plex-account",
                         itemID: "library-rating-key",
                         kind: .series,
-                        providerKind: .plex
+                        providerKind: .stremio
                     ),
                     ownedPresentation: MediaAliasPresentation(
                         title: "Blutopfer",
@@ -875,7 +875,7 @@ final class WatchlistPresentationRetargetTests: XCTestCase {
                         accountID: "plex-account",
                         itemID: "owned-42",
                         kind: .movie,
-                        providerKind: .plex
+                        providerKind: .stremio
                     ),
                     ownedPresentation: MediaAliasPresentation(
                         title: "Coco",
@@ -917,7 +917,7 @@ final class WatchlistPresentationRetargetTests: XCTestCase {
     func testCachedPlaybackMatchUpgradesTitleButCurrentLibraryCopyWins() throws {
         let alias = MediaAliasID()
         let plex = try XCTUnwrap(WatchlistDestinationID(rawValue: "plex"))
-        let source = MediaSourceRef(accountID: "library", itemID: "42", kind: .series, providerKind: .plex)
+        let source = MediaSourceRef(accountID: "library", itemID: "42", kind: .series, providerKind: .stremio)
         func resolve(_ item: MediaItem, ownedTitle: String?) throws -> MediaItem {
             var native = NativeWatchlistView()
             native.applySuccess(destinationID: plex, entries: [try XCTUnwrap(NativeWatchlistEntry(
@@ -984,7 +984,7 @@ final class WatchlistPresentationRetargetTests: XCTestCase {
                         accountID: "a",
                         itemID: "wrong-film",
                         kind: .movie,
-                        providerKind: .plex
+                        providerKind: .stremio
                     )
                 ]
             }
@@ -1012,7 +1012,7 @@ final class WatchlistPresentationRetargetTests: XCTestCase {
                 accountID: "plex",
                 itemID: "42",
                 kind: .movie,
-                providerKind: .plex
+                providerKind: .stremio
             )
         ))
 
@@ -1080,7 +1080,7 @@ final class WatchlistPresentationRetargetTests: XCTestCase {
                         accountID: "owned-account",
                         itemID: "library-id",
                         kind: .movie,
-                        providerKind: .plex
+                        providerKind: .stremio
                     )
                 )!
             ]
@@ -1129,7 +1129,7 @@ final class WatchlistPresentationRetargetTests: XCTestCase {
                         accountID: "plex",
                         itemID: "4407",
                         kind: .series,
-                        providerKind: .plex
+                        providerKind: .stremio
                     ),
                     ownedPresentation: MediaAliasPresentation(
                         title: "Arcane",

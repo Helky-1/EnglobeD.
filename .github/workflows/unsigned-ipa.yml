@@ -1,33 +1,24 @@
+# Legacy unsigned packaging path. Prefer Build IPA (Englobed.ipa) or Codemagic.
+# Englobed is tvOS-only — iOS matrix removed.
 name: Unsigned IPA
 
 on:
   workflow_dispatch:
     inputs:
-      platform:
-        description: Device platform
-        type: choice
-        options: [both, ios, tvos]
-        default: both
       runner:
         description: Available macOS runner label with Xcode 27 or later
         type: string
         default: xcode-27
         required: true
-  release:
-    types: [published]
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Unsigned ${{ matrix.platform }}
+    name: Unsigned tvOS
     runs-on: ${{ inputs.runner || 'xcode-27' }}
     timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: ${{ (inputs.platform || 'both') == 'both' && fromJSON('["ios","tvos"]') || fromJSON(format('["{0}"]', inputs.platform || 'both')) }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -41,12 +32,12 @@ jobs:
       - name: Build unsigned device app
         id: build
         env:
-          PLATFORM: ${{ matrix.platform }}
-        run: tools/build-unsigned-ipa.sh "$PLATFORM"
+          PLATFORM: tvos
+        run: tools/build-unsigned-ipa.sh tvos
       - name: Upload unsigned IPA and provenance
         uses: actions/upload-artifact@v7
         with:
-          name: Plozz-${{ matrix.platform }}-unsigned
+          name: Englobed-tvos-unsigned
           path: |
             ${{ steps.build.outputs.ipa_path }}
             ${{ steps.build.outputs.receipt_path }}
@@ -56,34 +47,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: Plozz-${{ matrix.platform }}-unsigned-diagnostics
-          path: .build/unsigned-ipa/${{ matrix.platform }}/run-*/*.log
+          name: Englobed-tvos-unsigned-diagnostics
+          path: .build/unsigned-ipa/tvos/run-*/*.log
           if-no-files-found: ignore
           retention-days: 7
-
-  release:
-    name: Attach unsigned IPAs to release
-    needs: build
-    if: github.event_name == 'release'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: ${{ github.event.release.tag_name }}
-    steps:
-      - name: Download unsigned IPAs
-        uses: actions/download-artifact@v8
-        with:
-          pattern: Plozz-*-unsigned
-          merge-multiple: true
-          path: dist
-      - name: Verify the release exists
-        run: gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null
-      - name: Upload unsigned IPAs
-        run: |
-          set -euo pipefail
-          mapfile -t ipas < <(find dist -type f -name '*.ipa' | sort)
-          test "${#ipas[@]}" -gt 0
-          gh release upload "$RELEASE_TAG" "${ipas[@]}" --clobber --repo "$GITHUB_REPOSITORY"

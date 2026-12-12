@@ -7,7 +7,7 @@ final class PlaybackFailureSnapshotTests: XCTestCase {
     func testReleaseRetainsExportableFailureEvidenceWithoutEnablingRawTextLogs() async throws {
         XCTAssertEqual(HandoffDiagnostics.persistentPlaybackLogText(), "")
         let journal = PlaybackDiagnosticJournal(url: try location())
-        journal.record(.failed, session: UUID(), attempt: UUID(), facts: .init(provider: .plex),
+        journal.record(.failed, session: UUID(), attempt: UUID(), facts: .init(provider: .stremio),
                        failure: .init(.serverHTTP(503)))
         let exported = await journal.export(scope: DiagnosticExportScope())
         let body = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(exported)) as? [String: Any])
@@ -19,7 +19,7 @@ final class PlaybackFailureSnapshotTests: XCTestCase {
         let url = try location()
         let journal = PlaybackDiagnosticJournal(url: url)
         let session = UUID(), failureAttempt = UUID(), retry = UUID()
-        let facts = PlaybackDiagnosticJournal.Facts(provider: .jellyfin, engine: .plozzigen)
+        let facts = PlaybackDiagnosticJournal.Facts(provider: .iptv, engine: .plozzigen)
         journal.record(.requested, session: session, attempt: failureAttempt, facts: facts)
         journal.record(.loading, session: session, attempt: failureAttempt, facts: facts)
         journal.record(.failed, session: session, attempt: failureAttempt, facts: facts,
@@ -77,10 +77,10 @@ final class PlaybackFailureSnapshotTests: XCTestCase {
         )
         for _ in 0..<3 {
             let session = UUID(), attempt = UUID()
-            journal.record(.failed, session: session, attempt: attempt, facts: .init(provider: .plex))
+            journal.record(.failed, session: session, attempt: attempt, facts: .init(provider: .stremio))
             for _ in 0..<100 {
                 journal.record(.failureEvidence, session: session, attempt: attempt,
-                               facts: .init(provider: .plex), evidence: evidence)
+                               facts: .init(provider: .stremio), evidence: evidence)
             }
             await journal.flush()
         }
@@ -99,7 +99,7 @@ final class PlaybackFailureSnapshotTests: XCTestCase {
     func testLegacyJournalWithoutSnapshotsOrPipelineStillRestores() async throws {
         let url = try location()
         let journal = PlaybackDiagnosticJournal(url: url)
-        journal.record(.loading, session: UUID(), attempt: UUID(), facts: .init(provider: .emby))
+        journal.record(.loading, session: UUID(), attempt: UUID(), facts: .init(provider: .iptv))
         await journal.flush()
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         object.removeValue(forKey: "failureSnapshots")
@@ -131,7 +131,7 @@ final class PlaybackFailureSnapshotTests: XCTestCase {
             sourceMetadata: .init(container: "mkv", video: .init(codec: "hevc"))
         )
         journal.record(.failed, session: session, attempt: attempt,
-                       facts: .init(provider: .plex, request: request),
+                       facts: .init(provider: .stremio, request: request),
                        failure: .init(.serverRefusal("PRIVATE-ERROR-SECRET", reason: .unspecified)),
                        pipeline: .init(.init(bufferedSecondsAhead: 2, audioPipelineDescription: "PRIVATE-AUDIO-SECRET")))
         let scope = DiagnosticExportScope()

@@ -177,7 +177,7 @@ public enum TopShelfStore {
         return (id, false)
     }
 
-    static var files: SnapshotFiles? { resolveFiles(create: false, legacyOwner: nil) }
+    public static var files: SnapshotFiles? { resolveFiles(create: false, legacyOwner: nil) }
 
     static func bindFiles(legacyOwner: Data?) -> SnapshotFiles? {
         resolveFiles(create: true, legacyOwner: legacyOwner)
@@ -211,11 +211,11 @@ public enum TopShelfStore {
         files?.isAuthorized(snapshot) == true
     }
 
-    struct SnapshotFiles {
-        let directory: URL
-        init(directory: URL) { self.directory = directory }
+    public struct SnapshotFiles {
+        public let directory: URL
+        public init(directory: URL) { self.directory = directory }
 
-        init(groupDirectory: URL, systemUser: UUID) {
+        public init(groupDirectory: URL, systemUser: UUID) {
             self.init(directory: groupDirectory.appendingPathComponent("topshelf-system-users", isDirectory: true)
                 .appendingPathComponent(systemUser.uuidString, isDirectory: true))
         }

@@ -192,7 +192,7 @@ private actor RefreshIndexProvider: MediaProvider {
     private(set) var requests = 0
 
     init(index: Int, items: [MediaItem]) {
-        kind = index.isMultiple(of: 2) ? .jellyfin : .plex
+        kind = index.isMultiple(of: 2) ? .iptv : .iptv
         session = UserSession(
             server: .init(id: "server-\(index)", name: "Server \(index)",
                           baseURL: URL(string: "https://example.invalid")!, provider: kind),

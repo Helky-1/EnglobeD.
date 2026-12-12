@@ -67,9 +67,9 @@ final class EpisodeTwinResolverTests: XCTestCase {
         )
         let result = await resolve(
             originSeries: origin, season: 1, episode: 2,
-            libraries: ["B": library], kinds: ["B": .plex]
+            libraries: ["B": library], kinds: ["B": .iptv]
         )
-        XCTAssertEqual(result.targets, [WatchMutationTarget(accountID: "B", itemID: "B-s1e2", providerKind: .plex)])
+        XCTAssertEqual(result.targets, [WatchMutationTarget(accountID: "B", itemID: "B-s1e2", providerKind: .stremio)])
         XCTAssertTrue(result.isConclusive)
     }
 

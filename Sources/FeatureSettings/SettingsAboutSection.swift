@@ -51,6 +51,7 @@ struct SettingsAboutSection: View {
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         EnglobedAboutExtras(version: version, build: build)
+                    }
                 }
             }
             SettingsCommunityLinks(repoURL: repoURL, compact: true)

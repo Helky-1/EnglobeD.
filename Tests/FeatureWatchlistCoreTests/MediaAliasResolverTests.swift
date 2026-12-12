@@ -177,7 +177,7 @@ final class MediaAliasResolverTests: XCTestCase {
 
     func testBindingHintRequiresReceiverLocalValidation() throws {
         let binding = try XCTUnwrap(MediaAliasProviderBindingKey(
-            providerKind: .plex,
+            providerKind: .stremio,
             accountDescriptorID: "00000000-0000-0000-0000-000000000010",
             providerItemID: "99"
         ))

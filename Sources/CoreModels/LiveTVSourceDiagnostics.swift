@@ -35,7 +35,7 @@ public final class LiveTVSourceDiagnostics: @unchecked Sendable {
         case profileMatches, namespaceMatches, storageNamespaceMatches, identityPending, actionableIdentityPending
         case selectionUnavailable, explicitSelection, defaultNamespace, deleted, background, committed
         case sameAuthority, sameConfiguration, hasSnapshot, hasChannels, guide, refresh, sheet, sceneActive
-        case iptv, plex, jellyfin, emby, localFile, xtream, defaultNamespaceMatches, capture
+        case iptv, stremio, twitch, localFile, xtream, defaultNamespaceMatches, capture
         case sharedPartition
     }
 

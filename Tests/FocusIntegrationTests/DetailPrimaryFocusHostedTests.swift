@@ -718,7 +718,7 @@ private struct PrimaryFocusProvider: EpisodeListingEvidenceProviding {
         self.includesSeriesRatings = includesSeriesRatings
     }
 
-    var kind: ProviderKind { .jellyfin }
+    var kind: ProviderKind { .iptv }
     var session: UserSession {
         UserSession(
             server: MediaServer(id: "fixture", name: "Fixture",

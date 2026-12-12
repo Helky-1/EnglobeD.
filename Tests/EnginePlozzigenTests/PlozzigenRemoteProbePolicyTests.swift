@@ -63,7 +63,7 @@ final class PlozzigenRemoteProbePolicyTests: XCTestCase {
 
     func testSiloProbeChecksDeclaredCountsAndEmbeddedStreamIDsNotOrdinals() {
         var source = request()
-        source.sourceProvider = .silo
+        source.sourceProvider = .twitch
         source.audioTracks[0].id = 0
         source.subtitleTracks[0].id = 0
         source.subtitleTracks[0].originalSubtitleStreamIndex = 3

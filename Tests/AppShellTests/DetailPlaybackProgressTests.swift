@@ -10,7 +10,7 @@ import XCTest
 @MainActor
 final class DetailPlaybackProgressTests: XCTestCase {
     func testEmptyEnabledSourceSetAndRemovedExplicitSourcesFailWithoutFallback() throws {
-        for kind in [ProviderKind.plex, .jellyfin] {
+        for kind in [ProviderKind.stremio, .iptv] {
             let item = MediaItem(id: "movie", title: "Fixture", kind: .movie, sourceAccountID: "active")
             let provider = ProgressProbeProvider(item: item, kind: kind)
             let accounts = [ResolvedAccount(account: Account(id: "active", from: provider.session), provider: provider)]
@@ -42,7 +42,7 @@ final class DetailPlaybackProgressTests: XCTestCase {
                 let movie = MediaItem(id: "42", title: "Movie", kind: .movie, sourceAccountID: account)
                 let episode = MediaItem(id: "42", title: "Episode", kind: .episode, seriesID: "1", sourceAccountID: account)
                 let season = MediaItem(id: "42", title: "Season", kind: .season, seriesID: "1", sourceAccountID: account)
-                let provider = ProgressProbeProvider(item: movie, kind: .plex)
+                let provider = ProgressProbeProvider(item: movie, kind: .iptv)
                 let environment = DetailOpenEnvironment(
                     resolveProvider: { id in
                         XCTAssertEqual(id, account)
@@ -301,12 +301,12 @@ final class DetailPlaybackProgressTests: XCTestCase {
             overview: "Fixture overview", runtime: 1_000,
             providerIDs: share.providerIDs, sourceAccountID: plexAccount
         )
-        let shareProvider = ProgressProbeProvider(item: share, kind: .mediaShare)
-        let plexProvider = ProgressProbeProvider(item: plex, kind: .plex)
-        var shareSource = MediaSourceRef(accountID: shareAccount, itemID: share.id, providerKind: .mediaShare)
+        let shareProvider = ProgressProbeProvider(item: share, kind: .iptv)
+        let plexProvider = ProgressProbeProvider(item: plex, kind: .iptv)
+        var shareSource = MediaSourceRef(accountID: shareAccount, itemID: share.id, providerKind: .iptv)
         shareSource.kind = .movie
         shareSource.locality = .local
-        var plexSource = MediaSourceRef(accountID: plexAccount, itemID: plex.id, providerKind: .plex)
+        var plexSource = MediaSourceRef(accountID: plexAccount, itemID: plex.id, providerKind: .stremio)
         plexSource.kind = .movie
         plexSource.locality = .local
         let sources = merged ? [shareSource, plexSource] : [shareSource]

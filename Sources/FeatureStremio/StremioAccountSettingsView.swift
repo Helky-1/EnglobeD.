@@ -30,7 +30,7 @@ public struct StremioAccountSettingsView: View {
         VStack(alignment: .leading, spacing: 20) {
             if sessionExpired {
                 SessionExpiredBanner(onReconnect: onReconnect)
-                    .tvOSFocusSection()
+                    .focusSection()
             }
             SettingsPanel(title: Self.accountTitle) {
                 VStack(alignment: .leading, spacing: 12) {
@@ -56,7 +56,7 @@ public struct StremioAccountSettingsView: View {
                 }
             }
             StremioStreamSelectionSettings(selectionMode: $playback.settings.versionSelectionMode)
-                .tvOSFocusSection()
+                .focusSection()
         }
     }
 

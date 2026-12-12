@@ -33,11 +33,11 @@ final class HomePresentationRowTests: XCTestCase {
         let source = library("a")
         let played = MediaItem(id: "done", title: "Done", kind: .movie, isPlayed: true)
         let recent = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .silo,
+            accountID: "a", serverName: "Server", providerKind: .twitch,
             section: .init(id: "recent", kind: .recentlyAdded)
         )
         let picks = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .silo,
+            accountID: "a", serverName: "Server", providerKind: .twitch,
             section: .init(id: "picks", kind: .recommendations)
         )
         let content = HomeViewModel.Content(
@@ -136,11 +136,11 @@ final class HomePresentationRowTests: XCTestCase {
 
     func testRetainedNativeRowsImmediatelyHonorDisabledLibraryAndItemVisibility() {
         let scoped = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .plex,
+            accountID: "a", serverName: "Server", providerKind: .stremio,
             section: .init(id: "scoped", kind: .recommendations, libraryID: "disabled")
         )
         let unscoped = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .plex,
+            accountID: "a", serverName: "Server", providerKind: .stremio,
             section: .init(id: "unscoped", kind: .recommendations)
         )
         let hidden = MediaItem(id: "hidden", title: "Hidden", kind: .movie)
@@ -253,7 +253,7 @@ final class HomePresentationRowTests: XCTestCase {
 
     func testEmptyNativeAudioRowDisappearsEvenWhenItsSavedDefinitionIsShown() {
         let definition = HomeServerRowDefinition(
-            accountID: "a", serverName: "Server", providerKind: .emby,
+            accountID: "a", serverName: "Server", providerKind: .iptv,
             section: .init(id: "emby:listening", kind: .recommendations, title: "Continue Listening")
         )
         let visibility = HomeLibraryVisibility(rowCustomization: .init(
@@ -275,7 +275,7 @@ final class HomePresentationRowTests: XCTestCase {
     private func library(_ account: String) -> AggregatedLibrary {
         AggregatedLibrary(
             accountID: account, accountName: account, serverName: "Server",
-            providerKind: .emby, library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
+            providerKind: .iptv, library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
         )
     }
 
@@ -368,7 +368,7 @@ final class HomePresentationRowTests: XCTestCase {
     func testMergeSuppressesCachedNativeAndLibraryNextUpRowsIncludingPlaceholders() {
         let source = library("a")
         let native = HomeServerRowDefinition(
-            accountID: source.accountID, serverName: source.serverName, providerKind: .jellyfin,
+            accountID: source.accountID, serverName: source.serverName, providerKind: .iptv,
             section: .init(id: "native-next", kind: .nextUp)
         )
         let item = MediaItem(id: "resume", title: "Resume", kind: .episode, resumePosition: 60)

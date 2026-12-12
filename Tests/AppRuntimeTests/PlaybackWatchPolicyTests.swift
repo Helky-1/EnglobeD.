@@ -57,7 +57,7 @@ final class PlaybackWatchPolicyTests: XCTestCase {
     func testTrailerUpdatesOnlyItselfWithoutParentExpansionOrTrackerWrites() throws {
         var trailer = movie().markingAsTrailer()
         trailer.id = "trailer"
-        let otherCopy = MediaSourceRef(accountID: "other", itemID: "movie-copy", providerKind: .plex)
+        let otherCopy = MediaSourceRef(accountID: "other", itemID: "movie-copy", providerKind: .stremio)
         for percent in [10.0, 100] {
             let mutation = try XCTUnwrap(WatchMutationFactory.playbackStop(
                 item: trailer, position: 120, watchedPercent: percent,
@@ -99,7 +99,7 @@ final class PlaybackWatchPolicyTests: XCTestCase {
         for percent in [10.0, 100] {
             let mutation = try XCTUnwrap(WatchMutationFactory.playbackStop(
                 item: feature, position: 15, watchedPercent: percent, primaryAccountID: "origin",
-                additionalSources: [.init(accountID: "other", itemID: "movie-copy", providerKind: .plex)],
+                additionalSources: [.init(accountID: "other", itemID: "movie-copy", providerKind: .stremio)],
                 reportTraktProgress: true
             ))
             XCTAssertEqual(mutation.targets.map(\.id), ["origin:featurette"])
@@ -115,7 +115,7 @@ final class PlaybackWatchPolicyTests: XCTestCase {
         trailer.id = "trailer"
         let mutation = try XCTUnwrap(WatchMutationFactory.playedToggle(
             item: trailer, played: true, primaryAccountID: "origin",
-            additionalSources: [.init(accountID: "other", itemID: "movie-copy", providerKind: .plex)]
+            additionalSources: [.init(accountID: "other", itemID: "movie-copy", providerKind: .stremio)]
         ))
         XCTAssertEqual(mutation.targets.map(\.id), ["origin:trailer"])
         XCTAssertEqual(mutation.played, true)

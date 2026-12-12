@@ -17,7 +17,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 HELPER = ROOT / "fastlane/testflight_pipeline.rb"
+FASTFILE = ROOT / "fastlane/Fastfile"
 RUBY = shutil.which("ruby")
+# Englobed delivery is Codemagic IPA + Signulous sideload — no Fastlane tree.
+FASTLANE_PRESENT = FASTFILE.is_file() and HELPER.is_file()
 SECRET = "test-only-key-never-log-this"
 
 FASTFILE_HARNESS = r"""
@@ -322,7 +325,10 @@ end
 """
 
 
-@unittest.skipUnless(RUBY, "Ruby is required for Fastlane pipeline tests")
+@unittest.skipUnless(
+    RUBY and FASTLANE_PRESENT,
+    "Fastlane / TestFlight pipeline is out of Englobed delivery scope",
+)
 class FastlanePipelineTests(unittest.TestCase):
     def setUp(self) -> None:
         (ROOT / ".build").mkdir(exist_ok=True)

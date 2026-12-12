@@ -112,7 +112,7 @@ final class LibraryChannelServiceTests: XCTestCase {
         let edit = try await service.preview(recipe: recipe, editingChannelID: created.id, at: day26)
         _ = try await service.publish(edit, editingChannelID: created.id, at: day26)
         let native = LiveTVPrototypeChannel(
-            id: "native", number: 2, name: "Native", category: "Test", symbol: "tv", accent: 0, source: .plex, tagline: ""
+            id: "native", number: 2, name: "Native", category: "Test", symbol: "tv", accent: 0, source: .iptv, tagline: ""
         )
         let model = LiveTVPrototypeModel(now: now, channels: service.channels + [native])
         let nativeProgram = LiveTVPrototypeProgram(
@@ -752,11 +752,11 @@ actor LibraryCatalogFixture: LibraryChannelCatalogProviding {
     var accessibleLibraries = [MediaLibrary(id: "library", title: "Library", kind: .unknown)]
     private var pageHook: (@Sendable () async throws -> Void)?
     private var pageTransform: (@Sendable (MediaPage) -> MediaPage)?
-    init(items: [MediaItem], session: UserSession? = nil, kind: ProviderKind = .jellyfin) {
+    init(items: [MediaItem], session: UserSession? = nil, kind: ProviderKind = .iptv) {
         self.items = items
         self.kind = kind
         self.session = session ?? UserSession(
-            server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://server.invalid")!, provider: .jellyfin),
+            server: MediaServer(id: "server", name: "Server", baseURL: URL(string: "https://server.invalid")!, provider: .iptv),
             userID: "user", userName: "User", deviceID: "device", accessToken: "fixture"
         )
     }

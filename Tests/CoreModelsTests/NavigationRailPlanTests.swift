@@ -9,7 +9,7 @@ final class NavigationRailPlanTests: XCTestCase {
         let libraries = [
             AggregatedLibrary(
                 accountID: "plex", accountName: "Viewer", serverName: "Plex",
-                providerKind: .plex,
+                providerKind: .stremio,
                 library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
             ),
             library("shows", title: "Shows", account: "jellyfin", kind: .series)
@@ -292,7 +292,7 @@ final class NavigationRailPlanTests: XCTestCase {
             accountID: account,
             accountName: account,
             serverName: "Server \(account)",
-            providerKind: .jellyfin,
+            providerKind: .iptv,
             library: MediaLibrary(
                 id: id,
                 title: title,

@@ -54,7 +54,7 @@ final class LiveTVServerProbeTests: XCTestCase {
         let provider = ProbeTestProvider(result: .init(status: .available, channelCount: 4))
         let context = ProbeTestContext(provider: provider)
         let model = LiveTVServerProbeModel { id in
-            .init(accountID: id, authorizationID: "", kind: .plex, provider: provider)
+            .init(accountID: id, authorizationID: "", kind: .iptv, provider: provider)
         }
         model.beginCheck(context.choice)
         await model.perform(try XCTUnwrap(model.pendingRequest))
@@ -137,7 +137,7 @@ private final class ProbeTestContext {
 
     init(provider: ProbeTestProvider, accountID: String = "account") {
         self.provider = provider
-        choice = LiveTVServerChoice(id: accountID, name: "Fixture server", userName: "Fixture user", kind: .jellyfin)
+        choice = LiveTVServerChoice(id: accountID, name: "Fixture server", userName: "Fixture user", kind: .iptv)
     }
 
     var resolver: LiveTVServerProviderResolver {

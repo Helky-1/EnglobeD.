@@ -561,11 +561,11 @@ private actor RecordingProvider: MediaProvider {
     }
     func release() { continuation?.resume(); continuation = nil }
 
-    nonisolated let kind: ProviderKind = .jellyfin
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let session = UserSession(
         server: MediaServer(
             id: "s", name: "S",
-            baseURL: URL(string: "https://example.test")!, provider: .jellyfin
+            baseURL: URL(string: "https://example.test")!, provider: .iptv
         ),
         userID: "u", userName: "U", deviceID: "d", accessToken: "t"
     )

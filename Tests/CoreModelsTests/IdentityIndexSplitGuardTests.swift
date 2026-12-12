@@ -168,7 +168,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         _ itemID: String,
         title: String,
         year: Int?,
-        provider: ProviderKind = .plex
+        provider: ProviderKind = .iptv
     ) -> IndexedSource {
         IndexedSource(
             accountID: account,
@@ -197,10 +197,10 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // catalogue id ONLY — never bridging through the shared title into the
         // unrelated same-title/year film (a false merge + mis-targeted watch write).
         let realID = MediaIdentity.external(source: "tmdb", value: "1640") // real Crash (2004)
-        let rowIndexed = indexedMovie("plexA", "crashA", title: "Crash", year: 2004, provider: .plex)
-        let realTwin = indexedMovie("jf", "crashJF", title: "Crash", year: 2004, provider: .jellyfin)
+        let rowIndexed = indexedMovie("plexA", "crashA", title: "Crash", year: 2004, provider: .stremio)
+        let realTwin = indexedMovie("jf", "crashJF", title: "Crash", year: 2004, provider: .iptv)
         // A genuinely different, id-less film sharing the title/year, on a 3rd server.
-        let impostor = indexedMovie("plexB", "crashB", title: "Crash", year: 2004, provider: .plex)
+        let impostor = indexedMovie("plexB", "crashB", title: "Crash", year: 2004, provider: .stremio)
         let snapshot = IdentityIndexSnapshot(byIdentity: [
             realID: [rowIndexed, realTwin],
             .title(normalizedTitle: MediaItemIdentity.normalizedTitle("Crash"), year: 2004, kind: .movie): [impostor]
@@ -222,8 +222,8 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // Both films are indexed under the SAME (wrong) tmdb id: one server tagged
         // Scream 7 with Scream 6's id.
         let sharedID = MediaIdentity.external(source: "tmdb", value: "934433")
-        let scream7 = indexedMovie("plex", "s7", title: "Scream 7", year: 2026, provider: .plex)
-        let scream6 = indexedMovie("jf", "s6", title: "Scream 6", year: 2023, provider: .jellyfin)
+        let scream7 = indexedMovie("plex", "s7", title: "Scream 7", year: 2026, provider: .stremio)
+        let scream6 = indexedMovie("jf", "s6", title: "Scream 6", year: 2023, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [scream7, scream6]])
 
         // Resolving from Scream 7's perspective returns ONLY Scream 7's server.
@@ -242,8 +242,8 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         let badTmdb = MediaIdentity.external(source: "tmdb", value: "934433")
         let scream6Imdb = MediaIdentity.external(source: "imdb", value: "tt17663992")
         let s7 = indexedMovie("plex", "s7", title: "Scream 7", year: 2026)
-        let s6a = indexedMovie("jf", "s6a", title: "Scream 6", year: 2023, provider: .jellyfin)
-        let s6b = indexedMovie("emby", "s6b", title: "Scream 6", year: 2023, provider: .jellyfin)
+        let s6a = indexedMovie("jf", "s6a", title: "Scream 6", year: 2023, provider: .iptv)
+        let s6b = indexedMovie("emby", "s6b", title: "Scream 6", year: 2023, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [
             badTmdb: [s7, s6a],
             scream6Imdb: [s6a, s6b]
@@ -259,7 +259,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // the matching year rescues the shared id despite the different titles.
         let sharedID = MediaIdentity.external(source: "tmdb", value: "603")
         let english = indexedMovie("plex", "m-en", title: "The Matrix", year: 1999)
-        let german = indexedMovie("jf", "m-de", title: "Matrix", year: 1999, provider: .jellyfin)
+        let german = indexedMovie("jf", "m-de", title: "Matrix", year: 1999, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [english, german]])
         let refs = snapshot.sourceRefs(for: probe("plex", "m-en", title: "The Matrix", year: 1999, tmdb: "603"))
         XCTAssertEqual(Set(refs.map(\.id)), ["jf:m-de", "plex:m-en"], "A same-year localized twin must stay merged")
@@ -270,7 +270,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // year were absent.
         let sharedID = MediaIdentity.external(source: "tmdb", value: "438631")
         let bare = indexedMovie("plex", "d1", title: "Dune", year: 2021)
-        let annotated = indexedMovie("jf", "d2", title: "Dune 2021", year: nil, provider: .jellyfin)
+        let annotated = indexedMovie("jf", "d2", title: "Dune 2021", year: nil, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [bare, annotated]])
         let refs = snapshot.sourceRefs(for: probe("plex", "d1", title: "Dune", year: 2021, tmdb: "438631"))
         XCTAssertEqual(Set(refs.map(\.id)), ["jf:d2", "plex:d1"])
@@ -281,7 +281,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // never be ejected — absent signal is not a contradiction.
         let sharedID = MediaIdentity.external(source: "tmdb", value: "550")
         let anchor = indexedMovie("plex", "f1", title: "Fight Club", year: 1999)
-        let sparse = IndexedSource(accountID: "jf", itemID: "f2", providerKind: .jellyfin, kind: .movie)
+        let sparse = IndexedSource(accountID: "jf", itemID: "f2", providerKind: .iptv, kind: .movie)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [anchor, sparse]])
         let refs = snapshot.sourceRefs(for: probe("plex", "f1", title: "Fight Club", year: 1999, tmdb: "550"))
         XCTAssertEqual(Set(refs.map(\.id)), ["jf:f2", "plex:f1"], "A title-less legacy source must not be split")
@@ -293,7 +293,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // guessing.
         let sharedID = MediaIdentity.external(source: "tmdb", value: "934433")
         let s7 = indexedMovie("plex", "s7", title: "Scream 7", year: 2026)
-        let s6 = indexedMovie("jf", "s6", title: "Scream 6", year: 2023, provider: .jellyfin)
+        let s6 = indexedMovie("jf", "s6", title: "Scream 6", year: 2023, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [s7, s6]])
         var titleless = MediaItem(id: "s7", title: "", kind: .movie, productionYear: nil, providerIDs: ["Tmdb": "934433"])
         titleless.sourceAccountID = "plex"
@@ -309,7 +309,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // exact call `WatchMutationApplier.expandIdentityTargets` makes.
         let sharedID = MediaIdentity.external(source: "tmdb", value: "934433")
         let s7 = indexedMovie("plex", "s7", title: "Scream 7", year: 2026)
-        let s6 = indexedMovie("jf", "s6", title: "Scream 6", year: 2023, provider: .jellyfin)
+        let s6 = indexedMovie("jf", "s6", title: "Scream 6", year: 2023, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [s7, s6]])
 
         let guarded = snapshot.sources(
@@ -352,7 +352,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         _ itemID: String,
         title: String,
         year: Int?,
-        provider: ProviderKind = .plex
+        provider: ProviderKind = .iptv
     ) -> IndexedSource {
         IndexedSource(
             accountID: account,
@@ -376,8 +376,8 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // the detail version picker / best-source play / watch fan-out never cross
         // the anime with the live-action.
         let sharedID = MediaIdentity.external(source: "tvdb", value: "81797")
-        let anime = indexedSeries("plex", "op-anime", title: "One Piece", year: 1999, provider: .plex)
-        let live = indexedSeries("jf", "op-live", title: "One Piece", year: 2023, provider: .jellyfin)
+        let anime = indexedSeries("plex", "op-anime", title: "One Piece", year: 1999, provider: .stremio)
+        let live = indexedSeries("jf", "op-live", title: "One Piece", year: 2023, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [anime, live]])
 
         let animeRefs = snapshot.sourceRefs(for: seriesProbe("plex", "op-anime", title: "One Piece", year: 1999, tvdb: "81797"))
@@ -393,7 +393,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // two servers merged into one picker.
         let sharedID = MediaIdentity.external(source: "tvdb", value: "81797")
         let a = indexedSeries("plex", "op-a", title: "One Piece", year: 1999)
-        let b = indexedSeries("jf", "op-b", title: "ONE PIECE (Subtitled)", year: 1999, provider: .jellyfin)
+        let b = indexedSeries("jf", "op-b", title: "ONE PIECE (Subtitled)", year: 1999, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [a, b]])
         let refs = snapshot.sourceRefs(for: seriesProbe("plex", "op-a", title: "One Piece", year: 1999, tvdb: "81797"))
         XCTAssertEqual(Set(refs.map(\.id)), ["jf:op-b", "plex:op-a"], "A same-year series twin must stay merged")
@@ -405,7 +405,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // behaviour) rather than guess.
         let sharedID = MediaIdentity.external(source: "tvdb", value: "81797")
         let anime = indexedSeries("plex", "op-anime", title: "One Piece", year: 1999)
-        let live = indexedSeries("jf", "op-live", title: "One Piece", year: 2023, provider: .jellyfin)
+        let live = indexedSeries("jf", "op-live", title: "One Piece", year: 2023, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [anime, live]])
         let refs = snapshot.sourceRefs(for: seriesProbe("plex", "op-anime", title: "One Piece", year: nil, tvdb: "81797"))
         XCTAssertEqual(Set(refs.map(\.id)), ["jf:op-live", "plex:op-anime"], "No anchor year ⇒ unguarded union")
@@ -417,7 +417,7 @@ final class IdentityIndexSplitGuardTests: XCTestCase {
         // impostor riding the shared id must not become a fan-out target.
         let sharedID = MediaIdentity.external(source: "tvdb", value: "81797")
         let anime = indexedSeries("plex", "op-anime", title: "One Piece", year: 1999)
-        let live = indexedSeries("jf", "op-live", title: "One Piece", year: 2023, provider: .jellyfin)
+        let live = indexedSeries("jf", "op-live", title: "One Piece", year: 2023, provider: .iptv)
         let snapshot = IdentityIndexSnapshot(byIdentity: [sharedID: [anime, live]])
 
         let guarded = snapshot.sources(

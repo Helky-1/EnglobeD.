@@ -52,24 +52,6 @@ private struct ASSSyncCapture: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
 
-private struct LiveJellyfinOnboardingFixture: View {
-    @State private var app: AppState
-
-    init() {
-        let suite = "LiveJellyfinOnboardingFixture"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        _app = State(initialValue: AppState(
-            accountStore: AccountStore(secureStore: InMemorySecureStore()),
-            profilesModel: ProfilesModel(store: ProfileStore(defaults: defaults))
-        ))
-    }
-
-    var body: some View {
-        RootView(appState: app)
-    }
-}
-
 @main
 struct FocusHostApp: App {
     private let firstFrame: SignInFirstFrameRun?
@@ -94,9 +76,9 @@ struct FocusHostApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("--upcoming-capture-fixture") {
                 UpcomingCaptureFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--live-jellyfin-onboarding") {
-                LiveJellyfinOnboardingFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--live-webdav-watchlist-fixture") {
-                LiveWebDAVWatchlistFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--detail-selection-fixture") {
                 DetailSelectionFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--live-content-refresh-fixture") {
@@ -108,7 +90,7 @@ struct FocusHostApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("--multiview-fixture") {
                 MultiviewFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--disc-review-fixture") {
-                DiscReviewFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--detail-information-fixture") {
                 DetailInformationFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--discover-fixture") {
@@ -136,9 +118,9 @@ struct FocusHostApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("--player-presentation-back-fixture") {
                 PlayerPresentationBackFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--plex-play-startup") {
-                PlexPlayStartupFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--disc-menu-input-fixture") {
-                DiscMenuInputFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--deep-link-resume-fixture") {
                 DeepLinkResumeFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--server-address-fixture") {
@@ -170,7 +152,7 @@ struct FocusHostApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("--player-cast-focus-fixture") {
                 PlayerCastFocusFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--share-folder-fixture") {
-                ShareFolderBrowserFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--episode-breadcrumb-fixture") {
                 EpisodeBreadcrumbFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--episode-row-fixture") {
@@ -178,7 +160,7 @@ struct FocusHostApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("--subtitle-style-input-fixture") {
                 SubtitleStyleInputFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--plex-home-onboarding-fixture") {
-                PlexHomeOnboardingFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--library-showcase-fixture") {
                 LibraryShowcaseFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--library-held-scroll-fixture") {
@@ -396,7 +378,7 @@ private struct CollectionRowEditorFixture: View {
                 isNew: isNew, inventory: HomeSectionCatalogModel(), visibility: visibility,
                 libraries: [AggregatedLibrary(
                     accountID: account.account.id, accountName: "Viewer", serverName: "Sample library",
-                    providerKind: .jellyfin, library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
+                    providerKind: .iptv, library: MediaLibrary(id: "movies", title: "Movies", kind: .movie)
                 )], accounts: [account]
             )
         } else {
@@ -451,12 +433,12 @@ private struct CollectionRowEditorFixture: View {
 private struct CollectionRowEditorProvider: MediaProvider, CapabilityReporting {
     let background: URL
     let logo: URL
-    let kind: ProviderKind = .jellyfin
+    let kind: ProviderKind = .iptv
     let capabilities: ProviderCapability = [.video, .libraryCollections, .videoPlaylists]
     let session = UserSession(
         server: MediaServer(
             id: "fixture", name: "Sample library", baseURL: URL(string: "https://fixture.invalid")!,
-            provider: .jellyfin
+            provider: .iptv
         ),
         userID: "viewer", userName: "Viewer", deviceID: "fixture", accessToken: "fixture"
     )
@@ -533,7 +515,7 @@ private struct HomeSectionWarningFixture: View {
                     title: "Top picks", isProviderDefault: true
                 ),
                 reason: .failed(.serverUnreachable),
-                serverName: "Living room server", providerKind: .jellyfin
+                serverName: "Living room server", providerKind: .iptv
             )) { retries += 1 }
             Text(verbatim: "Retries: \(retries)")
                 .accessibilityIdentifier("section-warning-retries")

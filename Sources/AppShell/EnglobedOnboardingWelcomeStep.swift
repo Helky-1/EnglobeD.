@@ -55,7 +55,7 @@ struct EnglobedOnboardingWelcomeStep: View {
                             languageModel.language = language
                         } label: {
                             HStack {
-                                Text(label(for: language))
+                                label(for: language)
                                     .font(.title3.weight(.medium))
                                 Spacer(minLength: PlozzTheme.Spacing.medium)
                                 if languageModel.language == language {
@@ -69,7 +69,7 @@ struct EnglobedOnboardingWelcomeStep: View {
                             role: languageModel.language == language ? .primary : .secondary
                         )
                         .focused($focused, equals: .language(language.id))
-                        .accessibilityLabel(Text(label(for: language)))
+                        .accessibilityLabel(label(for: language))
                     }
 
                     Button(action: onContinue) {
@@ -88,12 +88,12 @@ struct EnglobedOnboardingWelcomeStep: View {
         .onAppear { focused = .start }
     }
 
-    private func label(for language: AppLanguage) -> String {
+    private func label(for language: AppLanguage) -> Text {
         switch language {
         case .system:
-            return String(localized: AppLanguage.systemOptionTitle)
+            Text(AppLanguage.systemOptionTitle)
         case .explicit:
-            return language.endonym ?? language.id
+            Text(verbatim: language.endonym ?? language.id)
         }
     }
 }

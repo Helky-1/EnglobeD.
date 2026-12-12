@@ -281,11 +281,11 @@ final class MediaItemMergerTests: XCTestCase {
         let plex = movie("p", account: "plex", ids: ["Tmdb": "42"])
         let jelly = movie("j", account: "jelly", ids: ["Tmdb": "42"])
         let info: [String: SourceServerInfo] = [
-            "plex": SourceServerInfo(providerKind: .plex, serverName: "Living Room"),
-            "jelly": SourceServerInfo(providerKind: .jellyfin, serverName: "Den")
+            "plex": SourceServerInfo(providerKind: .stremio, serverName: "Living Room"),
+            "jelly": SourceServerInfo(providerKind: .iptv, serverName: "Den")
         ]
         let card = MediaItemMerger.merge([plex, jelly]) { info[$0] }
-        XCTAssertEqual(card[0].sources[0].providerKind, .plex)
+        XCTAssertEqual(card[0].sources[0].providerKind, .iptv)
         XCTAssertEqual(card[0].sources[0].displayName, "Living Room")
         XCTAssertEqual(card[0].sources[1].displayName, "Den")
     }

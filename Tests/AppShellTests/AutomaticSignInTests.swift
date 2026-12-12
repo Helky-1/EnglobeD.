@@ -25,7 +25,7 @@ final class AutomaticSignInTests: XCTestCase {
         let switchCache: PlexHomeUserTokenCache
     }
 
-    private func household(provider: ProviderKind = .plex) throws -> Household {
+    private func household(provider: ProviderKind = .iptv) throws -> Household {
         let name = "AutomaticSignInTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         addTeardownBlock { defaults.removePersistentDomain(forName: name) }
@@ -198,7 +198,7 @@ final class AutomaticSignInTests: XCTestCase {
         let house = try household()
         try house.accounts.add(Account(
             id: "sibling", server: MediaServer(
-                id: "sibling-server", name: "Sibling", baseURL: URL(string: "https://sibling.example")!, provider: .plex
+                id: "sibling-server", name: "Sibling", baseURL: URL(string: "https://sibling.example")!, provider: .stremio
             ), userID: "owner", userName: "Owner", deviceID: "device"
         ), token: "sibling-owner")
         let initial = launch(house)
@@ -344,7 +344,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testJellyfinAndLocalProfileLockUseStartupOnlyUnlockCredit() async throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         let first = launch(house)
         var parent = first.profiles.activeProfile
         parent.replaceLock(with: ProfileLock.make(pin: "1357", iterations: 1))
@@ -370,7 +370,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testAutomaticSignInBypassesReturnPromptUntilDisabled() async throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         let first = launch(house)
         var parent = first.profiles.activeProfile
         parent.replaceLock(with: ProfileLock.make(pin: "1357", iterations: 1))
@@ -419,7 +419,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testReturnDefaultsFollowProfilesAcrossLaunchWithoutChangingColdStart() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         let first = launch(house)
         XCTAssertNil(first.flow.foregroundReturnDelay)
         let second = first.profiles.add(name: "Second")
@@ -432,7 +432,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testLastSuccessfullySelectedProfileIsRemembered() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         let first = launch(house)
         first.flow.setAutomaticallySignIn(true)
         let other = first.profiles.add(name: "Other", avatarSymbol: "person", colorIndex: 1)
@@ -505,7 +505,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testChangedLocalLockRejectsSavedStartupUnlock() throws {
-        let house = try household(provider: .emby)
+        let house = try household(provider: .iptv)
         let env = launch(house)
         env.flow.setAutomaticallySignIn(true)
         var profile = env.profiles.activeProfile
@@ -565,17 +565,17 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testPreferenceDoesNotTravelWithProfileSettings() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         let env = launch(house)
         env.flow.setAutomaticallySignIn(true)
         XCTAssertTrue(house.startup.isEnabled)
         XCTAssertNil(ProfileSettingsTransfer.capture(namespace: nil, defaults: house.defaults)["plozz.device.automaticallySignIn"])
-        let otherDevice = try household(provider: .jellyfin)
-        XCTAssertFalse(launch(otherDevice).plex.automaticallySignIn)
+        let otherDevice = try household(provider: .iptv)
+        XCTAssertFalse(launch(otherDevice).iptv.automaticallySignIn)
     }
 
     func testCorruptSessionFailsClosedWithVisibleError() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         launch(house).flow.setAutomaticallySignIn(true)
         try house.secrets.setString("not valid JSON", for: "startupSession")
         let next = launch(house)
@@ -714,7 +714,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testDeletedLastUsedProfileCannotUnlockFallbackProfile() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         let env = launch(house)
         var fallback = env.profiles.activeProfile
         fallback.replaceLock(with: ProfileLock.make(pin: "1357", iterations: 1))
@@ -740,7 +740,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testFailedKeychainWriteDoesNotEnableAutomaticSignIn() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         let broken = AutomaticSignInStore(
             defaults: house.defaults, secureStore: UnwritableStore(backing: house.secrets)
         )
@@ -752,7 +752,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testFailedKeychainDeletionStillDisablesRestoration() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         launch(house).flow.setAutomaticallySignIn(true)
         let broken = AutomaticSignInStore(
             defaults: house.defaults, secureStore: UnwritableStore(backing: house.secrets)
@@ -762,11 +762,11 @@ final class AutomaticSignInTests: XCTestCase {
         XCTAssertFalse(env.plex.automaticallySignIn)
         XCTAssertNotNil(env.plex.automaticSignInError)
         XCTAssertNotNil(house.secrets.string(for: "startupSession"))
-        XCTAssertFalse(launch(house).plex.restoreAutomaticSignInAtLaunch())
+        XCTAssertFalse(launch(house).iptv.restoreAutomaticSignInAtLaunch())
     }
 
     func testFailedInvalidationOnSwitchCannotResurrectOldTrust() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         launch(house).flow.setAutomaticallySignIn(true)
         let broken = AutomaticSignInStore(
             defaults: house.defaults, secureStore: UnwritableStore(backing: house.secrets)
@@ -775,12 +775,12 @@ final class AutomaticSignInTests: XCTestCase {
         env.flow.switchProfile(to: env.profiles.activeProfileID)
         XCTAssertFalse(env.plex.automaticallySignIn)
         XCTAssertNotNil(env.plex.automaticSignInError)
-        XCTAssertFalse(launch(house).plex.restoreAutomaticSignInAtLaunch())
+        XCTAssertFalse(launch(house).iptv.restoreAutomaticSignInAtLaunch())
     }
 
     func testLegacyPickerPreferenceCannotSkipSelectionOrGrantPINTrust() throws {
         for legacyValue in ["true", "false"] {
-            let house = try household(provider: .jellyfin)
+            let house = try household(provider: .iptv)
             house.defaults.set(
                 Data(legacyValue.utf8), forKey: "com.plozz.profiles.askOnStartup"
             )
@@ -795,7 +795,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testDisablingTheOnlyStartupSettingRestoresProfileSelection() throws {
-        let house = try household(provider: .jellyfin)
+        let house = try household(provider: .iptv)
         let env = launch(house)
         let other = env.profiles.add(name: "Other", avatarSymbol: "person", colorIndex: 1)
         env.flow.switchProfile(to: other.id)
@@ -824,7 +824,7 @@ final class AutomaticSignInTests: XCTestCase {
     }
 
     func testLocalProfileStartupIsProviderIndependent() async throws {
-        for provider in [ProviderKind.jellyfin, .emby, .silo] {
+        for provider in [ProviderKind.iptv, .iptv, .twitch] {
             let house = try household(provider: provider)
             let env = launch(house)
             var profile = env.profiles.activeProfile

@@ -1657,7 +1657,6 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
     public func drainTransport() async {
         let source = activeResolvedSource
         activeResolvedSource = nil
-        await disc?.waitForFinalShutdown()
         await source?.waitForFinalShutdown()
     }
 
@@ -2680,15 +2679,11 @@ public final class PlozzigenVideoEngine: VideoEngine, LiveChannelEngine {
         return title
     }
 
+    /// Disc / MPEG-TS PID audio selection is out of Englobed scope (no native
+    /// disc playback; upstream `TrackInfo` no longer exposes `mpegTSPID`).
     static func discAudioTrackID(pid: Int, tracks: [TrackInfo], activeTrackID: Int?) -> Int? {
-        guard (0x20..<0x1fff).contains(pid) else { return nil }
-        let matches = tracks.filter { $0.mpegTSPID == pid }
-        // TrueHD and its AC-3 companion can share a transport PID. If the
-        // engine already renders that PID, preserve its supported representation.
-        if let activeTrackID, matches.contains(where: { $0.id == activeTrackID }) {
-            return activeTrackID
-        }
-        return matches.count == 1 ? matches.first?.id : nil
+        _ = (pid, tracks, activeTrackID)
+        return nil
     }
 
 

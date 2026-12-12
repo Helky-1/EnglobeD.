@@ -5,7 +5,7 @@ import XCTest
 final class RelatedLibraryBatchTests: XCTestCase {
     func testRelatedSearchPassesOnlyThatAccountsDisabledLibrariesAndRejectsUntaggedHits() async throws {
         let accounts = ["iptv", "jf", "inactive"].map { id -> ResolvedAccount in
-            let provider = BatchProvider(kind: id == "iptv" ? .iptv : .jellyfin, viewer: id, search: { exclusions in
+            let provider = BatchProvider(kind: id == "iptv" ? .iptv : .iptv, viewer: id, search: { exclusions in
                 XCTAssertNotEqual(id, "inactive")
                 XCTAssertEqual(exclusions, id == "iptv" ? ["movies", "series"] : [])
                 return [.init(id: "1", title: "Movie", kind: .movie, providerIDs: ["Tmdb": "111"], libraryID: "movies"),
@@ -30,7 +30,7 @@ final class RelatedLibraryBatchTests: XCTestCase {
     }
 
     func testMultipleServersAndSameKindAccountsKeepOverlappingIDsSeparate() async throws {
-        let kinds: [ProviderKind] = [.plex, .plex, .jellyfin, .emby]
+        let kinds: [ProviderKind] = [.iptv, .iptv, .iptv, .iptv]
         let accounts = kinds.enumerated().map { index, kind -> ResolvedAccount in
             let id = "account-\(index)"
             let provider = BatchProvider(kind: kind, viewer: id) { ids in
@@ -52,7 +52,7 @@ final class RelatedLibraryBatchTests: XCTestCase {
 
     func testRebuiltViewerContextCannotReuseAnotherViewersResult() async throws {
         for viewer in ["first-viewer", "second-viewer"] {
-            let provider = BatchProvider(kind: .plex, viewer: viewer) { _ in
+            let provider = BatchProvider(kind: .iptv, viewer: viewer) { _ in
                 [.init(id: "1", title: viewer, kind: .movie)]
             }
             let loaders = relatedTitleLibraryBatchLoaders(in: [
@@ -68,7 +68,7 @@ final class RelatedLibraryBatchTests: XCTestCase {
     func testMalformedBatchFailsClosedForIndividualRecovery() async throws {
         let item = MediaItem(id: "1", title: "Native", kind: .movie)
         for returned in [[item, item], [.init(id: "foreign", title: "Wrong", kind: .movie)]] {
-            let provider = BatchProvider(kind: .jellyfin, viewer: "viewer") { _ in returned }
+            let provider = BatchProvider(kind: .iptv, viewer: "viewer") { _ in returned }
             let loaders = relatedTitleLibraryBatchLoaders(in: [
                 .init(account: .init(id: "account", from: provider.session), provider: provider)
             ])
@@ -82,7 +82,7 @@ final class RelatedLibraryBatchTests: XCTestCase {
         for cancelOwner in [true, false] {
             let started = expectation(description: "Batch started")
             let cancelled = expectation(description: "Batch cancelled")
-            let provider = BatchProvider(kind: .emby, viewer: "viewer") { _ in
+            let provider = BatchProvider(kind: .iptv, viewer: "viewer") { _ in
                 started.fulfill()
                 do { try await Task.sleep(for: .seconds(30)) }
                 catch { cancelled.fulfill(); throw error }

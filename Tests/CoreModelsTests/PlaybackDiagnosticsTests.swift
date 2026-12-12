@@ -391,7 +391,7 @@ final class PlaybackDiagnosticsFormattingTests: XCTestCase {
             from: metadata,
             mode: .directPlay,
             capabilities: capabilities,
-            sourceProvider: .plex
+            sourceProvider: .iptv
         )
 
         XCTAssertEqual(d.containerText, "Matroska (MKV)")

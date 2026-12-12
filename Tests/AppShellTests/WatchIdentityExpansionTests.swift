@@ -65,7 +65,7 @@ final class WatchIdentityExpansionTests: XCTestCase {
     /// account is indexed the union is complete and the expansion is conclusive.
     func testExpansionGrowsWithIndexAndConcludesWhenAllWarm() async {
         var indexed: Set<String> = ["a"]
-        var union: [IndexedSource] = [IndexedSource(accountID: "a", itemID: "420", providerKind: .plex, kind: .movie)]
+        var union: [IndexedSource] = [IndexedSource(accountID: "a", itemID: "420", providerKind: .stremio, kind: .movie)]
         let applier = applier(
             allAccounts: { ["a", "b", "c", "d"] },
             indexedSources: { _, _, _, _, _ in union },
@@ -81,10 +81,10 @@ final class WatchIdentityExpansionTests: XCTestCase {
         // The other accounts finish warming.
         indexed = ["a", "b", "c", "d"]
         union = [
-            IndexedSource(accountID: "a", itemID: "420", providerKind: .plex, kind: .movie),
-            IndexedSource(accountID: "b", itemID: "6950", providerKind: .plex, kind: .movie),
-            IndexedSource(accountID: "c", itemID: "j-1", providerKind: .jellyfin, kind: .movie),
-            IndexedSource(accountID: "d", itemID: "j-2", providerKind: .jellyfin, kind: .movie)
+            IndexedSource(accountID: "a", itemID: "420", providerKind: .stremio, kind: .movie),
+            IndexedSource(accountID: "b", itemID: "6950", providerKind: .stremio, kind: .movie),
+            IndexedSource(accountID: "c", itemID: "j-1", providerKind: .iptv, kind: .movie),
+            IndexedSource(accountID: "d", itemID: "j-2", providerKind: .iptv, kind: .movie)
         ]
         let warm = await applier.expandTargets(for: mutation)
         XCTAssertTrue(warm.isConclusive, "Once every active account is indexed the union is complete")
@@ -138,9 +138,9 @@ final class WatchIdentityExpansionTests: XCTestCase {
         let sharedID = MediaIdentity.external(source: "tmdb", value: "934433")
         let snapshot = IdentityIndexSnapshot(byIdentity: [
             sharedID: [
-                IndexedSource(accountID: "plex", itemID: "s7", providerKind: .plex, kind: .movie,
+                IndexedSource(accountID: "plex", itemID: "s7", providerKind: .stremio, kind: .movie,
                               normalizedTitle: MediaItemIdentity.normalizedTitle("Scream 7"), year: 2026),
-                IndexedSource(accountID: "jf", itemID: "s6", providerKind: .jellyfin, kind: .movie,
+                IndexedSource(accountID: "jf", itemID: "s6", providerKind: .iptv, kind: .movie,
                               normalizedTitle: MediaItemIdentity.normalizedTitle("Scream 6"), year: 2023)
             ]
         ])
