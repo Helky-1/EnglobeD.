@@ -2353,7 +2353,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         var rendered: [Data] = []
         for transport in [MediaShareTransportKind.smb, .webDAV, .nfs] {
             let renderer = ImageRenderer(content:
-                ProviderBrandMark(provider: .mediaShare, size: 32, mediaShareTransport: transport)
+                ProviderBrandMark(provider: .iptv, size: 32, mediaShareTransport: transport)
             )
             rendered.append(try XCTUnwrap(renderer.uiImage?.pngData()))
         }
@@ -2439,14 +2439,14 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         }
         var transports: [Data] = []
         for provider in ProviderKind.allCases {
-            let kinds: [MediaShareTransportKind?] = provider == .mediaShare ? [.smb, .webDAV, .nfs] : [nil]
+            let kinds: [MediaShareTransportKind?] = provider == .iptv ? [.smb, .webDAV, .nfs] : [nil]
             for transport in kinds {
                 host.rootView = fixture("Movies", provider: provider, transport: transport)
                 try await Task.sleep(for: .milliseconds(100))
                 let caption = try XCTUnwrap(descendant(SystemPosterCaption.CaptionView.self, in: window))
                 XCTAssertNotNil(caption.providerBadge)
                 let image = snapshot(window)
-                if provider == .mediaShare { transports.append(try XCTUnwrap(image.pngData())) }
+                if provider == .iptv { transports.append(try XCTUnwrap(image.pngData())) }
                 let attachment = XCTAttachment(image: image)
                 attachment.name = "library-caption-\(provider.rawValue)-\(transport?.rawValue ?? "")"
                 attachment.lifetime = .keepAlways
@@ -2512,7 +2512,7 @@ final class NativeLibraryCardHostedTests: XCTestCase {
             for transport in [MediaShareTransportKind.smb, .webDAV, .nfs, .sftp, .ftp] {
                 let renderer = ImageRenderer(content:
                     ProviderBrandMark(
-                        provider: .mediaShare, size: size, showsBackground: false,
+                        provider: .iptv, size: size, showsBackground: false,
                         mediaShareTransport: transport
                     )
                 )
@@ -2535,8 +2535,8 @@ final class NativeLibraryCardHostedTests: XCTestCase {
         }
         let renderer = ImageRenderer(content:
             HStack(spacing: 24) {
-                ProviderBrandMark(provider: .mediaShare, size: 76, showsBackground: false, mediaShareTransport: .smb)
-                ProviderBrandMark(provider: .mediaShare, size: 76, showsBackground: false, mediaShareTransport: .webDAV)
+                ProviderBrandMark(provider: .iptv, size: 76, showsBackground: false, mediaShareTransport: .smb)
+                ProviderBrandMark(provider: .iptv, size: 76, showsBackground: false, mediaShareTransport: .webDAV)
                 ProviderBrandMark(provider: .iptv, size: 76, showsBackground: false)
             }
             .padding(24)

@@ -67,7 +67,7 @@ final class WatchFanOutParityTests: XCTestCase {
         await index.ingest([movie("1", account: "jf-mine")], accountID: "jf-mine", serverInfo: server(.iptv))
         await index.ingest([movie("2", account: "jf-sis")], accountID: "jf-sis", serverInfo: server(.iptv))
         await index.ingest([movie("3", account: "plex-sis")], accountID: "plex-sis", serverInfo: server(.iptv))
-        await index.ingest([movie("4", account: "smb")], accountID: "smb", serverInfo: server(.mediaShare))
+        await index.ingest([movie("4", account: "smb")], accountID: "smb", serverInfo: server(.iptv))
         let snapshot = await index.snapshot()
 
         let played = movie("1", account: "jf-mine") // entered from one server's row
@@ -115,9 +115,9 @@ final class WatchFanOutParityTests: XCTestCase {
             sourceAccountID: "smb"
         )
         episode.sources = [
-            MediaSourceRef(accountID: "smb", itemID: "s2e5", providerKind: .mediaShare),
+            MediaSourceRef(accountID: "smb", itemID: "s2e5", providerKind: .iptv),
             // Regression: show-level IDs had attached S1E1 as a peer of S2E5.
-            MediaSourceRef(accountID: "smb", itemID: "s1e1", providerKind: .mediaShare)
+            MediaSourceRef(accountID: "smb", itemID: "s1e1", providerKind: .iptv)
         ]
 
         XCTAssertEqual(
@@ -128,7 +128,7 @@ final class WatchFanOutParityTests: XCTestCase {
                     MediaSourceRef(accountID: "plex", itemID: "wrong-episode", providerKind: .stremio)
                 ]
             ),
-            [WatchMutationTarget(accountID: "smb", itemID: "s2e5", providerKind: .mediaShare)],
+            [WatchMutationTarget(accountID: "smb", itemID: "s2e5", providerKind: .iptv)],
             "Episode peers must come only from exact season/episode expansion"
         )
     }

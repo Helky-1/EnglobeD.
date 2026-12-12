@@ -269,12 +269,12 @@ private final class AtlasModel {
             AtlasSourceProvider(kind: .iptv, id: "plex", name: "Northbank Cinema", user: "Theo")
         ]
         if arguments.contains("--history-ongoing-sync"), !arguments.contains("--history-servers-only") {
-            sources.append(.init(kind: .mediaShare, id: "cedar", name: "Cedar Loft", user: "Mara"))
+            sources.append(.init(kind: .iptv, id: "cedar", name: "Cedar Loft", user: "Mara"))
             if !arguments.contains("--history-single-share") {
-                sources.append(.init(kind: .mediaShare, id: "mariner", name: "Mariner Archive", user: "Theo"))
+                sources.append(.init(kind: .iptv, id: "mariner", name: "Mariner Archive", user: "Theo"))
                 if arguments.contains("--history-ten-shares") {
                     for number in 3...10 {
-                        sources.append(.init(kind: .mediaShare, id: "archive-\(number)", name: "Archive \(number)", user: "Mara"))
+                        sources.append(.init(kind: .iptv, id: "archive-\(number)", name: "Archive \(number)", user: "Mara"))
                     }
                 }
             }
@@ -639,7 +639,7 @@ private final class AtlasSourceProvider: MediaProvider, WatchStateProviding {
         self.kind = kind
         let server = MediaServer(
             id: id, name: name,
-            baseURL: URL(string: kind == .mediaShare && id == "cedar" ? "smb://\(id).example.test/media" : "https://\(id).example.test")!, provider: kind
+            baseURL: URL(string: kind == .iptv && id == "cedar" ? "smb://\(id).example.test/media" : "https://\(id).example.test")!, provider: kind
         )
         account = Account(
             id: id, server: server, userID: "\(id)-viewer", userName: user, deviceID: "fixture-device"

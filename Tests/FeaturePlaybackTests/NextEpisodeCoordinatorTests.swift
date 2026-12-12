@@ -195,7 +195,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
         for id in ["previous", "another-season"] {
             for range in [SourceDynamicRange.dolbyVision, .hdr10, .sdr, nil] {
                 let (sut, host, engine, _) = makeSUT(
-                    providerKind: .mediaShare, probe: { _ in range }
+                    providerKind: .iptv, probe: { _ in range }
                 )
                 host.currentEngineKind = .plozzigen
                 host.authoritativeRange = .dolbyVision
@@ -212,7 +212,7 @@ final class NextEpisodeCoordinatorTests: XCTestCase {
     }
 
     func testPreparedNextIsReusedWithoutASecondResolveOrProbe() async {
-        let (sut, host, _, _) = makeSUT(providerKind: .mediaShare, probe: { _ in .dolbyVision })
+        let (sut, host, _, _) = makeSUT(providerKind: .iptv, probe: { _ in .dolbyVision })
         host.currentEngineKind = .plozzigen
         host.authoritativeRange = .dolbyVision
         host.resolveResult = prefetched(itemID: "next-1", engineKind: .plozzigen)

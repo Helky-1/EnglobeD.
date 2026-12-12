@@ -612,7 +612,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testAllProvidersFillDetailGapsAfterHydrationWithoutReplacingServerCrew() async {
-        for kind: ProviderKind in [.iptv, .iptv, .iptv, .twitch, .mediaShare] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv, .twitch, .iptv] {
             let director = MediaPerson(id: "server-director", name: "Server director", kind: "Director")
             let item = MediaItem(
                 id: "movie", title: "Movie", kind: .movie, overview: "Server plot",
@@ -1459,7 +1459,7 @@ final class ItemDetailViewModelTests: XCTestCase {
     }
 
     func testSeriesEntryFactoriesKeepHeaderAndPlaybackSubjectsSeparate() async throws {
-        for kind in [ProviderKind.stremio, .iptv, .iptv, .twitch, .mediaShare] {
+        for kind in [ProviderKind.stremio, .iptv, .iptv, .twitch, .iptv] {
             let show = MediaItem(
                 id: "show", title: "Village stories", kind: .series, overview: "The whole show.",
                 ratings: [.init(source: .imdb, value: 8.7, scale: .outOfTen)],
@@ -2817,7 +2817,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                 )
             ]
         )
-        let provider = FakeMediaProvider(allItems: [item], kind: .mediaShare)
+        let provider = FakeMediaProvider(allItems: [item], kind: .iptv)
         provider.supplementalFactsByItem[item.id] = ProbedStreamFacts(
             videoWidth: 3840,
             videoHeight: 2160,
@@ -2885,7 +2885,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                       audioProfile: "Dolby Atmos", sourceMetadata: metadata),
                 .init(id: "alternate.mkv", videoRange: "SDR")
             ])
-        let provider = FakeMediaProvider(allItems: [item], kind: .mediaShare)
+        let provider = FakeMediaProvider(allItems: [item], kind: .iptv)
         let gate = AsyncGate()
         provider.supplementalFactsGate = { await gate.wait() }
         provider.supplementalFactsByItem[item.id] = .init(videoRangeType: "HDR10Plus")
@@ -2913,7 +2913,7 @@ final class ItemDetailViewModelTests: XCTestCase {
                 video: .init(codec: "hevc", width: 3840, height: 2160, videoRangeType: "DOVI"),
                 audio: .init(codec: "eac3", channels: 6)),
             versions: [.init(id: "movie.mkv", videoRange: "DOVI")])
-        let provider = FakeMediaProvider(allItems: [item], kind: .mediaShare)
+        let provider = FakeMediaProvider(allItems: [item], kind: .iptv)
         provider.supplementalFactsByItem[item.id] = .init(videoRangeType: "HDR10Plus", audioIsAtmos: true)
         let vm = ItemDetailViewModel(
             provider: provider, itemID: item.id,
@@ -2935,8 +2935,8 @@ final class ItemDetailViewModelTests: XCTestCase {
                 video: .init(codec: "h264", width: 1920, height: 1080, videoRangeType: "SDR"),
                 audio: .init(codec: "eac3", profile: "Dolby Atmos", channels: 6)),
             sourceAccountID: "new")
-        let old = FakeMediaProvider(allItems: [oldItem], kind: .mediaShare, accountID: "old")
-        let new = FakeMediaProvider(allItems: [newItem], kind: .mediaShare, accountID: "new")
+        let old = FakeMediaProvider(allItems: [oldItem], kind: .iptv, accountID: "old")
+        let new = FakeMediaProvider(allItems: [newItem], kind: .iptv, accountID: "new")
         let gate = AsyncGate()
         let returned = LockedFlag()
         old.supplementalFactsGate = {
@@ -2977,7 +2977,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             var cached = fresh
             cached.mediaInfo?.sourceRevision = "share-r1"
             cached.mediaInfo?.video?.videoRangeType = "DOVI"
-            let provider = FakeMediaProvider(allItems: [fresh], kind: .mediaShare)
+            let provider = FakeMediaProvider(allItems: [fresh], kind: .iptv)
             let vm = ItemDetailViewModel(
                 provider: provider, itemID: fresh.id, initialItem: cached,
                 onlineTrailerResolver: { _ in [] }, playableVideoIDResolver: { _ in nil },
@@ -3172,12 +3172,12 @@ final class ItemDetailViewModelTests: XCTestCase {
         )
         let smb = FakeMediaProvider(
             allItems: [smbItem],
-            kind: .mediaShare,
+            kind: .iptv,
             accountID: "smb"
         )
         let webDAV = FakeMediaProvider(
             allItems: [webDAVItem],
-            kind: .mediaShare,
+            kind: .iptv,
             accountID: "webdav"
         )
         smb.supplementalFactsByItem["movie"] = ProbedStreamFacts(
@@ -3306,7 +3306,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             versions: [MediaVersion(id: "fresh-file", height: 2160)]
         )
         let plex = FakeMediaProvider(allItems: [primary], kind: .iptv)
-        let share = FakeMediaProvider(allItems: [alternate], kind: .mediaShare)
+        let share = FakeMediaProvider(allItems: [alternate], kind: .iptv)
         let gate = AsyncGate()
         share.itemGate = [alternate.id: { await gate.wait() }]
         let vm = ItemDetailViewModel(
@@ -3353,7 +3353,7 @@ final class ItemDetailViewModelTests: XCTestCase {
             overview: "Fixture", sourceAccountID: "share"
         )
         let plex = FakeMediaProvider(allItems: [primary], kind: .iptv)
-        let share = FakeMediaProvider(allItems: [alternate], kind: .mediaShare)
+        let share = FakeMediaProvider(allItems: [alternate], kind: .iptv)
         let gate = AsyncGate()
         plex.supplementalFactsGate = { await gate.wait() }
         plex.supplementalFactsByItem[primary.id] = .init(
@@ -3645,7 +3645,7 @@ final class ItemDetailViewModelTests: XCTestCase {
         episodes[1].overview = "Local plot"
         episodes[2].episodeNumberEnd = 4
         episodes[3].episodeOrdering = .dvd
-        let provider = FakeMediaProvider(allItems: [series, season] + episodes, kind: .mediaShare)
+        let provider = FakeMediaProvider(allItems: [series, season] + episodes, kind: .iptv)
         provider.childrenByParent = [series.id: [season], season.id: episodes]
         let vm = ItemDetailViewModel(
             provider: provider, itemID: series.id, metadataLanguage: "fr", sourceAccountID: "share",

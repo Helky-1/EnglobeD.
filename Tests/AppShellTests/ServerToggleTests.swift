@@ -52,7 +52,7 @@ final class ServerToggleTests: XCTestCase {
             let authenticatedHTTPOrigin: URL
 
             init(
-                kind: ProviderKind = .mediaShare,
+                kind: ProviderKind = .iptv,
                 session: UserSession,
                 authenticatedHTTPOrigin: URL? = nil
             ) {
@@ -109,7 +109,7 @@ final class ServerToggleTests: XCTestCase {
                     id: "share:host/media",
                     name: "Media",
                     baseURL: URL(string: "smb://host/media")!,
-                    provider: .mediaShare
+                    provider: .iptv
                 ),
                 userID: "guest",
                 userName: "",
@@ -121,7 +121,7 @@ final class ServerToggleTests: XCTestCase {
             let secondProfile = profiles.add(name: "Second", activeAccountIDs: [account.id])
             let recorder = ContextRecorder()
             let registry = ProviderRegistry()
-            registry.register(.mediaShare) { context in
+            registry.register(.iptv) { context in
                 recorder.append(context)
                 return StubProvider(session: context.session)
             }
@@ -539,7 +539,7 @@ final class ServerToggleTests: XCTestCase {
                 id: "share:retained",
                 name: "Retained NAS",
                 baseURL: URL(string: "smb://nas.local/media")!,
-                provider: .mediaShare
+                provider: .iptv
             ),
             userID: "guest",
             userName: "",

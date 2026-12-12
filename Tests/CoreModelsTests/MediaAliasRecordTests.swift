@@ -413,7 +413,7 @@ final class MediaAliasRecordTests: XCTestCase {
 
     func testAliasDTOOmitsNetworkBindingIdentifiersAndIdentityNames() throws {
         let unsafe = try XCTUnwrap(MediaAliasProviderBindingKey(
-            providerKind: .mediaShare,
+            providerKind: .iptv,
             accountDescriptorID: "share:smb://user@nas.local/Movies",
             providerItemID: "smb://nas.local/Movies/Film.mkv"
         ))
@@ -436,7 +436,7 @@ final class MediaAliasRecordTests: XCTestCase {
 
     func testRemoteProjectionPreservesReceiverLocalUnsafeBinding() throws {
         let localBinding = try XCTUnwrap(MediaAliasProviderBindingKey(
-            providerKind: .mediaShare,
+            providerKind: .iptv,
             accountDescriptorID: "share:smb://user@nas.local/Movies",
             providerItemID: "smb://nas.local/Movies/Film.mkv"
         ))

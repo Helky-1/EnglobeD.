@@ -301,9 +301,9 @@ final class DetailPlaybackProgressTests: XCTestCase {
             overview: "Fixture overview", runtime: 1_000,
             providerIDs: share.providerIDs, sourceAccountID: plexAccount
         )
-        let shareProvider = ProgressProbeProvider(item: share, kind: .mediaShare)
+        let shareProvider = ProgressProbeProvider(item: share, kind: .iptv)
         let plexProvider = ProgressProbeProvider(item: plex, kind: .iptv)
-        var shareSource = MediaSourceRef(accountID: shareAccount, itemID: share.id, providerKind: .mediaShare)
+        var shareSource = MediaSourceRef(accountID: shareAccount, itemID: share.id, providerKind: .iptv)
         shareSource.kind = .movie
         shareSource.locality = .local
         var plexSource = MediaSourceRef(accountID: plexAccount, itemID: plex.id, providerKind: .stremio)

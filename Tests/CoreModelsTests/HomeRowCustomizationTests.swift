@@ -53,7 +53,7 @@ final class HomeRowCustomizationTests: XCTestCase {
     }
 
     func testSectionCatalogPreservesEveryProviderAndDeduplicatesNativeRows() {
-        let kinds: [ProviderKind] = [.iptv, .iptv, .iptv, .twitch, .mediaShare]
+        let kinds: [ProviderKind] = [.iptv, .iptv, .iptv, .twitch, .iptv]
         let libraries = kinds.flatMap { kind in
             [library(kind.rawValue, "movies", provider: kind),
              library(kind.rawValue, "shows", provider: kind, kind: .series)]
@@ -69,7 +69,7 @@ final class HomeRowCustomizationTests: XCTestCase {
             XCTAssertTrue(catalog.choices.contains { $0.id == .library(source.key, kind: .recentlyAdded) })
             XCTAssertEqual(
                 catalog.choices.contains { $0.id == .library(source.key, kind: .nextUp) },
-                [.iptv, .iptv, .mediaShare].contains(source.providerKind) && source.library.kind == .series
+                [.iptv, .iptv, .iptv].contains(source.providerKind) && source.library.kind == .series
             )
         }
         XCTAssertTrue(catalog.choices.contains { $0.id == .liveTV })
@@ -237,7 +237,7 @@ final class HomeRowCustomizationTests: XCTestCase {
             [.recentlyAdded, .hubs]
         )
         XCTAssertEqual(
-            LibraryHomeRowKind.available(for: library("a", "files", provider: .mediaShare)),
+            LibraryHomeRowKind.available(for: library("a", "files", provider: .iptv)),
             [.recentlyAdded]
         )
         XCTAssertFalse(visibility.isGlobalRowEnabled(.recentlyAdded))

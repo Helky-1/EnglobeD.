@@ -80,7 +80,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
 
     func testPerformanceHomeMetadataPublication() async throws {
         try PerformanceProbe.requireEnabled()
-        let fixture = try PublicationFixture(itemCount: 200, peoplePerItem: 32, kind: .mediaShare)
+        let fixture = try PublicationFixture(itemCount: 200, peoplePerItem: 32, kind: .iptv)
         try await fixture.load()
         fixture.observeState()
 
@@ -173,7 +173,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
     }
 
     private func measureObservedHomeMetadata(scenario: String) async throws {
-        let fixture = try PublicationFixture(itemCount: 200, peoplePerItem: 32, kind: .mediaShare)
+        let fixture = try PublicationFixture(itemCount: 200, peoplePerItem: 32, kind: .iptv)
         try await fixture.load()
         let row = try await RowFixture(items: [], model: fixture.model)
         defer { row.close() }
@@ -260,7 +260,7 @@ final class HomeMetadataPerformanceTests: XCTestCase {
     }
 
     func testHomeSilentRefreshPublishesMetadataChangesForEveryBackend() async throws {
-        for kind: ProviderKind in [.iptv, .iptv, .iptv, .mediaShare, .iptv] {
+        for kind: ProviderKind in [.iptv, .iptv, .iptv, .iptv, .iptv] {
             let fixture = try PublicationFixture(itemCount: 8, peoplePerItem: 4, kind: kind)
             try await fixture.load()
             var expected = fixture.snapshots[0]

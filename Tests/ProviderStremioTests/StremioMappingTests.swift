@@ -63,7 +63,7 @@ final class StremioMappingTests: XCTestCase {
 
     func testContinueWatchingProgressFilter() throws {
         let data = try FakeStremioTransport.fixture("library-items")
-        let items = try StremioJSON.decoder.decode(LossyArray<LibraryItem>.self, from: data).elements
+        let items = try StremioJSON.decoder.decode(LossyArray<StremioKit.LibraryItem>.self, from: data).elements
         let resumable = items.filter {
             !$0.removed
                 && $0.state.timeOffset > 0

@@ -85,10 +85,10 @@ final class ExternalMediaOpeningTests: XCTestCase {
 
     private struct Provider: MediaProvider {
         let resolve: @Sendable (String, String?) async throws -> ExternalMediaLink
-        var kind: ProviderKind { .mediaShare }
+        var kind: ProviderKind { .iptv }
         var session: UserSession {
             .init(server: .init(id: "share", name: "Share", baseURL: URL(string: "https://nas.example")!,
-                                provider: .mediaShare),
+                                provider: .iptv),
                   userID: "user", userName: "User", deviceID: "device", accessToken: "")
         }
         func externalMediaLink(for id: String, mediaSourceID: String?) async throws -> ExternalMediaLink {

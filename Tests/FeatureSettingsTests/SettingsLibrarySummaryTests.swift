@@ -24,8 +24,8 @@ final class SettingsLibrarySummaryTests: XCTestCase {
 
     func testStripPreservesDistinctSharesAndTheirTransportIcons() {
         let accounts = [
-            account("smb", name: "NAS", provider: .mediaShare, url: "smb://nas.example/Media"),
-            account("dav", name: "NAS", provider: .mediaShare, url: "https://nas.example/Media")
+            account("smb", name: "NAS", provider: .iptv, url: "smb://nas.example/Media"),
+            account("dav", name: "NAS", provider: .iptv, url: "https://nas.example/Media")
         ]
         let groups = SettingsLibrariesRow.watchedServerGroups(in: accounts) { _ in true }
         XCTAssertEqual(groups.map(\.serverName), ["NAS", "NAS"])

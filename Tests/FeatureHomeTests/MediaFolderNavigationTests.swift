@@ -6,7 +6,7 @@ final class MediaFolderNavigationTests: XCTestCase {
     func testShareFolderBecomesItsOwnLibraryGrid() {
         let folder = MediaItem(id: "d:TV Shows", title: "TV Shows", kind: .folder)
             .taggingSource("nas")
-        let library = MediaFolderNavigation.library(for: folder, providerKind: .mediaShare)
+        let library = MediaFolderNavigation.library(for: folder, providerKind: .iptv)
 
         XCTAssertEqual(library?.id, folder.id)
         XCTAssertEqual(library?.title, "TV Shows")
@@ -23,7 +23,7 @@ final class MediaFolderNavigationTests: XCTestCase {
         ).taggingSource("another-account")
         let library = MediaFolderNavigation.library(
             for: folder,
-            providerKind: .mediaShare,
+            providerKind: .iptv,
             sourceAccountID: "origin"
         )
 
@@ -36,7 +36,7 @@ final class MediaFolderNavigationTests: XCTestCase {
         for kind: MediaItemKind in [.movie, .series, .season, .episode, .video, .collection] {
             let item = MediaItem(id: "catalog-item", title: "TV Shows", kind: kind)
             XCTAssertNil(
-                MediaFolderNavigation.library(for: item, providerKind: .mediaShare),
+                MediaFolderNavigation.library(for: item, providerKind: .iptv),
                 "\(kind) must keep its existing detail/episode route"
             )
         }
@@ -51,7 +51,7 @@ final class MediaFolderNavigationTests: XCTestCase {
 
     func testUnscopedShareFolderDoesNotInventAccountIdentity() {
         let folder = MediaItem(id: "share:root", title: "NAS", kind: .folder)
-        let library = MediaFolderNavigation.library(for: folder, providerKind: .mediaShare)
+        let library = MediaFolderNavigation.library(for: folder, providerKind: .iptv)
         XCTAssertNil(library?.sourceAccountID)
         XCTAssertEqual(library?.sourceContainerIDByAccount, [:])
     }

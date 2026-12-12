@@ -116,7 +116,7 @@ final class SyncSetupTests: XCTestCase {
             id: "share:smb://nas/media#guest",
             name: configuration.name,
             baseURL: url("smb://nas/media"),
-            provider: .mediaShare,
+            provider: .iptv,
             mediaShareLibraryConfiguration: configuration
         )
         let descriptor = SyncedAccountDescriptor(
@@ -145,7 +145,7 @@ final class SyncSetupTests: XCTestCase {
           "id":"share:smb://nas/media#guest",
           "name":"Media",
           "baseURL":"smb://nas/media",
-          "provider":"mediaShare"
+          "provider":"iptv"
         }
         """
 
@@ -160,7 +160,7 @@ final class SyncSetupTests: XCTestCase {
     func testLibraryConfigurationChangeIsMeaningfulForSync() {
         let base = SyncedAccountDescriptor(
             id: "share:smb://nas/media#guest",
-            provider: .mediaShare,
+            provider: .iptv,
             serverID: "share:smb://nas/media#guest",
             serverName: "Media",
             userID: "guest",
@@ -189,7 +189,7 @@ final class SyncSetupTests: XCTestCase {
         let configuration = MediaShareLibraryConfiguration(name: "Anime", contentType: .anime)
         let server = MediaServer(
             id: "share:anime", name: "Anime", baseURL: url("webdav+https://nas/media"),
-            provider: .mediaShare, mediaShareLibraryConfiguration: configuration
+            provider: .iptv, mediaShareLibraryConfiguration: configuration
         )
         let descriptor = SyncedAccountDescriptor(account: Account(
             id: server.id, server: server, userID: "guest", userName: "", deviceID: "device"
@@ -245,7 +245,7 @@ final class SyncSetupTests: XCTestCase {
     func testStableIDPreservesMediaShareIdentity() {
         // Media shares keep their existing deterministic id (server.id) so persisted
         // credentials aren't orphaned.
-        let share = MediaServer(id: "share:nfs://host:2049/media#guest", name: "Media", baseURL: url("nfs://host/media"), provider: .mediaShare)
+        let share = MediaServer(id: "share:nfs://host:2049/media#guest", name: "Media", baseURL: url("nfs://host/media"), provider: .iptv)
         let session = UserSession(server: share, userID: "guest", userName: "guest", deviceID: "d", accessToken: "")
         XCTAssertEqual(Account.stableID(for: session), "share:nfs://host:2049/media#guest")
     }

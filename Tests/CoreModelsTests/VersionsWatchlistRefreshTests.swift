@@ -241,7 +241,7 @@ final class MediaItemMutationOptionalTests: XCTestCase {
     func testStandaloneSourceMutationMatchesAccountAndPreservesMetadata() {
         let source = MediaSourceRef(
             accountID: "share", itemID: "42", libraryID: "movies", kind: .movie,
-            providerKind: .mediaShare, serverName: "Share",
+            providerKind: .iptv, serverName: "Share",
             versions: [MediaVersion(id: "version", height: 2160)],
             edition: "Extended", isFavorite: true
         )

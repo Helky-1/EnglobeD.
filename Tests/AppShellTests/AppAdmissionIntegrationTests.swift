@@ -90,7 +90,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
                 server: MediaServer(
                     id: "server",
                     name: "Server",
-                    baseURL: URL(string: accountProvider == .mediaShare
+                    baseURL: URL(string: accountProvider == .iptv
                         ? "smb://server.example/media" : "https://server.example")!,
                     provider: accountProvider
                 ),
@@ -794,7 +794,7 @@ final class AppAdmissionIntegrationTests: XCTestCase {
     }
 
     func testSyncedUnknownIdentityDoesNotBlockKnownNonPlexSources() throws {
-        for provider in [ProviderKind.iptv, .iptv, .iptv, .twitch, .mediaShare] {
+        for provider in [ProviderKind.iptv, .iptv, .iptv, .twitch, .iptv] {
             let harness = try makeHarness(
                 profileSetupComplete: true, withAccount: true, accountProvider: provider
             )

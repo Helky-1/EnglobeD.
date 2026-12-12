@@ -385,7 +385,7 @@ final class AccountStoreTests: XCTestCase {
           "id":"jf-server",
           "name":"Jellyfin Home",
           "baseURL":"http://jellyfin.local:8096",
-          "provider":"jellyfin"
+          "provider":"iptv"
         },
         "userID":"jf-user",
         "userName":"Alice",
@@ -399,7 +399,7 @@ final class AccountStoreTests: XCTestCase {
           "id":"plex-server",
           "name":"Plex Home",
           "baseURL":"https://plex.example.com",
-          "provider":"plex"
+          "provider":"stremio"
         },
         "userID":"plex-user",
         "userName":"Bob",
@@ -413,7 +413,7 @@ final class AccountStoreTests: XCTestCase {
           "id":"share:server/media",
           "name":"Media Share",
           "baseURL":"smb://server/media",
-          "provider":"mediaShare"
+          "provider":"stremio"
         },
         "userID":"guest",
         "userName":"",
@@ -440,8 +440,8 @@ final class AccountStoreTests: XCTestCase {
             "share-account"
         ])
         XCTAssertEqual(accounts.map(\.server.provider), [
-            .iptv, .iptv,
-            .mediaShare
+            .iptv, .stremio,
+            .stremio
         ])
     }
 
@@ -449,7 +449,7 @@ final class AccountStoreTests: XCTestCase {
         let accounts = try JSONDecoder().decode(
             [Account].self,
             from: Data(preEmbyAccountJSON.utf8)
-        ).filter { $0.server.provider != .mediaShare }
+        ).filter { $0.id != "share-account" }
         let encoded = try JSONEncoder().encode(accounts)
         let secure = InMemorySecureStore()
         try secure.setString(
@@ -574,7 +574,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "share:server/media",
                 name: "Media",
                 baseURL: URL(string: "smb://server/media")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: username.isEmpty ? "guest" : username,
             userName: username,
@@ -1181,7 +1181,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1234,7 +1234,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1276,7 +1276,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav-mismatch",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1330,7 +1330,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "active-webdav-mismatch",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1387,7 +1387,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1437,7 +1437,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav-authoritative",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1491,7 +1491,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav-orphan-pointer",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1544,7 +1544,7 @@ final class AccountStoreTests: XCTestCase {
                 id: managed.id,
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1579,7 +1579,7 @@ final class AccountStoreTests: XCTestCase {
                 id: staleSMB.id,
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1613,7 +1613,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "webdav",
                 name: "DAV",
                 baseURL: URL(string: "https://server.example/dav")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1709,7 +1709,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "sftp:server/media",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/media")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1748,7 +1748,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "sftp:server/media",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/media")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1793,7 +1793,7 @@ final class AccountStoreTests: XCTestCase {
                     id: id,
                     name: "SFTP",
                     baseURL: URL(string: "sftp://server/\(id)")!,
-                    provider: .mediaShare
+                    provider: .stremio
                 ),
                 userID: "alice",
                 userName: "alice",
@@ -1833,7 +1833,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "removing",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/removing")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1864,7 +1864,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "second",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/second")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",
@@ -1896,7 +1896,7 @@ final class AccountStoreTests: XCTestCase {
                 id: "sftp-lost",
                 name: "SFTP",
                 baseURL: URL(string: "sftp://server/media")!,
-                provider: .mediaShare
+                provider: .stremio
             ),
             userID: "alice",
             userName: "alice",

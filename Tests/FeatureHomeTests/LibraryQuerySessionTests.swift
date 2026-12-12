@@ -895,7 +895,7 @@ private func queryItems(_ count: Int) -> [MediaItem] {
 
 private actor QueryInventoryProvider: MediaLibraryQueryProviding {
     enum Broken { case emptyTail, repeatedIdentity, changedTotal }
-    nonisolated let kind: ProviderKind = .mediaShare
+    nonisolated let kind: ProviderKind = .iptv
     nonisolated let session: UserSession
     private var allItems: [MediaItem]
     private let fullItems: [MediaItem]
@@ -923,7 +923,7 @@ private actor QueryInventoryProvider: MediaLibraryQueryProviding {
          facets: LibraryQueryFacets = .init(genres: ["Drama"], years: [2024]), supportsFacets: Bool = true,
          serverID: String = "query-server", serverName: String = "Query") {
         session = UserSession(
-            server: MediaServer(id: serverID, name: serverName, baseURL: URL(string: "https://query.test")!, provider: .mediaShare),
+            server: MediaServer(id: serverID, name: serverName, baseURL: URL(string: "https://query.test")!, provider: .iptv),
             userID: "user", userName: "User", deviceID: "device", accessToken: "test")
         allItems = items
         self.fullItems = fullItems

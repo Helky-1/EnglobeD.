@@ -17,7 +17,7 @@ final class PendingSyncedServersStoreTests: XCTestCase {
 
     func testPendingServerBrandingKeepsShareTransportAndSiloIdentitySeparate() {
         var webDAV = desc("webdav")
-        webDAV.provider = .mediaShare
+        webDAV.provider = .iptv
         webDAV.candidateBaseURLs = [URL(string: "https://files.example.com/Documents")!]
         XCTAssertEqual(webDAV.mediaShareTransportKind, .webDAV)
         XCTAssertEqual(

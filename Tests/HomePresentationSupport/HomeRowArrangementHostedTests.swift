@@ -3316,13 +3316,13 @@ final class HomeRowArrangementHostedTests: XCTestCase {
         let store = HomeLibraryVisibilityStore(defaults: defaults, namespace: "viewer")
         let visibility = HomeLibraryVisibilityModel(store: store)
         let accounts = ["Alpha", "Beta"].map { name in
-            let provider = HomeSettingsLibraryProvider(name: name, kind: .mediaShare)
+            let provider = HomeSettingsLibraryProvider(name: name, kind: .iptv)
             return ResolvedAccount(account: Account(from: provider.session), provider: provider)
         }
         let libraries = accounts.map {
             AggregatedLibrary(
                 accountID: $0.account.id, accountName: "Viewer", serverName: "Server",
-                providerKind: .mediaShare,
+                providerKind: .iptv,
                 library: MediaLibrary(id: $0.account.server.name, title: "\($0.account.server.name) Movies", kind: .movie)
             )
         }
@@ -3464,7 +3464,7 @@ final class HomeRowArrangementHostedTests: XCTestCase {
         )
         let sources: [(ProviderKind, MediaShareTransportKind?)] =
             [ProviderKind.iptv, .stremio, .iptv, .twitch, .iptv].map { ($0, nil) }
-            + MediaShareTransportKind.allCases.map { (.mediaShare, $0) }
+            + MediaShareTransportKind.allCases.map { (.iptv, $0) }
             + [(.iptv, nil)]
         let choices = sources.enumerated().map { index, source in
             if index == sources.count - 1 {

@@ -548,7 +548,7 @@ final class AetherReleaseIntegrationTests: XCTestCase {
             liveEngine.stop()
             previewEngine.stop()
         }
-        for provider in [ProviderKind.iptv, .stremio, .iptv, .mediaShare, .twitch] {
+        for provider in [ProviderKind.iptv, .stremio, .iptv, .iptv, .twitch] {
             for url in [
                 URL(string: "https://media.example/movie.mkv")!,
                 URL(fileURLWithPath: "/fixture/movie.mkv")
@@ -790,7 +790,7 @@ final class AetherReleaseIntegrationTests: XCTestCase {
     func testResolvedRequestsNeverEnableFELOrHeightConversionAcrossProviders() throws {
         let engine = try PlozzigenVideoEngine()
         defer { engine.stop() }
-        for provider in [ProviderKind.stremio, .iptv, .iptv, .mediaShare, .twitch] {
+        for provider in [ProviderKind.stremio, .iptv, .iptv, .iptv, .twitch] {
             for url in [
                 URL(string: "https://media.example/movie.mkv")!,
                 URL(fileURLWithPath: "/fixture/download.mkv")

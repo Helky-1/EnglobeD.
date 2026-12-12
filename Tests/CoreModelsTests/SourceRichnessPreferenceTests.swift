@@ -51,14 +51,14 @@ final class SourceRichnessPreferenceTests: XCTestCase {
         // Account order decided this before, so a share could front a title a server
         // also held — and the card then showed whatever was synthesised from
         // filenames rather than the server's curated record.
-        let share = item("series:silo", accountID: "share", providerKind: .mediaShare)
+        let share = item("series:silo", accountID: "share", providerKind: .iptv)
         let plex = item("46124", accountID: "plex", providerKind: .stremio, cast: [person])
         XCTAssertEqual(MediaItemMerger.richestMember(of: [share, plex]).id, "46124")
         XCTAssertEqual(MediaItemMerger.richestMember(of: [plex, share]).id, "46124")
     }
 
     func testJellyfinAndEmbyRankAlongsidePlex() {
-        let share = item("series:silo", accountID: "share", providerKind: .mediaShare)
+        let share = item("series:silo", accountID: "share", providerKind: .iptv)
         for kind in [ProviderKind.iptv, .iptv, .stremio] {
             let server = item("server", accountID: "s", providerKind: kind)
             XCTAssertEqual(MediaItemMerger.richestMember(of: [share, server]).id, "server")
@@ -68,7 +68,7 @@ final class SourceRichnessPreferenceTests: XCTestCase {
     func testAnEnrichedShareStillBeatsAServerCopyWithNothing() {
         // Backend tier dominates but isn't the only signal: a share that has been
         // enriched shouldn't lose to a server copy that somehow has no cast at all.
-        let share = item("series:silo", accountID: "share", providerKind: .mediaShare, cast: [person])
+        let share = item("series:silo", accountID: "share", providerKind: .iptv, cast: [person])
         let bare = item("bare", accountID: "s", providerKind: .stremio)
         XCTAssertEqual(MediaItemMerger.richestMember(of: [share, bare]).id, "bare",
                        "backend tier still dominates a single missing field")
@@ -81,7 +81,7 @@ final class SourceRichnessPreferenceTests: XCTestCase {
     }
 
     func testASingleMemberIsReturnedUnchanged() {
-        let only = item("series:silo", accountID: "share", providerKind: .mediaShare)
+        let only = item("series:silo", accountID: "share", providerKind: .iptv)
         XCTAssertEqual(MediaItemMerger.richestMember(of: [only]).id, "series:silo")
     }
 
@@ -91,7 +91,7 @@ final class SourceRichnessPreferenceTests: XCTestCase {
         // The decisive guarantee: a local share is played from over a remote server.
         // A copy that plays instantly beats a richer one that buffers, so richness is
         // the LAST tie-break rather than an override.
-        let localShare = source("share", kind: .mediaShare, locality: .local)
+        let localShare = source("share", kind: .iptv, locality: .local)
         let remotePlex = source("plex", kind: .iptv, locality: .remote)
         let selection = CrossSourceSelector.bestSelection(
             from: [remotePlex, localShare],
@@ -101,7 +101,7 @@ final class SourceRichnessPreferenceTests: XCTestCase {
     }
 
     func testAtEqualLocalityTheManagedServerIsSelected() {
-        let localShare = source("share", kind: .mediaShare, locality: .local)
+        let localShare = source("share", kind: .iptv, locality: .local)
         let localPlex = source("plex", kind: .iptv, locality: .local)
         let selection = CrossSourceSelector.bestSelection(
             from: [localShare, localPlex],
@@ -113,7 +113,7 @@ final class SourceRichnessPreferenceTests: XCTestCase {
     func testAtEqualLocalityManagedServerOutranksHigherQualityShare() {
         let share4K = source(
             "share",
-            kind: .mediaShare,
+            kind: .iptv,
             locality: .local,
             versions: [MediaVersion(id: "share-4k", height: 2160)]
         )
@@ -136,7 +136,7 @@ final class SourceRichnessPreferenceTests: XCTestCase {
         // always the first member. Choosing by richness broke that: an anime shelf
         // with AniList ids on the share and TMDb ids on the server would silently
         // lose one side of its identity.
-        var share = item("series:silo", accountID: "share", providerKind: .mediaShare)
+        var share = item("series:silo", accountID: "share", providerKind: .iptv)
         share.providerIDs = ["AniList": "12345"]
         var plex = item("46124", accountID: "plex", providerKind: .stremio, cast: [person])
         plex.providerIDs = ["Tmdb": "125988"]
@@ -152,7 +152,7 @@ final class SourceRichnessPreferenceTests: XCTestCase {
         // picker's fallback "current server", and the selector prefers a lower index
         // at equal rank. Choosing the primary by metadata rather than position broke
         // that — the card fronted the server while the picker highlighted the share.
-        let share = item("series:silo", accountID: "share", providerKind: .mediaShare)
+        let share = item("series:silo", accountID: "share", providerKind: .iptv)
         let plex = item("46124", accountID: "plex", providerKind: .stremio, cast: [person])
 
         let merged = MediaItemMerger.mergeGroup([share, plex])
@@ -165,7 +165,7 @@ final class SourceRichnessPreferenceTests: XCTestCase {
 
     func testMergingIsIdempotent() {
         // Re-merging an already-merged card must not reshuffle it.
-        let share = item("series:silo", accountID: "share", providerKind: .mediaShare)
+        let share = item("series:silo", accountID: "share", providerKind: .iptv)
         let plex = item("46124", accountID: "plex", providerKind: .stremio, cast: [person])
         let once = MediaItemMerger.mergeGroup([share, plex])
         let twice = MediaItemMerger.mergeGroup([once])

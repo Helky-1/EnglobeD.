@@ -85,7 +85,7 @@ final class LibraryFileBrowsingTests: XCTestCase {
 }
 
 private struct FileBrowsingProvider: MediaProvider, MediaFileBrowsing, MediaSortFieldProviding {
-    private let base = FakeMediaProvider(allItems: [], kind: .mediaShare)
+    private let base = FakeMediaProvider(allItems: [], kind: .iptv)
     var sortFields: [SortField] = SortField.allCases
     var kind: ProviderKind { base.kind }
     var session: UserSession { base.session }

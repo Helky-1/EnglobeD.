@@ -30,7 +30,7 @@ final class LosslessAudioPreferenceTests: XCTestCase {
         let earlier = engine.onDemandLoadOptions(for: request)
         for enabled in [false, true] {
             store.save(enabled)
-            for provider: ProviderKind in [.iptv, .iptv, .iptv, .twitch, .mediaShare] {
+            for provider: ProviderKind in [.iptv, .iptv, .iptv, .twitch, .iptv] {
                 for channels: Int? in [nil, 2, 6, 8] {
                     var request = request
                     request.sourceProvider = provider

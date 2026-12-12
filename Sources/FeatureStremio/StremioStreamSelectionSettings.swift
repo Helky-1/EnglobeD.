@@ -12,7 +12,7 @@ public struct StremioStreamSelectionSettings: View {
     }
 
     public var body: some View {
-        SettingsPanel(title: Self.panelTitle) {
+        SettingsPanel(title: Self.panelTitle, footer: Self.footer) {
             Picker(Self.panelTitle, selection: preferenceBinding) {
                 Text(StremioStreamSelectionPreference.manual.title)
                     .tag(StremioStreamSelectionPreference.manual)
@@ -21,8 +21,6 @@ public struct StremioStreamSelectionSettings: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("stremio-stream-selection")
-        } footer: {
-            Text(Self.footer)
         }
         .onAppear {
             // Stremio default is manual stream choice; persist it so playback

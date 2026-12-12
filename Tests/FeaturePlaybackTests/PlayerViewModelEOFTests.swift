@@ -2525,7 +2525,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
 
     func testStopAwaitsNetworkTransportDrainBeforeFinalReport() async throws {
         let request = try makeNetworkFileRequest()
-        let provider = RecordingPlaybackProvider(request: request, kind: .mediaShare)
+        let provider = RecordingPlaybackProvider(request: request, kind: .iptv)
         let engine = SpyVideoEngine()
         let drainGate = PreCommitYieldGate()
         engine.drainGate = drainGate
@@ -3079,7 +3079,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         )
         let provider = RecordingPlaybackProvider(
             request: current,
-            kind: .mediaShare,
+            kind: .iptv,
             requestsByItemID: ["next": next]
         )
         let rangeProbe = RangeProbeRecorder(result: .dolbyVision)
@@ -3116,7 +3116,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         let current = try makeNetworkFileRequest(itemID: "episode-2", kind: .episode)
         let previous = try makeNetworkFileRequest(itemID: "episode-1", kind: .episode)
         let provider = RecordingPlaybackProvider(
-            request: current, kind: .mediaShare, requestsByItemID: ["episode-1": previous]
+            request: current, kind: .iptv, requestsByItemID: ["episode-1": previous]
         )
         let engine = SpyVideoEngine()
         let gate = RangeProbeGate(result: .dolbyVision)
@@ -3266,7 +3266,7 @@ final class PlayerViewModelEOFTests: XCTestCase {
         )
         let provider = RecordingPlaybackProvider(
             request: current,
-            kind: .mediaShare,
+            kind: .iptv,
             requestsByItemID: ["next": next]
         )
         let gate = RangeProbeGate(result: .dolbyVision)

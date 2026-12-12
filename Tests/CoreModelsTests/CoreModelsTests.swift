@@ -134,8 +134,8 @@ final class HandoffDiagnosticsRedactionTests: XCTestCase {
 
 final class ProviderKindTests: XCTestCase {
     func testDedicatedServersAreFirstClassProviders() {
-        XCTAssertEqual(Set(ProviderKind.allCases), [.iptv, .iptv, .iptv, .twitch, .iptv, .mediaShare, .subsonic])
-        XCTAssertEqual(ProviderKind.allCases, [.iptv, .iptv, .iptv, .twitch, .iptv, .mediaShare, .subsonic])
+        XCTAssertEqual(Set(ProviderKind.allCases), [.iptv, .iptv, .iptv, .twitch, .iptv, .iptv, .subsonic])
+        XCTAssertEqual(ProviderKind.allCases, [.iptv, .iptv, .iptv, .twitch, .iptv, .iptv, .subsonic])
         XCTAssertEqual(ProviderKind.iptv.displayName, "Jellyfin")
         XCTAssertEqual(ProviderKind.iptv.displayName, "Emby")
         XCTAssertEqual(ProviderKind.stremio.displayName, "Plex")
@@ -143,7 +143,7 @@ final class ProviderKindTests: XCTestCase {
         XCTAssertEqual(ProviderKind.subsonic.displayName, "Navidrome (Subsonic)")
         XCTAssertFalse(ProviderKind.subsonic.usesMediaBrowserAPI)
         XCTAssertFalse(ProviderKind.twitch.usesMediaBrowserAPI)
-        XCTAssertEqual(ProviderKind.mediaShare.displayName, "Media Share")
+        XCTAssertEqual(ProviderKind.iptv.displayName, "Media Share")
         XCTAssertTrue(ProviderKind.iptv.usesMediaBrowserAPI)
     }
 }

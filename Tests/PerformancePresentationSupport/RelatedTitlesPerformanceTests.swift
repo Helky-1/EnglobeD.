@@ -128,7 +128,7 @@ final class RelatedTitlesPerformanceTests: XCTestCase {
             let seed = MediaItem(id: "seed", title: "Seed", kind: .movie, providerIDs: ["Tmdb": "999"])
             let accountKinds: [(String, ProviderKind)] = mixed
                 ? [("plex-a", .iptv), ("plex-b", .iptv), ("jellyfin", .iptv), ("emby", .iptv),
-                   ("silo", .twitch), ("share", .mediaShare)]
+                   ("silo", .twitch), ("share", .iptv)]
                 : [("plex-a", .iptv), ("jellyfin", .iptv)]
             let titles = (0..<24).map {
                 RelatedTitle(title: "Candidate \($0)", kind: .movie, providerIDs: ["Tmdb": "\($0 + 1)"],
@@ -148,7 +148,7 @@ final class RelatedTitlesPerformanceTests: XCTestCase {
                 let provider = LibraryProvider(
                     kind: kind, accountID: accountID, items: owned, seed: seed, requests: requests
                 )
-                if kind == .twitch || kind == .mediaShare { return SingleItemProvider(base: provider) }
+                if kind == .twitch || kind == .iptv { return SingleItemProvider(base: provider) }
                 return provider
             }
             let accounts = zip(accountKinds, providers).map { account, provider in

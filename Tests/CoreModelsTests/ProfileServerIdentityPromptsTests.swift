@@ -17,7 +17,7 @@ struct ProfileServerIdentityPromptsTests {
 
     @Test("Non-Plex servers have no identity to choose, so nothing is asked")
     func skipsNonPlex() {
-        for provider in [ProviderKind.iptv, .iptv, .mediaShare] {
+        for provider in [ProviderKind.iptv, .iptv, .iptv] {
             #expect(
                 ProfileServerIdentityPolicy.shouldAsk(
                     provider: provider,

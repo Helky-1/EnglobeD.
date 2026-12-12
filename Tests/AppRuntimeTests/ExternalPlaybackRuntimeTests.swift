@@ -177,7 +177,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
         fixture.authorized = false
         XCTAssertEqual(choices(), [])
         fixture.authorized = true
-        fixture.kind = .mediaShare
+        fixture.kind = .iptv
         fixture.baseURL = URL(string: "smb://nas.test/media")!
         XCTAssertEqual(choices(), [])
     }
@@ -339,7 +339,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
             for mediaKind in [MediaItemKind.movie, .episode, .video] {
                 let fixture = ExternalPlaybackFixture()
                 defer { fixture.cleanup() }
-                fixture.kind = .mediaShare
+                fixture.kind = .iptv
                 fixture.baseURL = URL(string: "smb://nas.test/media")!
                 fixture.item.kind = mediaKind
                 fixture.selection = .init(player: player, customURLTemplate: "customplayer://play?url={url}")
@@ -358,10 +358,10 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
         for player in [ExternalPlayer.nativePlayer, .infuse, .vlc, .custom] {
             let fixture = ExternalPlaybackFixture()
             defer { fixture.cleanup() }
-            fixture.kind = .mediaShare
+            fixture.kind = .iptv
             fixture.baseURL = URL(string: "ftp://nas.test:2121/media")!
             fixture.media = URL(string: "ftp://nas.test:2121//media/clip%2520.mp4")!
-            fixture.request.sourceProvider = .mediaShare
+            fixture.request.sourceProvider = .iptv
             fixture.request.externalSubtitleURLs = [fixture.media]
             fixture.selection.player = player
             let players = fixture.runtime.availablePlayers(
@@ -420,7 +420,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
         for player in [ExternalPlayer.nativePlayer, .infuse, .vlc] {
             let fixture = ExternalPlaybackFixture()
             defer { fixture.cleanup() }
-            fixture.kind = .mediaShare
+            fixture.kind = .iptv
             fixture.selection.player = player
             XCTAssertTrue(fixture.runtime.availablePlayers(
                 for: fixture.item, context: fixture.context, selection: fixture.selection
@@ -446,7 +446,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
     func testWebDAVSubtitlesUseOnlyIndependentURLsAndNeverEnterTheReceipt() async throws {
         let fixture = ExternalPlaybackFixture()
         defer { fixture.cleanup() }
-        fixture.kind = .mediaShare
+        fixture.kind = .iptv
         let subtitle = try XCTUnwrap(URL(string: "https://delivery.test/sub.srt?grant=subtitle-ticket"))
         fixture.request.externalSubtitleURLs = [
             URL(fileURLWithPath: "/private/sidecar.srt"),
@@ -466,14 +466,14 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
             for stripPassword in [false, true] {
                 let fixture = ExternalPlaybackFixture()
                 defer { fixture.cleanup() }
-                fixture.kind = .mediaShare
+                fixture.kind = .iptv
                 fixture.selection.player = player
                 let resource = fixture.media
                 var components = try XCTUnwrap(URLComponents(url: resource, resolvingAgainstBaseURL: false))
                 components.user = "webdav-fixture"
                 components.password = "ephemeral-secret"
                 fixture.media = try XCTUnwrap(components.url)
-                fixture.request.sourceProvider = .mediaShare
+                fixture.request.sourceProvider = .iptv
                 fixture.request.externalSubtitleURLs = [fixture.media]
                 let opened = try await fixture.launch()
                 XCTAssertTrue(opened)
@@ -506,8 +506,8 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
             source.user = "fixture"
             source.password = mode == 3 ? "synthetic@secret" : "synthetic"
             fixture.media = try XCTUnwrap(source.url)
-            fixture.kind = mode == 0 ? .iptv : .mediaShare
-            fixture.request.sourceProvider = mode == 1 ? .iptv : .mediaShare
+            fixture.kind = mode == 0 ? .iptv : .iptv
+            fixture.request.sourceProvider = mode == 1 ? .iptv : .iptv
             if mode == 2 {
                 fixture.selection = .init(player: .custom, customURLTemplate: "player://play?url={url}")
             }
@@ -521,12 +521,12 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
     func testPasswordStrippingDoesNotPermitAnotherResourceCallback() async throws {
         let fixture = ExternalPlaybackFixture()
         defer { fixture.cleanup() }
-        fixture.kind = .mediaShare
+        fixture.kind = .iptv
         var source = try XCTUnwrap(URLComponents(url: fixture.media, resolvingAgainstBaseURL: false))
         source.user = "fixture"
         source.password = "synthetic"
         fixture.media = try XCTUnwrap(source.url)
-        fixture.request.sourceProvider = .mediaShare
+        fixture.request.sourceProvider = .iptv
         _ = try await fixture.launch()
         source.user = nil
         source.password = nil
@@ -556,7 +556,7 @@ final class ExternalPlaybackRuntimeTests: XCTestCase {
         for cancelled in [false, true] {
             let fixture = ExternalPlaybackFixture()
             defer { fixture.cleanup() }
-            fixture.kind = .mediaShare
+            fixture.kind = .iptv
             if cancelled { fixture.beforeRequest = { fixture.profileID = "another-profile" } }
             else { fixture.requestError = ExternalPlayerError.unsupportedSource }
             do {
@@ -1155,10 +1155,10 @@ private final class ExternalPlaybackFixture {
     let execution = TestExternalExecution()
 
     func enableLocalRelay() throws -> ExternalRelayTestResolver {
-        kind = .mediaShare
+        kind = .iptv
         let resolver = ExternalRelayTestResolver()
         networkFileResolver = resolver
-        request.sourceProvider = .mediaShare
+        request.sourceProvider = .iptv
         request.streamURL = nil
         request.playbackSource = .networkFile(try NetworkFileLocator(
             accountID: account.id, sourceID: "source", credentialRevision: account.credentialRevision,
@@ -1272,7 +1272,7 @@ private struct ExternalPlaybackProvider: StreamingSessionReleasing, ExternalPlay
             }
             fixture.externalRequests += 1
             fixture.streamingOptions = streaming
-            if kind == .twitch || kind == .mediaShare { fixture.selectedVersion = mediaSourceID }
+            if kind == .twitch || kind == .iptv { fixture.selectedVersion = mediaSourceID }
             fixture.beforeRequest?()
             if let error = fixture.requestError { throw error }
             return fixture.request
