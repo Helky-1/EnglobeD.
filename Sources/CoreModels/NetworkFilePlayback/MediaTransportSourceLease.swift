@@ -286,7 +286,8 @@ final class MediaTransportPreparationBorrow: MediaTransportByteSource, @unchecke
         do {
             return try await cursor.read(at: offset, length: length)
         } catch {
-            if !isPreparationCancellation(error) {
+            let cancelled = error is CancellationError || (error as? MediaTransportError) == .cancelled
+            if !cancelled {
                 lock.withLock {
                     if failure == nil { failure = error }
                 }
