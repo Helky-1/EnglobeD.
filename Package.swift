@@ -265,21 +265,7 @@ let package = Package(
             dependencies: ["CoreModels"]
         ),
 
-        // MARK: Sync & Setup (cross-device onboarding — feature-flagged, v1)
-        //
-        // Config and encrypted credential pairing, with secret-safe diagnostics.
-                // Non-secret config auto-sync over CloudKit (CKSyncEngine, private DB).
-        // Isolated here because it imports CloudKit; the pure snapshot<->records
-        // core lives in CoreModels. Propagates the shared household setup
-        // (descriptors, profiles, per-profile settings + membership) across one
-        // Apple ID's devices. NEVER carries tokens/passwords (that's pairing).
-                // MARK: Music (browse + audio playback engine)
-        //
-        // Self-contained music experience: aggregator/view models, the conditional
-        // Music tab UI, and the app-scoped `AudioPlaybackController` (AVQueuePlayer
-        // + background audio + Now Playing). Depends only on CoreModels/CoreUI so
-        // it stays decoupled from the video feature modules.
-                // MARK: Top Shelf (shared with the tvOS Top Shelf extension)
+        // MARK: Top Shelf (shared with the tvOS Top Shelf extension)
         //
         // `TopShelfSnapshot` + `TopShelfStore` have no package dependencies and are also
         // compiled directly into the Top Shelf extension by source path (see
@@ -290,74 +276,6 @@ let package = Package(
             dependencies: ["CoreModels"]
         ),
 
-        // MARK: Crash reporting (opt-in, off by default)
-        //
-
-        // MARK: Protocol-neutral media transport
-        // MARK: Offline downloads (headless, shared, platform-neutral)
-        //
-        // The offline-download FOUNDATION: a durable, resumable, transport-agnostic
-        // download registry + queue + policy that both future iOS/iPadOS apps and
-        // the tvOS app inherit. Depends only on CoreModels + the protocol-neutral
-        // MediaTransportCore (the cursor byte API it downloads through). No UI /
-        // Feature / provider modules — arch-guard keeps it a clean lower layer.
-                // MARK: WebDAV/HTTP transport
-        //
-        // Foundation-only WebDAV/plain-HTTP adapter primitives built on the
-        // protocol-neutral MediaTransportCore: origin/redirect discipline,
-        // credential preflight + password/Bearer auth policy, exact-leaf TLS
-        // pinning, per-(account, credential revision, origin, trust
-        // revision, role) ephemeral session isolation, bounded PROPFIND
-        // parsing, and validated ranged reads. See
-        // `Sources/MediaTransportHTTP/README.md` for the adapter's scope.
-        //
-        // NOT consumed by AppShell/the App target — this is a standalone,
-        // independently-testable module, not shipping app behavior yet.
-        // Strict concurrency is opted into explicitly for this target only
-        // (the package as a whole stays pinned to Swift 5 language mode; see
-        // `swiftLanguageModes` below) so this new surface is held to a
-        // stricter bar from day one.
-        // MARK: SMB transport
-        // MARK: WebDAV transport
-        //
-        // Composes the MediaTransportHTTP primitives (OPTIONS/PROPFIND/range
-        // reads, origin/redirect/trust discipline) into a MediaTransportCore
-        // adapter, mirroring MediaTransportSMB's shape. No SMBClient/URLSession
-        // logic of its own — it only wires the HTTP primitives to the
-        // protocol-neutral filesystem/byte-source contracts.
-        // MARK: SFTP transport
-        //
-        // Layers a thin, read-only SFTP v3 subsystem client on top of Apple's
-        // swift-nio-ssh (SSH transport only) and composes it into a
-        // MediaTransportCore adapter, mirroring MediaTransportSMB's shape (a
-        // stub-testable backend seam, cursor-safe random-access byte source). No
-        // SSH/crypto logic of its own — swift-nio-ssh owns key exchange, ciphers,
-        // and host-key verification; this module only frames the SFTP messages we
-        // need and wires them to the protocol-neutral filesystem/byte-source
-        // contracts.
-        // MARK: NFS transport
-        //
-        // `TransportNFS` is a self-contained, dependency-free pure-Swift NFSv3
-        // client (XDR + ONC-RPC + portmap + MOUNT + read-only NFSv3 procedures)
-        // over NWConnection — the NFS analogue of `SMBClient`, but written
-        // in-house because no shippable Swift NFS library exists (libnfs is LGPL,
-        // a compliance risk for a closed-source App Store app). Foundation +
-        // Network only; no CoreModels/MediaTransportCore dependency so the whole
-        // protocol layer is unit-testable in isolation.
-        // MARK: MediaTransportNFS adapter
-        //
-        // Composes the TransportNFS client into a MediaTransportCore adapter,
-        // mirroring MediaTransportSMB/MediaTransportWebDAV exactly. The NFS
-        // backend sits behind a protocol seam so the adapter/session/filesystem/
-        // byte-source can be proven hermetically with a stubbed backend.
-        // MARK: FTP/FTPS transport
-        //
-        // A minimal FTP protocol engine over Network.framework (NWConnection),
-        // composed into the protocol-neutral MediaTransportCore adapter shape —
-        // mirroring MediaTransportSMB/WebDAV. Supports plain FTP + implicit FTPS
-        // (TLS from connect); explicit FTPS (AUTH TLS/StartTLS) is unavailable on
-        // tvOS (Network.framework has no StartTLS) and is rejected at connect.
-        // Random-access playback reads use REST (restart offset) + RETR.
         // libass is built from pinned upstream source to retain ARM NEON kernels.
         // Only font/text libraries are prebuilt; no second media engine is linked.
         .binaryTarget(
@@ -413,15 +331,6 @@ let package = Package(
             ]
         ),
 
-                        .define("PLOZZ_DISTRIBUTION_BUILD", .when(configuration: .release)),
-                .define("HAVE_FT2", to: "1"),
-                .headerSearchPath("jni"),
-                .headerSearchPath("../Libass/dependency-headers/Libfreetype/freetype2"),
-                .headerSearchPath("src/libbluray"), .headerSearchPath("contrib/libudfread/src")
-            ] + discJavaSettings,
-            linkerSettings: [.linkedFramework("CoreFoundation")]
-        ),
-
         // MARK: AetherEngine integration (native HLS-fMP4 remux engine)
         //
         // Wraps AetherEngine (the upstream media-player library) behind Plozz's
@@ -431,7 +340,7 @@ let package = Package(
         // passthrough. This module is the integration adapter — all Plozz-specific
         // orchestration (server progress, subtitles, routing) stays in
         // FeaturePlayback / PlayerViewModel.
-                .target(
+        .target(
             name: "EnginePlozzigen",
             dependencies: [
                 "CoreModels",
