@@ -1,8 +1,7 @@
 # Architecture Englobed
 
-Carte cible pendant la migration depuis Plozz. Le code existant n’est pas encore
-entièrement désossé : cette page décrit les **modules à conserver / introduire**
-et les flux de données prévus, pas l’état exact de chaque fichier aujourd’hui.
+État **cible atteinte** après les phases 1–5 et la migration moteur 7.82.0.
+tvOS uniquement. Sideload (Codemagic IPA non signée → Signulous).
 
 ## Surfaces produit
 
@@ -11,36 +10,36 @@ et les flux de données prévus, pas l’état exact de chaque fichier aujourd�
 | **Home** | Hero, rails Continuer / catalogues Stremio, raccourcis IPTV / Twitch |
 | **Live TV** | Chaînes M3U, guide XMLTV / EPG, lecture live |
 | **Twitch** | Browse (catégories / lives), auth device code, chat, qualité / audio seul |
-| **Lecture** | Player partagé (AetherEngine) pour flux HTTP Stremio, IPTV et HLS Twitch |
-| **Réglages** | Comptes Stremio / Twitch, playlists IPTV, secrets hors dépôt |
+| **Recherche** | Recherche globale Stremio / Live TV / Twitch |
+| **Lecture** | Player partagé (**AetherEngine 7.82.0** via `AetherEngineFeatures`) |
+| **Réglages** | Comptes Stremio / Twitch, playlists IPTV, lecture, sous-titres, profils, à-propos |
 
-tvOS uniquement. Pas de shells iOS/iPadOS, pas de providers Plex/Jellyfin/Emby/
-Silo, partages, musique ou trackers.
+Onglets Englobed : Accueil, Live TV, Twitch, Recherche, Réglages
+(`NavigationDestinationDefaults.englobedTabBar()`).
 
-## Modules conservés / cibles
+## Modules
 
-### Socle (hérité, à recentrer)
+### Socle
 
-- **CoreModels / CoreNetworking / CoreUI** — modèles, HTTP, composants focus.
-- **AppRuntime / AppShell** — composition runtime et shell **tvOS**.
-- **FeatureHome / FeatureLiveTV / FeaturePlayback / FeatureSettings /
-  FeatureAuth / FeatureProfiles / FeatureSearch** — UI et orchestration
-  existantes à recentrer sur Stremio / IPTV / Twitch.
-- **MetadataKit / RatingsService** — métadonnées (TMDB pour Stremio) ; pas de
-  trackers.
-- **TopShelfKit** — Top Shelf tvOS (peut être limité sous signature entreprise).
+- **CoreModels / CoreNetworking / CoreUI / CoreSecureStore / HeroUI**
+- **AppRuntime / AppShell** — composition runtime et shell tvOS
+- **FeatureHome(+Core) / FeatureLiveTV(+Core) / FeaturePlayback /
+  FeatureSettings / FeatureAuth(+Core) / FeatureProfiles /
+  FeatureSearch(+Core) / FeatureWatchlistCore**
+- **MetadataKit / RatingsService / OpenSubtitlesService**
+- **TopShelfKit / NavigationUpdateLink**
 
-### Providers / kits cibles
+### Providers / kits
 
 | Module | Responsabilité |
 | --- | --- |
-| **ProviderStremio** | Auth compte, addons, catalogues, bibliothèque, Continuer, résolution de flux HTTP, sous-titres addons |
-| **StremioKit** | Client protocole Stremio (manifests, ressources) isolé du shell UI |
-| **TwitchKit** | OAuth device code, GQL / usher HLS (**module isolé remplaçable**), chat IRC, qualités, audio seul |
-| **Provider IPTV existant** (FeatureLiveTV / provider M3U+XMLTV) | Playlists, lineup, EPG — sans Xtream/serveurs média hors scope |
+| **ProviderIPTV** | Playlists M3U, Xtream léger, lineup, EPG XMLTV |
+| **ProviderStremio** + **StremioKit** | Compte, addons, catalogues, Continuer, flux HTTP (infoHash grisé) |
+| **FeatureTwitch(+Core)** + **TwitchKit** | OAuth device code, GQL/usher HLS isolé, chat IRC, qualité, audio seul |
+| **EnginePlozzigen** + **AetherEngineFeatures** | Intégration lecteur ; wrapper pin amont **7.82.0** + trait `DolbyVisionFelCurves` |
 
 Les `Feature*Core` portent le comportement partagé ; les shells restent minces
-(voir `AGENTS.md`).
+(voir `AGENTS.md`). Détail du désossage : [gutting-report.md](gutting-report.md).
 
 ## Flux de données
 
@@ -49,28 +48,28 @@ Les `Feature*Core` portent le comportement partagé ; les shells restent minces
                     │  AppShell   │  tvOS tabs / navigation
                     │  AppRuntime │
                     └──────┬──────┘
-           ┌───────────────┼───────────────┐
-           ▼               ▼               ▼
-     FeatureHome     FeatureLiveTV    Twitch UI
-           │               │               │
-           ▼               ▼               ▼
-   ProviderStremio    IPTV/M3U+XMLTV    TwitchKit
-   + StremioKit            │               │
-           │               │               │
-           └───────────────┼───────────────┘
-                           ▼
-                   FeaturePlayback
-                   (AetherEngine)
+     ┌──────────┬──────────┼──────────┬──────────┐
+     ▼          ▼          ▼          ▼          ▼
+ FeatureHome FeatureLiveTV FeatureTwitch FeatureSearch FeatureSettings
+     │          │          │          │
+     ▼          ▼          ▼          ▼
+ ProviderStremio ProviderIPTV TwitchKit  (agrégation)
+ + StremioKit       │          │
+     │              │          │
+     └──────────────┼──────────┘
+                    ▼
+            FeaturePlayback
+            EnginePlozzigen
+            AetherEngineFeatures → AetherEngine 7.82.0
 ```
 
 ### Home
 
 1. Profil actif → sources configurées (Stremio, IPTV, Twitch).
-2. `FeatureHome` demande rails / hero aux providers (catalogues Stremio,
-   Continuer, raccourcis chaînes / lives).
-3. Artwork et métadonnées via MetadataKit / TMDB quand l’addon ne suffit pas.
-4. Navigation vers détail Stremio, guide Live TV, ou live Twitch — **scoped** à
-   la stack de l’onglet.
+2. `FeatureHome` demande rails / hero aux providers.
+3. Artwork / métadonnées via MetadataKit / TMDB quand l’addon ne suffit pas.
+4. Navigation scoped à la stack de l’onglet (hero continuity :
+   [swiftui-guidelines.md](swiftui-guidelines.md)).
 
 ### Live TV
 
@@ -80,18 +79,36 @@ Les `Feature*Core` portent le comportement partagé ; les shells restent minces
 
 ### Twitch
 
-1. Device-code OAuth → jeton en Keychain (jamais loggé).
-2. Browse catégories / lives via TwitchKit.
-3. Usher / GQL → URL HLS ; chat IRC en parallèle.
-4. Qualité / audio seul → paramètres session lecture.
+1. Device-code OAuth → jeton Keychain (jamais loggé).
+2. Browse via TwitchKit ; Usher/GQL → HLS ; chat IRC.
+3. Qualité / audio seul → session lecture.
 
 ### Lecture (Stremio)
 
-1. Titre → addons → liste de **flux** ; infoHash grisé / non jouable.
-2. Choix utilisateur d’un flux HTTP → FeaturePlayback (+ sous-titres addon).
+1. Titre → addons → flux HTTP ; infoHash grisé / non jouable.
+2. Flux choisi → FeaturePlayback (+ sous-titres addon).
+
+### Moteur
+
+- Consommation **uniquement** via `Packages/AetherEngineFeatures`
+  (`@_exported import AetherEngine`).
+- Pas de fork `brandomoore/AetherEngine` ; FFmpegBuild **4.1.0** (n9.1),
+  LibDovi **2.2.0**.
+- Inventaire API / écarts : [engine-migration-7.82.md](engine-migration-7.82.md).
+- Checklist device : [engine-migration-test-plan.md](engine-migration-test-plan.md).
+
+## Build / CI
+
+1. `python3 -I scripts/verify-static.py` (fail-fast)
+2. `tools/generate-project.sh` → XcodeGen
+3. `scripts/make-ipa.sh` (archive unsigned + contrôles Top Shelf / Frameworks Aether*)
+4. Signulous — [build-codemagic-signulous.md](build-codemagic-signulous.md)
+
+Plancher OS : **tvOS 26.0** (`Config/version.xcconfig`). Toolchain CI : Xcode 27+
+(requis par AetherEngine amont).
 
 ## Hors carte
 
-Tout provider serveur média, share, musique, tracker, Seerr, téléchargements
-offline mobile, et cibles iOS/iPadOS. Voir `CLAUDE.md` et
-`.cursor/rules/englobed-scope.mdc`.
+Providers serveur média, shares, musique, trackers, Seerr, téléchargements
+offline, torrent natif, cibles iOS/iPadOS, TestFlight/App Store/fastlane comme
+livraison. Voir `CLAUDE.md` et `.cursor/rules/englobed-scope.mdc`.

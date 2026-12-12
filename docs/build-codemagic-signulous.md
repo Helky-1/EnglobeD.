@@ -25,6 +25,10 @@ Build number (`CFBundleVersion`) :
 ## Prérequis
 
 - Projet généré via XcodeGen (`tools/generate-project.sh`).
+- Moteur : dépendance locale `Packages/AetherEngineFeatures` → amont
+  AetherEngine **7.82.0** (trait `DolbyVisionFelCurves` uniquement). Voir
+  [playback-engines.md](playback-engines.md).
+- Vérificateur : `scripts/verify-static.py`.
 - Script IPA : `scripts/make-ipa.sh`.
 - Compte Codemagic et app **Signulous** (re-signature sideload).
 
@@ -57,14 +61,27 @@ migrés dans cette phase.
 ## Pas à pas Codemagic
 
 1. Lier le dépôt Englobed dans Codemagic.
-2. Workflow **`englobed-tvos`** (`codemagic.yaml`) : toolchain latest, pas de
-   cible iOS.
+2. Workflow **`englobed-tvos`** (`codemagic.yaml`) : toolchain latest (**Xcode
+   27+** requis par AetherEngine 7.82.0), pas de cible iOS.
 3. Attacher le groupe **`englobed`**.
-4. Étapes : warn secrets → XcodeGen → `scripts/check-localization.sh` → tests
-   (non bloquants) → `scripts/make-ipa.sh` → artefacts
-   `build/Englobed-<version>-<build>.ipa` + archive.
-5. Vérifier dans l’IPA : `Payload/Englobed.app/PlugIns/*TopShelf*` et bundle id
-   extension = `<BUNDLE_ID>.TopShelf`.
+4. Étapes (ordre) :
+   1. **Warn** secrets manquants (`TWITCH_CLIENT_ID`, `TMDB_BEARER_TOKEN`) —
+      non bloquant.
+   2. **`python3 -I scripts/verify-static.py`** — fail-fast avant le build
+      coûteux (imports, Package.swift ↔ project.yml, modules retirés,
+      `ProviderKind`).
+   3. Install XcodeGen (`brew`).
+   4. `scripts/check-localization.sh` (en + fr uniquement).
+   5. Tests unitaires (`ignore_failure: true` — ne bloquent pas l’IPA).
+   6. `scripts/make-ipa.sh` → artefacts `build/Englobed-<version>-<build>.ipa`
+      + `.xcarchive`.
+5. Vérifier dans l’IPA :
+   - `Payload/Englobed.app/PlugIns/*TopShelf*` et bundle id extension =
+     `<BUNDLE_ID>.TopShelf` ;
+   - `Frameworks/` contient les frameworks Aether/libav* attendus
+     (`libavcodec`, `libavformat`, `libavutil`, `libswscale`, `libswresample`,
+     `libavfilter`) — Signulous re-signe chaque framework embarqué ;
+   - `Info.plist` présent dans l’app et l’extension.
 
 ## Import dans Signulous
 
