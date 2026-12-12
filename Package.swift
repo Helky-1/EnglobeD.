@@ -60,16 +60,12 @@ let package = Package(
             ],
     targets: [
         // MARK: Core
-        // Pure Englobed source-setup flow (also buildable via
-        // `swift test --package-path Packages/EnglobeDCore`).
-        .target(
-            name: "EnglobeDCore",
-            path: "Packages/EnglobeDCore/Sources/EnglobeDCore"
-        ),
+        // Pure Englobed source-setup flow. Also testable via
+        // `swift test --package-path Packages/EnglobeDCore` (symlinked sources).
+        .target(name: "EnglobeDCore"),
         .testTarget(
             name: "EnglobeDCoreTests",
-            dependencies: ["EnglobeDCore"],
-            path: "Packages/EnglobeDCore/Tests/EnglobeDCoreTests"
+            dependencies: ["EnglobeDCore"]
         ),
         .target(
             name: "CoreModels",

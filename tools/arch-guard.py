@@ -358,11 +358,22 @@ def _dump_package() -> dict:
             return json.load(fh)
     env = dict(os.environ)
     env.setdefault("GIT_CONFIG_PARAMETERS", "'safe.bareRepository=all'")
-    out = subprocess.run(
+    completed = subprocess.run(
         ["swift", "package", "dump-package"],
-        check=True, capture_output=True, text=True, env=env,
-    ).stdout
-    return json.loads(out)
+        capture_output=True, text=True, env=env,
+    )
+    if completed.returncode != 0:
+        sys.stderr.write("swift package dump-package failed:\n")
+        if completed.stdout:
+            sys.stderr.write(completed.stdout)
+            if not completed.stdout.endswith("\n"):
+                sys.stderr.write("\n")
+        if completed.stderr:
+            sys.stderr.write(completed.stderr)
+            if not completed.stderr.endswith("\n"):
+                sys.stderr.write("\n")
+        raise SystemExit(completed.returncode)
+    return json.loads(completed.stdout)
 
 
 # --- Rule checks -------------------------------------------------------------
