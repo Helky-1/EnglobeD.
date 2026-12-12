@@ -524,6 +524,7 @@ public struct SettingsView: View {
                     }
                 }
             }
+            ReviewSourceSetupRow()
             // The profile's own PIN gate. Belongs to the profile (it travels with
             // it to every device), so it sits here rather than in the shared
             // section — even though "who can open this" reads like a household

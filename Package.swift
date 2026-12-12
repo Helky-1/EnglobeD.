@@ -46,6 +46,7 @@ let package = Package(
         .library(name: "FeatureStremio", targets: ["FeatureStremio"]),
         .library(name: "FeatureTwitchCore", targets: ["FeatureTwitchCore"]),
         .library(name: "FeatureTwitch", targets: ["FeatureTwitch"]),
+        .library(name: "EnglobeDCore", targets: ["EnglobeDCore"]),
     ],
     dependencies: [
         .package(path: "Packages/StremioKit"),
@@ -59,6 +60,13 @@ let package = Package(
             ],
     targets: [
         // MARK: Core
+        // Pure Englobed source-setup flow. Also testable via
+        // `swift test --package-path Packages/EnglobeDCore` (symlinked sources).
+        .target(name: "EnglobeDCore"),
+        .testTarget(
+            name: "EnglobeDCoreTests",
+            dependencies: ["EnglobeDCore"]
+        ),
         .target(
             name: "CoreModels",
             swiftSettings: [
@@ -469,7 +477,10 @@ let package = Package(
                 "FeatureSettings",
                 "FeatureProfiles",
                 "FeatureWatchlistCore",
-                "TopShelfKit"]
+                "TopShelfKit",
+                "EnglobeDCore",
+                .product(name: "TwitchKit", package: "TwitchKit"),
+            ]
         ),
         
         // MARK: Test support (not a test target — shared doubles only)

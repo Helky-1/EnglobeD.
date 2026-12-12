@@ -57,6 +57,10 @@ public final class AppState {
     @ObservationIgnored private var firstProfileSource: (id: String, generation: Int)?
     @ObservationIgnored private var reviewingStagedPlexVisit: UUID?
 
+    /// Englobed post–Stremio source setup (welcome → addons → IPTV → Twitch).
+    /// Device-scoped; account switch does not clear the completion flag.
+    public let englobedOnboarding = EnglobedOnboardingController()
+
     var isConnectingFirstProfileSource: Bool {
         guard let firstProfileSource else { return false }
         return firstProfileSource.id == profilesModel.activeProfileID
@@ -1103,6 +1107,60 @@ public final class AppState {
         }
         prepareMediaAliasLedger()
         startCloudSyncIfEnabled()
+        englobedOnboarding.migrateIfNeeded(isSignedIn: hasStremioAccount)
+        evaluateEnglobedOnboardingPresentation()
+    }
+
+    /// True when at least one Stremio account is stored on this device.
+    public var hasStremioAccount: Bool {
+        accountsProviders.accounts.contains { $0.server.provider == .stremio }
+    }
+
+    /// Call after a successful Stremio sign-in from the connection screen.
+    public func noteEnglobedStremioSignIn() {
+        englobedOnboarding.noteStremioSignIn()
+        evaluateEnglobedOnboardingPresentation()
+    }
+
+    public func evaluateEnglobedOnboardingPresentation() {
+        englobedOnboarding.evaluate(
+            isSignedIn: hasStremioAccount,
+            sessionIsReady: {
+                if case .ready = state { return true }
+                return false
+            }()
+        )
+    }
+
+    /// Settings → "Review setup": reset wizard progress only (keep accounts / IPTV).
+    public func reviewEnglobedOnboarding() {
+        englobedOnboarding.review()
+    }
+
+    public func completeEnglobedOnboarding() {
+        englobedOnboarding.complete()
+    }
+
+    /// Persist an IPTV account from Englobed setup without re-entering the
+    /// legacy account-setup state machine.
+    @discardableResult
+    public func registerSourceFromEnglobedSetup(_ session: UserSession) -> Bool {
+        do {
+            try accountsProviders.beginSourceAuthentication()
+            let registration = try accountsProviders.accountStore.registerAuthenticatedSession(session)
+            try accountsProviders.connectAuthenticatedSource(registration.account)
+            if registration.account.server.provider == .iptv {
+                profileSettings.navigationStyleModel.showsLiveTV = true
+                guidePreparation.start(accountID: registration.account.id)
+            }
+            clearRemovalTombstone(for: registration.account.id)
+            accountsProviders.didAuthenticateLocally(accountID: registration.account.id)
+            accountsProviders.reloadAccounts()
+            return true
+        } catch {
+            PlozzLog.auth.error("Unable to save source from Englobed setup")
+            return false
+        }
     }
 
     /// Whether the environment permits remembering the selected profile for the
@@ -1305,6 +1363,9 @@ public final class AppState {
             apply(.accountAuthenticated)
             return
         }
+        if session.server.provider == .stremio {
+            noteEnglobedStremioSignIn()
+        }
         pendingLibrarySelectionAccountIDs = [account.id]
         pendingPlexUserApplyToAccountIDs = session.server.provider == .stremio ? [account.id] : []
         finishAuthentication(session: session, isFirstRun: isFirstRun, newPlexAccountIDs: newPlexAccountIDs)
@@ -1349,6 +1410,7 @@ public final class AppState {
             apply(.authenticationFailed(.unknown("")))
             return false
         }
+        noteEnglobedStremioSignIn()
         pendingLibrarySelectionAccountIDs = addedIDs
         pendingPlexUserApplyToAccountIDs = addedIDs
         finishAuthentication(session: first, isFirstRun: isFirstRun, newPlexAccountIDs: newPlexAccountIDs)
@@ -2191,6 +2253,9 @@ public final class AppState {
         default:
             accountSetupOriginProfileID = nil
             firstProfileSource = nil
+        }
+        if case .ready = state {
+            evaluateEnglobedOnboardingPresentation()
         }
     }
 

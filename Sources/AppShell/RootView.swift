@@ -563,8 +563,11 @@ public struct RootView: View {
                         EmptyView()
                     }
                 }
-                .environment(\.themePalette, resolvedPalette)
-                .environment(\.colorScheme, resolvedPalette.isLight ? .light : .dark)
+        .environment(\.themePalette, resolvedPalette)
+        .environment(\.colorScheme, resolvedPalette.isLight ? .light : .dark)
+        .environment(\.reviewSourceSetup) {
+            appState.reviewEnglobedOnboarding()
+        }
                 .background(ColorSchemeMirror { scheme in
                     if systemColorScheme != scheme { systemColorScheme = scheme }
                 })
@@ -685,6 +688,23 @@ public struct RootView: View {
                         .transition(.opacity)
                 } else if showsMarkerPreview, !appState.profilesModel.activeProfile.isKids {
                     markerPreview
+                } else if appState.englobedOnboarding.isPresented {
+                    EnglobedOnboardingView(
+                        state: Binding(
+                            get: { appState.englobedOnboarding.state },
+                            set: { appState.englobedOnboarding.state = $0 }
+                        ),
+                        deviceID: appState.accountsProviders.deviceID,
+                        stremioAuthKey: appState.accountsProviders.accounts
+                            .first(where: { $0.server.provider == .stremio })
+                            .flatMap { appState.accountsProviders.accountStore.token(for: $0.id) },
+                        onFinished: { appState.completeEnglobedOnboarding() },
+                        onIPTVAuthenticated: { session in
+                            guard appState.registerSourceFromEnglobedSetup(session) else {
+                                throw AppError.invalidResponse
+                            }
+                        }
+                    )
                 } else {
                     // Rendered even when `homeAccounts` is EMPTY. Switching the
                     // last server off used to skip this whole branch, so the
@@ -905,6 +925,9 @@ public struct RootView: View {
         })
         .background { AppBackground(palette: resolvedPalette) }
         .environment(\.themePalette, resolvedPalette)
+        .environment(\.reviewSourceSetup) {
+            appState.reviewEnglobedOnboarding()
+        }
         .environment(contentRefreshCoordinator)
         .environment(\.managedProviderSetupRouter, providerSetupRouter)
         .environment(\.profileUnlockAccount, { error in
