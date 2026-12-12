@@ -377,6 +377,19 @@ public struct RootView: View {
     }
 
     @ViewBuilder
+    private var rootedPresentationCover: some View {
+        let reduceTransparency = appState.profileSettings.transparencyModel.preference.reducesTransparency(
+            systemReduceTransparency: systemReduceTransparency
+        )
+        rootPresentationContent
+            .environment(\.themePalette, resolvedPalette)
+            .environment(\.gradientBackgroundsEnabled, appState.profileSettings.themeModel.gradientEnabled)
+            .environment(\.colorScheme, resolvedPalette.isLight ? .light : .dark)
+            .environment(\.plozzReduceTransparency, reduceTransparency)
+            .environment(appState.profilesModel)
+    }
+
+    @ViewBuilder
     private var rootPresentationContent: some View {
         switch rootPresentation.active {
         case .accessGate:
@@ -1077,15 +1090,7 @@ public struct RootView: View {
             ),
             onDismiss: rootPresentationDidDismiss
         ) {
-            rootPresentationContent
-                .environment(\.themePalette, resolvedPalette)
-                .environment(\.gradientBackgroundsEnabled, appState.profileSettings.themeModel.gradientEnabled)
-                .environment(\.colorScheme, resolvedPalette.isLight ? .light : .dark)
-                .environment(\.plozzReduceTransparency,
-                    appState.profileSettings.transparencyModel.preference.reducesTransparency(
-                        systemReduceTransparency: systemReduceTransparency
-                    ))
-                .environment(appState.profilesModel)
+            rootedPresentationCover
         }
         .task {
             while case .launching = appState.state {
@@ -1863,10 +1868,6 @@ struct ProfileAccessGateView: View {
         let pending = Self.pendingStep(appState)
         guard profileTransition != nil else { return pending }
         if profileTransition?.isSource == false { return retainedStep }
-        if case .profile = retainedStep, case .selectPlexUser = pending,
-           appState.plexHomeUsers.plexPINEntryAvailability == .checking {
-            return retainedStep
-        }
         // The outgoing identity must survive cancellation long enough to move
         // back to its tile; clearing authorization must still disable its keys.
         return pending ?? retainedStep

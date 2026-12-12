@@ -8,6 +8,7 @@ import FeatureHome
 import FeatureHomeCore
 
 import FeaturePlayback
+import FeatureTwitchCore
 
 import MetadataKit
 import FeatureSearch
