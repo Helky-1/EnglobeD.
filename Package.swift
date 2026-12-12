@@ -169,7 +169,7 @@ let package = Package(
                 .product(name: "TwitchKit", package: "TwitchKit"),
             ]
         ),
-                .target(
+        .target(
             name: "RatingsService",
             dependencies: ["CoreModels", "CoreNetworking"]
         ),
@@ -251,9 +251,15 @@ let package = Package(
         ),
         .target(
             name: "FeatureSettings",
-            dependencies: ["CoreModels", "CoreUI", "CoreNetworking", "FeatureProfiles", "OpenSubtitlesService",
+            dependencies: [
+                "CoreModels",
+                "CoreUI",
+                "CoreNetworking",
+                "FeatureProfiles",
+                "OpenSubtitlesService",
                 "FeatureStremio",
                 "FeatureTwitch",
+                .product(name: "TwitchKit", package: "TwitchKit"),
             ]
         ),
         .target(

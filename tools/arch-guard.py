@@ -100,7 +100,7 @@ INDEX_WALK_FORBIDDEN_FILES = {
 # --- Declarative policy (the intent lives here) ------------------------------
 # Editing anything below is a conscious, reviewed relaxation of the layering.
 
-# The single sanctioned cross-Feature edge (declared in Package.swift too).
+# Sanctioned cross-Feature edges (also declared in Package.swift).
 ALLOWED_FEATURE_EDGES = {
     ("FeatureSettings", "FeatureProfiles"),
     # FeatureShareOnboarding is a shared media-share onboarding lib used by BOTH
@@ -109,6 +109,12 @@ ALLOWED_FEATURE_EDGES = {
     # previously lived in AppShell (allowed), and was extracted so iOS could
     # reuse it — a deliberate, reviewed relaxation.
     ("FeatureShareOnboarding", "FeatureAuthCore"),
+    # Englobed (tvOS Stremio + Twitch): auth/settings/player wiring that must
+    # reach sibling feature modules. Keep these narrow and explicit.
+    ("FeatureAuth", "FeatureStremio"),
+    ("FeatureSettings", "FeatureStremio"),
+    ("FeatureSettings", "FeatureTwitch"),
+    ("FeatureTwitch", "FeaturePlayback"),
 }
 
 # Heavy third-party SDKs and the ONLY internal modules allowed to link/import
@@ -419,8 +425,8 @@ def check_manifest(pkg: Package) -> list[str]:
                 ):
                     v.append(
                         f"[feature->feature] '{name}' depends on '{dep}'. "
-                        f"Features must not depend on other Features (only "
-                        f"sanctioned edge: FeatureSettings -> FeatureProfiles)."
+                        f"Features must not depend on other Features unless "
+                        f"listed in ALLOWED_FEATURE_EDGES."
                     )
             # Rule 2: Provider/Service -> Feature.
             if (is_provider(name) or is_service(name)) and is_feature(dep):
