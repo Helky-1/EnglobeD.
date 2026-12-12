@@ -55,7 +55,8 @@ func makeHeroFeaturedProvider(
 }
 
 func makeHeroFeaturedStatusProvider() -> HeroFeaturedStatusProviding {
-    { _ in [:] }
+    // Seerr featured status is out of Englobed scope — pass items through unchanged.
+    { items in items }
 }
 
 func makeHeroDiscoveryProvider(
