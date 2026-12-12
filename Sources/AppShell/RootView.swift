@@ -320,7 +320,8 @@ public struct RootView: View {
         if flow.isPickingAppearanceForNewProfile { requests.append(.profileAppearance) }
         if pendingFeatureIntroduction != nil { requests.append(.introduction) }
         if releaseNotes.hasPendingStartupNotes { requests.append(.releaseNotes) }
-        if showSyncErasure        if providerSetupRouter.addressAccount != nil { requests.append(.serverAddresses) }
+        if showSyncErasure { requests.append(.syncErasure) }
+        if providerSetupRouter.addressAccount != nil { requests.append(.serverAddresses) }
         if providerSetupRouter.reauthenticationAccount != nil { requests.append(.accountRecovery) }
         return requests
     }
