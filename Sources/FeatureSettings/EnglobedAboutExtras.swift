@@ -12,7 +12,8 @@ struct EnglobedAboutExtras: View {
     @State private var showsDiagnostics = false
     @Environment(\.themePalette) private var palette
 
-    private var diagnosticsText: String {
+    // Machine-readable diagnostics — not UI copy for translation.
+    private var diagnosticsText: String {  // l10n:content
         """
         Englobed \(version) (build \(build))
         tvOS \(ProcessInfo.processInfo.operatingSystemVersionString)
@@ -67,7 +68,7 @@ struct EnglobedAboutExtras: View {
             .accessibilityHint(Text("Shows version and build details without secrets."))
 
             if showsDiagnostics {
-                Text(diagnosticsText)
+                Text(verbatim: diagnosticsText)
                     .font(.caption.monospaced())
                     .foregroundStyle(palette.secondaryText)
                     .accessibilityLabel(Text("Diagnostic information"))
