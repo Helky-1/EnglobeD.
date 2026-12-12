@@ -6,6 +6,7 @@ import CoreModels
 import CoreNetworking
 import CoreSecureStore
 import CoreUI
+import EnglobeDCore
 import FeatureAuth
 import FeatureDiscovery
 import FeatureDiscoveryCore
@@ -56,6 +57,13 @@ public final class AppState {
     @ObservationIgnored private var accountSetupOriginProfileID: String?
     @ObservationIgnored private var firstProfileSource: (id: String, generation: Int)?
     @ObservationIgnored private var reviewingStagedPlexVisit: UUID?
+
+    /// Englobed post–Stremio source setup (welcome → addons → IPTV → Twitch).
+    /// Device-scoped; account switch does not clear the completion flag.
+    @ObservationIgnored private let englobedOnboardingStore = OnboardingCompletedStore()
+    @ObservationIgnored private var justSignedInForEnglobedOnboarding = false
+    public var isPresentingEnglobedOnboarding = false
+    public var englobedOnboardingState = OnboardingState()
 
     var isConnectingFirstProfileSource: Bool {
         guard let firstProfileSource else { return false }
@@ -1103,6 +1111,77 @@ public final class AppState {
         }
         prepareMediaAliasLedger()
         startCloudSyncIfEnabled()
+        migrateEnglobedOnboardingIfNeeded()
+        evaluateEnglobedOnboardingPresentation()
+    }
+
+    /// True when at least one Stremio account is stored on this device.
+    public var hasStremioAccount: Bool {
+        accountsProviders.accounts.contains { $0.server.provider == .stremio }
+    }
+
+    /// Silent migration: already-signed-in installs never see the new wizard.
+    /// Skipped when this session just completed Stremio sign-in — that user must
+    /// see the wizard, and writing the flag early would suppress it.
+    public func migrateEnglobedOnboardingIfNeeded() {
+        guard !justSignedInForEnglobedOnboarding else { return }
+        _ = englobedOnboardingStore.migrateIfNeeded(isSignedIn: hasStremioAccount)
+    }
+
+    /// Call after a successful Stremio sign-in from the connection screen.
+    public func noteEnglobedStremioSignIn() {
+        justSignedInForEnglobedOnboarding = true
+        evaluateEnglobedOnboardingPresentation()
+    }
+
+    public func evaluateEnglobedOnboardingPresentation() {
+        if !justSignedInForEnglobedOnboarding {
+            migrateEnglobedOnboardingIfNeeded()
+        }
+        guard case .ready = state else { return }
+        let should = OnboardingGate.shouldPresent(
+            isSignedIn: hasStremioAccount,
+            completedFlag: englobedOnboardingStore.isCompleted,
+            justSignedIn: justSignedInForEnglobedOnboarding
+        )
+        if should, !isPresentingEnglobedOnboarding {
+            englobedOnboardingState = OnboardingFlow.reset()
+            isPresentingEnglobedOnboarding = true
+        }
+    }
+
+    /// Settings → "Review setup": reset wizard progress only (keep accounts / IPTV).
+    public func reviewEnglobedOnboarding() {
+        englobedOnboardingState = OnboardingFlow.reset()
+        isPresentingEnglobedOnboarding = true
+    }
+
+    public func completeEnglobedOnboarding() {
+        englobedOnboardingStore.setCompleted(true)
+        justSignedInForEnglobedOnboarding = false
+        isPresentingEnglobedOnboarding = false
+    }
+
+    /// Persist an IPTV account from Englobed setup without re-entering the
+    /// legacy account-setup state machine.
+    @discardableResult
+    public func registerSourceFromEnglobedSetup(_ session: UserSession) -> Bool {
+        do {
+            try accountsProviders.beginSourceAuthentication()
+            let registration = try accountsProviders.accountStore.registerAuthenticatedSession(session)
+            try accountsProviders.connectAuthenticatedSource(registration.account)
+            if registration.account.server.provider == .iptv {
+                profileSettings.navigationStyleModel.showsLiveTV = true
+                guidePreparation.start(accountID: registration.account.id)
+            }
+            clearRemovalTombstone(for: registration.account.id)
+            accountsProviders.didAuthenticateLocally(accountID: registration.account.id)
+            accountsProviders.reloadAccounts()
+            return true
+        } catch {
+            PlozzLog.auth.error("Unable to save source from Englobed setup")
+            return false
+        }
     }
 
     /// Whether the environment permits remembering the selected profile for the
@@ -1305,6 +1384,9 @@ public final class AppState {
             apply(.accountAuthenticated)
             return
         }
+        if session.server.provider == .stremio {
+            noteEnglobedStremioSignIn()
+        }
         pendingLibrarySelectionAccountIDs = [account.id]
         pendingPlexUserApplyToAccountIDs = session.server.provider == .stremio ? [account.id] : []
         finishAuthentication(session: session, isFirstRun: isFirstRun, newPlexAccountIDs: newPlexAccountIDs)
@@ -1349,6 +1431,7 @@ public final class AppState {
             apply(.authenticationFailed(.unknown("")))
             return false
         }
+        noteEnglobedStremioSignIn()
         pendingLibrarySelectionAccountIDs = addedIDs
         pendingPlexUserApplyToAccountIDs = addedIDs
         finishAuthentication(session: first, isFirstRun: isFirstRun, newPlexAccountIDs: newPlexAccountIDs)
@@ -2191,6 +2274,9 @@ public final class AppState {
         default:
             accountSetupOriginProfileID = nil
             firstProfileSource = nil
+        }
+        if case .ready = state {
+            evaluateEnglobedOnboardingPresentation()
         }
     }
 

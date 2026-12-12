@@ -103993,6 +103993,465 @@
           }
         }
       }
+    },
+    "Welcome to Englobed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Englobed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bienvenue sur Englobed"
+          }
+        }
+      }
+    },
+    "Stremio, IPTV, and Twitch on your Apple TV. Pick a language to get started.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stremio, IPTV, and Twitch on your Apple TV. Pick a language to get started."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stremio, IPTV et Twitch sur votre Apple TV. Choisissez une langue pour commencer."
+          }
+        }
+      }
+    },
+    "Get started": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get started"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Commencer"
+          }
+        }
+      }
+    },
+    "Your Stremio addons": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Stremio addons"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vos addons Stremio"
+          }
+        }
+      }
+    },
+    "Checking the addons on your Stremio account…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the addons on your Stremio account…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vérification des addons de votre compte Stremio…"
+          }
+        }
+      }
+    },
+    "No addons yet. Add them on a phone or computer at stremio.com — nothing to do here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No addons yet. Add them on a phone or computer at stremio.com — nothing to do here."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aucun addon pour l’instant. Ajoutez-en depuis un téléphone ou un ordinateur sur stremio.com — rien à faire ici."
+          }
+        }
+      }
+    },
+    "%lld addons are ready with your account.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld addons are ready with your account."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%lld addons sont prêts avec votre compte."
+          }
+        }
+      }
+    },
+    "Addons come with your Stremio account. You can manage them later in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Addons come with your Stremio account. You can manage them later in Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Les addons viennent avec votre compte Stremio. Vous pourrez les gérer plus tard dans Réglages."
+          }
+        }
+      }
+    },
+    "Couldn't load your addons right now. You can continue and manage them later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load your addons right now. You can continue and manage them later."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Impossible de charger vos addons pour le moment. Vous pouvez continuer et les gérer plus tard."
+          }
+        }
+      }
+    },
+    "Loading addons": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading addons"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Chargement des addons"
+          }
+        }
+      }
+    },
+    "Add IPTV (optional)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add IPTV (optional)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajouter l’IPTV (optionnel)"
+          }
+        }
+      }
+    },
+    "Bring a playlist (M3U) and optional TV guide. You can skip and add one later in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring a playlist (M3U) and optional TV guide. You can skip and add one later in Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajoutez une playlist (M3U) et un guide TV optionnel. Vous pouvez passer et en ajouter une plus tard dans Réglages."
+          }
+        }
+      }
+    },
+    "Add an IPTV playlist": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an IPTV playlist"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajouter une liste IPTV"
+          }
+        }
+      }
+    },
+    "Continue without adding IPTV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without adding IPTV"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Continuer sans ajouter d’IPTV"
+          }
+        }
+      }
+    },
+    "Link Twitch (optional)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link Twitch (optional)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lier Twitch (optionnel)"
+          }
+        }
+      }
+    },
+    "Link your Twitch account for follows and recommendations. You can skip and do this later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link your Twitch account for follows and recommendations. You can skip and do this later."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Liez votre compte Twitch pour les abonnements et recommandations. Vous pouvez passer et le faire plus tard."
+          }
+        }
+      }
+    },
+    "Twitch isn’t configured in this build. You can continue — linking will be available when a Client ID is set.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twitch isn’t configured in this build. You can continue — linking will be available when a Client ID is set."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Twitch n’est pas configuré dans cette build. Vous pouvez continuer — la liaison sera disponible quand un Client ID sera défini."
+          }
+        }
+      }
+    },
+    "Link Twitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link Twitch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lier Twitch"
+          }
+        }
+      }
+    },
+    "Continue without linking Twitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without linking Twitch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Continuer sans lier Twitch"
+          }
+        }
+      }
+    },
+    "You're set": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're set"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "C’est prêt"
+          }
+        }
+      }
+    },
+    "Here's what you configured. Open Englobed whenever you're ready.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Here's what you configured. Open Englobed whenever you're ready."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Voici ce que vous avez configuré. Ouvrez Englobed quand vous voulez."
+          }
+        }
+      }
+    },
+    "Open Englobed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Englobed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ouvrir Englobed"
+          }
+        }
+      }
+    },
+    "Configure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configure"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Configurer"
+          }
+        }
+      }
+    },
+    "Welcome & language": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome & language"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bienvenue et langue"
+          }
+        }
+      }
+    },
+    "Review setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review setup"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Revoir la configuration"
+          }
+        }
+      }
+    },
+    "Language, addons, IPTV, and Twitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language, addons, IPTV, and Twitch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Langue, addons, IPTV et Twitch"
+          }
+        }
+      }
+    },
+    "Opens the first-time setup screens again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the first-time setup screens again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Rouvre les écrans de configuration initiale"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

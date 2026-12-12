@@ -335,6 +335,7 @@ def parse_root_package() -> dict:
         "TrueHD",
         "StremioKit",
         "TwitchKit",
+        "EnglobeDCore",
     ):
         external_products.setdefault(name, name)
 
@@ -427,6 +428,7 @@ def allowed_import_names(pkg: dict) -> set[str]:
             "AetherEngineFeatures",
             "StremioKit",
             "TwitchKit",
+            "EnglobeDCore",
         }
     )
     return names
@@ -482,6 +484,7 @@ def check_package_graph(pkg: dict, failures: list[Failure]) -> None:
             "AetherEngineFeatures",
             "StremioKit",
             "TwitchKit",
+            "EnglobeDCore",
             "Dovi",
             "TrueHD",
             "AetherFFmpegBuild",
@@ -588,6 +591,7 @@ def check_project_yml(pkg: dict, failures: list[Failure]) -> None:
         "Plozz",
         "StremioKit",
         "TwitchKit",
+        "EnglobeDCore",
         "AetherEngine",
         "AetherEngineFeatures",
     }
@@ -602,6 +606,7 @@ def check_project_yml(pkg: dict, failures: list[Failure]) -> None:
             "AetherEngineFeatures",
             "StremioKit",
             "TwitchKit",
+            "EnglobeDCore",
             "AppShell",
             "FeatureLiveTV",
             "FeaturePlayback",

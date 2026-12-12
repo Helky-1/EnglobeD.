@@ -50,6 +50,7 @@ let package = Package(
     dependencies: [
         .package(path: "Packages/StremioKit"),
         .package(path: "Packages/TwitchKit"),
+        .package(path: "Packages/EnglobeDCore"),
         // AetherEngine — production media player engine for Apple platforms.
         // Consumed via local Packages/AetherEngineFeatures, which pins upstream
         // superuser404notfound/AetherEngine exact 7.82.0 with DolbyVisionFelCurves.
@@ -469,7 +470,10 @@ let package = Package(
                 "FeatureSettings",
                 "FeatureProfiles",
                 "FeatureWatchlistCore",
-                "TopShelfKit"]
+                "TopShelfKit",
+                .product(name: "EnglobeDCore", package: "EnglobeDCore"),
+                .product(name: "TwitchKit", package: "TwitchKit"),
+            ]
         ),
         
         // MARK: Test support (not a test target — shared doubles only)
