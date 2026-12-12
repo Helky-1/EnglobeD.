@@ -16,7 +16,8 @@ public func makeRelatedTitlesLoader(
 ) -> RelatedTitlesLoader? {
     guard let search = relatedTitleLibrarySearch(in: accounts, libraryScope: libraryScope) else { return nil }
     return RelatedTitlesLoader(
-        resolver: .production(traktClientID: TraktConfig.resolved().clientID),
+        // Englobed ships without Trakt; nil drops TraktRelatedProvider from the chain.
+        resolver: .production(traktClientID: nil),
         search: search,
         indexedLibrarySources: identitySources,
         loadIndexedItem: relatedTitleLibraryItemLoader(in: accounts),

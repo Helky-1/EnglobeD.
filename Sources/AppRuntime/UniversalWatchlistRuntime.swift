@@ -666,10 +666,11 @@ public extension UniversalWatchlistHost {
                           $0.accountID == accountID
                       })
                 else { return url }
-                guard let signed =
-                    signer.provider.reauthenticatedDiscoverImageURL(
+                // Discover token signing was Plex-only; Englobed reattaches
+                // provider credentials via the generic image URL seam.
+                guard let signed = signer.provider.reauthenticatedImageURL(
                     url,
-                    discoverToken: signer.token
+                    maxWidth: nil
                 ) else { return url }
                 discoverURLs[request] = signed
                 rehydratedArtworkSources.append((signed, accountID))

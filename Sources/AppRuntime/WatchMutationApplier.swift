@@ -276,7 +276,7 @@ public struct AppShellWatchMutationApplier: WatchMutationAuthorizationEnforcing 
             let refreshedKeys = Set(item.providerIDs.keys.map { $0.lowercased() })
             recovered.providerIDs = intent.providerIDs.filter { !refreshedKeys.contains($0.key.lowercased()) }
                 .merging(item.providerIDs) { _, refreshed in refreshed }
-            if !TraktScrobbler.canIdentify(recovered.makeScrobbleItem()),
+            if !TraktScrobbleIdentity.canIdentify(recovered.makeScrobbleItem()),
                item.kind == .episode, let seriesID = item.seriesID {
                 let series = try await provider.item(id: seriesID)
                 guard await isActive() else { throw AppError.serverUnreachable }
