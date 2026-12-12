@@ -522,7 +522,7 @@ final class PlaybackSettingsHostedTests: XCTestCase {
         }
         XCTAssertFalse(manual.contains("Set each marker separately"), manual)
         let page = try await allPageText(in: window, attachment: "skip-marker-page-TV")
-        for label in ["Intros", "Credits", "Recaps", "Previews", "Commercials",
+        for label in ["Intros", "Credits", "Recaps", "Previews", "Post-credits",
                       "Use community markers", "From IntroDB", "Shares"] {
             XCTAssertTrue(page.contains(label), page)
         }
@@ -842,7 +842,7 @@ final class PlaybackSettingsHostedTests: XCTestCase {
             }
             XCTAssertFalse(visible.contains("Skip markers"), visible)
             for label in ["Set each marker separately", "Use community markers", "Show skip button",
-                          "Skip after", "Intros", "Credits", "Recaps", "Previews", "Commercials"] {
+                          "Skip after", "Intros", "Credits", "Recaps", "Previews", "Post-credits"] {
                 XCTAssertFalse(visibleLabels.contains(label), "Customization belongs on the child page: \(label)")
             }
         }

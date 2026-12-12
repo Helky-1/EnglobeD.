@@ -14,7 +14,7 @@ final class PlayerSkipMarkerTrackTests: XCTestCase {
             .init(kind: .credits, start: 80, end: 120),
             .init(kind: .intro, start: -10, end: 20),
             .init(kind: .recap, start: 10, end: 30),
-            .init(kind: .commercial, start: 30, end: 40),
+            .init(kind: .postCredits, start: 30, end: 40),
             .init(kind: .preview, start: 60, end: 70)
         ]
         XCTAssertEqual(
@@ -455,7 +455,7 @@ final class PlayerSkipMarkerTrackTests: XCTestCase {
         let overlapping: [MediaSegment] = [
             .init(kind: .intro, start: 20, end: 70),
             .init(kind: .recap, start: 40, end: 85),
-            .init(kind: .commercial, start: 45, end: 60)
+            .init(kind: .postCredits, start: 45, end: 60)
         ]
         XCTAssertEqual(try pixels(track(segments: single)).bytes, try pixels(track(segments: overlapping)).bytes)
     }

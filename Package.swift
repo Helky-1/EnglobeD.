@@ -468,7 +468,8 @@ let package = Package(
         ),
         .testTarget(
             name: "MetadataKitTests",
-            dependencies: ["MetadataKit", "CoreModels", "TestSupportNetworking"]
+            dependencies: ["MetadataKit", "CoreModels", "TestSupportNetworking"],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "FeatureDiscoveryTests",

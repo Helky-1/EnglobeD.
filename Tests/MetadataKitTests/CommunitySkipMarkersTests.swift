@@ -42,7 +42,27 @@ final class CommunitySkipMarkersTests: XCTestCase {
         XCTAssertNil(CommunitySkipMarkerQuery(item: episode(providerIDs: ["SeriesImdb": "tt1"], season: nil)))
     }
 
-    // MARK: IntroDB
+    // MARK: IntroDB — live API contract fixtures (captured 2026-12-12)
+
+    /// Breaking Bad S02E01 — intro + recap + outro, all bounds closed.
+    private let introDBEpisodeFixture = #"""
+    {"imdb_id":"tt0903747","media_type":"tv","is_movie":false,"season":2,"episode":1,"intro":{"start_sec":77,"end_sec":94,"start_ms":77000,"end_ms":94000,"confidence":1,"submission_count":1,"updated_at":"2026-04-08T18:47:54.342Z"},"recap":{"start_sec":95,"end_sec":259,"start_ms":95000,"end_ms":259000,"confidence":1,"submission_count":1,"updated_at":"2026-05-10T09:30:17.719Z"},"outro":{"start_sec":2791,"end_sec":2843,"start_ms":2791000,"end_ms":2843000,"confidence":1,"submission_count":1,"updated_at":"2026-04-14T12:25:20.160Z"},"post_credits":null,"no_intro":false,"no_recap":false,"no_outro":false}
+    """#
+
+    /// Inception — movie with outro only.
+    private let introDBMovieFixture = #"""
+    {"imdb_id":"tt1375666","media_type":"movie","is_movie":true,"season":0,"episode":0,"intro":null,"recap":null,"outro":{"start_sec":8455.452,"end_sec":8888.26,"start_ms":8455452,"end_ms":8888260,"confidence":1,"submission_count":1,"updated_at":"2026-10-31T10:13:39.252Z"},"post_credits":null,"no_intro":false,"no_recap":false,"no_outro":false}
+    """#
+
+    /// Avengers: Infinity War — outro + post_credits.
+    private let introDBPostCreditsFixture = #"""
+    {"imdb_id":"tt4154756","media_type":"movie","is_movie":true,"season":0,"episode":0,"intro":null,"recap":null,"outro":{"start_sec":8251,"end_sec":8852,"start_ms":8251000,"end_ms":8852000,"confidence":1,"submission_count":1,"updated_at":"2026-09-27T20:00:00.032Z"},"post_credits":{"start_sec":8852,"end_sec":8947,"start_ms":8852000,"end_ms":8947000,"confidence":1,"submission_count":1,"updated_at":"2026-09-27T20:01:40.764Z"},"no_intro":false,"no_recap":false,"no_outro":false}
+    """#
+
+    /// Unknown title — live API returns **200** with null segments (not 404).
+    private let introDBUnknownFixture = #"""
+    {"imdb_id":"tt0000001","media_type":"movie","is_movie":true,"season":0,"episode":0,"intro":null,"recap":null,"outro":null,"post_credits":null,"no_intro":false,"no_recap":false,"no_outro":false}
+    """#
 
     func testIntroDBURL() throws {
         let tv = CommunitySkipMarkerQuery(isMovie: false, imdbID: "tt0903747", tmdbID: nil, season: 1, episode: 2)
@@ -59,23 +79,62 @@ final class CommunitySkipMarkersTests: XCTestCase {
         XCTAssertNil(IntroDBClient.url(for: CommunitySkipMarkerQuery(isMovie: true, imdbID: nil, tmdbID: "27205")))
     }
 
-    func testIntroDBParsesIntroRecapAndOutro() throws {
-        let json = #"""
-        {"imdb_id":"tt0903747","intro":{"start_sec":10,"end_sec":40,"start_ms":10000,"end_ms":40000,"confidence":1,"submission_count":2},
-         "recap":null,
-         "outro":{"start_sec":3431,"end_sec":3500,"start_ms":3431000,"end_ms":3500000,"confidence":1,"submission_count":1},
-         "post_credits":null}
-        """#
-        let response = try JSONDecoder().decode(IntroDBClient.Response.self, from: Data(json.utf8))
+    func testIntroDBDecodesLiveEpisodeFixture() throws {
+        let bundled = try XCTUnwrap(
+            Bundle.module.url(forResource: "episode-tt0903747-s2e1", withExtension: "json", subdirectory: "IntroDB")
+        )
+        let response = try JSONDecoder().decode(IntroDBClient.Response.self, from: Data(contentsOf: bundled))
+        XCTAssertEqual(response.imdb_id, "tt0903747")
+        XCTAssertEqual(response.is_movie, false)
+        XCTAssertEqual(response.season, 2)
+        XCTAssertEqual(response.episode, 1)
+        // Inline copy must stay byte-compatible with the captured fixture file.
+        XCTAssertEqual(
+            try JSONDecoder().decode(IntroDBClient.Response.self, from: Data(introDBEpisodeFixture.utf8)),
+            response
+        )
         let segments = IntroDBClient.segments(from: response)
-        XCTAssertEqual(segments.map(\.kind), [.intro, .credits])
-        XCTAssertEqual(segments[0].start, 10)
-        XCTAssertEqual(segments[0].end, 40)
-        XCTAssertEqual(segments[1].start, 3431)
-        XCTAssertEqual(segments[1].end, 3500)
+        XCTAssertEqual(segments.map(\.kind), [.intro, .recap, .credits])
+        XCTAssertEqual(segments[0].start, 77)
+        XCTAssertEqual(segments[0].end, 94)
+        XCTAssertEqual(segments[1].start, 95)
+        XCTAssertEqual(segments[1].end, 259)
+        XCTAssertEqual(segments[2].start, 2791)
+        XCTAssertEqual(segments[2].end, 2843)
     }
 
-    // MARK: TheIntroDB
+    func testIntroDBDecodesLiveMovieFixture() throws {
+        let response = try JSONDecoder().decode(IntroDBClient.Response.self, from: Data(introDBMovieFixture.utf8))
+        XCTAssertEqual(response.is_movie, true)
+        let segments = IntroDBClient.segments(from: response)
+        XCTAssertEqual(segments.map(\.kind), [.credits])
+        XCTAssertEqual(segments[0].start, 8455.452, accuracy: 0.001)
+        XCTAssertEqual(segments[0].end, 8888.26, accuracy: 0.001)
+    }
+
+    func testIntroDBUnknownTitleIsEmptyNotAnErrorShape() throws {
+        let response = try JSONDecoder().decode(IntroDBClient.Response.self, from: Data(introDBUnknownFixture.utf8))
+        XCTAssertNil(response.intro)
+        XCTAssertNil(response.outro)
+        XCTAssertTrue(IntroDBClient.segments(from: response).isEmpty)
+    }
+
+    func testIntroDBPostCreditsIsDistinctFromPreview() throws {
+        let response = try JSONDecoder().decode(
+            IntroDBClient.Response.self, from: Data(introDBPostCreditsFixture.utf8)
+        )
+        let segments = IntroDBClient.segments(from: response)
+        XCTAssertEqual(segments.map(\.kind), [.credits, .postCredits])
+        XCTAssertEqual(segments[0].end, 8852)
+        XCTAssertEqual(segments[1].kind, .postCredits)
+        XCTAssertEqual(segments[1].start, 8852)
+        XCTAssertEqual(segments[1].end, 8947)
+        XCTAssertFalse(segments.contains { $0.kind == .preview })
+        XCTAssertEqual(
+            SkipMarkerModes(base: .autoInstant).mode(for: .postCredits), .on,
+            "Post-credits default to ask, never auto-skip."
+        )
+    }
 
     func testIntroDBProtectsAnExplicitSceneWithoutExtendingCredits() throws {
         let response = try JSONDecoder().decode(IntroDBClient.Response.self, from: Data(#"""
@@ -83,12 +142,36 @@ final class CommunitySkipMarkersTests: XCTestCase {
          "post_credits":{"start_ms":200000,"end_ms":250000}}
         """#.utf8))
         let segments = IntroDBClient.segments(from: response)
-        XCTAssertEqual(segments.map(\.start), [100, 250])
-        XCTAssertEqual(segments.map(\.end), [200, 300])
-        XCTAssertNil(segments.activeSkippable(at: 225))
+        XCTAssertEqual(segments.map(\.kind), [.credits, .postCredits, .credits])
+        XCTAssertEqual(segments.map(\.start), [100, 200, 250])
+        XCTAssertEqual(segments.map(\.end), [200, 250, 300])
+        XCTAssertEqual(segments.activeSkippable(at: 225)?.kind, .postCredits)
     }
 
-    func testMalformedIntroDBPostCreditsAndPartialIntroPreserveValidOutro() throws {
+    func testDecodeMissingFieldsYieldsZeroSpanFilteredLater() throws {
+        // Open start (intro from 0) and open end (outro to duration) resolve when
+        // duration is known; a zero-span after resolve is dropped by normalize.
+        let response = try JSONDecoder().decode(IntroDBClient.Response.self, from: Data(#"""
+        {"intro":{"start_ms":null,"end_ms":10000},
+         "outro":{"start_ms":100000,"end_ms":null},
+         "post_credits":{"start_ms":200000,"end_ms":200000}}
+        """#.utf8))
+        let withDuration = IntroDBClient.segments(from: response, duration: 350)
+        XCTAssertEqual(withDuration.map(\.kind), [.intro, .credits])
+        XCTAssertEqual(withDuration[0].start, 0)
+        XCTAssertEqual(withDuration[0].end, 10)
+        XCTAssertEqual(withDuration[1].start, 100)
+        XCTAssertEqual(withDuration[1].end, 350)
+        XCTAssertFalse(withDuration.contains { $0.kind == .postCredits },
+                       "Zero-span post_credits is filtered by normalize.")
+
+        let withoutDuration = IntroDBClient.segments(from: response, duration: nil)
+        XCTAssertEqual(withoutDuration.map(\.kind), [.intro])
+        XCTAssertEqual(withoutDuration[0].start, 0)
+        XCTAssertEqual(withoutDuration[0].end, 10)
+    }
+
+    func testMalformedIntroDBPostCreditsPreserveValidOutro() throws {
         for post in [
             #"{"start_ms":0,"end_ms":147000}"#,
             #"{"start_ms":null,"end_ms":147000}"#,
@@ -99,11 +182,70 @@ final class CommunitySkipMarkersTests: XCTestCase {
              "outro":{"start_ms":100000,"end_ms":200000},"post_credits":\(post)}
             """
             let response = try JSONDecoder().decode(IntroDBClient.Response.self, from: Data(json.utf8))
-            let segments = IntroDBClient.segments(from: response)
-            XCTAssertEqual(segments.map(\.kind), [.credits])
-            XCTAssertEqual(segments.first?.end, 200)
+            let segments = IntroDBClient.segments(from: response, duration: 300)
+            XCTAssertTrue(segments.contains { $0.kind == .credits && $0.start == 100 })
+            XCTAssertTrue(segments.contains { $0.kind == .intro && $0.start == 0 && $0.end == 10 })
         }
     }
+
+    func testIntroDBCancelInFlightKeepsReplacementLookup() async throws {
+        await IntroDBClient.resetInFlightForTesting()
+        let session = URLSession(configuration: StubURLProtocol.makeEphemeralSession())
+        defer {
+            session.invalidateAndCancel()
+            StubURLProtocol.reset()
+            Task { await IntroDBClient.resetInFlightForTesting() }
+        }
+
+        let outgoing = CommunitySkipMarkerQuery(
+            isMovie: false, imdbID: "tt0903747", tmdbID: nil, season: 1, episode: 1
+        )
+        let incoming = CommunitySkipMarkerQuery(
+            isMovie: false, imdbID: "tt0903747", tmdbID: nil, season: 1, episode: 2
+        )
+        let outgoingURL = try XCTUnwrap(IntroDBClient.url(for: outgoing))
+        let incomingURL = try XCTUnwrap(IntroDBClient.url(for: incoming))
+        let outgoingKey = try XCTUnwrap(IntroDBClient.requestKey(for: outgoing))
+        let incomingKey = try XCTUnwrap(IntroDBClient.requestKey(for: incoming))
+        XCTAssertNotEqual(outgoingKey, incomingKey)
+
+        StubURLProtocol.queue(StubResponse(
+            statusCode: 200,
+            headers: ["Content-Type": "application/json"],
+            body: Data(introDBUnknownFixture.utf8),
+            delay: .milliseconds(400)
+        ), for: outgoingURL)
+        StubURLProtocol.queue(StubResponse(
+            statusCode: 200,
+            headers: ["Content-Type": "application/json"],
+            body: Data(introDBEpisodeFixture.utf8)
+        ), for: incomingURL)
+
+        async let outgoingTask = IntroDBClient.segments(for: outgoing, session: session)
+        try await Task.sleep(for: .milliseconds(50))
+        async let incomingTask = IntroDBClient.segments(for: incoming, session: session)
+        try await Task.sleep(for: .milliseconds(20))
+        await IntroDBClient.cancelInFlight(keeping: incomingKey)
+
+        let outgoingSegments = await outgoingTask
+        let incomingSegments = await incomingTask
+        XCTAssertTrue(outgoingSegments.isEmpty, "Cancelled outgoing lookup must not surface as cached empty to others.")
+        XCTAssertEqual(incomingSegments.map(\.kind), [.intro, .recap, .credits])
+        XCTAssertEqual(StubURLProtocol.requests(for: incomingURL).count, 1)
+
+        // A later call for the cancelled key must hit the network again — never a
+        // cached empty from the cancelled flight.
+        StubURLProtocol.queue(StubResponse(
+            statusCode: 200,
+            headers: ["Content-Type": "application/json"],
+            body: Data(#"{"intro":{"start_ms":1000,"end_ms":2000},"recap":null,"outro":null,"post_credits":null}"#.utf8)
+        ), for: outgoingURL)
+        let retried = await IntroDBClient.segments(for: outgoing, session: session)
+        XCTAssertEqual(retried.map(\.kind), [.intro])
+        XCTAssertEqual(StubURLProtocol.requests(for: outgoingURL).count, 2)
+    }
+
+    // MARK: TheIntroDB
 
     func testTheIntroDBKeepsDistinctCreditsWindowsAroundAScene() throws {
         let response = try JSONDecoder().decode(TheIntroDBClient.Response.self, from: Data(#"""

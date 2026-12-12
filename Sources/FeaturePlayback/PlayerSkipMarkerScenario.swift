@@ -3,14 +3,14 @@ import CoreModels
 import Foundation
 
 enum PlayerSkipMarkerScenario: String, CaseIterable {
-    case hourEpisode, shortEpisode, longMovie, recording, tinyRecap
+    case hourEpisode, shortEpisode, longMovie, postCreditsStinger, tinyRecap
 
     var duration: TimeInterval {
         switch self {
         case .hourEpisode: 3_600
         case .shortEpisode: 1_440
         case .longMovie: 10_800
-        case .recording: 5_400
+        case .postCreditsStinger: 5_400
         case .tinyRecap: 2_700
         }
     }
@@ -20,7 +20,7 @@ enum PlayerSkipMarkerScenario: String, CaseIterable {
         case .hourEpisode: .init(id: "hour-intro", kind: .intro, start: 90, end: 120)
         case .shortEpisode: .init(id: "short-intro", kind: .intro, start: 40, end: 130)
         case .longMovie: .init(id: "movie-credits", kind: .credits, start: 10_680, end: 10_800)
-        case .recording: .init(id: "recording-ad2", kind: .commercial, start: 1_800, end: 1_980)
+        case .postCreditsStinger: .init(id: "post-credits", kind: .postCredits, start: 5_200, end: 5_320)
         case .tinyRecap: .init(id: "tiny-recap", kind: .recap, start: 60, end: 68)
         }
     }
@@ -33,10 +33,8 @@ enum PlayerSkipMarkerScenario: String, CaseIterable {
             [target, .init(id: "short-credits", kind: .credits, start: 1_350, end: 1_440)]
         case .longMovie:
             [target]
-        case .recording:
-            [.init(id: "recording-ad1", kind: .commercial, start: 900, end: 1_080), target,
-             .init(id: "recording-ad3", kind: .commercial, start: 3_000, end: 3_180),
-             .init(id: "recording-ad4", kind: .commercial, start: 4_200, end: 4_380)]
+        case .postCreditsStinger:
+            [.init(id: "credits", kind: .credits, start: 5_000, end: 5_200), target]
         case .tinyRecap:
             [target, .init(id: "tiny-intro", kind: .intro, start: 120, end: 180),
              .init(id: "tiny-credits", kind: .credits, start: 2_640, end: 2_700)]
