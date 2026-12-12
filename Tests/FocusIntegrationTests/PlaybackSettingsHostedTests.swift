@@ -522,8 +522,8 @@ final class PlaybackSettingsHostedTests: XCTestCase {
         }
         XCTAssertFalse(manual.contains("Set each marker separately"), manual)
         let page = try await allPageText(in: window, attachment: "skip-marker-page-TV")
-        for label in ["Intros", "Credits", "Recaps", "Previews", "Commercials",
-                      "Use community markers", "From IntroDB", "Shares"] {
+        for label in ["Intros", "Credits", "Recaps", "Previews", "Post-credits",
+                      "Use IntroDB", "Button display duration", "Shares"] {
             XCTAssertTrue(page.contains(label), page)
         }
         for kind in MediaSegment.Kind.skippable {
@@ -841,8 +841,8 @@ final class PlaybackSettingsHostedTests: XCTestCase {
                                "The disclosure label should align with its parent toggle.")
             }
             XCTAssertFalse(visible.contains("Skip markers"), visible)
-            for label in ["Set each marker separately", "Use community markers", "Show skip button",
-                          "Skip after", "Intros", "Credits", "Recaps", "Previews", "Commercials"] {
+            for label in ["Set each marker separately", "Use IntroDB", "Show skip button",
+                          "Skip after", "Intros", "Credits", "Recaps", "Previews", "Post-credits"] {
                 XCTAssertFalse(visibleLabels.contains(label), "Customization belongs on the child page: \(label)")
             }
         }

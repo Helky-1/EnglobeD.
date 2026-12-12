@@ -7,7 +7,8 @@ import CoreNetworking
 ///
 /// Two keyless public databases:
 ///  * **IntroDB** (introdb.app) — `GET https://api.introdb.app/segments`, keyed
-///    by IMDb id (+ season/episode). Returns intro, recap and outro (credits).
+///    by IMDb id (+ season/episode). Returns intro, recap, outro (credits) and
+///    post_credits. Unknown titles answer 200 with null segments (not 404).
 ///  * **TheIntroDB** (theintrodb.org) — `GET https://api.theintrodb.org/v4/media`,
 ///    keyed by TVDB id (TMDB and IMDb accepted as fallbacks). Returns
 ///    intro, recap, credits and preview.
@@ -165,65 +166,20 @@ public struct CommunitySkipMarkerService: CommunitySkipMarkerFetching {
         }
         return segments
     }
-}
 
-// MARK: - IntroDB (introdb.app)
-
-enum IntroDBClient {
-    static let baseURL = URL(string: "https://api.introdb.app")!
-
-    struct Response: Decodable {
-        struct Segment: Decodable {
-            let start_ms: Double?
-            let end_ms: Double?
-        }
-        let intro: Segment?
-        let recap: Segment?
-        let outro: Segment?
-        let post_credits: Segment?
+    /// IntroDB request key for selective in-flight cancellation on player teardown.
+    public static func introDBRequestKey(for query: CommunitySkipMarkerQuery) -> String? {
+        IntroDBClient.requestKey(for: query)
     }
 
-    static func url(for query: CommunitySkipMarkerQuery) -> URL? {
-        guard let imdb = query.normalizedIMDbID else { return nil }
-        if !query.isMovie, let order = query.episodeOrdering, order != .aired {
-            // IntroDB has no order-conversion API. Let TheIntroDB resolve these.
-            return nil
-        }
-        var components = URLComponents(url: baseURL.appendingPathComponent("segments"), resolvingAgainstBaseURL: false)
-        var items = [URLQueryItem(name: "imdb_id", value: imdb)]
-        if query.isMovie {
-            items.append(URLQueryItem(name: "is_movie", value: "true"))
-        } else {
-            guard let season = query.season, let episode = query.episode else { return nil }
-            items.append(URLQueryItem(name: "season", value: String(season)))
-            items.append(URLQueryItem(name: "episode", value: String(episode)))
-        }
-        components?.queryItems = items
-        return components?.url
+    /// Cancels in-flight IntroDB lookups except `keeping` (the next item's key).
+    public static func cancelIntroDBInFlight(keeping key: String?) async {
+        await IntroDBClient.cancelInFlight(keeping: key)
     }
 
-    static func segments(for query: CommunitySkipMarkerQuery) async -> [MediaSegment] {
-        guard let url = url(for: query),
-              let response = await MetadataHTTP.get(Response.self, url: url) else { return [] }
-        return segments(from: response).normalizedSkipMarkers(duration: query.duration)
-    }
-
-    static func segments(from response: Response) -> [MediaSegment] {
-        let pairs: [(MediaSegment.Kind, Response.Segment?)] = [
-            (.intro, response.intro), (.recap, response.recap), (.credits, response.outro)
-        ]
-        let segments = pairs.compactMap { kind, segment -> MediaSegment? in
-            guard let segment, let startMS = segment.start_ms, let endMS = segment.end_ms else { return nil }
-            let start = startMS / 1000
-            let end = endMS / 1000
-            guard start.isFinite, end.isFinite, start >= 0, end > start else { return nil }
-            return MediaSegment(id: "introdb-\(kind.rawValue)", kind: kind, start: start, end: end)
-        }
-        let postCredits = response.post_credits.flatMap { segment -> MediaSegment? in
-            guard let start = segment.start_ms, let end = segment.end_ms else { return nil }
-            return MediaSegment(id: "introdb-post-credits", kind: .unknown, start: start / 1000, end: end / 1000)
-        }
-        return segments.normalizedSkipMarkers(protecting: postCredits)
+    /// Cancels only the listed IntroDB lookup keys (the player that is closing).
+    public static func cancelIntroDBInFlight(keys: Set<String>) async {
+        await IntroDBClient.cancelInFlight(keys: keys)
     }
 }
 

@@ -248,7 +248,7 @@ private extension PlayerSkipMarkerScenario {
         case .hourEpisode: Text(verbatim: "Example: 1h episode")
         case .shortEpisode: Text(verbatim: "Example: 24m episode")
         case .longMovie: Text(verbatim: "Example: 3h movie")
-        case .recording: Text(verbatim: "Example: 90m recording")
+        case .postCreditsStinger: Text(verbatim: "Example: post-credits stinger")
         case .tinyRecap: Text(verbatim: "Example: 45m / tiny recap")
         }
     }
@@ -258,7 +258,7 @@ private extension PlayerSkipMarkerScenario {
         case .hourEpisode: Text(verbatim: "30s intro at 1:30 + 1m credits. Intro = 0.83% of the bar.")
         case .shortEpisode: Text(verbatim: "90s intro at 0:40 + 90s credits. Intro = 6.25% of the bar.")
         case .longMovie: Text(verbatim: "2m credits at 2:58:00. Credits = 1.11% of the bar.")
-        case .recording: Text(verbatim: "Four 3m ad breaks across 90 minutes. Each break = 3.33%.")
+        case .postCreditsStinger: Text(verbatim: "Credits then a 2m post-credits scene. Stinger = 2.22% of the bar.")
         case .tinyRecap: Text(verbatim: "8s recap at 1:00, 1m intro and credits. Recap = 0.30%.")
         }
     }

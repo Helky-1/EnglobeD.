@@ -3132,6 +3132,20 @@ public final class PlayerViewModel {
         progressReporter.cancel()
         segmentsTask?.cancel()
         segmentsTask = nil
+        // Cancel only this player's IntroDB lookup (or keep the next item's key
+        // on play-next). A blanket cancel would abort the replacement episode's
+        // in-flight segments and leave them empty with no retry.
+        let outgoingKey = request.flatMap {
+            CommunitySkipMarkerQuery(item: $0.item, duration: controls.duration > 0 ? controls.duration : $0.item.runtime)
+        }.flatMap(CommunitySkipMarkerService.introDBRequestKey(for:))
+        let keepingKey = episode.flatMap {
+            CommunitySkipMarkerQuery(item: $0, duration: $0.runtime)
+        }.flatMap(CommunitySkipMarkerService.introDBRequestKey(for:))
+        if let keepingKey {
+            Task { await CommunitySkipMarkerService.cancelIntroDBInFlight(keeping: keepingKey) }
+        } else if let outgoingKey {
+            Task { await CommunitySkipMarkerService.cancelIntroDBInFlight(keys: [outgoingKey]) }
+        }
         autoSkipNoticeTask?.cancel()
         autoSkipNoticeTask = nil
         engineHandoff.cancelWatchdogAndRecovery()

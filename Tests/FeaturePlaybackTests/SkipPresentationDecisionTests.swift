@@ -64,6 +64,26 @@ final class SkipPresentationDecisionTests: XCTestCase {
             .none)
     }
 
+    func testOnOfferDeadlineDismissesWithoutSkipping() {
+        XCTAssertEqual(
+            D.action(
+                skipMode: .on, wasSeekEntered: false, presentingButton: true,
+                focusIsSurface: true, isScrubbing: false, autoDelayDeadlineReached: false,
+                offerDeadlineReached: true
+            ),
+            .tearDownIfPresenting,
+            "Timed Ask offer hides the button; it must never auto-skip."
+        )
+        XCTAssertEqual(
+            D.action(
+                skipMode: .on, wasSeekEntered: true, presentingButton: true,
+                focusIsSurface: true, isScrubbing: false, autoDelayDeadlineReached: false,
+                offerDeadlineReached: true
+            ),
+            .tearDownIfPresenting
+        )
+    }
+
     func testAutoInstantSkipsUnlessScrubbing() {
         XCTAssertEqual(
             D.action(skipMode: .autoInstant, wasSeekEntered: false, presentingButton: false,

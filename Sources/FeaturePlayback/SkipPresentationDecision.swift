@@ -29,19 +29,27 @@ enum SkipPresentationDecision {
     }
 
     /// Evaluated only for a skippable segment at the current position.
+    ///
+    /// `offerDeadlineReached` dismisses a manual (Ask) Skip button after the
+    /// configured display duration without skipping — intros are never auto-skipped
+    /// by that timer.
     static func action(
         skipMode: SkipIntrosMode,
         wasSeekEntered: Bool,
         presentingButton: Bool,
         focusIsSurface: Bool,
         isScrubbing: Bool,
-        autoDelayDeadlineReached: Bool
+        autoDelayDeadlineReached: Bool,
+        offerDeadlineReached: Bool = false
     ) -> Action {
         // A seek that landed in the segment's opening grace window offers a manual
         // button only — never auto-skip, never a countdown, never a focus-steal.
         // Skip OFF still suppresses it (markers can be fetched just for Up Next).
         if wasSeekEntered, skipMode != .off {
-            guard !presentingButton, focusIsSurface, !isScrubbing else { return .none }
+            if presentingButton {
+                return (offerDeadlineReached && !isScrubbing) ? .tearDownIfPresenting : .none
+            }
+            guard focusIsSurface, !isScrubbing else { return .none }
             return .presentManual(stealFocus: false)
         }
 
@@ -50,7 +58,11 @@ enum SkipPresentationDecision {
             return presentingButton ? .tearDownIfPresenting : .none
 
         case .on:
-            guard !presentingButton, focusIsSurface, !isScrubbing else { return .none }
+            if presentingButton {
+                // Timed offer expires → hide the button; do not skip.
+                return (offerDeadlineReached && !isScrubbing) ? .tearDownIfPresenting : .none
+            }
+            guard focusIsSurface, !isScrubbing else { return .none }
             return .presentManual(stealFocus: true)
 
         case .autoInstant:

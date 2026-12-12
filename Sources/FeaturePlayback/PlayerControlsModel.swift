@@ -744,10 +744,17 @@ public final class PlayerControlsModel {
     }
 
     /// A handoff here can complete the outgoing episode even before its percentage cutoff.
+    /// Post-credits stingers never end the episode on their own.
     public var isInTerminalCredits: Bool {
         guard upNextCard.info != nil, let credits = activeCreditsSegment,
               duration.isFinite, duration > 0 else { return false }
+        guard credits.kind == .credits else { return false }
         guard credits.followingSceneStart == nil else { return false }
+        if skipSegments.segments.contains(where: {
+            $0.kind == .postCredits && $0.start < credits.end && $0.end > credits.start
+        }) {
+            return false
+        }
         if credits.end >= duration { return true }
         // A marker timed in whole seconds can describe the same EOF as a
         // fractional media clock. Never round across a known following chapter or marker.
@@ -794,6 +801,13 @@ public final class PlayerControlsModel {
     public var automaticSkipDelay: TimeInterval {
         skipModes.delay(for: activeSkipSegment?.kind ?? .credits)
     }
+
+    /// Configured Ask-mode offer window (from ``PlayerRules`` / IntroDBSkipLogic).
+    public var skipOfferDurationSeconds: TimeInterval = 10
+
+    /// Playback position when the Ask-mode Skip button should dismiss without
+    /// skipping. `nil` when no timed offer is armed.
+    public var skipOfferUntilSeconds: TimeInterval?
 
     /// In `.autoDelay`, the playback position (seconds) at which the active
     /// segment auto-skips. Set while the button counts down; `nil` otherwise.

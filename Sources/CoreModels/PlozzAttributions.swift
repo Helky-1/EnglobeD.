@@ -207,6 +207,14 @@ public enum PlozzAttributions {
             licenses: [.init("API", family: .api)]
         ),
         PlozzAttribution(
+            title: "IntroDB",
+            detail:
+                "Optional intro, recap, credits and post-credits markers use community "
+                + "data from IntroDB (https://introdb.app). Englobed is not endorsed "
+                + "or certified by IntroDB.",
+            licenses: [.init("API", family: .api)]
+        ),
+        PlozzAttribution(
             title: "TheTVDB",
             detail:
                 "Metadata, artwork, and Discovery data are provided by TheTVDB. "
@@ -300,11 +308,10 @@ public enum PlozzAttributions {
             licenses: [.init("API", family: .api)]
         ),
         PlozzAttribution(
-            title: "Community Skip Markers",
+            title: "TheIntroDB",
             detail:
-                "Optional intro, recap and credits markers use IntroDB "
-                + "(https://introdb.app) and TheIntroDB (https://theintrodb.org). "
-                + "These are independent community services.",
+                "Additional community skip markers (gaps IntroDB does not cover) use "
+                + "TheIntroDB (https://theintrodb.org). Independent community service.",
             licenses: [.init("API", family: .api)]
         ),
         PlozzAttribution(

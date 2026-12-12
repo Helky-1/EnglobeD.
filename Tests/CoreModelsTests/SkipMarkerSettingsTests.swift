@@ -91,11 +91,11 @@ final class SkipMarkerSettingsTests: XCTestCase {
         }
         settings.setSkipAutomaticDelay(0, for: .intro)
         settings.setSkipAutomaticDelay(30, for: .credits)
-        settings.setConfiguredSkipMode(.off, for: .commercial)
+        settings.setConfiguredSkipMode(.off, for: .postCredits)
         XCTAssertEqual(settings.skipMarkerModes.mode(for: .intro), .autoInstant)
         XCTAssertEqual(settings.skipMarkerModes.delay(for: .credits), 30)
         XCTAssertEqual(settings.skipMarkerModes.delay(for: .recap), 12)
-        XCTAssertEqual(settings.skipMarkerModes.mode(for: .commercial), .off)
+        XCTAssertEqual(settings.skipMarkerModes.mode(for: .postCredits), .off)
         settings.setSkipMarkersSeparately(false)
         XCTAssertEqual(settings.skipMarkerModes.delay(for: .intro), 12)
     }
@@ -108,10 +108,12 @@ final class SkipMarkerSettingsTests: XCTestCase {
         XCTAssertEqual(settings.skipMarkerModes.mode(for: .intro), .autoInstant)
         XCTAssertEqual(settings.skipMarkerModes.mode(for: .credits), .off)
         XCTAssertEqual(settings.skipMarkerModes.delay(for: .recap), 30)
-        for kind in [MediaSegment.Kind.preview, .commercial] {
-            XCTAssertEqual(settings.configuredSkipMode(for: kind), .autoDelay)
-            XCTAssertEqual(settings.configuredSkipDelay(for: kind), 12)
-        }
+        XCTAssertEqual(settings.configuredSkipMode(for: .preview), .autoDelay)
+        XCTAssertEqual(settings.configuredSkipDelay(for: .preview), 12)
+        XCTAssertEqual(
+            settings.configuredSkipMode(for: .postCredits), .on,
+            "Post-credits keep Ask unless the viewer set that kind."
+        )
         let configured = settings
         settings.setSkipMarkersEnabled(false)
         settings = try JSONDecoder().decode(PlaybackSettings.self, from: JSONEncoder().encode(settings))

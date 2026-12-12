@@ -242,8 +242,63 @@ struct InfoPanelView: View {
                     .foregroundStyle(foreground.opacity(0.82))
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            infoSegmentsList
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Segments for the playing title (IntroDB / community or chapter-aligned).
+    @ViewBuilder
+    private var infoSegmentsList: some View {
+        let segments = model.skipSegments.segments.filter(\.isSkippable)
+        if !segments.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(
+                    "Skip segments",
+                    comment: "Info panel heading for the list of skip markers."
+                )
+                .font(metrics.captionFont.weight(.semibold))
+                .foregroundStyle(foreground.opacity(0.75))
+                ForEach(segments) { segment in
+                    Text(Self.segmentLine(segment))
+                        .font(metrics.captionFont)
+                        .foregroundStyle(foreground.opacity(0.6))
+                        .accessibilityLabel(Text(Self.segmentAccessibilityLabel(segment)))
+                }
+            }
+            .padding(.top, 8)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    private static func segmentLine(_ segment: MediaSegment) -> String {
+        "\(String(localized: segment.kind.settingsTitle)) · \(formatClock(segment.start))–\(formatClock(segment.end)) · \(segmentSource(segment))"
+    }
+
+    private static func segmentAccessibilityLabel(_ segment: MediaSegment) -> String {
+        "\(String(localized: segment.kind.settingsTitle)), \(formatClock(segment.start)) to \(formatClock(segment.end)), \(segmentSource(segment))"
+    }
+
+    private static func segmentSource(_ segment: MediaSegment) -> String {
+        let id = segment.id.lowercased()
+        if id.hasPrefix("introdb") {
+            return String(localized: "IntroDB")
+        }
+        if id.hasPrefix("theintrodb") {
+            return String(localized: "TheIntroDB")
+        }
+        if id.contains("chapter") {
+            return String(localized: "Chapters")
+        }
+        return String(localized: "Markers")
+    }
+
+    private static func formatClock(_ seconds: TimeInterval) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        let m = total / 60
+        let s = total % 60
+        return String(format: "%d:%02d", m, s)
     }
 
     @ViewBuilder
@@ -314,6 +369,7 @@ struct InfoPanelView: View {
                     .foregroundStyle(foreground)
                     .lineLimit(2)
                     .truncationMode(.tail)
+                infoSegmentsList
                 if !model.infoCard.overview.isEmpty {
                     // Ellipsis, no `fixedSize`: the overview truncates instead of
                     // forcing its full height, so a long synopsis can never push

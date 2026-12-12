@@ -75,6 +75,11 @@ struct SkipSegmentButton: View {
             focused = presentation == .focused
         }
         button
+            .accessibilityLabel(Text(segment.kind.skipActionLabel))
+            .accessibilityHint(Text(
+                "Jumps past this segment. Hides after a few seconds without skipping.",
+                comment: "VoiceOver hint for the in-player Skip button."
+            ))
             .onExitCommand { onDismiss(.surface) }
         // Play/Pause works while the button holds focus: toggle playback in place
         // (the ring freezes because it tracks playback position) without leaving
@@ -92,12 +97,18 @@ struct SkipSegmentButton: View {
     }
 
     /// The countdown ring's remaining fraction. In Auto (delay) it depletes over
-    /// the auto-skip wait (so the viewer sees "skipping in…"); otherwise it shows
-    /// how much of the segment window remains before the button auto-dismisses.
+    /// the auto-skip wait (so the viewer sees "skipping in…"); in Ask mode it
+    /// depletes over the timed offer window; otherwise the segment window remains.
     private func ringFraction(for segment: MediaSegment) -> Double {
         if model.skipMode == .autoDelay, let deadline = model.autoSkipAtSeconds {
             let remaining = deadline - model.currentSeconds
             return min(1, max(0, remaining / model.automaticSkipDelay))
+        }
+        if model.skipMode == .on || model.activeSkipWasSeekEntered,
+           let deadline = model.skipOfferUntilSeconds,
+           model.skipOfferDurationSeconds > 0 {
+            let remaining = deadline - model.currentSeconds
+            return min(1, max(0, remaining / model.skipOfferDurationSeconds))
         }
         return segment.remainingFraction(at: model.currentSeconds)
     }

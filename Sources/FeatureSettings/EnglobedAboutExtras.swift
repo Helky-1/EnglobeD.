@@ -42,6 +42,14 @@ struct EnglobedAboutExtras: View {
             .font(.footnote)
             .foregroundStyle(palette.secondaryText)
 
+            Text(
+                "Skip markers: community data from IntroDB (introdb.app). Metadata artwork may use TMDB.",
+                comment: "About credit for IntroDB next to the TMDB mention."
+            )
+            .font(.footnote)
+            .foregroundStyle(palette.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+
             Link(
                 "Source code on GitHub",
                 destination: AppLinks.repository

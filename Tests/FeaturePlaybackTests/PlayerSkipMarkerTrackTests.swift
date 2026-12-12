@@ -14,13 +14,25 @@ final class PlayerSkipMarkerTrackTests: XCTestCase {
             .init(kind: .credits, start: 80, end: 120),
             .init(kind: .intro, start: -10, end: 20),
             .init(kind: .recap, start: 10, end: 30),
-            .init(kind: .commercial, start: 30, end: 40),
+            .init(kind: .postCredits, start: 30, end: 40),
             .init(kind: .preview, start: 60, end: 70)
         ]
         XCTAssertEqual(
             SkipMarkerTrackLayout.ranges(segments: segments, duration: 100),
             [0..<0.4, 0.6..<0.7, 0.8..<1]
         )
+    }
+
+    func testFineMarksArePerKindAndStableForEquatableTicks() {
+        let segments: [MediaSegment] = [
+            .init(kind: .intro, start: 10, end: 40),
+            .init(kind: .credits, start: 80, end: 100)
+        ]
+        let marks = SkipMarkerTrackLayout.marks(segments: segments, duration: 100)
+        XCTAssertEqual(marks.map(\.kind), [.intro, .credits])
+        XCTAssertEqual(marks.map(\.fraction), [0.1, 0.8])
+        let ticks = PlayerSkipMarkerTicks(marks: marks, height: 12)
+        XCTAssertEqual(ticks, PlayerSkipMarkerTicks(marks: marks, height: 12))
     }
 
     func testUnknownDurationAndMalformedOrUnknownMarkersDoNotDraw() {
@@ -455,7 +467,7 @@ final class PlayerSkipMarkerTrackTests: XCTestCase {
         let overlapping: [MediaSegment] = [
             .init(kind: .intro, start: 20, end: 70),
             .init(kind: .recap, start: 40, end: 85),
-            .init(kind: .commercial, start: 45, end: 60)
+            .init(kind: .postCredits, start: 45, end: 60)
         ]
         XCTAssertEqual(try pixels(track(segments: single)).bytes, try pixels(track(segments: overlapping)).bytes)
     }

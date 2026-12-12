@@ -2250,7 +2250,7 @@ final class SettingsWorkspaceRemoteTests: XCTestCase {
                 let customize = app.buttons["Customize"]
                 XCTAssertTrue(customize.exists, app.debugDescription)
                 try focus(customize, in: app)
-                XCTAssertFalse(app.switches["Use community markers"].exists, "Customization belongs on the child page.")
+                XCTAssertFalse(app.switches["Use IntroDB"].exists, "Customization belongs on the child page.")
                 capture("playback-inline-skip-controls", in: app)
             }
             for page in pages {

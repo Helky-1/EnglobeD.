@@ -37,13 +37,22 @@ public struct MediaSegment: Codable, Equatable, Sendable, Identifiable {
         case credits
         case recap
         case preview
+        /// Mid/post-credits stinger (IntroDB `post_credits`). Not a "next time on" preview.
+        case postCredits
+        /// Legacy Jellyfin ad-break tag. No Englobed source emits it; kept so old
+        /// payloads still decode, but never offered in Settings or as a skip.
         case commercial
         case unknown
 
         /// The skippable kinds, in the order Settings lists them.
-        public static let skippable: [Kind] = [.intro, .credits, .recap, .preview, .commercial]
+        public static let skippable: [Kind] = [.intro, .credits, .recap, .preview, .postCredits]
 
-        public var isSkippable: Bool { self != .unknown }
+        public var isSkippable: Bool {
+            switch self {
+            case .unknown, .commercial: return false
+            case .intro, .credits, .recap, .preview, .postCredits: return true
+            }
+        }
 
         /// This kind's name in Settings, where each kind can get its own skip mode.
         public var settingsTitle: LocalizedStringResource {
@@ -68,12 +77,12 @@ public struct MediaSegment: Codable, Equatable, Sendable, Identifiable {
                     "skipMarkers.kind.preview", defaultValue: "Previews",
                     comment: "Settings > Playback > Skip intros, credits & more: row for 'next time on' previews."
                 )
-            case .commercial:
+            case .postCredits:
                 return LocalizedStringResource(
-                    "skipMarkers.kind.commercial", defaultValue: "Commercials",
-                    comment: "Settings > Playback > Skip intros, credits & more: row for ad breaks in TV recordings."
+                    "skipMarkers.kind.postCredits", defaultValue: "Post-credits",
+                    comment: "Settings > Playback > Skip intros, credits & more: row for mid/post-credits scenes."
                 )
-            case .unknown:
+            case .commercial, .unknown:
                 return LocalizedStringResource(
                     "skipMarkers.kind.unknown", defaultValue: "Other",
                     comment: "Settings > Playback > Skip intros, credits & more: unrecognised marker kind (not normally shown)."
@@ -94,12 +103,12 @@ public struct MediaSegment: Codable, Equatable, Sendable, Identifiable {
                     "skipMarkers.kind.preview.hint", defaultValue: "“Next time on…”",
                     comment: "Explains the Previews row in skip settings: the preview of the next episode."
                 )
-            case .commercial:
+            case .postCredits:
                 return LocalizedStringResource(
-                    "skipMarkers.kind.commercial.hint", defaultValue: "Ad breaks in TV recordings",
-                    comment: "Explains the Commercials row in skip settings."
+                    "skipMarkers.kind.postCredits.hint", defaultValue: "Scene during or after the credits",
+                    comment: "Explains the Post-credits row in skip settings."
                 )
-            case .intro, .credits, .unknown:
+            case .intro, .credits, .commercial, .unknown:
                 return nil
             }
         }
@@ -111,8 +120,8 @@ public struct MediaSegment: Codable, Equatable, Sendable, Identifiable {
             case .credits: return "Skip Credits"
             case .recap: return "Skip Recap"
             case .preview: return "Skip Preview"
-            case .commercial: return "Skip Commercial"
-            case .unknown: return "Skip"
+            case .postCredits: return "Skip Post-Credits"
+            case .commercial, .unknown: return "Skip"
             }
         }
 
@@ -125,8 +134,8 @@ public struct MediaSegment: Codable, Equatable, Sendable, Identifiable {
             case .credits: return "Credits Skipped"
             case .recap: return "Recap Skipped"
             case .preview: return "Preview Skipped"
-            case .commercial: return "Commercial Skipped"
-            case .unknown: return "Skipped"
+            case .postCredits: return "Post-Credits Skipped"
+            case .commercial, .unknown: return "Skipped"
             }
         }
     }

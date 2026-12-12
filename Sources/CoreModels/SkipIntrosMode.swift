@@ -1,7 +1,7 @@
 import Foundation
 
 /// How the player handles skip markers (intros, credits, recaps, previews,
-/// commercials). These persisted modes also describe the resolved player
+/// post-credits). These persisted modes also describe the resolved player
 /// behavior; Settings separates enablement, automatic behavior and timing.
 ///
 ///  * `.off` — never skip; markers aren't even fetched.
@@ -60,25 +60,25 @@ public enum SkipIntrosMode: String, Codable, CaseIterable, Sendable {
             return LocalizedStringResource(
                 "skipMarkers.detail.off",
                 defaultValue: "Never skip.",
-                comment: "Explains the Off option of a skip picker (intros, credits, recaps, previews or commercials)."
+                comment: "Explains the Off option of a skip picker (intros, credits, recaps, previews or post-credits)."
             )
         case .on:
             return LocalizedStringResource(
                 "skipMarkers.detail.on",
                 defaultValue: "Show a Skip button while it plays.",
-                comment: "Explains the On option of a skip picker (intros, credits, recaps, previews or commercials)."
+                comment: "Explains the On option of a skip picker (intros, credits, recaps, previews or post-credits)."
             )
         case .autoDelay:
             return LocalizedStringResource(
                 "skipMarkers.detail.autoDelay",
                 defaultValue: "Show a Skip button, then skip automatically after a few seconds.",
-                comment: "Explains the Auto (delay) option of a skip picker (intros, credits, recaps, previews or commercials)."
+                comment: "Explains the Auto (delay) option of a skip picker (intros, credits, recaps, previews or post-credits)."
             )
         case .autoInstant:
             return LocalizedStringResource(
                 "skipMarkers.detail.autoInstant",
                 defaultValue: "Skip automatically, the instant it starts.",
-                comment: "Explains the Auto (instant) option of a skip picker (intros, credits, recaps, previews or commercials)."
+                comment: "Explains the Auto (instant) option of a skip picker (intros, credits, recaps, previews or post-credits)."
             )
         }
     }
@@ -112,9 +112,11 @@ public struct SkipMarkerModes: Equatable, Sendable {
     public static let allOff = SkipMarkerModes(base: .off)
 
     /// The mode for segments of `kind`. Unknown segments are never offered.
+    /// Post-credits default to **ask** (`.on`) so a global Auto setting never
+    /// auto-skips a stinger unless the viewer set that kind explicitly.
     public func mode(for kind: MediaSegment.Kind) -> SkipIntrosMode {
         guard kind.isSkippable else { return .off }
-        let mode = overrides[kind] ?? base
+        let mode = overrides[kind] ?? (kind == .postCredits ? .on : base)
         if mode == .autoDelay, (automaticDelayOverrides[kind] ?? automaticDelay) == 0 {
             return .autoInstant
         }

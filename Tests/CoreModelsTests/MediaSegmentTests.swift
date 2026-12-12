@@ -2,19 +2,29 @@ import XCTest
 @testable import CoreModels
 
 final class MediaSegmentTests: XCTestCase {
-    func testNormalizationPreservesSeparateCreditsAndCommercialBreaks() {
+    func testNormalizationPreservesSeparateCreditsAndPostCreditsWindows() {
         let segments: [MediaSegment] = [
             .init(id: "credits-a", kind: .credits, start: 100, end: 200),
             .init(id: "duplicate", kind: .credits, start: 100, end: 200),
             .init(id: "credits-b", kind: .credits, start: 250, end: 300),
-            .init(id: "ad-a", kind: .commercial, start: 20, end: 30),
-            .init(id: "ad-b", kind: .commercial, start: 50, end: 60)
+            .init(id: "stinger-a", kind: .postCredits, start: 200, end: 230),
+            .init(id: "stinger-b", kind: .postCredits, start: 310, end: 340)
         ]
-        let normalized = segments.normalizedSkipMarkers(duration: 310)
-        XCTAssertEqual(normalized.map(\.id), ["ad-a", "ad-b", "credits-a", "credits-b"])
-        XCTAssertNil(normalized.activeSkippable(at: 225))
+        let normalized = segments.normalizedSkipMarkers(duration: 400)
+        XCTAssertEqual(normalized.map(\.id), ["credits-a", "stinger-a", "credits-b", "stinger-b"])
+        XCTAssertNil(normalized.activeSkippable(at: 240))
         XCTAssertNil(normalized.activeSkippable(at: 305), "Even a short unmarked tail remains content.")
-        XCTAssertEqual(normalized.last?.end, 300, "Never extend credits to EOF.")
+        XCTAssertEqual(normalized.last?.end, 340)
+    }
+
+    func testLegacyCommercialMarkersAreNotSkippable() {
+        let ads = [
+            MediaSegment(id: "ad-a", kind: .commercial, start: 20, end: 30),
+            MediaSegment(id: "ad-b", kind: .commercial, start: 50, end: 60)
+        ]
+        XCTAssertTrue(ads.normalizedSkipMarkers(duration: 310).isEmpty)
+        XCTAssertFalse(MediaSegment.Kind.commercial.isSkippable)
+        XCTAssertFalse(MediaSegment.Kind.skippable.contains(.commercial))
     }
 
     func testNormalizationDoesNotInventAWindowFromOverlappingReports() {
@@ -67,7 +77,11 @@ final class MediaSegmentTests: XCTestCase {
             XCTAssertTrue(MediaSegment(kind: kind, start: 0, end: 5).isSkippable, "\(kind)")
         }
         XCTAssertFalse(MediaSegment(kind: .unknown, start: 0, end: 5).isSkippable)
-        XCTAssertEqual(Set(MediaSegment.Kind.skippable + [.unknown]), Set(MediaSegment.Kind.allCases))
+        XCTAssertFalse(MediaSegment(kind: .commercial, start: 0, end: 5).isSkippable)
+        XCTAssertEqual(
+            Set(MediaSegment.Kind.skippable + [.unknown, .commercial]),
+            Set(MediaSegment.Kind.allCases)
+        )
     }
 
     func testFillingAddsOnlyKindsThePrimaryLacks() {
@@ -226,11 +240,15 @@ final class PlaybackSettingsTests: XCTestCase {
         XCTAssertEqual(legacy.skipMarkerModes.mode(for: .unknown), .off)
 
         var settings = legacy
-        settings.skipModeOverrides = [.credits: .on, .commercial: .off]
+        settings.skipModeOverrides = [.credits: .on, .postCredits: .autoInstant]
         let modes = settings.skipMarkerModes
         XCTAssertEqual(modes.mode(for: .intro), .autoDelay)
         XCTAssertEqual(modes.mode(for: .credits), .on)
-        XCTAssertEqual(modes.mode(for: .commercial), .off)
+        XCTAssertEqual(modes.mode(for: .postCredits), .autoInstant)
+        XCTAssertEqual(
+            SkipMarkerModes(base: .autoInstant).mode(for: .postCredits), .on,
+            "Post-credits ask by default and never inherit Auto."
+        )
     }
 
     func testPerKindModesAndCommunitySwitchRoundTrip() throws {

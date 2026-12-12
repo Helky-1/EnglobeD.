@@ -68,7 +68,7 @@ public struct PlaybackSettings: Codable, Equatable, Sendable {
     }
 
     /// How skip markers are handled: one mode for intros, credits, recaps,
-    /// previews and commercials alike, unless ``skipModeOverrides`` sets a kind
+    /// previews and post-credits alike, unless ``skipModeOverrides`` sets a kind
     /// separately. On (a Skip button) by default, and a no-op on items without
     /// markers. Named for the intros it once covered alone.
     public var skipIntros: SkipIntrosMode
@@ -355,7 +355,10 @@ public struct PlaybackSettings: Codable, Equatable, Sendable {
     }
 
     public func configuredSkipMode(for kind: MediaSegment.Kind? = nil) -> SkipIntrosMode {
-        kind.flatMap { skipModeOverrides[$0] } ?? skipIntros
+        if let kind, let override = skipModeOverrides[kind] { return override }
+        // Post-credits ask by default — never inherit a global Auto mode.
+        if kind == .postCredits { return .on }
+        return skipIntros
     }
 
     public func configuredSkipDelay(for kind: MediaSegment.Kind? = nil) -> Int {
