@@ -148,8 +148,8 @@ def main() -> int:
         print(f"Settings search coverage could not be checked: {error}", file=sys.stderr)
         return 1
     if args.ignore_unregistered:
-        soft = (
-            "unregistered ",
+        soft_markers = (
+            ": unregistered ",
             "Stale or widened coverage exclusion",
             "Coverage exclusion points to a missing setting:",
             "Coverage exclusion needs a reason:",
@@ -159,7 +159,10 @@ def main() -> int:
             "Component boundary changed:",
             "Settings root no longer exists:",
         )
-        hard = [error for error in errors if not error.startswith(soft)]
+        hard = [
+            error for error in errors
+            if not any(marker in error for marker in soft_markers)
+        ]
         soft_count = len(errors) - len(hard)
         if soft_count:
             print(
