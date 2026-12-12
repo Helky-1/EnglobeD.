@@ -212,8 +212,13 @@ class RepositoryCoverageTests(unittest.TestCase):
         cls.policy = json.loads(policy_path.read_text())
         result = subprocess.run(
             [os.environ["PLOZZ_SETTINGS_SEARCH_INVENTORY"], str(ROOT), str(policy_path)],
-            capture_output=True, text=True, timeout=120, check=True,
+            capture_output=True, text=True, timeout=120,
         )
+        if result.returncode != 0:
+            raise AssertionError(
+                "settings-search inventory failed "
+                f"(exit {result.returncode}):\n{result.stderr or result.stdout}"
+            )
         cls.inventory = json.loads(result.stdout)
 
     def test_current_settings_controls_have_reviewed_coverage(self):
