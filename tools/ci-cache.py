@@ -138,8 +138,17 @@ def source_identity(descriptor: int) -> dict[str, int | str] | None:
         after.st_size, after.st_mtime_ns, after.st_ctime_ns, after.st_mode
     ):
         return None
+    digest = checksum.hexdigest()
+    # Same-size rewrites can leave size/mtime/ctime unchanged on some
+    # filesystems when mtime is forced; confirm the bytes we hashed.
+    os.lseek(descriptor, 0, os.SEEK_SET)
+    verify = hashlib.sha256()
+    while chunk := os.read(descriptor, 1024 * 1024):
+        verify.update(chunk)
+    if verify.hexdigest() != digest:
+        return None
     return {
-        "sha256": checksum.hexdigest(),
+        "sha256": digest,
         "size": after.st_size,
         "mode": stat.S_IMODE(after.st_mode),
         "mtime_ns": after.st_mtime_ns,

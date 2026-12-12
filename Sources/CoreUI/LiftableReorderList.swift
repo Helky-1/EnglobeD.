@@ -236,7 +236,6 @@ public struct LiftableReorderList<Element: Hashable>: View {
         focusRestoreTarget = element
         focusRestoreRevision &+= 1
     }
-            nativeList(items)
 
     private func rowMenu(_ element: Element) -> some View {
         ForEach(menuActions(for: element), id: \.title.key) { action in

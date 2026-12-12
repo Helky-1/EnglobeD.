@@ -50,15 +50,15 @@ public struct EnglobedChannelSearchHit: Identifiable, Hashable, Sendable {
 
 public struct EnglobedTwitchSearchHit: Identifiable, Hashable, Sendable {
     public let id: String
-    public let title: String
-    public let subtitle: String?
+    public let title: String  // l10n:content — Twitch channel/stream title from the provider
+    public let subtitle: String?  // l10n:content — Twitch provider subtitle (game/category)
     public let artworkURL: URL?
     public let isLive: Bool
 
     public init(
         id: String,
-        title: String,
-        subtitle: String? = nil,
+        title: String,  // l10n:content — Twitch channel/stream title from the provider
+        subtitle: String? = nil,  // l10n:content — Twitch provider subtitle (game/category)
         artworkURL: URL? = nil,
         isLive: Bool = true
     ) {

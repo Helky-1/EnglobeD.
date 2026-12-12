@@ -102,7 +102,7 @@ struct EnglobedThirdPartyLicensesView: View {
         .background { SettingsPageBackground() }
     }
 
-    private func license(_ title: String, body: String) -> some View {
+    private func license(_ title: String, body: String) -> some View {  // l10n:content — third-party license title/body, deliberately English
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: title).font(.headline)
             Text(verbatim: body)

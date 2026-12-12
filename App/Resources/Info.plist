@@ -84,7 +84,7 @@
 		<string>_plozz-pair._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Plozz uses your local network to discover Jellyfin and Emby servers and media shares automatically.</string>
+	<string>Englobed uses your local network to reach IPTV playlists and Stremio addons hosted on your LAN.</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>TVUserActivityTypeBrowsingChannelGuide</string>

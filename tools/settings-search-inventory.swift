@@ -275,6 +275,8 @@ for case let url as URL in files where url.pathExtension == "swift" {
     let source = try String(contentsOf: url, encoding: .utf8)
     let tree = Parser.parse(source: source)
     if tree.hasError {
+        let relative = String(url.path.dropFirst(root.path.count + 1))
+        FileHandle.standardError.write(Data("settings-search-inventory: parse failed in \(relative)\n".utf8))
         let diagnostics = ParseDiagnosticsGenerator.diagnostics(for: tree)
         FileHandle.standardError.write(Data(DiagnosticsFormatter.annotatedSource(tree: tree, diags: diagnostics).utf8))
         exit(1)

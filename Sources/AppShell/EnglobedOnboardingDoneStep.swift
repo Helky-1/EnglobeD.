@@ -71,34 +71,31 @@ struct EnglobedOnboardingDoneStep: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            Text(
-                "\(title(for: step)), \(statusLabel(status))",
-                comment: "VoiceOver summary row. arg1=step title, arg2=done or skipped."
-            )
+            Text(title(for: step)) + Text(verbatim: ", ") + Text(statusLabel(status))
         )
     }
 
-    private func title(for step: OnboardingStep) -> String {
+    private func title(for step: OnboardingStep) -> LocalizedStringResource {
         switch step {
         case .welcome:
-            String(localized: "Welcome & language", comment: "Summary label for welcome step.")
+            LocalizedStringResource("Welcome & language", comment: "Summary label for welcome step.")
         case .addons:
-            String(localized: "Addons", comment: "Summary label for addons step.")
+            LocalizedStringResource("Addons", comment: "Summary label for addons step.")
         case .iptv:
-            String(localized: "IPTV", comment: "Summary label for IPTV step.")
+            LocalizedStringResource("IPTV", comment: "Summary label for IPTV step.")
         case .twitch:
-            String(localized: "Twitch", comment: "Summary label for Twitch step.")
+            LocalizedStringResource("Twitch", comment: "Summary label for Twitch step.")
         case .done:
-            String(localized: "Done", comment: "Summary label for done step.")
+            LocalizedStringResource("Done", comment: "Summary label for done step.")
         }
     }
 
-    private func statusLabel(_ status: OnboardingStatus) -> String {
+    private func statusLabel(_ status: OnboardingStatus) -> LocalizedStringResource {
         switch status {
         case .done:
-            String(localized: "done", comment: "VoiceOver status when a setup step was completed.")
+            LocalizedStringResource("done", comment: "VoiceOver status when a setup step was completed.")
         case .skipped, .pending:
-            String(localized: "skipped", comment: "VoiceOver status when a setup step was skipped.")
+            LocalizedStringResource("skipped", comment: "VoiceOver status when a setup step was skipped.")
         }
     }
 

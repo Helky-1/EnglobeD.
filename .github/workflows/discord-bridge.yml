@@ -69,7 +69,13 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 tools/discord-bridge.py --mode preflight
+        run: |
+          # Englobed sideload fork may not configure Discord secrets.
+          if [ -z "${DISCORD_BOT_TOKEN}" ]; then
+            echo "Skipping Discord preflight: DISCORD_BOT_TOKEN not configured."
+            exit 0
+          fi
+          python3 tools/discord-bridge.py --mode preflight
       - name: Preview eligible reports
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run'
         env:

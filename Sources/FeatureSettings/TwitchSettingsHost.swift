@@ -1,5 +1,4 @@
 import FeatureTwitch
-import FeatureTwitchCore
 import SwiftUI
 import TwitchKit
 
