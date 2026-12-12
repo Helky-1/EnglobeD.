@@ -7,7 +7,7 @@ import TwitchKit
 public final class TwitchSearchModel {
     public var query = ""
     public private(set) var results: TwitchSectionLoadState<TwitchStreamCardModel> = .idle
-    public private(set) var focusedStreamID: String?
+    public var focusedStreamID: String?
 
     private let client: any TwitchBrowsingClient
     @ObservationIgnored private var generation = UUID()
