@@ -1,10 +1,23 @@
-# Englobed tvOS — unsigned IPA for Signulous sideload.
+# Englobed tvOS — unsigned IPA for Signulous sideload (reference CI).
 #
-# Toolchain: `xcode: latest` tracks the newest image (tvOS 27 / Xcode 27.x when
-# available). On SDK regression, pin e.g. `xcode: 27.0` here and note the pin in
-# docs/build-codemagic-signulous.md; reopen `latest` after the fix.
+# Environment variables (group `englobed` + workflow vars):
+#   BUNDLE_ID         — CFBundleIdentifier (default com.englobed.tv)
+#   HEIGHT_CHANNELS   — optional Heights/truehd variant hint (informational)
+#   TESTS_BLOCKING    — 1 = fail the job when swift tests fail (default 0 on branch)
+#   REQUIRE_SECRETS   — 1 = fail when TWITCH_CLIENT_ID / TMDB_BEARER_TOKEN missing
+#                       (default 0; set to 1 on release/tag workflows)
+#   APP_VERSION       — optional marketing override (else Config/version.xcconfig)
+#   BUILD_NUMBER      — CFBundleVersion (Codemagic injects when available)
+#   RELEASE_TAG / CM_TAG — when set to a v* tag, ci-test defaults TESTS_BLOCKING=1
+#   TWITCH_CLIENT_ID / TMDB_BEARER_TOKEN — optional secrets; absent → UI « non configuré »
+#
+# Toolchain: pin `xcode: 27.2` (AetherEngine 7.82.0 needs Xcode 27.0+).
 # Platform floor: Config/version.xcconfig → TVOS_DEPLOYMENT_TARGET (26.0).
 # Do not change SWIFT_VERSION / SWIFT_STRICT_CONCURRENCY in this workflow.
+#
+# Step order: install XcodeGen → preflight (needs xcodegen) → verify Xcode →
+# secrets check → package tests → IPA. Cache paths are the standard macOS
+# SwiftPM directories on Codemagic mac_mini_m2 images.
 
 workflows:
   englobed-tvos:
@@ -12,56 +25,74 @@ workflows:
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
-      xcode: latest
+      xcode: 27.2
       groups:
         - englobed
       vars:
         BUNDLE_ID: com.englobed.tv
+        TESTS_BLOCKING: 0
+        REQUIRE_SECRETS: 0
+        HEIGHT_CHANNELS: ""
+    cache:
+      cache_paths:
+        - $HOME/Library/Caches/org.swift.swiftpm
+        - $HOME/Library/org.swift.swiftpm
     scripts:
-      - name: Static package / Sources coherence
-        script: |
-          set -euo pipefail
-          python3 -I scripts/verify-static.py
-      - name: Warn on missing Englobed secrets
-        script: |
-          set -euo pipefail
-          missing=0
-          for key in TWITCH_CLIENT_ID TMDB_BEARER_TOKEN; do
-            if [ -z "${!key:-}" ]; then
-              echo "warning: $key is unset (group englobed) — continuing"
-              missing=1
-            fi
-          done
-          if [ "$missing" -eq 0 ]; then
-            echo "Englobed secret vars present"
-          fi
       - name: Install XcodeGen
         script: |
           set -euo pipefail
-          brew install xcodegen
+          chmod +x scripts/*.sh || true
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+      - name: CI preflight
+        script: |
+          set -euo pipefail
+          scripts/ci-preflight.sh
+      - name: Verify Xcode 27+
+        script: |
+          set -euo pipefail
+          # Codemagic already selected xcode: 27.2 — script verifies only.
+          scripts/ci-select-xcode.sh
+      - name: Check Twitch / TMDB secrets (non-blocking unless REQUIRE_SECRETS=1)
+        script: |
+          set -euo pipefail
+          REQUIRE_SECRETS="${REQUIRE_SECRETS:-0}"
+          missing=0
+          for key in TWITCH_CLIENT_ID TMDB_BEARER_TOKEN; do
+            val="$(printenv "$key" 2>/dev/null || true)"
+            if [[ -z "${val:-}" ]]; then
+              echo "warning: $key is unset (length=0) — app shows not-configured UI"
+              missing=1
+            else
+              echo "$key length=${#val}"
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            if [[ "$REQUIRE_SECRETS" == "1" ]]; then
+              echo "error: REQUIRE_SECRETS=1 but TWITCH_CLIENT_ID and/or TMDB_BEARER_TOKEN are missing" >&2
+              exit 1
+            fi
+            echo "info: REQUIRE_SECRETS=0 — continuing without secrets"
+          else
+            echo "Englobed secret vars present (values not printed)"
+          fi
       - name: Check localization (en + fr only)
         script: |
           set -euo pipefail
-          chmod +x scripts/check-localization.sh
           scripts/check-localization.sh
-      - name: Unit tests (non-blocking)
-        ignore_failure: true
+      - name: Unit tests (package suites via ci-test.sh)
         script: |
           set -euo pipefail
-          tools/generate-project.sh
-          # Failures must not block the unsigned IPA artefact.
-          xcodebuild test \
-            -project Englobed.xcodeproj \
-            -scheme Englobed \
-            -destination 'platform=tvOS Simulator,name=Apple TV' \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" || true
+          export TESTS_BLOCKING="${TESTS_BLOCKING:-0}"
+          scripts/ci-test.sh
       - name: Build unsigned IPA
         script: |
           set -euo pipefail
-          chmod +x scripts/make-ipa.sh
           scripts/make-ipa.sh
     artifacts:
+      - build/Englobed.ipa
+      - build/version.txt
+      - build/engine-versions.txt
+      - build/test-summary.txt
       - build/*.ipa
       - build/*.xcarchive

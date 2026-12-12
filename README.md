@@ -26,17 +26,48 @@ torrent natif · TestFlight / App Store / fastlane comme livraison.
 ## Build et distribution
 
 - Version minimale tvOS : **`Config/version.xcconfig`** → `TVOS_DEPLOYMENT_TARGET`
-  (**26.0**). Toolchain CI : **Xcode 27+** (exigé par AetherEngine amont).
+  (**26.0**). Toolchain CI : **Xcode 27+** (exigé par AetherEngine 7.82.0).
 - Projet : `tools/generate-project.sh` (XcodeGen).
-- Cohérence SwiftPM / XcodeGen : `python3 -I scripts/verify-static.py` (fail-fast CI).
-- IPA non signée : `scripts/make-ipa.sh` → `build/Englobed-<version>-<build>.ipa`
-  (contrôles Top Shelf + frameworks Aether/libav*).
-- CI : Codemagic workflow `englobed-tvos` (`codemagic.yaml`, `xcode: latest`).
+- Localisation : **en** + **fr** uniquement (`scripts/check-localization.sh`).
+
+### Scripts CI (`scripts/`)
+
+| Script | Rôle |
+| --- | --- |
+| `ci-preflight.sh` | Contrôles offline : pins AetherEngine, XcodeGen, clés Info.plist, interdits Jellyfin sous `TV/`/`Packages/`, avertissement fichiers Swift > 500 lignes |
+| `ci-select-xcode.sh` | Sélection / vérification Xcode non-bêta **majeure ≥ 27** (échec explicite sinon) |
+| `ci-test.sh` | `swift test` sur EnglobeDCore, StremioKit, IPTVKit, TwitchKit (SKIP si package absent) ; ne s’arrête pas au premier échec ; `build/test-summary.txt` |
+| `make-ipa.sh` | Génère le projet, résout les paquets, archive l’IPA, écrit `build/version.txt` + `build/engine-versions.txt`, appelle `verify-ipa.sh` |
+| `verify-ipa.sh` | Contrôle IPA (bundle id, version, MinimumOSVersion, AppleTVOS, Top Shelf, Frameworks Aether*) |
+
+### Variables d’environnement
+
+| Variable | Défaut / usage |
+| --- | --- |
+| `BUNDLE_ID` | `com.englobed.tv` |
+| `HEIGHT_CHANNELS` | Indice optionnel variante Heights (informatif) |
+| `TESTS_BLOCKING` | `0` sur branche → IPA même si un test échoue (avertissement) ; `1` sur tag `v*` |
+| `REQUIRE_SECRETS` | `0` sur branche → secrets absents = avertissement ; `1` sur tag `v*` |
+| `APP_VERSION` / marketing | Sinon `MARKETING_VERSION` dans `Config/version.xcconfig` |
+| `BUILD_NUMBER` | `CFBundleVersion` (Codemagic / compteur git) |
+| `RELEASE_TAG` | Tag `v*` → force le mode release des scripts de test |
+| `TWITCH_CLIENT_ID`, `TMDB_BEARER_TOKEN` | Optionnels ; absents → UI « non configuré » (jamais loggés en clair, longueur seulement) |
+
+### CI de référence et artefacts
+
+- **Référence** : Codemagic `englobed-tvos` (`codemagic.yaml`, `xcode: 27.2`,
+  `mac_mini_m2`) — préflight → tests packages → IPA.
+- **GitHub Actions** : `.github/workflows/build-ipa.yml` sur image officielle
+  **`xcode-27`** (ou `xcode-27-xlarge`) — seules images hébergées listées par
+  [actions/runner-images](https://github.com/actions/runner-images) avec Xcode 27.
+  `workflow_dispatch` + push tags `v*`.
+- Sur branche : tests et secrets **non bloquants** par défaut (IPA produite avec
+  avertissements). Sur tag `v*` : tests verts + secrets requis avant publication
+  de la release.
+- Artefacts : `build/Englobed.ipa`, `build/version.txt`,
+  `build/engine-versions.txt`, `build/test-summary.txt`.
 - Signature sideload : **Signulous** — guide
   [docs/build-codemagic-signulous.md](docs/build-codemagic-signulous.md).
-- Secrets (groupe `englobed`, jamais commités) : `TWITCH_CLIENT_ID`,
-  `TMDB_BEARER_TOKEN`. Absents → UI « non configuré », build OK.
-- Localisation : **en** + **fr** uniquement (`scripts/check-localization.sh`).
 
 **ATS** : `NSAllowsArbitraryLoads` est activé car les playlists IPTV et addons
 Stremio sont des hôtes utilisateur souvent en HTTP. Compromis documenté ici et
@@ -65,6 +96,7 @@ Provenance : [NOTICE.md](NOTICE.md). Copyrights Plozz / Brandon Moore conservés
 **Englobed** is a native **Apple TV (tvOS)** client for **Stremio**, **IPTV**,
 and **Twitch** — a GPL-3.0 fork of Plozz. No media is bundled. Playback uses
 upstream **AetherEngine 7.82.0** via `Packages/AetherEngineFeatures`. Build with
-XcodeGen + `scripts/verify-static.py` + `scripts/make-ipa.sh`; CI on Codemagic;
-sideload via Signulous. See `docs/README.md`. Secrets: `TWITCH_CLIENT_ID`,
-`TMDB_BEARER_TOKEN`. Locales: **en** + **fr** only. Floor: **tvOS 26.0**.
+XcodeGen + `scripts/ci-*.sh` + `scripts/make-ipa.sh`; reference CI on Codemagic
+(`xcode: 27.2`), GitHub Actions on `xcode-27`. Sideload via Signulous. See
+`docs/README.md`. Secrets: `TWITCH_CLIENT_ID`, `TMDB_BEARER_TOKEN`. Locales:
+**en** + **fr** only. Floor: **tvOS 26.0**.
