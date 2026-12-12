@@ -78,66 +78,6 @@ func makeHeroDiscoveryProvider(
     }
 }
 
-/// Maps a `SeerRequestOutcome` to the provider-agnostic `MediaRequestActionResult`
-/// the detail page consumes, translating failure reasons into TV-friendly copy
-/// (with the acting user's name where it clarifies *whose* limit/permission).
-/// `actingName` is the mapped Seerr user, or `nil` when requesting as admin.
-func seerRequestResult(_ outcome: SeerRequestOutcome, actingName: String?) -> MediaRequestActionResult {
-    switch outcome {
-    case let .successElsewhere(message):
-        return .init(confirmation: message)
-    case let .success(status):
-        return .success(status)
-    case let .failure(reason):
-        let who = actingName ?? "This account"
-        switch reason {
-        case .cancelled:
-            return .init()
-        case .signInRequired:
-            return .failure(title: "Sign in again", message: .copy(reason.userMessage))
-        case .noDefaults:
-            return .failure(
-                title: "No Default Server",
-                message: .copy("\(actingName ?? "Your Seerr user") has no default quality profile or server set. Set one in the Seerr web app, then try again.")
-            )
-        case .noPermission:
-            return .failure(
-                title: "Not Allowed",
-                message: .copy("\(who) doesn’t have permission to request this. Check the user’s permissions in Seerr.")
-            )
-        case .quotaExceeded:
-            return .failure(
-                title: "Request Limit Reached",
-                message: .copy("\(who) has reached the request limit. Try again later or adjust the quota in Seerr.")
-            )
-        case .alreadyRequested:
-            return .failure(
-                title: "Already Requested",
-                message: .copy("This title has already been requested.")
-            )
-        case .invalidActingUser:
-            return .failure(
-                title: "Seerr User Not Found",
-                message: .copy("The linked Seerr user no longer exists. Re-link this profile in Settings ▸ Everyone ▸ Seerr.")
-            )
-        case .mappingNeedsRelink:
-            return .failure(
-                title: "Relink Seerr User",
-                message: .copy(reason.userMessage)
-            )
-        case .unreachable:
-            return .failure(
-                title: "Can’t Reach Seerr",
-                message: .copy("Couldn’t reach the Seerr server. Check your connection and try again.")
-            )
-        case let .unknown(message):
-            // `map`, not `?? ""`: with no server message the alert should have no
-            // body at all, rather than an empty one under the title.
-            return .failure(title: "Request Failed", message: message.map { .serverText($0) })
-        }
-    }
-}
-
 /// Builds the Home hero's provider-agnostic Random source fetcher: given a set of
 /// already-resolved library descriptors (selected from Home's loaded catalog), it
 /// fetches randomly sorted pages through each source with bounded concurrency.

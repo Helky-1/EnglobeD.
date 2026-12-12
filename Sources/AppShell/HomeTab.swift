@@ -173,7 +173,8 @@ struct HomeTab: View {
     let isActiveTab: Bool
 
     @State private var path = NavigationPath()
-    @State private var heroRequestFailure: SeerRequestFailure?
+    // Seerr is out of Englobed scope; keep a string slot so the unused alert compiles.
+    @State private var heroRequestFailure: LocalizedStringResource?
     @State private var linkedPlaybackError: AppError?
     @State private var heroRequestConfirmation: LocalizedStringResource?
     /// Handles owned above the tab so tab re-hosting cannot destroy them.
@@ -446,7 +447,7 @@ struct HomeTab: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 if let confirmation = heroRequestConfirmation { Text(confirmation) }
-                else if let failure = heroRequestFailure { Text(failure.userMessage) }
+                else if let failure = heroRequestFailure { Text(failure) }
             }
     }
 
