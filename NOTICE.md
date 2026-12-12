@@ -46,12 +46,12 @@ relink / source-offer / attribution duties below for the embedded FFmpeg librari
 
 | Component | Source (pinned) | License |
 |---|---|---|
-| AetherEngine (media engine; "Plozzigen") | `github.com/superuser404notfound/AetherEngine` **7.82.0** via local `Packages/AetherEngineFeatures` (trait `DolbyVisionFelCurves`) | LGPL-3.0 (upstream also offers an App Store exception — unused for Englobed sideload) |
-| FFmpeg `libav*` (demux / decode / audio bridge / HLS-fMP4 mux) | `github.com/superuser404notfound/FFmpegBuild` **4.1.0** (FFmpeg **n9.1**) | **LGPL-2.1-or-later** |
+| AetherEngine (media engine; "Plozzigen") | `github.com/superuser404notfound/AetherEngine` **7.82.0** (`422784f7f1309129537f307decddb29acb093062`) via local `Packages/AetherEngineFeatures` (trait `DolbyVisionFelCurves`) | LGPL-3.0 (upstream also offers an App Store exception — unused for Englobed sideload) |
+| FFmpeg `libav*` (demux / decode / audio bridge / HLS-fMP4 mux) | `github.com/superuser404notfound/FFmpegBuild` `4.1.0` (FFmpeg **n9.1**) | **LGPL-2.1-or-later** |
 | dav1d 1.5.5 (AV1 software decoder, separate xcframework) | bundled by FFmpegBuild | BSD-2-Clause (permissive) |
 | zimg 3.0.6 (image scaling and color conversion) | bundled by FFmpegBuild | WTFPL |
 | libzvbi 0.2.46 (teletext decoder) | bundled by FFmpegBuild; GPL sources excluded by its build recipe | LGPL-2.0-or-later, conveyed under LGPL-2.1; `ure.c` MIT |
-| libdovi (Dolby Vision RPU parser) | `github.com/superuser404notfound/LibDovi` **2.2.0** | MIT |
+| libdovi (Dolby Vision RPU parser) | `github.com/superuser404notfound/LibDovi` `2.2.0` | MIT |
 
 Englobed's root `Package.swift` declares **`AetherEngineFeatures`** for this stack
 (not a direct AetherEngine URL). FFmpegBuild and LibDovi remain transitive

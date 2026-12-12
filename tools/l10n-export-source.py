@@ -15,21 +15,10 @@ REPO = Path(__file__).resolve().parent.parent
 CATALOG = REPO / "App/Resources/Localizable.xcstrings"
 DEFAULT_SNAPSHOT = REPO / "tools/l10n-source-snapshot.json"
 INFO_CATALOGS = {
+    # Englobed is tvOS-only; iOS InfoPlist prompts were removed with App/PlozziOS.
     "tvOS.NSLocalNetworkUsageDescription": (
         REPO / "App/Resources/InfoPlist.xcstrings",
         "NSLocalNetworkUsageDescription",
-    ),
-    "iOS.NSLocalNetworkUsageDescription": (
-        REPO / "App/PlozziOS/InfoPlist.xcstrings",
-        "NSLocalNetworkUsageDescription",
-    ),
-    "iOS.NSCameraUsageDescription": (
-        REPO / "App/PlozziOS/InfoPlist.xcstrings",
-        "NSCameraUsageDescription",
-    ),
-    "iOS.NSMotionUsageDescription": (
-        REPO / "App/PlozziOS/InfoPlist.xcstrings",
-        "NSMotionUsageDescription",
     ),
 }
 

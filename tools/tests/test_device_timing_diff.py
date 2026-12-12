@@ -47,12 +47,11 @@ class DeviceTimingDiffTests(unittest.TestCase):
         self.assertEqual(aggregate["min"], 1400)
         self.assertEqual(aggregate["max"], 1600)
 
-    def test_both_apps_arm_the_opt_in_stall_probe(self) -> None:
-        # `PLZSTALL=1` is the iOS/tvOS way to capture a real main-actor stall;
-        # both entry points must arm it or a device timing run is blind.
-        for relative in ("App/PlozziOS/PlozziOSApp.swift", "App/Plozz/PlozzApp.swift"):
-            source = (ROOT / relative).read_text()
-            self.assertIn("MainThreadStallProbe.startIfRequested()", source, relative)
+    def test_tvos_app_arms_the_opt_in_stall_probe(self) -> None:
+        # `PLZSTALL=1` captures a real main-actor stall on device. Englobed is
+        # tvOS-only; the Apple TV entry point must arm the probe.
+        source = (ROOT / "App/Plozz/PlozzApp.swift").read_text()
+        self.assertIn("MainThreadStallProbe.startIfRequested()", source)
 
     def test_report_contains_both_apps_and_the_delta(self) -> None:
         apps = {

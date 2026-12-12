@@ -186,7 +186,7 @@ class WorkflowTests(unittest.TestCase):
             "python3 -m unittest discover -s tools/tests -p 'test_xcresult_summary.py'",
             "python3 tools/l10n-sync.py --validate-only",
             "python3 tools/l10n-export-source.py .build/ci-scratch/plozz-l10n-delta.json",
-            "--missing-for nl",
+            "--missing-for fr",
             "--check-snapshot",
         )
         before_artifact = JOBS["guards"].split("- name: Retain preflight diagnostics")[0]

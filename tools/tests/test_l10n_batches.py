@@ -156,8 +156,8 @@ class LocalizationBatchTests(unittest.TestCase):
         self.assertEqual(empty["batches"], [])
         self.assertEqual(empty["unitCount"], 0)
 
-    def test_motion_permission_is_registered_across_the_pipeline(self) -> None:
-        key = "iOS.NSMotionUsageDescription"
+    def test_tvos_permission_is_registered_across_the_pipeline(self) -> None:
+        key = "tvOS.NSLocalNetworkUsageDescription"
         self.assertIn(key, BATCHES.SOURCE.INFO_CATALOGS)
         self.assertEqual(BATCHES.SOURCE.INFO_CATALOGS, BATCHES.IMPORTER.INFO_CATALOGS)
         self.assertEqual(BATCHES.SOURCE.INFO_CATALOGS, BATCHES.ARTIFACTS.INFO_CATALOG_PATHS)

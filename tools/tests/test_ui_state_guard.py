@@ -60,50 +60,10 @@ class UILoadingStateGuardTests(unittest.TestCase):
         """)
         self.assertTrue(guard.check_reserved_geometry(path))
 
-    def test_title_navigation_uses_the_native_zoom_transition(self) -> None:
-        # Upstream restored the artwork zoom transition for title routes. The
-        # resize/bounce it used to cause is prevented by the invariants below:
-        # the detail hero sizes from its own layout and freezes its pull-stretch
-        # while the interactive pop is active, so every title route opts in.
-        for name in [
-            "PlozziOSHomeView.swift",
-            "PlozziOSItemNavigation.swift",
-            "PlozziOSLibraryView.swift",
-            "PlozziOSLibraryRoute.swift",
-        ]:
-            self.assertIn(
-                ".mediaArtworkZoomDestination(",
-                (ROOT / "Sources" / "AppShelliOS" / name).read_text(),
-                f"{name} must opt into the shared artwork zoom transition",
-            )
-        zoom = (ROOT / "Sources" / "CoreUI" / "MediaArtworkZoom.swift").read_text()
-        self.assertIn("navigationTransition(.zoom(sourceID: source.id, in: source.namespace))", zoom)
-        # The detail hero additionally freezes its pull-stretch for the duration of
-        # the native edge back-swipe: the system pan can deliver a small vertical
-        # component to the page's scroll view, which used to bounce the picture.
-        detail = (ROOT / "Sources" / "AppShelliOS" / "PlozziOSItemDetailView.swift").read_text()
-        self.assertIn("PlozziOSInteractivePopObserver(isActive: $isInteractivePopActive)", detail)
-        self.assertIn(".scrollDisabled(isInteractivePopActive)", detail)
-        self.assertIn("guard !isInteractivePopActive else { return }", detail)
-        self.assertIn("guard pullDistance == 0 || isHeroScrollActive else { return }", detail)
-        # A detail hero must size from its own layout. The navigation transition
-        # moves its global x every frame, and using that as "covered width"
-        # re-crops the artwork (the hero visibly resizing on push and back).
-        hero = (ROOT / "Sources/AppShelliOS/PlozziOSHeroViews.swift").read_text()
-        self.assertIn("ignoresGlobalCover: surfaceRole == .detail", hero)
-        self.assertIn("let width = ignoresGlobalCover", hero)
-        self.assertIn("? proxy.size.width", hero)
-        # The Home hero must not swap a visible title/wordmark for a late logo
-        # after enrichment; that reads as clear-text flickering/competing slides.
-        self.assertIn("frozenLogoChoice", hero)
-        self.assertIn("logoReferencesOverride: frozenLogoChoice ? frozenLogoReferences : nil", hero)
-        # A slow horizontal wiggle must not swap the incoming slide between the
-        # previous/next item while the finger is still down.
-        home = (ROOT / "Sources/AppShelliOS/PlozziOSHomeView.swift").read_text()
-        self.assertIn("if swipeTarget == nil,", home)
-        self.assertIn("swipeTarget = SwipeTarget(id: neighbor.id, forward: forward)", home)
-        # The production detail page must not prefetch the opening season's
-        # episodes during the push; the rail loads when it is shown (upstream).
+    def test_detail_open_does_not_prefetch_opening_season(self) -> None:
+        # Englobed is tvOS-only; the iOS artwork-zoom / interactive-pop shell is
+        # gone. Keep the shared detail-open invariant: do not prefetch the
+        # opening season during push — the rail loads when it is shown.
         environment = (ROOT / "Sources/FeatureHomeCore/DetailOpenEnvironment.swift").read_text()
         self.assertIn("prefetchesOpeningSeason: false", environment)
         view_model = (ROOT / "Sources/FeatureHomeCore/ItemDetailViewModel.swift").read_text()
