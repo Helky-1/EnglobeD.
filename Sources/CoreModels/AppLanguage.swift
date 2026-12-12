@@ -87,45 +87,9 @@ public enum AppLanguage: Hashable, Sendable, Identifiable {
     ///
     /// Adding a language: translate it, check it against the pseudolocalization
     /// pass, then add its tag here.
+    /// Englobed ships English (source) + French only for now.
     public static let releaseReady: [String] = [
-        "ar",
-        "bg",
-        "bn",
-        "ca",
-        "cs",
-        "da",
-        "de",
-        "el",
-        "es",
-        "fa",
-        "fi",
         "fr",
-        "he",
-        "hi",
-        "hr",
-        "hu",
-        "id",
-        "it",
-        "ja",
-        "ko",
-        "ms",
-        "nb",
-        "nl",
-        "pl",
-        "pt-BR",
-        "ro",
-        "ru",
-        "sk",
-        "sl",
-        "sr-Latn",
-        "sv",
-        "th",
-        "tr",
-        "uk",
-        "ur",
-        "vi",
-        "zh-Hans",
-        "zh-Hant",
     ]
 
     /// Every language the picker should show: `.system` plus the release-ready
