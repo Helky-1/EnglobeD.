@@ -233,3 +233,13 @@ reference/
 2. Persisted library rows with `jellyfin` / `plex` / … strings fail decode until cleared.
 3. Info.plist / Bonjour / secret-key placeholders still name removed services.
 4. Engine adapter still compiles against fork-only APIs listed in the migration doc.
+
+## Residual legacy strings (post-engine pass)
+
+Static `verify-static.py` is OK. Grep still finds **Plex / Trakt / Simkl** identifiers in
+`FeatureProfiles` (PIN reuse / Home user photo helpers) and some comments/fixtures.
+These are compile-time leftovers from the earlier gutting waves, not live Englobed
+chrome tabs. Track for a later scrub; do not treat as a restored provider.
+
+`tools/disc-menu-lab` now depends on `Packages/AetherEngineFeatures` (no brandomoore pin).
+

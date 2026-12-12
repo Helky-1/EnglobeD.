@@ -180,7 +180,6 @@ targets:
         OpenSubtitlesAPIKey: "$(OPENSUBTITLES_API_KEY)"
         # Public client ID for secretless PKCE/device-code OAuth.
         # Config/Secrets.local.xcconfig supplies the registration-specific value.
-        TraktClientID: "$(TRAKT_CLIENT_ID)"
         WetrakrClientID: "$(WETRAKR_CLIENT_ID)"
         # MyAnimeList client ID for anime tracking (device-code OAuth). Substituted
         # from MAL_CLIENT_ID build setting (gitignored Config/Secrets.local.xcconfig).
@@ -191,15 +190,11 @@ targets:
         TwitchClientID: "$(TWITCH_CLIENT_ID)"
         OMDBAPIKey: "$(OMDB_API_KEY)"
         TMDBBearerToken: "$(TMDB_BEARER_TOKEN)"
-        # Simkl client ID for watch tracking. Register at simkl.com/apps.
-        # No client secret: Simkl's rules forbid embedding one in code that ships
         # to a device, and the PIN flow Plozz uses never needs it.
-        SimklClientID: "$(SIMKL_CLIENT_ID)"
         # AniList client ID/secret for anime tracking (authorization code grant).
         AniListClientID: "$(ANILIST_CLIENT_ID)"
         AniListClientSecret: "$(ANILIST_CLIENT_SECRET)"
         # Last.fm music scrobbling. The API key + shared secret sign every call
-        # on-device (unlike secretless Trakt/Simkl authentication) so the
         # TV can run the no-typing desktop-auth poll flow. Substituted from
         # LASTFM_API_KEY / LASTFM_SHARED_SECRET (gitignored
         # Config/Secrets.local.xcconfig). Empty by default, which disables
