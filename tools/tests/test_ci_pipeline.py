@@ -146,9 +146,10 @@ def run_block(source: str) -> str:
 class WorkflowTests(unittest.TestCase):
     def test_existing_triggers_permissions_and_concurrency_are_preserved(self):
         self.assertIn(
-            "on:\n  push:\n    branches: [ main ]\n  pull_request:\n  workflow_dispatch:",
+            "on:\n  push:\n    branches: [ main ]\n  workflow_dispatch:",
             WORKFLOW,
         )
+        self.assertNotIn("\n  pull_request:\n", WORKFLOW)
         self.assertIn("permissions:\n  contents: read", WORKFLOW)
         self.assertIn(
             "concurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true", WORKFLOW
