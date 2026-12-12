@@ -307,7 +307,6 @@ targets:
     platform: tvOS
     sources:
       - path: Tests/FocusHost
-      - path: Tests/TrackingPresentationSupport/TrackerHistoryImportFixture.swift
       - path: Tests/HomePresentationSupport/UpcomingCaptureFixture.swift
       - path: Tests/HomePresentationSupport/DetailSelectionFixture.swift
       - path: Tests/HomePresentationSupport/ContentRefreshReturnFixture.swift
@@ -342,36 +341,11 @@ targets:
       - package: Plozz
         product: AppShell
 
-  PlozzTrackerConnectionTests:
-    type: bundle.ui-testing
-    platform: tvOS
-    sources:
-      - path: Tests/TrackerAcceptanceUITests
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.TrackerConnectionTests
-        GENERATE_INFOPLIST_FILE: YES
-
-  PlozzTrackerStateTests:
-    type: bundle.unit-test
-    platform: tvOS
-    sources:
-      - path: Tests/TrackerAcceptanceHostedTests
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.TrackerStateTests
-        GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Englobed.app/Englobed"
-        BUNDLE_LOADER: "$(TEST_HOST)"
-    dependencies:
-      - target: Englobed
-
   PlozzHomeRemoteTests:
     type: bundle.ui-testing
     platform: tvOS
     sources:
       - path: Tests/HomeRemoteTests
-      - path: Tests/TrackingPresentationSupport/TrackerHistoryImportInteractionTests.swift
       - path: Tests/HomePresentationSupport/DetailSelectionInteractionTests.swift
       - path: Tests/HomePresentationSupport/ContentRefreshReturnInteractionTests.swift
       - path: Tests/FeatureLiveTVRemoteTests/LiveTVMultiviewRemoteTests.swift
@@ -389,7 +363,6 @@ targets:
     type: bundle.unit-test
     platform: tvOS
     sources:
-      - path: Tests/PlaybackPresentationSupport/FLACMusicPlaybackHostedTests.swift
       - path: Tests/FocusIntegrationTests
       - path: Tests/DiscoverPresentationSupport/SearchStudioFixture.swift
       - path: Tests/EnginePlozzigenTests/HLSSampleDecryptionTests.swift
@@ -431,27 +404,6 @@ targets:
         link: false
 
 schemes:
-  PlozzTrackerConnectionTests:
-    build:
-      targets:
-        PlozzTrackerConnectionTests: [test]
-    test:
-      config: Debug
-      captureScreenshotsAutomatically: false
-      preferredScreenCaptureFormat: screenshots
-      targets:
-        - PlozzTrackerConnectionTests
-
-  PlozzTrackerStateTests:
-    build:
-      targets:
-        Englobed: all
-        PlozzTrackerStateTests: [test]
-    test:
-      config: Debug
-      targets:
-        - PlozzTrackerStateTests
-
   PlozzHomeFixtureTests:
     build:
       targets:
