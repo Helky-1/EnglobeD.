@@ -13,17 +13,11 @@ let package = Package(
     targets: [
         .target(
             name: "EnglobeDCore",
-            dependencies: [],
-            swiftSettings: [
-                .unsafeFlags(["-strict-concurrency=complete"]),
-            ]
+            dependencies: []
         ),
         .testTarget(
             name: "EnglobeDCoreTests",
-            dependencies: ["EnglobeDCore"],
-            swiftSettings: [
-                .unsafeFlags(["-strict-concurrency=complete"]),
-            ]
+            dependencies: ["EnglobeDCore"]
         ),
     ],
     swiftLanguageModes: [.v5]

@@ -688,11 +688,11 @@ public struct RootView: View {
                         .transition(.opacity)
                 } else if showsMarkerPreview, !appState.profilesModel.activeProfile.isKids {
                     markerPreview
-                } else if appState.isPresentingEnglobedOnboarding {
+                } else if appState.englobedOnboarding.isPresented {
                     EnglobedOnboardingView(
                         state: Binding(
-                            get: { appState.englobedOnboardingState },
-                            set: { appState.englobedOnboardingState = $0 }
+                            get: { appState.englobedOnboarding.state },
+                            set: { appState.englobedOnboarding.state = $0 }
                         ),
                         deviceID: appState.accountsProviders.deviceID,
                         stremioAuthKey: appState.accountsProviders.accounts

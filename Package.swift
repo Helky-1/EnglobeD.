@@ -46,11 +46,11 @@ let package = Package(
         .library(name: "FeatureStremio", targets: ["FeatureStremio"]),
         .library(name: "FeatureTwitchCore", targets: ["FeatureTwitchCore"]),
         .library(name: "FeatureTwitch", targets: ["FeatureTwitch"]),
+        .library(name: "EnglobeDCore", targets: ["EnglobeDCore"]),
     ],
     dependencies: [
         .package(path: "Packages/StremioKit"),
         .package(path: "Packages/TwitchKit"),
-        .package(path: "Packages/EnglobeDCore"),
         // AetherEngine — production media player engine for Apple platforms.
         // Consumed via local Packages/AetherEngineFeatures, which pins upstream
         // superuser404notfound/AetherEngine exact 7.82.0 with DolbyVisionFelCurves.
@@ -60,6 +60,17 @@ let package = Package(
             ],
     targets: [
         // MARK: Core
+        // Pure Englobed source-setup flow (also buildable via
+        // `swift test --package-path Packages/EnglobeDCore`).
+        .target(
+            name: "EnglobeDCore",
+            path: "Packages/EnglobeDCore/Sources/EnglobeDCore"
+        ),
+        .testTarget(
+            name: "EnglobeDCoreTests",
+            dependencies: ["EnglobeDCore"],
+            path: "Packages/EnglobeDCore/Tests/EnglobeDCoreTests"
+        ),
         .target(
             name: "CoreModels",
             swiftSettings: [
@@ -471,7 +482,7 @@ let package = Package(
                 "FeatureProfiles",
                 "FeatureWatchlistCore",
                 "TopShelfKit",
-                .product(name: "EnglobeDCore", package: "EnglobeDCore"),
+                "EnglobeDCore",
                 .product(name: "TwitchKit", package: "TwitchKit"),
             ]
         ),

@@ -6,7 +6,6 @@ import CoreModels
 import CoreNetworking
 import CoreSecureStore
 import CoreUI
-import EnglobeDCore
 import FeatureAuth
 import FeatureDiscovery
 import FeatureDiscoveryCore
@@ -60,10 +59,7 @@ public final class AppState {
 
     /// Englobed post–Stremio source setup (welcome → addons → IPTV → Twitch).
     /// Device-scoped; account switch does not clear the completion flag.
-    @ObservationIgnored private let englobedOnboardingStore = OnboardingCompletedStore()
-    @ObservationIgnored private var justSignedInForEnglobedOnboarding = false
-    public var isPresentingEnglobedOnboarding = false
-    public var englobedOnboardingState = OnboardingState()
+    public let englobedOnboarding = EnglobedOnboardingController()
 
     var isConnectingFirstProfileSource: Bool {
         guard let firstProfileSource else { return false }
@@ -1111,7 +1107,7 @@ public final class AppState {
         }
         prepareMediaAliasLedger()
         startCloudSyncIfEnabled()
-        migrateEnglobedOnboardingIfNeeded()
+        englobedOnboarding.migrateIfNeeded(isSignedIn: hasStremioAccount)
         evaluateEnglobedOnboardingPresentation()
     }
 
@@ -1120,46 +1116,29 @@ public final class AppState {
         accountsProviders.accounts.contains { $0.server.provider == .stremio }
     }
 
-    /// Silent migration: already-signed-in installs never see the new wizard.
-    /// Skipped when this session just completed Stremio sign-in — that user must
-    /// see the wizard, and writing the flag early would suppress it.
-    public func migrateEnglobedOnboardingIfNeeded() {
-        guard !justSignedInForEnglobedOnboarding else { return }
-        _ = englobedOnboardingStore.migrateIfNeeded(isSignedIn: hasStremioAccount)
-    }
-
     /// Call after a successful Stremio sign-in from the connection screen.
     public func noteEnglobedStremioSignIn() {
-        justSignedInForEnglobedOnboarding = true
+        englobedOnboarding.noteStremioSignIn()
         evaluateEnglobedOnboardingPresentation()
     }
 
     public func evaluateEnglobedOnboardingPresentation() {
-        if !justSignedInForEnglobedOnboarding {
-            migrateEnglobedOnboardingIfNeeded()
-        }
-        guard case .ready = state else { return }
-        let should = OnboardingGate.shouldPresent(
+        englobedOnboarding.evaluate(
             isSignedIn: hasStremioAccount,
-            completedFlag: englobedOnboardingStore.isCompleted,
-            justSignedIn: justSignedInForEnglobedOnboarding
+            sessionIsReady: {
+                if case .ready = state { return true }
+                return false
+            }()
         )
-        if should, !isPresentingEnglobedOnboarding {
-            englobedOnboardingState = OnboardingFlow.reset()
-            isPresentingEnglobedOnboarding = true
-        }
     }
 
     /// Settings → "Review setup": reset wizard progress only (keep accounts / IPTV).
     public func reviewEnglobedOnboarding() {
-        englobedOnboardingState = OnboardingFlow.reset()
-        isPresentingEnglobedOnboarding = true
+        englobedOnboarding.review()
     }
 
     public func completeEnglobedOnboarding() {
-        englobedOnboardingStore.setCompleted(true)
-        justSignedInForEnglobedOnboarding = false
-        isPresentingEnglobedOnboarding = false
+        englobedOnboarding.complete()
     }
 
     /// Persist an IPTV account from Englobed setup without re-entering the
