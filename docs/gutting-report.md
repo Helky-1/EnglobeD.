@@ -241,5 +241,6 @@ Static `verify-static.py` is OK. Grep still finds **Plex / Trakt / Simkl** ident
 These are compile-time leftovers from the earlier gutting waves, not live Englobed
 chrome tabs. Track for a later scrub; do not treat as a restored provider.
 
-`tools/disc-menu-lab` now depends on `Packages/AetherEngineFeatures` (no brandomoore pin).
+`tools/disc-menu-lab` and the BD-J/disc runtime helpers were removed in cleanup
+Phase 2 (out of Englobed scope; not used by kept CI).
 

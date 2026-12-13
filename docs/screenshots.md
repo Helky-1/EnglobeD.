@@ -19,8 +19,8 @@ conservés).
 4. Déposer sous `docs/assets/screenshots/` et mettre à jour la provenance si
    la capture est publiée.
 
-Outils historiques : `tools/readme-shots.sh` (sortie
-`docs/assets/screenshots/`). Adapter les cibles à tvOS pendant la migration.
+Captures manuelles ou via le simulateur/device ; les anciens scripts
+`readme-shots` / App Store shots ont été retirés (hors périmètre Englobed).
 
 ## Publication
 
