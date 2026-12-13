@@ -20,7 +20,7 @@ enum HDRDisplayMode: Equatable {
     case hlg
     case dolbyVision
 
-    /// Classifies a source from its declared range tokens. Mirrors Jellyfin's
+    /// Classifies a source from its declared range tokens. Mirrors legacy media server's
     /// `VideoRangeType` vocabulary (`DOVI`, `DOVIWithHDR10`, `DOVIWithSDR`,
     /// `DOVIWithHLG`, `HDR10`, `HLG`) with `colorTransfer`/`videoRange` as a
     /// fallback. Any Dolby Vision profile maps to `.dolbyVision` so the panel is

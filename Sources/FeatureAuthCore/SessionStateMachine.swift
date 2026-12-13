@@ -177,7 +177,7 @@ public struct SessionStateMachine: Sendable {
              (.onboarding(.authenticating, _), .plexUserSelectionRequired):
             return .onboarding(.selectPlexUser, canReturnToApp: true)
         // One or more accounts were persisted — show the "choose your libraries"
-        // step. Plex can resolve directly from the provider picker; Jellyfin
+        // step. Plex can resolve directly from the provider picker; legacy media server
         // arrives from its dedicated authentication page.
         case (.onboarding(.selectingServer, _), .librarySelectionRequired),
              (.onboarding(.authenticating, _), .librarySelectionRequired),
@@ -193,7 +193,7 @@ public struct SessionStateMachine: Sendable {
         // First-ever account on a fresh install: detour through the one-time
         // profile confirm step before entering the app. There is now ≥1 account
         // behind it, so `canReturnToApp` is true. Reachable straight from auth
-        // (Jellyfin, or Plex with <2 Home users) or after the Plex-user pick.
+        // (legacy media server, or Plex with <2 Home users) or after the Plex-user pick.
         case (.onboarding(.authenticating, _), .accountAuthenticatedNeedsProfile),
              (.onboarding(.selectPlexUser, _), .accountAuthenticatedNeedsProfile):
             return .onboarding(.confirmProfile, canReturnToApp: true)

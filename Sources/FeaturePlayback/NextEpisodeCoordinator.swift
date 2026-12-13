@@ -37,15 +37,15 @@ extension NextEpisodeCoordinatorHost {
 
 /// Owns the fast-hand-off next-episode machinery extracted from
 /// ``PlayerViewModel``: the one-shot next-episode prefetch (eager for
-/// idempotent providers, windowed for Jellyfin), the spoiler-aware Up Next card,
+/// idempotent providers, windowed for legacy media server), the spoiler-aware Up Next card,
 /// and the single bring-up first-frame gate.
 ///
 /// The fragile semantics this type preserves exactly:
 /// - **The prefetch is one-shot** (`didStartNextEpisodePrefetch`): a failure
-///   never re-arms, so a marker-less Jellyfin server can't re-POST every
+///   never re-arms, so a marker-less legacy media server server can't re-POST every
 ///   progress tick and orphan a freshly minted session.
 /// - **A cancelled-after-resolve prefetch releases its session** so a back-out
-///   never orphans a Jellyfin play/transcode session.
+///   never orphans a legacy media server play/transcode session.
 /// - **`awaitingFirstFrame` holds the bring-up spinner** until the engine is
 ///   genuinely presenting moving frames (one continuous tap → first-frame
 ///   indicator), and clears immediately when the engine is already presenting.
@@ -64,7 +64,7 @@ final class NextEpisodeCoordinator {
     /// A resolved, engine-routed playback for the NEXT episode, prefetched during
     /// this episode so the hand-off is near-instant. Handed to the incoming
     /// player via ``consumePrefetchedNext(matching:)``; released on teardown if
-    /// the viewer backs out without advancing (so a Jellyfin session isn't
+    /// the viewer backs out without advancing (so a legacy media server session isn't
     /// orphaned).
     private(set) var prefetchedNext: PlayerViewModel.PrefetchedPlayback?
 
@@ -85,7 +85,7 @@ final class NextEpisodeCoordinator {
     @ObservationIgnored private var lastUpNextDiagAt = Date.distantPast
 
     /// How long before the end to prefetch the next episode when the provider's
-    /// `playbackInfo` is NOT idempotent (Jellyfin) and we are not already
+    /// `playbackInfo` is NOT idempotent (legacy media server) and we are not already
     /// in terminal credits. An early manual offer must not mint a session.
     static let windowedNextPrefetchLeadTime: TimeInterval = 90
 
@@ -111,7 +111,7 @@ final class NextEpisodeCoordinator {
     /// caches it in ``prefetchedNext``. Fires at most once. Best-effort: a failure
     /// just means the hand-off resolves normally (no regression). The eager path
     /// (idempotent providers) calls this from the neighbor resolve; the windowed
-    /// path (Jellyfin) calls it from ``maybeStartWindowedNextPrefetch()``.
+    /// path (legacy media server) calls it from ``maybeStartWindowedNextPrefetch()``.
     func startNextEpisodePrefetch(trigger: String) {
         guard let host, let next = host.nextEpisodeCandidate,
               host.upNextProvider.kind != .stremio,
@@ -133,7 +133,7 @@ final class NextEpisodeCoordinator {
             } catch {
                 // One-shot: a failed prefetch does NOT re-arm. Re-arming would let
                 // maybeStartWindowedNextPrefetch re-POST every progress tick and
-                // orphan a Jellyfin session that was minted just before the
+                // orphan a legacy media server session that was minted just before the
                 // failure. The hand-off then resolves normally (no regression).
                 HandoffDiagnostics.emit("prefetch FAILED next=\(next.id) took=\(HandoffDiagnostics.ms(prefetchStart)) (hand-off will resolve normally)")
                 PlozzLog.playback.debug("Next-episode prefetch failed (non-fatal)")
@@ -204,7 +204,7 @@ final class NextEpisodeCoordinator {
         return resolved
     }
 
-    /// Starts the next-episode prefetch for a NON-idempotent provider (Jellyfin)
+    /// Starts the next-episode prefetch for a NON-idempotent provider (legacy media server)
     /// once the hand-off window has opened — terminal credits or the last
     /// ``windowedNextPrefetchLeadTime`` seconds. Keeps the minted session fresh.
     /// Called on the progress cadence and when neighbor resolution completes.
@@ -302,7 +302,7 @@ final class NextEpisodeCoordinator {
     }
 
     /// Releases a prefetched-but-unadopted server session so a back-out doesn't
-    /// orphan a Jellyfin play/transcode session. A no-op for idempotent providers
+    /// orphan a legacy media server play/transcode session. A no-op for idempotent providers
     /// (Plex/SMB create no server-side state). Best-effort.
     private func releasePrefetchedSession(_ request: PlaybackRequest) async {
         HandoffDiagnostics.emit(

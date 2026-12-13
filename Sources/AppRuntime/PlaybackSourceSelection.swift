@@ -73,7 +73,7 @@ public enum PlaybackSourceSelection {
         // rewrites `id` while KEEPING `kind`, which is how an item ends up
         // labelled `episode` while carrying the series' ratingKey. Playback then
         // asks the provider for a container id and gets notFound (Plex) or a 500
-        // (Jellyfin), surfacing as "Can't play this right now" for a title the
+        // (legacy media server), surfacing as "Can't play this right now" for a title the
         // user owns. `MediaItemMerger` already applies this same filter; the
         // playback path has to as well, since it unions in fresh identity refs.
         unioned = MediaSourceRef.retainingKindCompatible(
@@ -121,7 +121,7 @@ public enum PlaybackSourceSelection {
         // Short-circuiting on "the origin works" silently defeated the closest-
         // server guarantee for every row play. A Continue Watching card carries
         // whichever server's resume state won the merge, which for a shared title
-        // can be a remote/Tailscale Jellyfin; because that source was perfectly
+        // can be a remote/Tailscale legacy media server; because that source was perfectly
         // playable, the local Plex copy was never even considered. Reported as
         // "it plays my sister's server instead of mine".
         //

@@ -1,7 +1,7 @@
 import Foundation
 import CoreModels
 
-/// Discovers Jellyfin servers on the local network.
+/// Discovers legacy media server servers on the local network.
 ///
 /// Declared in its own (portable) file so view-models can depend on the
 /// abstraction without importing the `Network`-based implementation.

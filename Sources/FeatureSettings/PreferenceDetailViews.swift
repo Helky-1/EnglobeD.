@@ -448,7 +448,7 @@ struct PlaybackDetailView: View {
     /// device language for everything else").
     @Bindable var audioPolicy: AudioPolicyModel
     /// Whether the active profile has a server that can download subtitles
-    /// (Jellyfin or Plex). SDH selection is independent of this capability.
+    /// (legacy media server or Plex). SDH selection is independent of this capability.
     var canDownloadSubtitles: Bool = true
     var subtitleProfileID: String?
     var section: PlaybackSettingsSection = .playback

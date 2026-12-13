@@ -4,9 +4,9 @@ import Foundation
 //
 // A provider-agnostic representation of a track's lyrics. Supported servers map to
 // this single shape so the Now Playing UI never has to know whether the words
-// came from Jellyfin/Emby's JSON `LyricDto` or a Plex `.lrc` sidecar stream:
+// came from legacy media server/Emby's JSON `LyricDto` or a Plex `.lrc` sidecar stream:
 //
-//  * Jellyfin returns timestamped lines (ticks) or plain text via
+//  * legacy media server returns timestamped lines (ticks) or plain text via
 //    `GET /Audio/{id}/Lyrics`.
 //  * Plex exposes a `streamType == 4` lyrics stream whose key fetches an `.lrc`
 //    (or plain text) file.
@@ -29,7 +29,7 @@ public struct LyricLine: Codable, Hashable, Sendable {
 }
 
 /// Where a track's lyrics came from, surfaced as a small attribution badge on
-/// the Now Playing lyrics panel. Jellyfin, Emby and Plex supply server lyrics;
+/// the Now Playing lyrics panel. legacy media server, Emby and Plex supply server lyrics;
 /// `lrclib` is the keyless public fallback used when the server has none.
 public enum LyricsSource: String, Codable, Hashable, Sendable {
     /// Retired managed-server lyrics attribution; kept for persisted payloads.

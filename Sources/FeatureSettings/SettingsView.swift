@@ -363,7 +363,7 @@ public struct SettingsView: View {
             Button("Sign Out", role: .destructive, action: onSignOutAll)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes every Plex and Jellyfin sign-in on this Apple TV. You'll need to sign in again.")
+            Text("This removes every media-server sign-in on this Apple TV. You'll need to sign in again.")
         }
     }
 

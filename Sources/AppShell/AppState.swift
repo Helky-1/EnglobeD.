@@ -334,7 +334,7 @@ public final class AppState {
 
     /// When a multi-server Plex sign-in needs a Home-user pick, the chosen
     /// binding is applied to every one of these newly-added Plex accounts (they
-    /// share the same Home users). Empty for single-account / Jellyfin adds.
+    /// share the same Home users). Empty for single-account / legacy media server adds.
     private var pendingPlexUserApplyToAccountIDs: [String] = []
 
     /// Provider-agnostic external-ratings enrichment (IMDb/RT/Metacritic via
@@ -1046,7 +1046,7 @@ public final class AppState {
         #endif
     }
 
-    /// Registers the providers this build links. Jellyfin/Emby/Plex are each a
+    /// Registers the providers this build links. legacy media server/Emby/Plex are each a
     /// single `register(kind, …)` line; the media-share provider is registered
     /// by the runtime, which owns the transport composition and coordinator.
     private static func makeDefaultRegistry(
@@ -1259,7 +1259,7 @@ public final class AppState {
     /// was `.ready`. `serverSelected` is intentionally illegal from `.ready`, so
     /// the reducer ignored it and the button did exactly nothing. Enter the
     /// add-account state first, then jump straight to credentials for
-    /// Jellyfin/Emby. Plex stays on the provider step, seeded to `.stremio`, because
+    /// legacy media server/Emby. Plex stays on the provider step, seeded to `.stremio`, because
     /// its account link flow resolves the server after authentication.
     public func beginAddingUser(on server: MediaServer) {
         pendingAdditionalUser = (

@@ -71,7 +71,7 @@ public enum ServerURLNormalizer {
     /// Rules:
     ///  * adds a scheme (`http://`) when none is present;
     ///  * defaults to `defaultPort` for scheme-less `http` hosts with no explicit
-    ///    port (e.g. Jellyfin's `8096`, Overseerr/Jellyseerr's `5055`);
+    ///    port (e.g. legacy media server's `8096`, Overseerr/Jellyseerr's `5055`);
     ///  * strips trailing slashes;
     ///  * returns `nil` for input that can't form a valid host.
     ///

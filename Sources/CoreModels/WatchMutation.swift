@@ -8,7 +8,7 @@ import Foundation
 public struct WatchMutationTarget: Codable, Hashable, Sendable {
     /// The owning `Account.id`.
     public var accountID: String
-    /// This server's local id for the title (Jellyfin item id / Plex ratingKey).
+    /// This server's local id for the title (legacy media server item id / Plex ratingKey).
     public var itemID: String
     /// The backend kind, for diagnostics / future per-backend routing. Optional
     /// because not every enqueue site knows it.

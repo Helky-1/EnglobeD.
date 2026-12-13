@@ -39,7 +39,7 @@ public struct AggregatedLibrarySource: Sendable {
 
 /// A lightweight `MediaProvider` wrapper that pages several containers as one
 /// grid and collapses the same title (a movie that lives on both a Plex and a
-/// Jellyfin server) into one card — the Library-browse counterpart to the
+/// legacy media server server) into one card — the Library-browse counterpart to the
 /// Home-row de-duplication, sharing the exact same identity/merge core so a title
 /// appears **once** wherever it is browsed (criterion 1).
 ///

@@ -139,8 +139,8 @@ public enum AppError: Error, Equatable, Sendable {
         case .quickConnectUnavailable:
             return LocalizedStringResource(
                 "error.quickConnectUnavailable",
-                defaultValue: "Quick Connect is turned off on this server. Enable it in the Jellyfin dashboard.",
-                comment: "Shown when Jellyfin's Quick Connect sign-in feature is disabled server-side."
+                defaultValue: "Quick Connect is turned off on this server. Enable it in the server dashboard.",
+                comment: "Shown when a server's Quick Connect sign-in feature is disabled server-side."
             )
         case .quickConnectExpired:
             return LocalizedStringResource(

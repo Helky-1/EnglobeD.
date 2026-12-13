@@ -22,7 +22,7 @@ public struct ProfilePhotoCandidate: Identifiable, Hashable, Sendable {
     public var id: String { sourceTag }
     /// The provider's display name.
     public let providerLabel: String
-    /// Where this photo comes from, e.g. "Mom on Allie's Jellyfin".
+    /// Where this photo comes from, e.g. "Mom on Allie's legacy media server".
     public let detailLabel: String
     /// The borrowable image.
     public let imageURL: URL

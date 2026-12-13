@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Optional music capability (additive, non-breaking)
 //
 // `MusicProvider` is a *separate, optional* capability protocol. It does NOT
-// extend or modify `MediaProvider`. Jellyfin/Emby, Plex and Subsonic opt in;
+// extend or modify `MediaProvider`. legacy media server/Emby, Plex and Subsonic opt in;
 // other media sources need not implement music.
 //
 // A provider gains music support by opting in *in its own module*:

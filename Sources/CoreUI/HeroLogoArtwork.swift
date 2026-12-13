@@ -63,7 +63,7 @@ public enum HeroLogoPresentationPolicy: Sendable, Equatable {
 /// a plain text title when no logo can be found.
 ///
 /// Resolution order:
-///   1. `primaryURL` — the provider's own `Logo` image (e.g. Jellyfin).
+///   1. `primaryURL` — the provider's own `Logo` image (e.g. legacy media server).
 ///   2. `asyncFallbackURL` — a TMDb logo lookup, used only when the provider has
 ///      no usable logo.
 ///   3. `textFallback` — the caller's styled title `Text`, retained when no logo

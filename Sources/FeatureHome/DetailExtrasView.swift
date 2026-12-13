@@ -9,7 +9,7 @@ import UIKit
 
 /// The lower-detail metadata block: cast row, plus a studios/tags information
 /// strip. Shown beneath the hero on movie and series detail pages so the rich
-/// metadata Jellyfin already holds (and the web client shows) is finally
+/// metadata legacy media server already holds (and the web client shows) is finally
 /// surfaced on tvOS — most valuable for anime, where voice cast, studios and
 /// tags are the defining metadata.
 struct DetailExtrasView: View {
@@ -231,7 +231,7 @@ private struct InfoChipsRow: View {
 }
 
 /// The studios strip. Resolves a TMDb company logo per studio name (works for
-/// both Jellyfin and Plex, neither of which serves studio logos reliably), and
+/// both legacy media server and Plex, neither of which serves studio logos reliably), and
 /// renders studios that have a logo first — as logo chips — followed by the
 /// remaining studios as plain text chips. Falls back to text for every studio
 /// when the TMDb token is absent or no logo is found.

@@ -2,7 +2,7 @@ import Foundation
 
 /// Online-trailer marking for `MediaItem`.
 ///
-/// Local trailers (Jellyfin local trailer files, Plex local extras) are ordinary
+/// Local trailers (legacy media server local trailer files, Plex local extras) are ordinary
 /// `MediaItem`s that resolve through their owning provider's `playbackInfo(for:)`.
 /// *Online* trailers have no backing server item — they carry a YouTube video id
 /// from server metadata or an authorized metadata service and open in YouTube.
@@ -106,7 +106,7 @@ public extension MediaItem {
 
     /// Builds an external trailer item from a full YouTube URL, or `nil`
     /// when the URL isn't a recognizable YouTube link. This is how *server*
-    /// remote trailers (Jellyfin `RemoteTrailers`, Plex remote extras) become
+    /// remote trailers (legacy media server `RemoteTrailers`, Plex remote extras) become
     /// links: the server hands us a YouTube watch URL resolved by its metadata source.
     static func youTubeTrailer(
         fromURL urlString: String,

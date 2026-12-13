@@ -5,7 +5,7 @@ import Foundation
 /// item's original file.
 ///
 /// This is the fallback for titles whose server has no pre-generated previews
-/// (no Plex BIF index, no Jellyfin trickplay), so a server can leave preview
+/// (no Plex BIF index, no legacy media server trickplay), so a server can leave preview
 /// generation off and save the disk space. Each still is keyframe-snapped and
 /// costs a small ranged read of the source, so it is only used when the server
 /// offers nothing better. Implementations live with the on-device decoder

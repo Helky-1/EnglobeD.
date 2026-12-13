@@ -47,7 +47,7 @@ public enum DisplayTransitionKind: Sendable, Equatable {
 ///   * a **no-settle fallback** clears the veil if no settle signal ever arrives;
 ///   * an absolute **safety cap** clears it no matter what.
 ///
-/// Provider-agnostic: it keys off display events, not Plex/Jellyfin specifics.
+/// Provider-agnostic: it keys off display events, not Plex/legacy media server specifics.
 @MainActor
 @Observable
 public final class DisplayVeilModel {

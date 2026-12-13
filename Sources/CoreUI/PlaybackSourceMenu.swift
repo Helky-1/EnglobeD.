@@ -349,7 +349,7 @@ struct PlaybackSourceMenuPanel: View {
                 destination: .servers
             ) {
                 // Carry the active server's provider brand up to the summary row
-                // so the collapsed menu already says "this is a Jellyfin server"
+                // so the collapsed menu already says "this is a legacy media server server"
                 // — the same mark you'd see one level deeper in the list.
                 if let provider = selectedSource?.providerKind {
                     ProviderBrandMark(

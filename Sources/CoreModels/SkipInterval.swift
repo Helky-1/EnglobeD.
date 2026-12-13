@@ -5,7 +5,7 @@ import Foundation
 /// `gobackward.N`) so the in-player glyph always reflects the active setting.
 ///
 /// Presets mirror the values widely used across streaming apps (Plex, Infuse,
-/// YouTube, Swiftfin, Jellyfin Web) — covering quick-step (5 s), standard
+/// YouTube, Swiftfin, legacy media server Web) — covering quick-step (5 s), standard
 /// (10 s), moderate (15 / 30 s) and long-skip (60 s) use cases.
 public enum SkipInterval: Int, Codable, CaseIterable, Hashable, Sendable {
     case one = 1

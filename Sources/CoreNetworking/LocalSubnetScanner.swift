@@ -5,14 +5,14 @@ import Darwin
 
 /// Enumerates host addresses on the device's local IPv4 LAN subnet(s), for
 /// features that need to probe every nearby host over TCP/HTTP because
-/// there's no broadcast-discovery protocol to listen for (unlike Jellyfin's
+/// there's no broadcast-discovery protocol to listen for (unlike legacy media server's
 /// UDP announce, which `UDPServerDiscovery` handles separately with its own
 /// raw-socket sweep).
 ///
 /// Bounding rule mirrors `UDPServerDiscovery`'s own unicast sweep, but with a
 /// smaller default ceiling: an HTTP probe (TCP handshake + request/response)
 /// costs far more per host than firing a UDP datagram, so fully sweeping a
-/// /22 (1024 hosts) the way the Jellyfin discovery does would make an
+/// /22 (1024 hosts) the way the legacy media server discovery does would make an
 /// "empty" scan take far too long. Subnets at or under a /24 (256 addresses)
 /// sweep in full; anything larger falls back to just the local /24 around
 /// our own address — the overwhelmingly common real-world segment — so nearby

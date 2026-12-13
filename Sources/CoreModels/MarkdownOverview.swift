@@ -25,7 +25,7 @@ public extension String {
     ///   * markdown — `[label](url)` → `label`
     ///   * AniDB's own syntax — `url [label]` → `label`
     ///
-    /// The second arrives through Jellyfin/Plex metadata agents and is common on
+    /// The second arrives through legacy media server/Plex metadata agents and is common on
     /// anime. It isn't markdown, so the parser leaves it verbatim and a synopsis
     /// opens as a wall of `http://anidb.net/character/…` URLs — unreadable, and on
     /// tvOS not even followable. iOS keeps the raw string and renders real links

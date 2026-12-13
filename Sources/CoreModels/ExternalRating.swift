@@ -19,7 +19,7 @@ public enum RatingSource: String, Codable, Sendable, Hashable, CaseIterable {
     case anilist
     /// The Movie Database user rating (0–10).
     case tmdb
-    /// A backend's generic "community"/audience rating (e.g. Jellyfin
+    /// A backend's generic "community"/audience rating (e.g. legacy media server
     /// `CommunityRating`, 0–10) when the upstream source is unspecified.
     case community
     /// A backend's generic critic rating when the upstream source is

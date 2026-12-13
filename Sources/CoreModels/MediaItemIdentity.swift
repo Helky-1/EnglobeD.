@@ -2,7 +2,7 @@ import Foundation
 
 /// A stable, provider-agnostic identity for a media item, used to recognise when
 /// the *same* title shows up on more than one server (e.g. a movie that lives on
-/// both a Jellyfin and a Plex account).
+/// both a legacy media server and a Plex account).
 ///
 /// Two flavours, in priority order:
 /// - `.external` — a shared strong external id (IMDb, TMDb, TVDb). The most

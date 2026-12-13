@@ -2,8 +2,8 @@ import Foundation
 import CoreModels
 import CoreNetworking
 
-/// The JSON a Jellyfin server broadcasts in reply to the UDP discovery probe
-/// `"Who is JellyfinServer?"` on port 7359.
+/// The JSON a legacy media server server broadcasts in reply to the UDP discovery probe
+/// `"Who is legacy media serverServer?"` on port 7359.
 struct JellyfinDiscoveryResponse: Decodable {
     let Address: String?
     let Id: String?
@@ -11,10 +11,10 @@ struct JellyfinDiscoveryResponse: Decodable {
     let EndpointAddress: String?
 }
 
-/// A parsed Jellyfin discovery announcement plus the base URLs we should try,
+/// A parsed legacy media server discovery announcement plus the base URLs we should try,
 /// in priority order (most-likely-reachable first).
 ///
-/// Why a *list*: a Jellyfin server's self-reported `Address` is frequently
+/// Why a *list*: a legacy media server server's self-reported `Address` is frequently
 /// wrong for the client's network — multi-NIC hosts and a misconfigured
 /// "Published server URL" routinely advertise an address on a different subnet
 /// (observed in the wild: a reply arriving from `192.168.68.71` that reports
@@ -48,12 +48,12 @@ public struct JellyfinAnnouncement: Equatable, Sendable {
     }
 }
 
-/// Pure parsing of discovery datagrams → `JellyfinAnnouncement`.
+/// Pure parsing of discovery datagrams → `legacy media serverAnnouncement`.
 ///
 /// Kept free of any networking so it can be unit-tested directly against raw
 /// bytes captured from a real server.
 public enum JellyfinDiscoveryParser {
-    /// The probe message Plozz sends. Jellyfin servers listen for this exact
+    /// The probe message Plozz sends. legacy media server servers listen for this exact
     /// string on UDP port 7359 and reply to the sender.
     public static let probeMessage = "Who is JellyfinServer?"
     public static let embyProbeMessage = "Who is EmbyServer?"
@@ -64,7 +64,7 @@ public enum JellyfinDiscoveryParser {
     }
 
     /// Decodes a single UDP response payload into an announcement, or `nil` if
-    /// it isn't a usable Jellyfin reply.
+    /// it isn't a usable legacy media server reply.
     ///
     /// - Parameters:
     ///   - data: the raw datagram bytes.
@@ -103,7 +103,7 @@ public enum JellyfinDiscoveryParser {
             //    server advertised. Covers https, reverse proxies and custom
             //    ports while still aiming at an address we know we can reach.
             if let advertised { add(hostSwapped(advertised, host: sourceIP)) }
-            // 2. The reachable host on Jellyfin's default http port.
+            // 2. The reachable host on legacy media server's default http port.
             add(sourceIP)
         }
         // 3/4. The server's own addresses, exactly as advertised (last resort —

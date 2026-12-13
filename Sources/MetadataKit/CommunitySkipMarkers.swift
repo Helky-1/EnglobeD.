@@ -3,7 +3,7 @@ import CoreModels
 import CoreNetworking
 
 /// Community-sourced skip markers, layered under the server's own
-/// (Plex markers / Jellyfin media segments) as a backup.
+/// (Plex markers / legacy media server media segments) as a backup.
 ///
 /// Two keyless public databases:
 ///  * **IntroDB** (introdb.app) — `GET https://api.introdb.app/segments`, keyed

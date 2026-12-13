@@ -210,7 +210,7 @@ public struct SyncedAccountDescriptor: Codable, Hashable, Identifiable, Sendable
 /// One physical media server with every synced account/login that belongs to it.
 ///
 /// Sync records are account descriptors, not server descriptors. Grouping by
-/// provider + backend server id prevents three Jellyfin users on one box from
+/// provider + backend server id prevents three legacy media server users on one box from
 /// being presented as three different servers.
 public struct SyncedServerAccountGroup: Identifiable, Sendable, Equatable {
     public let id: String
@@ -299,7 +299,7 @@ public extension SyncedAccountDescriptor {
             serverName: account.server.name,
             userID: account.userID,
             userName: account.userName,
-            // SECURITY: strip any embedded credential (e.g. Jellyfin `?api_key=…`)
+            // SECURITY: strip any embedded credential (e.g. legacy media server `?api_key=…`)
             // BEFORE the descriptor can be synced to CloudKit. The receiving device
             // re-signs image URLs with its own token at render time.
             avatarURL: SyncURLSanitizer.sanitize(account.avatarURL),

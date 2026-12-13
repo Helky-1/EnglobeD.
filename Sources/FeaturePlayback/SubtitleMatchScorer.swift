@@ -10,7 +10,7 @@ import CoreModels
 ///
 /// Provider-agnostic and engine-agnostic: it compares `MediaTrack` facts only,
 /// so it behaves identically whether the engine list came from AVPlayer or
-/// Plozzigen and whether the source is Plex or Jellyfin.
+/// Plozzigen and whether the source is Plex or legacy media server.
 enum SubtitleMatchScorer {
     /// Finds the engine subtitle track that best corresponds to `provider`.
     ///

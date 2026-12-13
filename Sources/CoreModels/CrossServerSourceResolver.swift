@@ -17,7 +17,7 @@ public struct CrossServerSourceResolution: Sendable {
 /// This is the discovery half of the cross-server story (the merge half lives in
 /// ``MediaItemMerger``). A title surfaced from a single server — e.g. a Home row
 /// only one server populated — has no picker until we go looking for its twins on
-/// the household's other servers. Because neither Plex nor Jellyfin exposes a
+/// the household's other servers. Because neither Plex nor legacy media server exposes a
 /// reliable "find by external id" query, discovery has to go through each server's
 /// free-text search; the resulting hits are then matched back to the primary
 /// **by provider IDs** (``MediaItemIdentity``) so a title stored under a *different
@@ -84,7 +84,7 @@ public enum CrossServerSourceResolver {
     ///     drive the cross-server match and its `sourceAccountID` leads the picker.
     ///   - otherAccountIDs: every signed-in account to probe. **May include the
     ///     primary's own account** — that's how same-server duplicate movie
-    ///     items (two Jellyfin items, one film) get grouped into one detail
+    ///     items (two legacy media server items, one film) get grouped into one detail
     ///     with a multi-entry version picker. Search hits that re-surface the
     ///     primary's own `id` are filtered so the merger only sees genuine
     ///     duplicates.

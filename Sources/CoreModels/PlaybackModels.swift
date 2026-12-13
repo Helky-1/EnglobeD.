@@ -154,7 +154,7 @@ public struct MediaSourceMetadata: Hashable, Sendable, Codable {
         public var codec: String?
         /// Container codec FourCC tag, e.g. `hvc1`/`hev1` for HEVC. AVPlayer only
         /// decodes HEVC tagged `hvc1`; `hev1` plays audio with a black screen, so
-        /// this drives a re-tag remux (Jellyfin) or an on-device engine fallback.
+        /// this drives a re-tag remux (legacy media server) or an on-device engine fallback.
         public var codecTag: String?
         /// Codec profile, e.g. `Main 10`, `High`.
         public var profile: String?
@@ -170,15 +170,15 @@ public struct MediaSourceMetadata: Hashable, Sendable, Codable {
         /// Declared video bitrate in bits/sec.
         public var bitrate: Int?
         public var frameRate: Double?
-        /// Coarse range token, e.g. `HDR`, `SDR` (Jellyfin `VideoRange`).
+        /// Coarse range token, e.g. `HDR`, `SDR` (legacy media server `VideoRange`).
         public var videoRange: String?
-        /// Specific range token, e.g. `DOVI`, `HDR10`, `HLG` (Jellyfin
+        /// Specific range token, e.g. `DOVI`, `HDR10`, `HLG` (legacy media server
         /// `VideoRangeType`).
         public var videoRangeType: String?
         /// Color transfer characteristics, e.g. `smpte2084`, `arib-std-b67`.
         public var colorTransfer: String?
         /// Explicit Dolby Vision profile number when the provider reports it. Plex
-        /// exposes this directly; Jellyfin-backed callers may derive it from
+        /// exposes this directly; legacy media server-backed callers may derive it from
         /// `videoRangeType` when only the single-layer token is known.
         public var dolbyVisionProfile: Int?
 
@@ -437,7 +437,7 @@ public struct PlaybackRequest: Hashable, Sendable {
     /// a local-remux strategy to synthesize its own AVPlayer-safe stream.
     public var localRemuxSource: LocalRemuxSourceDescriptor?
     /// Scrubbing-preview thumbnails for this item, when the server has generated
-    /// them (Jellyfin trickplay tiles or a Plex BIF index). `nil` (or an unusable
+    /// them (legacy media server trickplay tiles or a Plex BIF index). `nil` (or an unusable
     /// source) means the custom player simply shows no scrub preview — it never
     /// blocks playback.
     public var scrubPreview: ScrubPreviewSource?
@@ -451,15 +451,15 @@ public struct PlaybackRequest: Hashable, Sendable {
     /// (server HLS or a local-remux HLS facade) and therefore should be fed
     /// straight to AVPlayer rather than wrapped for subtitle injection.
     public var isManifestStream: Bool
-    /// Which backend (Plex / Jellyfin) resolved this playback. Surfaced in the
+    /// Which backend (Plex / legacy media server) resolved this playback. Surfaced in the
     /// diagnostics overlay's "Source Provider" row so a tester can tell at a glance
-    /// whether a given title is being served from Plex or Jellyfin. `nil` for
+    /// whether a given title is being served from Plex or legacy media server. `nil` for
     /// sources without a first-class provider (e.g. YouTube trailers).
     public var sourceProvider: ProviderKind?
-    /// Friendly name of the media server (e.g. "Allie's Jellyfin", "Living Room").
+    /// Friendly name of the media server (e.g. "Allie's legacy media server", "Living Room").
     public var serverName: String?
     /// Basename of the selected source file, when the provider exposes it. Kept
-    /// separate from `streamURL`: Plex/Jellyfin often play an API/transcode URL
+    /// separate from `streamURL`: Plex/legacy media server often play an API/transcode URL
     /// whose last path component is not the original media filename.
     public var sourceFileName: String?
     /// Ordered ISO-639 audio languages to steer the engine's INITIAL active audio
@@ -636,7 +636,7 @@ public struct PlaybackProgress: Hashable, Sendable {
     public var positionSeconds: TimeInterval
     public var isPaused: Bool
     /// Total media duration in seconds when the player knows it, else `nil`.
-    /// Plex/Jellyfin ignore this (their servers own progress percentages), but a
+    /// Plex/legacy media server ignore this (their servers own progress percentages), but a
     /// local media share has no server, so it persists this alongside the resume
     /// position to render a Continue Watching progress bar (`position / duration`)
     /// — a bare position can't be turned into a percentage without it.

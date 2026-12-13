@@ -20,7 +20,7 @@ public enum MediaFileSizeFormatter {
 }
 
 /// One selectable media source ("version") of a title — e.g. a 4K HDR Atmos
-/// remux alongside a 1080p web-dl. Provider-agnostic: Jellyfin maps each
+/// remux alongside a 1080p web-dl. Provider-agnostic: legacy media server maps each
 /// `MediaSources` entry onto one of these, Plex each `Media` entry.
 ///
 /// A title with zero or one version shows no picker; two or more surface a
@@ -38,7 +38,7 @@ public struct MediaVersion: Codable, Hashable, Identifiable, Sendable {
     /// Provider media-source id, or an account/item-qualified combined-picker id.
     /// ``playbackMediaSourceID`` is the id providers accept.
     public var id: String
-    /// Raw provider-supplied source name (Jellyfin `MediaSources[].Name`), e.g.
+    /// Raw provider-supplied source name (legacy media server `MediaSources[].Name`), e.g.
     /// "Movie (2009) Bluray-2160p Atmos". `nil` when the server reports none.
     public var name: String?
     /// Basename of the backing file, including its extension, when the provider
@@ -86,7 +86,7 @@ public struct MediaVersion: Codable, Hashable, Identifiable, Sendable {
     }
 
     /// When this version is backed by a **different** provider item than the one
-    /// containing it (the same-account-duplicate case: two separate Jellyfin
+    /// containing it (the same-account-duplicate case: two separate legacy media server
     /// movie items for the same film), the backing item's id. Playback must
     /// repoint to this id before resolving the stream. Also stamped on intrinsic
     /// versions when building a combined picker; nil only while still unbound.
@@ -212,9 +212,9 @@ public struct MediaVersion: Codable, Hashable, Identifiable, Sendable {
         let video = item.mediaInfo?.video
         let audio = item.mediaInfo?.audio
         return MediaVersion(
-            // Prefix the id so it can never collide with a real Jellyfin
+            // Prefix the id so it can never collide with a real legacy media server
             // `MediaSources[].Id` (a uuid) — if a synthesized id ever leaked
-            // through the play path as a `MediaSourceId`, Jellyfin would
+            // through the play path as a `MediaSourceId`, legacy media server would
             // ignore it; with the prefix that ambiguity is impossible. The
             // playable backing item is carried by `sourceItemID`.
             id: "synth:\(item.id)",

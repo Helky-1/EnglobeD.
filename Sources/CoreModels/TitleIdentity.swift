@@ -79,7 +79,7 @@ public extension MediaItemIdentity {
     /// already in the viewer's library.
     ///
     /// Deliberately a **set of all** identities rather than one canonical key. The two
-    /// lists come from different providers and rarely carry the same id: a Jellyfin
+    /// lists come from different providers and rarely carry the same id: a legacy media server
     /// row may expose IMDb + TVDB while the Seerr row exposes only TMDb, so any
     /// "pick one key and compare" scheme misses. Overlap is non-empty intersection.
     ///
@@ -215,7 +215,7 @@ public struct TitleIdentityResolver: Sendable, Equatable {
     ///
     /// The alias is resolved from the item's **component** evidence, not from the
     /// item's own payload alone: otherwise two copies of one title — a Plex Discover
-    /// row carrying only a `PlexGuid` and a Jellyfin row carrying an IMDb id — would
+    /// row carrying only a `PlexGuid` and a legacy media server row carrying an IMDb id — would
     /// take an `.alias` root and an `.evidence` root respectively and fail to group,
     /// in exactly the surfaces this type exists to fix.
     public func identity(for item: MediaItem) -> TitleIdentity {

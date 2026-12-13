@@ -8,7 +8,7 @@ import FeatureStremio
 ///
 /// This screen is **global / household scope** — it manages the server's
 /// sign-ins only:
-/// - Signed-in accounts (Jellyfin = per-profile creds; Plex = one shared login)
+/// - Signed-in accounts (legacy media server = per-profile creds; Plex = one shared login)
 /// - Sign out (removes the token for the whole household)
 ///
 /// Anything *personal* — which Plex user a profile plays as, whether a profile

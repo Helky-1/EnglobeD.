@@ -5,7 +5,7 @@ import CoreNetworking
 /// The **TMDB** community score, from the same v4 API that already supplies the
 /// app's artwork.
 ///
-/// This is the only external rating that reaches *every* backend. Jellyfin's
+/// This is the only external rating that reaches *every* backend. legacy media server's
 /// `CommunityRating` is usually this same number but arrives unattributed (the
 /// server records no provenance, so it can only be shown as a generic
 /// "Community" score); Plex exposes its own attributed set; and plain media
@@ -21,7 +21,7 @@ import CoreNetworking
 /// and TVDB for exactly this purpose). TMDb's limit is roughly 40 requests per
 /// second with no daily ceiling.
 ///
-/// Resolution prefers a stamped TMDb id — Jellyfin and Plex both provide one, so
+/// Resolution prefers a stamped TMDb id — legacy media server and Plex both provide one, so
 /// the common case is a single direct fetch — and falls back to a title/year
 /// search for shares, which carry no ids at all. Best-effort throughout: any
 /// failure yields `[]` so the detail screen is never blocked by a ratings lookup.
@@ -140,7 +140,7 @@ public struct TMDbRatingsProvider: ExternalRatingsProviding {
         case .movie: return .movie
         case .series: return .tv
         // Episodes and seasons are deliberately excluded rather than falling back
-        // to the series' score. Jellyfin scopes its own `CommunityRating` to the
+        // to the series' score. legacy media server scopes its own `CommunityRating` to the
         // individual episode, so lending a series-level score the same tile shape
         // would put "this episode: 8.4" next to "the whole show: 8.9" with nothing
         // to tell them apart. A rating shown against an episode has to be about

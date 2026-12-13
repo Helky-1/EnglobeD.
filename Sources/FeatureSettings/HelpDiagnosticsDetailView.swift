@@ -40,7 +40,7 @@ struct HelpDiagnosticsDetailView: View {
         )
     }
 
-    /// Distinct signed-in providers (Jellyfin/Plex), or "none" when signed out.
+    /// Distinct signed-in providers (legacy media server/Plex), or "none" when signed out.
     private var providerSummary: String {
         let names = accounts.map { $0.server.provider.displayName }
         var seen = Set<String>()

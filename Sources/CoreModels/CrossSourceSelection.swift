@@ -30,7 +30,7 @@ public struct CrossSourceSelection: Sendable, Hashable {
 ///    unknown locality sit between known-local and known-remote so an
 ///    unclassifiable host never loses to a known-remote server.
 /// 1. **Managed server before file share** — within the same locality tier,
-///    Plex/Emby/Jellyfin provide the richer and more reliable series page.
+///    Plex/Emby/legacy media server provide the richer and more reliable series page.
 /// 2. **Known engine input** — decoder-backed inputs beat unconfirmed ones.
 /// 3. **Known beats unknown** — a source whose versions are loaded beats one
 ///    whose file list hasn't been fetched yet.

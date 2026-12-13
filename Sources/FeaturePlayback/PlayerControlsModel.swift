@@ -184,7 +184,7 @@ public final class ControlBarEntryModel {
 @Observable
 public final class SubtitleDownloadModel {
     /// Whether the active provider supports server-proxied subtitle search &
-    /// download (Jellyfin/Plex advertise `.remoteSubtitles`; SMB does not). Gates
+    /// download (legacy media server/Plex advertise `.remoteSubtitles`; SMB does not). Gates
     /// the "Search for subtitles…" entry row.
     public var canSearch: Bool = false
 

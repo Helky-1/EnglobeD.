@@ -7,7 +7,7 @@ public extension MediaLibrary {
     ///
     /// `title` is normally a server-supplied name and must not be translated —
     /// but not always. A file share has no library list, so Plozz derives
-    /// "Movies"/"TV Shows"/"Anime" itself, and Plex and Jellyfin fall back to a
+    /// "Movies"/"TV Shows"/"Anime" itself, and Plex and legacy media server fall back to a
     /// generic name when a section has none. Those are Plozz's own words, and
     /// rendering them from `title` left them permanently English.
     ///

@@ -39,7 +39,7 @@ public struct ProfileLock: Codable, Hashable, Sendable {
     /// the unlock step forward the entered PIN to Plex's switch-user call so the
     /// person is asked once instead of twice. The local verifier is still the
     /// authority, which is what keeps the lock working offline, on a
-    /// Jellyfin-only profile, and on tvOS where the Plex call may fail.
+    /// legacy media server-only profile, and on tvOS where the Plex call may fail.
     public var matchesPlexPIN: Bool
 
     public init(salt: String, verifier: String, iterations: Int, matchesPlexPIN: Bool = false) {

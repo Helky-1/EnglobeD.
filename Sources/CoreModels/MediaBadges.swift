@@ -139,7 +139,7 @@ public extension MediaSourceMetadata {
 
     /// Dynamic-range badge(s) describing the HDR/Dolby Vision signal. A pure
     /// Dolby Vision stream reads `Dolby Vision` alone; a Dolby Vision stream that
-    /// also carries an HDR10 base layer (Jellyfin's `DOVIWithHDR10`, Plex's
+    /// also carries an HDR10 base layer (legacy media server's `DOVIWithHDR10`, Plex's
     /// "DoVi/HDR10") reads `Dolby Vision` **and** `HDR10` so the badge row
     /// advertises both. Otherwise a single `HDR10+`, `HDR10`, `HLG`, or generic
     /// `HDR` badge, or `SDR` for standard-range content. Empty only when there's
@@ -203,7 +203,7 @@ public extension MediaSourceMetadata {
             return [MediaBadge("HDR", style: .hdr)]
         }
         // No HDR signal → standard dynamic range. Only assert SDR when we have
-        // an explicit range token to back it up. Providers like Jellyfin emit a
+        // an explicit range token to back it up. Providers like legacy media server emit a
         // literal `SDR` token; Plex's coarse media-level fallback emits nothing,
         // and in that case dimensions alone don't prove SDR — a 4K HEVC episode
         // may still be DoVi/HDR even when the trimmed children response strips

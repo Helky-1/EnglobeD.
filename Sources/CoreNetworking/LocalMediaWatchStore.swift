@@ -3,7 +3,7 @@ import CoreModels
 
 /// Local, on-device watch state for media shares and Plex extras.
 ///
-/// Plex/Jellyfin keep watched/resume state on the server, but a plain file share
+/// Plex/legacy media server keep watched/resume state on the server, but a plain file share
 /// has no such backend — so the app is the source of truth. This actor persists a
 /// bounded durable record per playable item (keyed by its share item id, e.g.
 /// `"f:TV Shows/Show/S01E01.mkv"`) so a share can answer "resume from here" and

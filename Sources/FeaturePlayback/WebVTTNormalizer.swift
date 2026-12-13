@@ -3,7 +3,7 @@ import Foundation
 /// Normalises subtitle text to WebVTT, which is the only timed-text format
 /// `AVPlayer` accepts for an HLS subtitle rendition.
 ///
-/// Jellyfin already serves WebVTT (returned unchanged); Plex sidecar streams
+/// legacy media server already serves WebVTT (returned unchanged); Plex sidecar streams
 /// return SubRip (SRT), which differs only in its header and the `,` vs `.`
 /// millisecond separator. Pure + platform-neutral so it can be unit tested.
 public enum WebVTTNormalizer {

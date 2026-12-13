@@ -292,7 +292,7 @@ public struct ShareScanProgressBanner: View {
     /// - Parameters:
     ///   - status: the app-wide status model (optional for previews/tests).
     ///   - shareID: the library's media-share account id, or `nil` when the
-    ///     library is a Plex/Jellyfin section — the banner then never draws and
+    ///     library is a Plex/legacy media server section — the banner then never draws and
     ///     never observes.
     public init(status: ShareScanStatusModel?, shareID: String?) {
         self.status = status

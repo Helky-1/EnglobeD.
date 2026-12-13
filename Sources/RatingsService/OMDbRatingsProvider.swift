@@ -25,7 +25,7 @@ struct OMDbRating: Decodable {
 /// licensed to redistribute** them (it's why post-2017 OMDb keys lost Rotten
 /// Tomatoes), and both carry trademark/enforcement risk. So we deliberately map
 /// **only** IMDb here. Rotten Tomatoes still appears when the user's own Plex
-/// server explicitly identifies it. Generic Jellyfin/Emby critic fields remain
+/// server explicitly identifies it. Generic legacy media server/Emby critic fields remain
 /// generic because those servers do not preserve the originating service.
 public struct OMDbRatingsProvider: ExternalRatingsProviding {
     private let apiKey: String

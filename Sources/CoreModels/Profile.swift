@@ -34,7 +34,7 @@ public struct Profile: Codable, Hashable, Identifiable, Sendable {
     /// blocked. Its missing membership was never a local household grant.
     var excludesLegacySourceInheritance: Bool? = nil
     /// Optional `Account.id` this profile is *backed by* (e.g. a signed-in Plex
-    /// or Jellyfin account). Seeds the name/avatar and narrows the active set;
+    /// or legacy media server account). Seeds the name/avatar and narrows the active set;
     /// `nil` for a plain app-owned profile.
     public var linkedAccountID: String?
     /// Personal labels for connected sources. Never an authorization or a navigation shortcut.
@@ -78,7 +78,7 @@ public struct Profile: Codable, Hashable, Identifiable, Sendable {
 
     /// Optional real photo for the profile (opt-in). When non-nil the picker
     /// tile and Settings hero render this image (a Plex Home-user avatar or
-    /// a Jellyfin user avatar that the household has "borrowed"); when nil
+    /// a legacy media server user avatar that the household has "borrowed"); when nil
     /// the profile falls back to `avatarSymbol` + `colorIndex` as before.
     ///
     /// Purely cosmetic identity — has no effect on which Plex Home user is
@@ -123,7 +123,7 @@ public struct Profile: Codable, Hashable, Identifiable, Sendable {
     /// This is **non-secret** (an integer id + cached display fields), exactly
     /// like the Plex Home-user mapping above; the admin API key never lives on
     /// a `Profile`. Independent of `plexHomeUserID`/`linkedAccountID`: a Seerr
-    /// user is a separate identity from Plex/Jellyfin playback.
+    /// user is a separate identity from Plex/legacy media server playback.
     public var seerrUserID: Int?
     /// Endpoint this user was selected from. A legacy mapping without a binding
     /// must be confirmed again before it can make requests.

@@ -15,7 +15,7 @@ private struct SendableCGImage: @unchecked Sendable {
 /// Loads, parses, and slices a Plex **BIF** trickplay blob into single scrubbing
 /// thumbnails.
 ///
-/// Unlike Jellyfin (a handful of tile-grid images), Plex packs every preview
+/// Unlike legacy media server (a handful of tile-grid images), Plex packs every preview
 /// frame into one BIF file. So this loader downloads that blob **once**, lazily
 /// on the first scrub, parses its index, then slices + decodes individual JPEG
 /// frames on demand — keeping a small LRU of decoded frames so dragging within a

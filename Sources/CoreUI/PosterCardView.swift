@@ -197,7 +197,7 @@ public struct PosterCardView: View {
     /// every episode of that show. Blurring it hid nothing and cost the viewer the
     /// one thing a Recently Added row exists to say: which show this is.
     ///
-    /// The single leak in that ladder is its `posterURL` last resort (on Jellyfin
+    /// The single leak in that ladder is its `posterURL` last resort (on legacy media server
     /// the episode's own primary image), so the card draws
     /// ``placeholderArtworkReferences`` instead — the series-only ladder — and
     /// draws it sharp. Landscape and episode-column cards are NOT included: those
@@ -1109,10 +1109,10 @@ public struct PosterCardView: View {
     /// `ArtworkRouter` last resort — because for a long time it did not. It read a
     /// single URL and fell straight through to a grey box, which made
     /// `.placeholder` strictly worse than `.blur` for art coverage. Worse,
-    /// `fallbackArtworkURL` was only ever populated by Jellyfin, so on Plex and
+    /// `fallbackArtworkURL` was only ever populated by legacy media server, so on Plex and
     /// direct shares that grey box was *every* hidden episode.
     ///
-    /// Nothing here may reach for `posterURL`/`backdropURL`: on Jellyfin those are
+    /// Nothing here may reach for `posterURL`/`backdropURL`: on legacy media server those are
     /// the episode's own primary and backdrop images — exactly what this mode
     /// exists to hide. Only fields documented as parent/series-scoped qualify.
     private var placeholderArtwork: some View {

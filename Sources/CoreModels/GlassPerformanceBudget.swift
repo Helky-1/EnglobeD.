@@ -106,7 +106,7 @@ public struct GlassPerformanceBudget: Equatable, Sendable {
     /// the same file twice and gets two answers.
     ///
     /// - Parameters:
-    ///   - source: provider metadata, which a Plex or Jellyfin server fills in
+    ///   - source: provider metadata, which a Plex or legacy media server server fills in
     ///     and a network share leaves almost entirely empty.
     ///   - resolvedRange: what the display was actually switched to, merging the
     ///     provider's hint with the engine's own probe of the file.

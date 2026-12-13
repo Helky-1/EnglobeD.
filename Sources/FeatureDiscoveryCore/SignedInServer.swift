@@ -5,7 +5,7 @@ import CoreModels
 ///
 /// The server picker surfaces these as first-class, one-tap targets so you can
 /// add *another* user to a server you're already connected to (the common
-/// family case: several users, one Jellyfin server) instead of re-typing an
+/// family case: several users, one legacy media server server) instead of re-typing an
 /// address you obviously already know. This is **non-secret** metadata only —
 /// derived from the persisted account list, never tokens.
 public struct SignedInServer: Equatable, Sendable {

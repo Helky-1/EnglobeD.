@@ -4,10 +4,10 @@ import CoreNetworking
 #if canImport(Darwin)
 import Darwin
 
-/// LAN discovery for Jellyfin servers.
+/// LAN discovery for legacy media server servers.
 ///
-/// Jellyfin's native auto-discovery is a UDP request/response on port 7359: the
-/// client sends `"Who is JellyfinServer?"` and each server replies with a small
+/// legacy media server's native auto-discovery is a UDP request/response on port 7359: the
+/// client sends `"Who is legacy media serverServer?"` and each server replies with a small
 /// JSON announcement. This implementation deliberately uses BSD sockets rather
 /// than `Network.framework` for two reasons:
 ///
@@ -17,7 +17,7 @@ import Darwin
 ///     with `recvfrom` accepts replies from any source.
 ///  2. **Avoiding the multicast entitlement.** Sending to a broadcast address on
 ///     tvOS/iOS 14+ requires `com.apple.developer.networking.multicast`, which
-///     in turn forces TestFlight/App-Store-only distribution. Jellyfin servers
+///     in turn forces TestFlight/App-Store-only distribution. legacy media server servers
 ///     answer *unicast* probes too, so we sweep each host on the local subnet
 ///     with unicast packets — which only needs the Local Network permission —
 ///     and additionally try broadcast as a best-effort (it simply no-ops when
@@ -88,7 +88,7 @@ public final class UDPServerDiscovery: ServerDiscovering, @unchecked Sendable {
     // MARK: - Candidate resolution
 
     /// Probes an announcement's candidate URLs in priority order and returns the
-    /// first that a Jellyfin server actually answers on. If none answer in time
+    /// first that a legacy media server server actually answers on. If none answer in time
     /// (slow server, HTTP blocked, …) the best-effort first candidate is still
     /// surfaced — the server clearly exists, so the user shouldn't see "nothing".
     private static func resolve(

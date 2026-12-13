@@ -21,7 +21,7 @@ public enum HeroPlayTargetResolver {
     /// What a "Play" tap should actually start for `item`.
     ///
     /// A whole series or season can never be played: the container holds no media, so
-    /// Jellyfin answers `PlaybackInfo` with a 500 and Plex reports `notFound` —
+    /// legacy media server answers `PlaybackInfo` with a 500 and Plex reports `notFound` —
     /// both surfacing to the viewer as a generic playback error. Every platform
     /// must therefore resolve it to its next-up/resume EPISODE before
     /// handing it to the player, which is what this does. Returns `nil` when no

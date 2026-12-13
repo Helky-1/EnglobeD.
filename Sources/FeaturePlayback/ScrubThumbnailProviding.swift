@@ -3,7 +3,7 @@ import CoreGraphics
 import Foundation
 
 /// A source of scrubbing-preview thumbnails the custom player can query by
-/// playback position, independent of how the server delivers them (Jellyfin
+/// playback position, independent of how the server delivers them (legacy media server
 /// trickplay tiles vs. a Plex BIF blob).
 ///
 /// Two access paths mirror the player's needs: a synchronous fast path that

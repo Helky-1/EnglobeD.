@@ -3,7 +3,7 @@ import UIKit
 import CoreModels
 import CoreNetworking
 
-/// Loads, caches, and crops Jellyfin trickplay tiles into single scrubbing
+/// Loads, caches, and crops legacy media server trickplay tiles into single scrubbing
 /// thumbnails.
 ///
 /// Designed so scrubbing never stutters: each tile image (a grid of many

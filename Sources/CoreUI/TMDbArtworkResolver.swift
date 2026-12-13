@@ -174,7 +174,7 @@ public actor TMDbArtworkResolver {
 
     /// Returns a TMDb per-episode still URL (a `w1280` frame for the given
     /// season/episode), or `nil` if disabled, not found, or the call fails. This
-    /// is the real "episode thumbnail" for anime whose Jellyfin source (Shoko via
+    /// is the real "episode thumbnail" for anime whose legacy media server source (Shoko via
     /// AniDB) ships no per-episode stills. Resolves the series TMDb id from
     /// `seriesTmdbID` when known, otherwise by title search.
     /// - Parameters:
@@ -327,7 +327,7 @@ public actor TMDbArtworkResolver {
     ///
     /// Used by the detail page's studios strip to credit studios with their
     /// official logo. Keys off the studio *name* string, so it works identically
-    /// for Jellyfin and Plex (neither of which serves studio logos uniformly).
+    /// for legacy media server and Plex (neither of which serves studio logos uniformly).
     /// The logo image bytes come from TMDb's CDN — nothing is bundled locally.
     public func companyLogoURL(name: String) async -> URL? {
         guard let token else { return nil }

@@ -30,7 +30,7 @@ struct PlexLinkedUserDetailView: View {
     /// Different from the Home users above, which all belong to the one account
     /// listed. Someone whose Plex login isn't in that Home — a housemate with
     /// their own Plex account and their own watchlist — has to sign in, and this
-    /// is where they'd come looking. Mirrors the Jellyfin/Emby page so both
+    /// is where they'd come looking. Mirrors the legacy media server/Emby page so both
     /// providers answer "who am I here?" the same way.
     @ViewBuilder
     private func addAccountPanel(_ account: Account) -> some View {

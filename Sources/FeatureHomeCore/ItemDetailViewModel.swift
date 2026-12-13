@@ -196,7 +196,7 @@ public final class ItemDetailViewModel {
     /// library, every season of a part-watched show came back
     /// `played=false started=false pct=nil last=nil` — no watch state whatsoever —
     /// so anything inferred from them was working from blanks and fell through to
-    /// "the first season in the list". Jellyfin and Plex both count only
+    /// "the first season in the list". legacy media server and Plex both count only
     /// *completed* children, so a season someone is part-way through an episode of
     /// reports nothing at all.
     ///
@@ -1123,7 +1123,7 @@ public final class ItemDetailViewModel {
                 // already — usually none on a cold open) so the hero backdrop,
                 // title logo and overview are NOT gated on the children round-trip.
                 // A remote server with a large episode list (e.g. a long anime
-                // series on someone else's Jellyfin) could otherwise leave the hero
+                // series on someone else's legacy media server) could otherwise leave the hero
                 // blank for many seconds while `children(of:)` runs. SeriesDetailView
                 // re-latches its selected season + episodes + Play target via
                 // `.task(id: seasons.map(\.id))` the moment the children arrive —
@@ -2116,7 +2116,7 @@ public final class ItemDetailViewModel {
     /// the caller can tag it for correct playback routing). `nil` when no alternate
     /// source has a local trailer.
     ///
-    /// This is what lets a title whose active server (e.g. a Jellyfin twin) only
+    /// This is what lets a title whose active server (e.g. a legacy media server twin) only
     /// exposes an online YouTube trailer still play the real local trailer sitting
     /// on another server (e.g. its Plex twin) instead of the online fallback.
     /// Alternate sources come from the merged card (`initialSources`) and any
@@ -2637,7 +2637,7 @@ public final class ItemDetailViewModel {
     }
 
     /// Fetches a container's children (seasons/episodes) but never waits forever:
-    /// a server that is up but degraded (e.g. a Jellyfin returning no libraries, or
+    /// a server that is up but degraded (e.g. a legacy media server returning no libraries, or
     /// a stale cross-server id) can leave `children(of:)` hanging, which is what
     /// stranded the episode browser on "loading… forever". If the fetch doesn't
     /// finish within `timeout`, it's cancelled. Failure is not a successful empty listing.

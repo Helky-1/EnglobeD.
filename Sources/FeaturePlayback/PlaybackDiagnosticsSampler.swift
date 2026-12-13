@@ -564,7 +564,7 @@ public final class PlaybackDiagnosticsSampler {
     }
 
     /// Provider-agnostic range token, matching the `videoRangeType` strings the
-    /// rest of the pipeline uses (Jellyfin's vocabulary).
+    /// rest of the pipeline uses (legacy media server's vocabulary).
     private static func rangeToken(for range: SourceDynamicRange) -> String {
         switch range {
         case .sdr: return "SDR"

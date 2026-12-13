@@ -58,7 +58,7 @@ public protocol MediaItemActionHandling: AnyObject {
     /// Rebuilds authenticated artwork URLs for owned watchlist items.
     ///
     /// Persisted Home/native-watchlist state must not contain credentials, so a
-    /// Plex/Jellyfin URL read from disk is resource identity, not a request that
+    /// Plex/legacy media server URL read from disk is resource identity, not a request that
     /// can succeed. The item already knows its owned `(account, item ID)`;
     /// composition uses that to ask the active provider for a current signed URL
     /// synchronously, before the first frame.

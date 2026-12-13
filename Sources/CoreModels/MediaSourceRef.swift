@@ -9,7 +9,7 @@ import Foundation
 /// versions and watch-state. That was enough to fall back to another server, but
 /// not enough to actually *play the right file there*, offer a "play from which
 /// server?" picker, or unify watch-state, because every server addresses the
-/// same title by a **different** local id (Jellyfin item id vs Plex ratingKey).
+/// same title by a **different** local id (legacy media server item id vs Plex ratingKey).
 ///
 /// `MediaSourceRef` keeps all of that per server, so a merged card can:
 ///  * route playback to any server using **that server's** `itemID`;
@@ -19,7 +19,7 @@ import Foundation
 public struct MediaSourceRef: Codable, Hashable, Identifiable, Sendable {
     /// The owning `Account.id`.
     public var accountID: String
-    /// **This server's** local id for the title (Jellyfin item id / Plex
+    /// **This server's** local id for the title (legacy media server item id / Plex
     /// ratingKey). The id playback and watch-state writes must use for this source.
     public var itemID: String
     /// This server's owning library id for the title (matches `MediaLibrary.id`),

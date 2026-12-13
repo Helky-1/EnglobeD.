@@ -437,12 +437,12 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
     /// Adds or removes the item from the watchlist. The optimistic `favorite`
     /// mutation flips the badge / Home row immediately; the write then fans out
     /// across **every** account that holds this (possibly merged) title and can
-    /// express a watchlist, so a save lands on both the user's Jellyfin Favorites
+    /// express a watchlist, so a save lands on both the user's legacy media server Favorites
     /// and their Plex Watchlist when a title exists on both servers.
     ///
     /// Each server is written with the item **retargeted to that server's own id**
     /// (`selectingSource`): a favorite write is addressed by `item.id`, which is
-    /// the *primary* server's local id (a Jellyfin item id or Plex ratingKey). Sent
+    /// the *primary* server's local id (a legacy media server item id or Plex ratingKey). Sent
     /// unchanged to another server it would hit a wrong / nonexistent id and the
     /// save would silently miss. The target set unions the card's own `sources`
     /// with the live identity index — the same source of truth the mark-watched
@@ -620,7 +620,7 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
 
     /// Every distinct copy of this title paired with the item retargeted to that
     /// copy's own id. One target per distinct **(account, item)** — favouriting is a
-    /// per-item operation on both Jellyfin and Plex, so a title a single server
+    /// per-item operation on both legacy media server and Plex, so a title a single server
     /// holds twice (e.g. the same movie in two libraries, folded into one card by a
     /// shared external id) must have BOTH copies written, while genuinely distinct
     /// servers are each written once.

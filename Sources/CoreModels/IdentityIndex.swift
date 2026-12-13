@@ -15,7 +15,7 @@ import Foundation
 public struct IndexedSource: Hashable, Sendable, Codable {
     /// The owning `Account.id`.
     public var accountID: String
-    /// **This server's** local id for the title (Jellyfin item id / Plex ratingKey).
+    /// **This server's** local id for the title (legacy media server item id / Plex ratingKey).
     public var itemID: String
     /// Optional for snapshots written before library-scoped discovery.
     public var libraryID: String?
@@ -275,7 +275,7 @@ public struct IdentityIndexSnapshot: Sendable, Equatable {
     /// Every indexed source for `identities`, unioned across all of them and
     /// de-duplicated by `(account,item)`, in stable order. The union is what makes
     /// a title's set **origin-agnostic**: the same answer whether it was reached
-    /// from a Plex or a Jellyfin card.
+    /// from a Plex or a legacy media server card.
     ///
     /// This is a **single-level** union (the sources indexed directly under the
     /// given identities). For the transitive connected-component union — needed
@@ -477,7 +477,7 @@ public struct IdentityIndexSnapshot: Sendable, Equatable {
     /// this title's refined cross-server component, agreed on by every copy of it.
     ///
     /// Picking "the first identity an item happens to carry" is unstable across
-    /// servers: a Plex row exposing `imdb`+`tmdb` and a Jellyfin row exposing only
+    /// servers: a Plex row exposing `imdb`+`tmdb` and a legacy media server row exposing only
     /// `tmdb` would choose *different* keys for one title. The label read here comes
     /// from one authoritative component pass (``TitleComponentLabeller``) run when the
     /// snapshot is built, so both rows agree — and, crucially, so the pass applies the
@@ -806,7 +806,7 @@ public actor IdentityIndex {
 /// Series match by strong external id only (never title — reboot/anime safety),
 /// so such a series would key under **no** identity and silently fall out of the
 /// store — making the cross-server set incomplete and breaking convergence with
-/// Plex as the *destination* (the observed Plex→Jellyfin / Jellyfin→Plex
+/// Plex as the *destination* (the observed Plex→legacy media server / legacy media server→Plex
 /// asymmetry).
 ///
 /// The fix is to enrich **once, at population time**: for any movie/series that

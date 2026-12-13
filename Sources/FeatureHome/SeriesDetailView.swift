@@ -1642,7 +1642,7 @@ struct SeriesDetailView: View {
     ///      (per-server season ids differ);
     ///   4. **no hint:** the season the user is actually *watching* — first
     ///      in-progress, else first unwatched, else last — from the seasons' own
-    ///      played state (carried by BOTH Jellyfin and Plex). This is what stops a
+    ///      played state (carried by BOTH legacy media server and Plex). This is what stops a
     ///      mid-series show from wrongly opening on Season 1.
     ///   5. ultimately the first season (a brand-new, fully-unwatched show).
     ///
@@ -1654,7 +1654,7 @@ struct SeriesDetailView: View {
     /// the viewer is on, and that answer is only as good as what each backend puts
     /// on a season — where the three disagree sharply. A season whose only
     /// progress is a part-watched episode reports no completed children on either
-    /// Jellyfin or Plex, so it can look untouched while an earlier season with
+    /// legacy media server or Plex, so it can look untouched while an earlier season with
     /// finished episodes looks "in progress". When the page opens somewhere
     /// surprising this is the difference between reading the evidence and guessing
     /// at it.

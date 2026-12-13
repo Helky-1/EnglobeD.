@@ -19,7 +19,7 @@ public struct HomeAggregator: Sendable {
         public var latest: [MediaItem]
         public var recentlyAddedCandidates: [MediaItem]?
         /// The unified Watchlist row, merged across every `WatchlistProviding`
-        /// account (Jellyfin Favorites today). Empty when nothing is saved or no
+        /// account (legacy media server Favorites today). Empty when nothing is saved or no
         /// active account supports a watchlist — the UI then hides the row.
         public var watchlist: [MediaItem]
         /// Every discovered library (unfiltered); callers apply Home-visibility.

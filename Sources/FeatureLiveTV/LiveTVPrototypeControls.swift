@@ -544,7 +544,7 @@ private struct PrototypeSourcesForm: View {
                 Text("Repeats the imported channels into labeled copies; it does not add stations. Favorites and recently watched channels are saved separately for each profile.")
             }
             Section {
-                Text("Channel history is separate from movie and episode progress. Jellyfin, Emby, and Plex can play channels from a configured Live TV server.")
+                Text("Channel history is separate from movie and episode progress.")
             }
             #endif
         }

@@ -671,7 +671,7 @@ public final class LibraryBrowseViewModel {
     }
 
     /// Applies the app's provider-neutral watch-state mutation directly to loaded
-    /// slots. Plex, Jellyfin, SMB, and future share transports all use this path, so
+    /// slots. Plex, legacy media server, SMB, and future share transports all use this path, so
     /// badges and progress bars update immediately without a provider refetch.
     public func applyWatchedState(_ mutation: MediaItemMutation) {
         var refreshEpisodeCounts = false
@@ -744,7 +744,7 @@ public final class LibraryBrowseViewModel {
     /// sorted by name and large enough to warrant it. The provider returns an
     /// empty index for any other sort (or when it can't compute one), so the
     /// rail stays hidden. Runs once per browse session — cheap for Plex (one
-    /// facet request), a bounded concurrent count fan-out for Jellyfin — and is
+    /// facet request), a bounded concurrent count fan-out for legacy media server — and is
     /// cancelled if the sort changes before it lands.
     private func loadLetterIndexIfNeeded() {
         letterIndexTask?.cancel()

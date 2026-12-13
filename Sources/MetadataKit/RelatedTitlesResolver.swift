@@ -60,7 +60,7 @@ public struct RelatedTitlesResolver: Sendable {
         // does NOT stop at the first one that fills the row.
         //
         // Stopping early looked like a saving and was actually a defect: AniList
-        // answers an anime query with AniList/MAL ids, but a Shoko- or Jellyfin-
+        // answers an anime query with AniList/MAL ids, but a Shoko- or legacy media server-
         // managed library stores AniDB and TMDb ones, so nothing could be verified
         // against the viewer's copies — and because AniList had filled the row,
         // TMDb (whose ids *do* match) was never asked. Anime got an empty row while

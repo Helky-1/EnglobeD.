@@ -8,7 +8,7 @@ import Foundation
 /// and providers (or test doubles) that can't express a watchlist simply don't
 /// conform — the UI then hides the action.
 ///
-/// **One concept, per-provider backing.** Jellyfin has no native "watchlist" but
+/// **One concept, per-provider backing.** legacy media server has no native "watchlist" but
 /// does have **Favorites**, which is the natural, server-synced home for a
 /// save-for-later list (`POST/DELETE /Users/{uid}/FavoriteItems/{id}`); Plex has
 /// a first-class account **Watchlist**. Both are presented to the user as one

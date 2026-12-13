@@ -46,7 +46,7 @@ public struct ProfileLibrariesScope {
     public var onAddAccount: () -> Void
     /// Signs in an ADDITIONAL user on a server that's already added.
     ///
-    /// Jellyfin identity is a sign-in, not a sub-user of one — so "watching as
+    /// legacy media server identity is a sign-in, not a sub-user of one — so "watching as
     /// someone else" means having their credentials. Until now that meant adding
     /// the whole server again from the chooser, which reads like a mistake when
     /// the server is right there on screen. Same underlying flow, entered from

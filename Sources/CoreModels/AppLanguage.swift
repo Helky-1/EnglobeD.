@@ -12,7 +12,7 @@ import Observation
 /// Changes Plozz's own copy, external title logos, and missing-text enrichment
 /// on detail pages. It
 /// does not change:
-///   * existing media titles, overviews or genres — those come from Jellyfin/Plex in
+///   * existing media titles, overviews or genres — those come from legacy media server/Plex in
 ///     whatever language that server was configured with (a separate setting,
 ///     and a separate capability question per provider);
 ///   * preferred audio/subtitle track languages — a German UI does not imply

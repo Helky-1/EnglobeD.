@@ -3,7 +3,7 @@ import Foundation
 /// Where a piece of wide artwork came from. Used to keep the two hero screens off
 /// the same *source*, not merely off the same URL — see ``HeroArtworkPlanner``.
 public enum HeroArtworkOrigin: String, Codable, Hashable, Sendable {
-    /// The media server's own art: a Jellyfin/Emby backdrop, a Plex `art` or
+    /// The media server's own art: a legacy media server/Emby backdrop, a Plex `art` or
     /// `background`, a file sitting in the share next to the media.
     case server
     /// An online metadata provider: TMDb, TheTVDB, AniList, Kitsu.
@@ -55,7 +55,7 @@ public struct HeroArtworkCandidate: Hashable, Sendable {
 /// Decides which picture the Home hero shows and which one the detail page shows,
 /// from one pool of a title's wide artwork.
 ///
-/// Every backend — Jellyfin, Emby, Plex, a local share — collects whatever wide art
+/// Every backend — legacy media server, Emby, Plex, a local share — collects whatever wide art
 /// it already has in the response it already made, hands the pool here, and gets
 /// back per-placement selections. One policy, so a show looks the same way round on
 /// every server rather than each provider inventing its own rule.

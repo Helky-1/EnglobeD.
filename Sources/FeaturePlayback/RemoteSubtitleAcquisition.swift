@@ -89,7 +89,7 @@ final class RemoteSubtitleAcquisition {
     static let defaultPollRetryDelay: Duration = .milliseconds(700)
 
     /// Whether the active provider supports server-proxied subtitle search &
-    /// download (Jellyfin/Plex advertise `.remoteSubtitles`; SMB does not).
+    /// download (legacy media server/Plex advertise `.remoteSubtitles`; SMB does not).
     var providerSupportsRemoteSubtitles: Bool {
         (provider as? CapabilityReporting)?.capabilities.contains(.remoteSubtitles) ?? false
     }

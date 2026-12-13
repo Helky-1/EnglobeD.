@@ -3,7 +3,7 @@ import CoreModels
 import CoreUI
 import SwiftUI
 
-/// Settings → Libraries → *server* → **Watching as** (Jellyfin / Emby).
+/// Settings → Libraries → *server* → **Watching as** (legacy media server / Emby).
 ///
 /// A page rather than an inline list, and reachable even when there's only one
 /// user signed in. You can't tell that the person you want is missing until you

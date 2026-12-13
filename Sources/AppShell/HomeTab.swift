@@ -631,7 +631,7 @@ struct HomeTab: View {
                             // servers.
                             // `resolveOptionalProvider`, never
                             // `resolveProvider`: the latter falls back to the
-                            // primary account, which sent Jellyfin and share
+                            // primary account, which sent legacy media server and share
                             // person ids to Plex and got nothing back. No
                             // account means no credits, not wrong credits.
                             provider: route.sourceAccountID.flatMap {

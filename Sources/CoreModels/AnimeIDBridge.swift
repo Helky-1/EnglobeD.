@@ -3,7 +3,7 @@ import Foundation
 /// Maps one anime between the id spaces that never meet on their own.
 ///
 /// Anime trackers and media servers do not share an identifier. AniList and
-/// MyAnimeList live in their own numbering; Plex and Jellyfin describe the same
+/// MyAnimeList live in their own numbering; Plex and legacy media server describe the same
 /// show with AniDB, TMDb, TVDb and IMDb. Nothing in a watchlist entry from
 /// either side can be matched against the other, so the alias ledger — which
 /// correctly refuses to merge two records that share no evidence, because

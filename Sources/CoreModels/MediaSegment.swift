@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Providers that expose server-detected markers normalize them here so the
 /// player stays provider-agnostic. For example:
-///  * **Jellyfin** → `GET /MediaSegments/{itemId}` (`Intro`/`Outro`/… with
+///  * **legacy media server** → `GET /MediaSegments/{itemId}` (`Intro`/`Outro`/… with
 ///    100-nanosecond `StartTicks`/`EndTicks`).
 ///  * **Plex** → `GET /library/metadata/{id}?includeMarkers=1` (`<Marker
 ///    type="intro|credits" startTimeOffset endTimeOffset>` in milliseconds).
@@ -39,7 +39,7 @@ public struct MediaSegment: Codable, Equatable, Sendable, Identifiable {
         case preview
         /// Mid/post-credits stinger (IntroDB `post_credits`). Not a "next time on" preview.
         case postCredits
-        /// Legacy Jellyfin ad-break tag. No Englobed source emits it; kept so old
+        /// Legacy legacy media server ad-break tag. No Englobed source emits it; kept so old
         /// payloads still decode, but never offered in Settings or as a skip.
         case commercial
         case unknown

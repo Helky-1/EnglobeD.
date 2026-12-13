@@ -66,7 +66,7 @@ private struct AccountRecoveryHeading: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(
                         "Reconnect to \(provider.displayName)",
-                        comment: "Account-recovery heading. The placeholder is a provider name, such as Plex or Jellyfin."
+                        comment: "Account-recovery heading. The placeholder is a provider name, such as Stremio or Twitch."
                     )
                         .font(.title2.bold())
                         .plozzForeground(.primary)

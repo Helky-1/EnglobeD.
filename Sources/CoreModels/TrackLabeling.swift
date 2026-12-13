@@ -635,7 +635,7 @@ public extension MediaTrack {
     ///
     /// The advanced engine demuxes tracks straight from the container, so an
     /// untagged file yields bare names ("Track 8") and a `nil` language. The
-    /// provider (Plex/Jellyfin) frequently probes the same streams with richer
+    /// provider (Plex/legacy media server) frequently probes the same streams with richer
     /// tags. We trust the engine wherever it already has a value and only *fill
     /// gaps* from the provider — never overwriting real engine data — so an
     /// already-labelled track keeps its title, with missing explicit version

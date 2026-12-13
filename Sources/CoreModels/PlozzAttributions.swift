@@ -75,22 +75,20 @@ public enum PlozzAttributions {
 
     public static let entries: [PlozzAttribution] = [
         PlozzAttribution(
-            title: "Media Servers",
+            title: "Streaming Sources",
             detail:
-                "Jellyfin is a free software media system; Plozz is an unofficial "
-                + "client and is not affiliated with the Jellyfin project. Plex is "
-                + "a trademark of Plex, Inc.; Plozz is an unofficial client and is "
-                + "not endorsed by Plex, Inc. Emby and Silo are independent media "
-                + "server projects supported through their respective APIs. "
-                + "Sources: https://jellyfin.org, https://www.stremio.tv, "
-                + "https://emby.media and https://github.com/Silo-Server."
+                "Englobed connects to user-provided Stremio accounts and addons, "
+                + "IPTV playlists (M3U / XMLTV), and Twitch. It is not affiliated "
+                + "with, endorsed, or certified by Stremio, Twitch, or any IPTV "
+                + "provider. Stremio: https://www.stremio.com — Twitch: "
+                + "https://www.twitch.tv."
         ),
         PlozzAttribution(
             title: "Brand Marks",
             detail:
-                "Third-party names and logos identify the servers and services "
-                + "Plozz connects to. They belong to their respective owners "
-                + "and are not used as Plozz branding."
+                "Third-party names and logos identify the services Englobed "
+                + "connects to. They belong to their respective owners and are "
+                + "not used as Englobed branding."
         ),
         PlozzAttribution(
             title: "AetherEngine",

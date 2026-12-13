@@ -62,7 +62,7 @@ public struct MetadataField: RawRepresentable, Codable, Hashable, Sendable {
     // Additive fields introduced for local NFO + explicit-id enrichment. None of
     // these change existing field semantics above; they extend the open set so a
     // local sidecar parser can attribute the extra descriptive facts an NFO
-    // carries (Kodi/Jellyfin `movie`/`tvshow`/`episodedetails` documents).
+    // carries (Kodi/legacy media server `movie`/`tvshow`/`episodedetails` documents).
     public static let originalTitle = Self(rawValue: "originalTitle")
     public static let originalLanguage = Self(rawValue: "originalLanguage")
     public static let seriesStatus = Self(rawValue: "seriesStatus")

@@ -16,7 +16,7 @@ import AVFoundation
 //   * Media-browser capability profiles build the server
 //     `DeviceProfile` (DirectPlay/Codec profiles, `VideoRangeType`,
 //     `MaxAudioChannels`) from the policy helpers below — `allowedHDRRanges`
-//     map 1:1 onto Jellyfin `VideoRangeType` strings (the enum `rawValue`s),
+//     map 1:1 onto legacy media server `VideoRangeType` strings (the enum `rawValue`s),
 //     `allowedDirectPlayVideoCodecs` feed the DirectPlay `VideoCodec` lists, and
 //     `recommendedMaxAudioChannels` replaces the hard-coded `"8"`.
 //   * Provider direct-play checks evaluate a candidate stream's video
@@ -114,7 +114,7 @@ public struct MediaCapabilities: Sendable, Equatable {
 
 // MARK: - Supporting value types
 
-/// An accepted source HDR range. `rawValue`s are deliberately the exact Jellyfin
+/// An accepted source HDR range. `rawValue`s are deliberately the exact legacy media server
 /// `VideoRangeType` tokens so a provider can map them with zero translation.
 ///
 /// Accepting HDR10+ preserves the original bitstream: supported Apple TV/display

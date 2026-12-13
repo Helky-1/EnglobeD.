@@ -64,7 +64,7 @@ public struct UnifiedWatchState: Sendable, Hashable {
 
 /// Pure, provider-agnostic cross-server merge — the single component Home,
 /// aggregated Library browse and Search all share for collapsing the *same* title
-/// living on several Plex/Jellyfin servers into one card.
+/// living on several Plex/legacy media server servers into one card.
 ///
 /// It generalises the union-find that used to live in
 /// `FeatureSearch.SearchDeduplicator`, preserving its safety rules
@@ -226,7 +226,7 @@ public enum MediaItemMerger {
             guard let scope else { continue }
             // Include the media kind in the key: two items sharing a (server, id)
             // but of different kinds are never the same work (defensive — a real
-            // Plex/Jellyfin server ids uniquely per kind, but a stale/cached row
+            // Plex/legacy media server server ids uniquely per kind, but a stale/cached row
             // must not bridge kinds here).
             let key = "\(scope)\u{1F}\(item.kind.rawValue)\u{1F}\(item.id)"
             if let existing = seenServerItem[key] {
@@ -382,7 +382,7 @@ public enum MediaItemMerger {
     /// episode names no show, so a sparse row is never keyed on a guess.
     ///
     /// Taken from ``MediaItem/parentTitle``, which every backend fills for an
-    /// episode: Jellyfin's `SeriesName`, Plex's `grandparentTitle`, and the share
+    /// episode: legacy media server's `SeriesName`, Plex's `grandparentTitle`, and the share
     /// parser's folder-derived series name. A trailing release year is dropped
     /// because a disambiguating year belongs to the FOLDER, not the show — one
     /// server reports "Bodies (2023)" where another reports "Bodies", and they are
@@ -742,7 +742,7 @@ public enum MediaItemMerger {
     /// This is the convergence rule from the strategy (resume authority = servers,
     /// **furthest-progress wins**) and the fix for the best-source-routing bug: the
     /// merged card shows "4 min watched on Plex", best-source routing picks the
-    /// Jellyfin copy whose own `resumePosition` is `0`, and playback must still
+    /// legacy media server copy whose own `resumePosition` is `0`, and playback must still
     /// resume at 4 min. It deliberately differs from ``unifiedWatchState`` (which
     /// is *most-recent-wins* for **display**): for the act of pressing Play we never
     /// want to rewind below the furthest point any server knows about.

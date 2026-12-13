@@ -212,10 +212,10 @@ public struct PlaybackDiagnostics: Equatable, Sendable {
     public var liveViewModels: Int?
     /// Live `NativeVideoEngine` (AVPlayer) instances. See `liveViewModels`.
     public var liveNativeEngines: Int?
-    /// Which backend resolved this playback (Plex / Jellyfin), shown in the
+    /// Which backend resolved this playback (Plex / legacy media server), shown in the
     /// "Source Provider" row.
     public var sourceProvider: ProviderKind?
-    /// Friendly server name shown in the overlay header (e.g. "Allie's Jellyfin").
+    /// Friendly server name shown in the overlay header (e.g. "Allie's legacy media server").
     public var serverName: String?
     /// Basename of the actual selected source file. This is provider-supplied
     /// rather than derived from the playback URL, which may be a transcode API.
@@ -368,7 +368,7 @@ public extension PlaybackDiagnostics {
     /// Cinematic content is letterboxed — a 2.40:1 movie mastered at full HD width
     /// is `1920×804`, so keying off the raw height (804) misclassifies it as
     /// `720p`. Deriving lines from the (stable) width instead yields `1080p`,
-    /// matching how Plex/Jellyfin label the same file. Returns `nil` when neither
+    /// matching how Plex/legacy media server label the same file. Returns `nil` when neither
     /// dimension is known.
     static func effectiveResolutionLines(width: Int?, height: Int?) -> Int? {
         let heightLines = (height ?? 0) > 0 ? (height ?? 0) : 0
@@ -404,7 +404,7 @@ public extension PlaybackDiagnostics {
         return .sdr
     }
 
-    /// Classifies HDR from the provider's own range tokens (Jellyfin
+    /// Classifies HDR from the provider's own range tokens (legacy media server
     /// `VideoRange`/`VideoRangeType`, Plex `colorTrc`/Dolby-Vision flags). This
     /// describes the original file even when a converted rendition has different
     /// characteristics; diagnostics keeps those original facts separate.
@@ -972,7 +972,7 @@ public extension PlaybackDiagnostics {
         return Self.formatBitrate(br)
     }
 
-    /// Backend that resolved the stream, e.g. `Plex` / `Jellyfin`.
+    /// Backend that resolved the stream, e.g. `Plex` / `legacy media server`.
     var sourceProviderText: String { sourceProvider?.displayName ?? Self.placeholder }
 
     /// Container codec tag, annotating the AVPlayer-hostile `hev1` case.

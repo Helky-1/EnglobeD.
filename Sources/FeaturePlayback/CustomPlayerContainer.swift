@@ -477,7 +477,7 @@ final class PlayerInputViewController: UIViewController, UIGestureRecognizerDele
         switch source {
         case .tiled(let manifest) where manifest.isUsable:
             PlozzLog.playback.debug(
-                "Configured Jellyfin tiled scrub preview (\(manifest.tileResources.count) tiles, intervalMs=\(manifest.intervalMs))"
+                "Configured tiled scrub preview (\(manifest.tileResources.count) tiles, intervalMs=\(manifest.intervalMs))"
             )
         case .plexBIF:
             PlozzLog.playback.debug("Configured Plex BIF scrub preview")

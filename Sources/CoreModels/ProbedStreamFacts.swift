@@ -14,7 +14,7 @@ import Foundation
 public struct ProbedStreamFacts: Codable, Hashable, Sendable {
     public var videoWidth: Int?
     public var videoHeight: Int?
-    /// Provider-agnostic dynamic-range token (matches Jellyfin's vocabulary the rest
+    /// Provider-agnostic dynamic-range token (matches legacy media server's vocabulary the rest
     /// of the app uses): "SDR" / "HDR10" / "HDR10Plus" / "HLG" / "DOVI". nil = unknown.
     public var videoRangeType: String?
     /// Positive HDR10+ metadata evidence, independent of the primary range.

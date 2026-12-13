@@ -6,7 +6,7 @@ import Foundation
 // subtitle-search API exposes (`hearingImpaired` / `forced`, values 0–3). Modelled
 // once in CoreModels so the same intent drives every backend:
 //   • Plex — passed through natively as the search query parameters.
-//   • Jellyfin / SMB — applied client-side (the search endpoint / file list has no
+//   • legacy media server / SMB — applied client-side (the search endpoint / file list has no
 //     equivalent knob), by filtering + ranking the candidate list.
 // Kept accessibility-forward: a viewer who needs SDH sets it once, per profile.
 

@@ -62,7 +62,7 @@ public protocol MediaProvider: Sendable {
     /// "Continue Watching" restricted to the given libraries, used by the Home
     /// aggregator to honour the user's per-library Home-visibility *at fetch
     /// time* — and, crucially, to stamp each returned item's `libraryID` so
-    /// providers whose feeds don't otherwise report the owning library (Jellyfin
+    /// providers whose feeds don't otherwise report the owning library (legacy media server
     /// episodes) can still be attributed and filtered everywhere on Home.
     ///
     /// `libraryIDs == nil` means "no restriction" — identical to
@@ -245,7 +245,7 @@ public protocol MediaProvider: Sendable {
     /// Callers pass this only when an account actually has a disabled library, so
     /// the common path stays a single unscoped query. Providers that can attribute
     /// a result to its library (Plex via `librarySectionID`) post-filter; providers
-    /// that can't (Jellyfin) scope the query to the *remaining enabled* libraries
+    /// that can't (legacy media server) scope the query to the *remaining enabled* libraries
     /// and tag results. The default ignores the exclusions (safe fail-open).
     func search(query: String, limit: Int, excludingLibraries disabledLibraryIDs: [String]) async throws -> [MediaItem]
 
@@ -316,7 +316,7 @@ public protocol MediaProvider: Sendable {
     // MARK: Skip segments
 
     /// Server-detected structural segments (intro, credits, …) for an item, used
-    /// to offer the in-player Skip Intro/Credits button. Jellyfin exposes these
+    /// to offer the in-player Skip Intro/Credits button. legacy media server exposes these
     /// via `/MediaSegments`, Plex via metadata markers. Best-effort: a provider
     /// or server without marker support returns an empty array.
     func mediaSegments(for itemID: String) async throws -> [MediaSegment]
@@ -347,7 +347,7 @@ public protocol MediaProvider: Sendable {
     /// Items in the viewer's **own library** featuring `personID`, newest first.
     ///
     /// This is the durable half of a person page. It needs no third party: the id
-    /// is the source's own (a Jellyfin/Emby person GUID, a Plex `actor:<n>`, a
+    /// is the source's own (a legacy media server/Emby person GUID, a Plex `actor:<n>`, a
     /// `tmdb:person:<n>` for shares), every result is a real library item that
     /// plays, and no title-matching step can mis-bind it. A metadata outage costs
     /// the page its biography, not its usefulness.
@@ -374,7 +374,7 @@ public protocol MediaProvider: Sendable {
     /// The same two lookups keyed by **name** instead of id, for asking a server
     /// about someone it did not introduce.
     ///
-    /// Person ids are per-server — a Jellyfin GUID means nothing to Plex — so a
+    /// Person ids are per-server — a legacy media server GUID means nothing to Plex — so a
     /// name is the only identity that crosses them. That is far safer for people
     /// than it would be for titles: two different actors sharing a name *and*
     /// both appearing in one personal library is vanishingly rare, whereas title
@@ -597,7 +597,7 @@ public extension MediaProvider {
 
     /// Default: no alphabet index (the A–Z rail stays hidden). Providers that
     /// can cheaply resolve per-letter offsets for a name-sorted library
-    /// (Jellyfin via `NameLessThan` counts, Plex via the `firstCharacter`
+    /// (legacy media server via `NameLessThan` counts, Plex via the `firstCharacter`
     /// facet) override this; test doubles and the cross-server aggregate inherit
     /// the safe empty result.
     func letterIndex(in containerID: String, kind: MediaItemKind, sort: SortDescriptor) async throws -> [LibraryLetterIndexEntry] { [] }
@@ -664,7 +664,7 @@ public extension MediaProvider {
     }
 
     /// Default: cannot query by person, so a person page shows no library credits
-    /// for this source rather than failing. Jellyfin/Emby (`PersonIds`), Plex
+    /// for this source rather than failing. legacy media server/Emby (`PersonIds`), Plex
     /// (`actor`) and the share catalog (its persisted cast) override this.
     func items(withPerson personID: String, limit: Int) async throws -> [MediaItem] { [] }
 
@@ -720,14 +720,14 @@ public extension MediaProvider {
     }
 
     /// Default: no skip segments. Providers backed by a server marker source
-    /// (Jellyfin `/MediaSegments`, Plex metadata markers) override this; test
+    /// (legacy media server `/MediaSegments`, Plex metadata markers) override this; test
     /// doubles and marker-less servers inherit the safe empty result.
     func mediaSegments(for itemID: String) async throws -> [MediaSegment] { [] }
 
     /// Default: ignore the library restriction and resolve the unscoped feed.
     /// Providers that surface the owning library by other means (Plex tags items
     /// with `librarySectionID`) inherit this; only providers that must scope the
-    /// fetch to learn provenance (Jellyfin) override it.
+    /// fetch to learn provenance (legacy media server) override it.
     func continueWatching(limit: Int, inLibraries libraryIDs: [String]?) async throws -> [MediaItem] {
         try await continueWatching(limit: limit)
     }
@@ -746,7 +746,7 @@ public extension MediaProvider {
         items
     }
 
-    /// Default: no trailers. Providers that can surface them (Jellyfin local
+    /// Default: no trailers. Providers that can surface them (legacy media server local
     /// trailers, Plex extras) override this; test doubles and other conformers
     /// inherit the safe empty result, so adding the capability stays additive.
     func trailers(for itemID: String) async throws -> [MediaItem] { [] }
@@ -754,12 +754,12 @@ public extension MediaProvider {
     /// Default: no attached local extras.
     func extras(for itemID: String) async throws -> [MediaExtra] { [] }
 
-    /// Default: no theme. Jellyfin and Plex override this; media shares,
+    /// Default: no theme. legacy media server and Plex override this; media shares,
     /// trailers, aggregates, and test doubles remain graceful no-ops.
     func themeMusic(for itemID: String) async throws -> ThemeMusic? { nil }
 
     /// Default: ignore `forceTranscode` and resolve normally. Providers that can
-    /// force a server-side transcode (Jellyfin, Plex) override this; test doubles
+    /// force a server-side transcode (legacy media server, Plex) override this; test doubles
     /// and other conformers inherit the safe pass-through.
     func playbackInfo(for itemID: String, forceTranscode: Bool) async throws -> PlaybackRequest {
         try await playbackInfo(for: itemID)
@@ -767,7 +767,7 @@ public extension MediaProvider {
 
     /// Default: ignore `mediaSourceID` and resolve the provider's default source,
     /// honouring `forceTranscode`. Providers that expose multiple media sources
-    /// (Jellyfin) override this to target the chosen version; everyone else
+    /// (legacy media server) override this to target the chosen version; everyone else
     /// inherits this additive pass-through.
     func playbackInfo(for itemID: String, mediaSourceID: String?, forceTranscode: Bool) async throws -> PlaybackRequest {
         try await playbackInfo(for: itemID, forceTranscode: forceTranscode)
@@ -778,7 +778,7 @@ public extension MediaProvider {
     ) async throws -> NetworkFileLocator? { nil }
 
     /// Default: classify locality from the session's persisted `baseURL` host.
-    /// Correct for single-URL backends (Jellyfin, manually-entered hosts); Plex
+    /// Correct for single-URL backends (legacy media server, manually-entered hosts); Plex
     /// overrides this to classify the connection its resolver actually selected.
     var connectionLocality: SourceLocality {
         SourceLocalityClassifier.classify(url: session.server.baseURL)

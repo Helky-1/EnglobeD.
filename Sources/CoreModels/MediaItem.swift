@@ -17,13 +17,13 @@ public enum MediaItemKind: String, Codable, Sendable {
 
 public extension MediaItemKind {
     /// True for container kinds that hold no media of their own, so handing one
-    /// to the player is always an error: Jellyfin answers `PlaybackInfo` with a
+    /// to the player is always an error: legacy media server answers `PlaybackInfo` with a
     /// 500 and Plex reports `notFound`, both surfacing as a generic "we couldn't
     /// find what you were looking for".
     ///
     /// A Play tap on one of these must first resolve a concrete episode via
     /// ``HeroPlayTargetResolver``. Seasons matter as much as series here: Plex
-    /// and Jellyfin both return SEASONS in Recently Added for a show, so a season
+    /// and legacy media server both return SEASONS in Recently Added for a show, so a season
     /// reaches the hero and its Play button as readily as a series does.
     ///
     /// Deliberately not a general "is this playable" test — `.folder`,
@@ -247,7 +247,7 @@ public struct MediaItem: Codable, Hashable, Identifiable, Sendable {
     public var productionYear: Int?
 
     /// The day the title was first released — a movie's premiere or an episode's
-    /// original air date (Jellyfin `PremiereDate`, Plex `originallyAvailableAt`).
+    /// original air date (legacy media server `PremiereDate`, Plex `originallyAvailableAt`).
     ///
     /// Distinct from ``scheduledAirDate``, which exists only on placeholder rows
     /// for episodes that have *not* aired and are in nobody's library: this is a
@@ -263,7 +263,7 @@ public struct MediaItem: Codable, Hashable, Identifiable, Sendable {
     public var librarySortValues: LibrarySortValues?
 
     /// The content/age-classification certificate, e.g. `TV-14`, `PG-13`, `R`.
-    /// Provider-native string (Jellyfin `OfficialRating`); `nil` when unrated or
+    /// Provider-native string (legacy media server `OfficialRating`); `nil` when unrated or
     /// unreported. Rendered as an outlined badge on the detail hero.
     public var officialRating: String?
     /// Provider-supplied family guidance, separate from the official certificate.
@@ -451,7 +451,7 @@ public struct MediaItem: Codable, Hashable, Identifiable, Sendable {
 
     /// Other `Account.id`s that also hold this same title, populated when the
     /// Search aggregator de-duplicates a result that exists on several servers
-    /// (e.g. the same movie on both a Jellyfin and a Plex account). The primary
+    /// (e.g. the same movie on both a legacy media server and a Plex account). The primary
     /// source stays in `sourceAccountID`; these are fallbacks so playback can
     /// still resolve the item if the primary server is unavailable. Empty for
     /// non-merged items.
@@ -504,7 +504,7 @@ public struct MediaItem: Codable, Hashable, Identifiable, Sendable {
     public var editionOpeningSource: MediaItemSourceIdentity?
 
     /// Whether the user has favourited / watchlisted this item on its server
-    /// (Jellyfin `UserData.IsFavorite`). Drives the add-vs-remove choice for the
+    /// (legacy media server `UserData.IsFavorite`). Drives the add-vs-remove choice for the
     /// Watchlist action and the Home Watchlist row. Back-compatible default
     /// `false` for older cached JSON.
     public var isFavorite: Bool
@@ -1076,13 +1076,13 @@ public struct MediaItem: Codable, Hashable, Identifiable, Sendable {
             // poster.
             //
             // Previously this ladder stopped at the item's own two URLs, which for
-            // an episode-seeded series page is nothing at all: a Jellyfin episode
+            // an episode-seeded series page is nothing at all: a legacy media server episode
             // carries Primary/Thumb, not backdrops. The hero therefore opened EMPTY
             // and waited on an asynchronous router lookup before it could draw
             // anything — the blank hero, and a good part of why opening a show
             // feels slow. `fallbackArtworkURL` already holds exactly the right
             // picture for that moment: the owning series' landscape backdrop
-            // (Jellyfin resolves it through `SeriesId`, Plex through the parent's
+            // (legacy media server resolves it through `SeriesId`, Plex through the parent's
             // `art`), and it is already in hand, so first paint costs no request.
             //
             // The exclusion it replaces was aimed at a real regression, and that
@@ -1540,14 +1540,14 @@ public struct MediaItem: Codable, Hashable, Identifiable, Sendable {
     /// Snaps an absolute instant to the calendar day it was *meant* to be, for a
     /// backend that means a bare day but transmits a timestamp.
     ///
-    /// Jellyfin is that backend. Its scrapers take TMDb/TheTVDB's bare `AirDate`,
+    /// legacy media server is that backend. Its scrapers take TMDb/TheTVDB's bare `AirDate`,
     /// stamp it with the **server's** zone and convert to UTC
     /// (`DateTime.SpecifyKind(airDate, .Local).ToUniversalTime()`), then serialise
     /// with a hardcoded `Z`. A premiere of 14 April therefore leaves a UTC-5
     /// server as `2019-04-14T05:00:00Z` and a UTC+10 server as
     /// `2019-04-13T14:00:00Z` — and that second one is a different UTC *day*.
     /// Reading the day straight off the wire shows everyone using an eastern
-    /// server the date a day early. It is a long-standing Jellyfin-side defect,
+    /// server the date a day early. It is a long-standing legacy media server-side defect,
     /// not something a client can ask the server to stop doing.
     ///
     /// A shifted midnight is always exactly the server's own offset away from the
@@ -1608,12 +1608,12 @@ public struct MediaItem: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// A browsable library/collection root (Jellyfin "view").
+/// A browsable library/collection root (legacy media server "view").
 public struct MediaLibrary: Codable, Hashable, Identifiable, Sendable {
     /// A library Plozz invented rather than read from a server.
     ///
     /// A file share has no library list, so the share provider derives buckets
-    /// from what it found; Plex and Jellyfin fall back to a generic name when a
+    /// from what it found; Plex and legacy media server fall back to a generic name when a
     /// section has none. In all of those cases the name is Plozz's own copy, and
     /// `title` — which is otherwise a server-supplied name — is the wrong place
     /// to translate. Views render the resource for this case and use `title`
@@ -1669,7 +1669,7 @@ public struct MediaLibrary: Codable, Hashable, Identifiable, Sendable {
     /// Whether this collection directory has entries; nil means not established.
     public var hasCollections: Bool?
 
-    /// Whether this library holds **music** (Plex "artist" sections, Jellyfin
+    /// Whether this library holds **music** (Plex "artist" sections, legacy media server
     /// "music" collections). Music has its own dedicated tab, so a music library
     /// never appears on Home — the Home aggregator excludes it — but it is still a
     /// real library the user can enable/disable (disabling also removes it from the
@@ -1682,7 +1682,7 @@ public struct MediaLibrary: Codable, Hashable, Identifiable, Sendable {
     public var sourceAccountID: String?
 
     /// Other `Account.id`s that expose the *same* library (e.g. a "Movies"
-    /// library that exists on both a Plex and a Jellyfin server), populated when
+    /// library that exists on both a Plex and a legacy media server server), populated when
     /// the Home aggregator merges same-identity libraries across servers so a
     /// single tile browses every server's copy. Empty for a single-server
     /// library. The primary stays in `sourceAccountID`.

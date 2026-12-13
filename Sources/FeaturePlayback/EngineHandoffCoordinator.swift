@@ -47,7 +47,7 @@ struct EngineFallbackState: Equatable {
 ///
 /// Provider/engine safety: this only *chooses*; the coordinator still owns
 /// engine construction and hand-off. Keeping the decision pure means Plex and
-/// Jellyfin failures walk exactly the same chain, and the fragile once-only
+/// legacy media server failures walk exactly the same chain, and the fragile once-only
 /// guards can be pinned with tests instead of discovered on a device.
 enum EngineFailurePolicy {
     /// - Parameters:

@@ -108,7 +108,7 @@ public enum HeroArtDiagnostics {
 
     /// A URL shortened to the part that distinguishes two pictures of the same
     /// title — the tail of the path plus the identifying query. A full 3840px
-    /// Jellyfin/Plex URL is mostly boilerplate that makes two different images look
+    /// legacy media server/Plex URL is mostly boilerplate that makes two different images look
     /// identical at a glance, which is precisely the confusion this trace exists to
     /// settle.
     public static func brief(_ url: URL?) -> String {

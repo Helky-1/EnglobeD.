@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Sync URL sanitizer (strip credentials before anything is synced)
 //
 // CloudKit records must NEVER carry a token/secret. Several URLs the app stores —
-// most notably Jellyfin avatar image URLs — embed the bearer token as a query
+// most notably legacy media server avatar image URLs — embed the bearer token as a query
 // parameter (`?api_key=…`) or occasionally as URL user-info (`user:pass@host`).
 // If such a URL were placed in a synced descriptor or profile record it would
 // publish a live credential to iCloud.
@@ -116,7 +116,7 @@ public enum SyncURLSanitizer {
 public extension MediaItem {
     /// A copy safe for durable presentation caches.
     ///
-    /// Provider URLs are request capabilities: Plex/Jellyfin put credentials in
+    /// Provider URLs are request capabilities: Plex/legacy media server put credentials in
     /// their query strings, and Plex's transcoder puts another token inside its
     /// nested `url=` value. Home snapshots need the resource identity but must
     /// never become a second credential store. The active provider re-signs owned

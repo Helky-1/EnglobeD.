@@ -16,7 +16,7 @@ public struct ProfileDraft: Equatable, Sendable {
     public var name: String
     public var avatarSymbol: String
     public var colorIndex: Int
-    /// Optional account this profile is *backed by* (Plex or Jellyfin). Kept
+    /// Optional account this profile is *backed by* (Plex or legacy media server). Kept
     /// on the draft for callers that want to preserve it; not editable here.
     public var linkedAccountID: String?
     /// The account subset this profile uses. Kept on the draft for callers
@@ -903,7 +903,7 @@ public struct ProfileEditorView: View {
 
     // MARK: Photos
 
-    /// Grid of borrowable photos sourced from signed-in Jellyfin users and
+    /// Grid of borrowable photos sourced from signed-in legacy media server users and
     /// Plex Home users that have a *real* photo (provider default silhouettes
     /// are filtered out upstream — see `ProfilePhotoCandidate`). Tapping one
     /// stamps its URL onto the draft's `avatarImageURL`.

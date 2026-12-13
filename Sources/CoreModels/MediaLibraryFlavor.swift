@@ -36,10 +36,10 @@ public extension MediaLibrary {
     /// 1. `synthesizedName` — Plozz derived the bucket itself (file shares), so it
     ///    already knows exactly what the library holds.
     /// 2. `isMusic` — the providers set this when mapping a Plex artist section or
-    ///    a Jellyfin music collection.
+    ///    a legacy media server music collection.
     /// 3. `kind` — the server's own collection type.
     ///
-    /// Anime is a special case: neither Plex nor Jellyfin has an "anime collection
+    /// Anime is a special case: neither Plex nor legacy media server has an "anime collection
     /// type", so a dedicated anime library is a *series* (or movie) library that
     /// the user named for it. Matching the name is the only signal available, and
     /// it is applied conservatively — the token has to stand alone, so "Anime" and

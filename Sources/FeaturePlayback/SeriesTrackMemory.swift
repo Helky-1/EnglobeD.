@@ -14,7 +14,7 @@ import CoreModels
 /// the engine work stays on the `@MainActor` view model.
 ///
 /// Provider-agnostic by design: the whole point is that a choice made on Plex
-/// follows the show to Jellyfin (and back) via the shared external-id keys.
+/// follows the show to legacy media server (and back) via the shared external-id keys.
 struct SeriesTrackMemory {
     /// The backing preference store, or `nil` for standalone/test players that
     /// don't persist title memory.

@@ -29,7 +29,7 @@ public struct HeroRandomLibrary: Hashable, Sendable {
 
 /// Injected source of **random** hero picks drawn from already-resolved libraries.
 /// Implemented over `MediaProvider.items(in:kind:page:)` with `SortField.random`
-/// so it works for both Jellyfin and Plex.
+/// so it works for both legacy media server and Plex.
 public typealias RandomLibraryContentProviding = @Sendable (_ libraries: [HeroRandomLibrary], _ limit: Int) async -> [MediaItem]
 
 public typealias HeroCollectionContentProviding = @Sendable (

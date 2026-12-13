@@ -28,7 +28,7 @@ public enum HeroDurableSnapshot {
     /// ``MediaItem/resumeProgressFraction``, which is what the hero's CTA reads to
     /// decide between Play and Resume, and what draws the progress capsule. Using
     /// anything narrower here (a bare `resumePosition` check, say) lets a slide
-    /// through that the UI will still render as resumable: Jellyfin synthesises
+    /// through that the UI will still render as resumable: legacy media server synthesises
     /// `playedPercentage` on part-watched series and seasons with no
     /// `resumePosition` at all, so a container drawn by Random, Watchlist or
     /// Recently Added is exactly the case that slips past.

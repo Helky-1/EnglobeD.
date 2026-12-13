@@ -295,7 +295,7 @@ public extension ThemePalette {
     /// palette lifts its own surfaces lighter, so it needs edges far less.
     static let darkHairline = Color(red: 0.62, green: 0.68, blue: 0.76)
 
-    /// Plozz's brand blue — the Jellyfin blue (`#00A4DC`) the pixel logo is
+    /// Plozz's brand blue — the legacy media server blue (`#00A4DC`) the pixel logo is
     /// painted in. Used to give the app-wide background a gentle blue wash and
     /// top glow in every theme, mirroring how Strozz tints its backdrop with its
     /// own brand colour (Plozz's is BLUE, never Strozz's purple).

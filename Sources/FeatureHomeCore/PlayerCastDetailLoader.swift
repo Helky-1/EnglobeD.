@@ -26,7 +26,7 @@ public func makeCastDetailLoader(
     // person in this item's cast.
     let sourceAccountID = item.sourceAccountID
     // `resolveOptionalProvider`, never `resolveProvider`: the latter falls back
-    // to the primary account, which sent Jellyfin and share person ids to Plex
+    // to the primary account, which sent legacy media server and share person ids to Plex
     // and got nothing back. No account means no credits, not wrong credits.
     let ownProvider = sourceAccountID.flatMap { id in
         accounts.first(where: { $0.account.id == id })?.provider
@@ -144,7 +144,7 @@ public func makeCastDetailLoader(
 /// year is missing — right for a page that lists everything, where wrongly
 /// merging two films would hide one the viewer owns. A ten-poster glance strip
 /// has the opposite bias: the same film four times (which is what a share and a
-/// Jellyfin library holding one copy each actually produced) is a worse failure
+/// legacy media server library holding one copy each actually produced) is a worse failure
 /// than two same-named films sharing a slot. So a year-less copy is folded into
 /// a titled one, while two copies that BOTH state a year and disagree stay
 /// apart — which is what keeps Dune (1984) and Dune (2021) separate.

@@ -120,7 +120,7 @@ public final class PersonDetailViewModel {
     /// provider that supplied them has no idea what the viewer owns — it is a
     /// statement about TMDb, not about the library. Believing it literally put a
     /// "not in your library" mark on shows the viewer owns, because a server's
-    /// person query is the wrong instrument for the question: Jellyfin returns
+    /// person query is the wrong instrument for the question: legacy media server returns
     /// only titles whose own People list names the person, and a series records
     /// its main cast rather than a guest voice part. For Hugh Jackman that meant
     /// 18 credits back, every one a film and not a single series, while The

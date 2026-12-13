@@ -78,7 +78,7 @@ public enum ArtworkImageVariant: String, Sendable, CaseIterable {
     /// is a known resizable image endpoint. The original URL remains the decoded
     /// cache key, so callers never need to know that the byte request was right-sized.
     ///
-    /// Never raises an existing size limit: a 1280px TMDb or Jellyfin image remains
+    /// Never raises an existing size limit: a 1280px TMDb or legacy media server image remains
     /// 1280px for a 2000px hero rather than being upscaled by the server.
     public func requestURL(for sourceURL: URL) -> URL {
         guard let maxPixelSize else { return sourceURL }

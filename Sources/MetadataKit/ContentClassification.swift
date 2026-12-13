@@ -26,7 +26,7 @@ public enum ContentType: String, Sendable, Hashable {
 /// an "Anime" genre/tag flips an otherwise-TV/movie item to ``ContentType/anime``.
 public enum ContentClassifier {
     /// Provider-id keys (case-insensitive, substring match) that mark an item as
-    /// anime. Shoko/Jellyfin stamp these onto `ProviderIds`.
+    /// anime. Shoko/legacy media server stamp these onto `ProviderIds`.
     private static let animeIDKeys = ["anilist", "anidb", "myanimelist", "shoko", "kitsu"]
 
     /// Genre/tag labels (case-insensitive) that mark an item as anime even when no
@@ -104,7 +104,7 @@ public enum ContentClassifier {
     /// `true` when the item carries any anime-database id or an "Anime" genre/tag.
     public static func isAnime(_ item: MediaItem) -> Bool {
         // Prefer the normalized namespace lookups (tolerant of provider key
-        // casing/punctuation across Jellyfin and Plex) for the common anime dbs.
+        // casing/punctuation across legacy media server and Plex) for the common anime dbs.
         if item.providerID(.aniList) != nil
             || item.providerID(.myAnimeList) != nil
             || item.providerID(.aniDB) != nil {
@@ -170,7 +170,7 @@ public struct AnimeIDs: Sendable, Equatable, Hashable {
         var ids = AnimeIDs()
         // Resolve the major anime databases through the normalized namespace so
         // differing provider key casing (`AniList`, `anilistid`, `MAL`, …) and
-        // Plex/Jellyfin both map to the same id.
+        // Plex/legacy media server both map to the same id.
         if let value = item.providerID(.aniList) { ids.anilist = Int(value) }
         if let value = item.providerID(.myAnimeList) { ids.mal = Int(value) }
         if let value = item.providerID(.aniDB) { ids.anidb = Int(value) }

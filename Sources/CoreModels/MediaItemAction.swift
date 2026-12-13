@@ -12,9 +12,9 @@ import Foundation
 /// which fit this same shape (a label, an SF Symbol, and a handler that talks to
 /// the owning provider), include:
 ///   * **Add to / Remove from Watchlist** — Plex has a first-class watchlist;
-///     Jellyfin has none today, so this needs a provider capability much like
+///     legacy media server has none today, so this needs a provider capability much like
 ///     `WatchStateProviding` before it can be offered.
-///   * **Mark as Favorite / Remove Favorite** — Jellyfin
+///   * **Mark as Favorite / Remove Favorite** — legacy media server
 ///     `POST/DELETE /Users/{uid}/FavoriteItems/{id}`; Plex has no direct
 ///     equivalent.
 ///   * **Play from Beginning / Resume** and **Go to Series / Go to Season** —
@@ -55,7 +55,7 @@ public enum MediaItemAction: String, CaseIterable, Sendable, Identifiable {
     case goToEpisode
     /// Inspect the original files without replacing folders with catalog titles.
     case browseFiles
-    /// Add this item to the user's Watchlist (Jellyfin Favorites / Plex
+    /// Add this item to the user's Watchlist (legacy media server Favorites / Plex
     /// Watchlist). Offered only when the owning provider conforms to
     /// `WatchlistProviding`.
     case addToWatchlist

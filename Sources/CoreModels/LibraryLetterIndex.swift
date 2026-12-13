@@ -26,7 +26,7 @@ public struct LibraryLetterIndexEntry: Equatable, Sendable {
 
 /// Builds a library's alphabet fast-scroll index from per-letter counts. Kept a
 /// pure, provider-agnostic value type so sources with per-letter counts (such as
-/// Jellyfin's `NameLessThan` counts or Plex's `firstCharacter` facet) assemble the same
+/// legacy media server's `NameLessThan` counts or Plex's `firstCharacter` facet) assemble the same
 /// ascending `(letter, count)` buckets and share this offset math — and so the
 /// tricky ascending-vs-descending index arithmetic is unit-testable without a
 /// network.
@@ -124,7 +124,7 @@ public enum LibraryLetterIndex {
     }
 
     /// Assembles the index from *cumulative* "count of items that sort before
-    /// this letter" offsets — the shape Jellyfin's `NameLessThan` count queries
+    /// this letter" offsets — the shape legacy media server's `NameLessThan` count queries
     /// naturally produce.
     ///
     /// - Parameters:

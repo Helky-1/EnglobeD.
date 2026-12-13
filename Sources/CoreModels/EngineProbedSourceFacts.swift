@@ -3,7 +3,7 @@ import Foundation
 /// Stream facts an engine can read from its OWN probe of the source, independent
 /// of any provider (server) metadata. This is what makes accurate diagnostics
 /// possible for sources that carry no server-side description — chiefly raw SMB
-/// shares, where there is no Plex/Jellyfin `MediaSource` to describe the file.
+/// shares, where there is no Plex/legacy media server `MediaSource` to describe the file.
 ///
 /// The engine (AetherEngine/Plozzigen) demuxes the file to play it, so it already
 /// knows the real dynamic range (that's how it drives the panel's Dolby Vision

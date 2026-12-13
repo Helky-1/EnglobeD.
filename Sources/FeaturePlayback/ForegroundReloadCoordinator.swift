@@ -164,7 +164,7 @@ final class ForegroundReloadCoordinator {
 
     /// Restores the engine after a real background round-trip while preserving
     /// the user's paused state. No provider re-resolve or lifecycle report is
-    /// emitted: Plex, Jellyfin, and file-share sources all recover through the
+    /// emitted: Plex, legacy media server, and file-share sources all recover through the
     /// same engine seam at their existing position and session URL.
     func resume() async {
         guard let host else { return }

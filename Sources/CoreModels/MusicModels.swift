@@ -13,7 +13,7 @@ import Foundation
 
 /// A reference to one backend's copy of a music item: which account hosts it and
 /// that backend's own item id. The unified library groups duplicate releases
-/// across servers (Plex + Jellyfin, up to many libraries) and keeps **every**
+/// across servers (Plex + legacy media server, up to many libraries) and keeps **every**
 /// contributing source here, so a future "play the best of N servers" selection
 /// is a value read off this set — not a re-architecture.
 public struct MusicSourceRef: Codable, Hashable, Sendable {
@@ -36,7 +36,7 @@ public enum MusicItemKind: String, Codable, Sendable, CaseIterable {
     case genre
 }
 
-/// A recording artist (Jellyfin `MusicArtist`, Plex grandparent `artist`).
+/// A recording artist (legacy media server `MusicArtist`, Plex grandparent `artist`).
 public struct MusicArtist: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
@@ -78,7 +78,7 @@ public struct MusicArtist: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// An album (Jellyfin `MusicAlbum`, Plex parent `album`).
+/// An album (legacy media server `MusicAlbum`, Plex parent `album`).
 public struct MusicAlbum: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var title: String  // l10n:content — album title from the server
@@ -133,7 +133,7 @@ public struct MusicAlbum: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// A single playable audio track (Jellyfin `Audio`, Plex leaf `track`).
+/// A single playable audio track (legacy media server `Audio`, Plex leaf `track`).
 public struct MusicTrack: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     /// Playlist occurrence identity, separate from the provider's playable `id`.

@@ -2,7 +2,7 @@ import Foundation
 import CoreModels
 import CoreNetworking
 
-/// Validates a manually-entered server URL by hitting Jellyfin's public
+/// Validates a manually-entered server URL by hitting legacy media server's public
 /// system-info endpoint. Provider-light on purpose: it depends only on
 /// `CoreNetworking` so the discovery feature doesn't pull in a provider.
 public struct ServerValidator: Sendable {
@@ -63,7 +63,7 @@ public struct ServerValidator: Sendable {
         return MediaServer(id: id, name: name, baseURL: baseURL, provider: .stremio, version: info.Version)
     }
 
-    /// Normalises `rawURL`, confirms a Jellyfin server answers, and returns a
+    /// Normalises `rawURL`, confirms a legacy media server server answers, and returns a
     /// fully-identified `MediaServer`.
     ///
     /// Throws `.serverUnreachable` / `.invalidResponse` on failure so the UI can
@@ -173,7 +173,7 @@ public struct ServerValidator: Sendable {
         let resolvedURL = try ServerURLNormalizer.resolvedBaseURL(
             requested: baseURL, responseURL: response.url, endpointPath: endpoint.path
         )
-        // Guard against non-Jellyfin endpoints answering with arbitrary JSON.
+        // Guard against non-legacy media server endpoints answering with arbitrary JSON.
         guard info.Id != nil || info.ServerName != nil || info.ProductName != nil else {
             throw AppError.invalidResponse
         }

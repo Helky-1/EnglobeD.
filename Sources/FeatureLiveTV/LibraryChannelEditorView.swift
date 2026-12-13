@@ -139,7 +139,7 @@ private struct LibraryChannelLibraryFields: View {
     var body: some View {
         SettingsSectionGroup("Source libraries") {
             if choices.isEmpty {
-                Text("No accessible Plex, Jellyfin or Emby libraries.")
+                Text("No accessible libraries.")
             }
             ForEach(choices) { choice in
                 SettingsCheckableRow(

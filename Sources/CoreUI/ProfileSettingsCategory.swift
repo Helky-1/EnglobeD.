@@ -21,7 +21,7 @@ public enum ProfileSettingsCategory: String, CaseIterable, Identifiable, Sendabl
         .playback, .subtitles, .appearance, .liveTV, .twitch, .language,
     ]
 
-    public var assetIcon: String? { self == .seerr ? "SeerrIcon" : nil }
+    public var assetIcon: String? { nil }
 
     public var localizedTitle: LocalizedStringResource? {
         switch self {

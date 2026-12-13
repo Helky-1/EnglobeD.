@@ -270,10 +270,12 @@ Follow-up Englobed-only cleanup stacked as `cursor/cleanup-phase0-ab71` …
 - Same preflight checks that every `Package.swift` `.library` product has a
   consumer (`project.yml` `product:` or another target dependency).
 
-### Still deferred (not a restore)
+### Living OOS scrub (post-P8)
 
-Living OOS strings and surfaces (Profile `plex*` / `seerr*` persistence,
-Settings downloads vocabulary, `SeerrIcon`, SongServices marks, DiscPlayback
-behavior wired in DetailHero/Player, ~1k+ stale xcstrings) remain for a later
-tolerant-decode / vocabulary pass — see allowlist and P5 report.
+Comment-only and user-facing `Jellyfin` strings scrubbed across Sources; Jellyfin
+preflight allowlist reduced **139 → 7** paths. Removed unused `SeerrIcon` asset.
+Still deferred (not a restore): Profile `plex*` / `seerr*` persisted fields,
+`isJellyfinArtworkResourcePath` / discovery parser identifiers, Settings
+downloads vocabulary, SongServices marks, DiscPlayback wired in DetailHero/
+Player, and ~1k+ other stale xcstrings / ReleaseNotes history.
 

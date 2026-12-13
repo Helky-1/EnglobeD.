@@ -2,7 +2,7 @@ import Foundation
 
 /// A media server Plozz can connect to.
 ///
-/// `id` is the backend-assigned server identity (Jellyfin's `Id` from
+/// `id` is the backend-assigned server identity (legacy media server's `Id` from
 /// `/System/Info/Public`). It lets us recognise the same server across
 /// discovery + manual entry and de-duplicate the picker list.
 public struct MediaServer: Codable, Hashable, Identifiable, Sendable {

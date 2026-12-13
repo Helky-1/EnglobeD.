@@ -5,7 +5,7 @@ import Foundation
 /// No API key for public reads, per-IP throttled. Used when AniList misses (or has
 /// no banner): Kitsu's `coverImage` is a wide hero candidate and `posterImage` is
 /// vertical key art. Resolution is by title search (Kitsu ids aren't commonly
-/// stamped onto Jellyfin items).
+/// stamped onto legacy media server items).
 ///
 /// Because a search is the only way in, every hit is checked against
 /// ``AnimeTitleMatch`` before it is used. `filter[text]` is a relevance query that

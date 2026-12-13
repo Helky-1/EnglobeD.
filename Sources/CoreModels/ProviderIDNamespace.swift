@@ -62,7 +62,7 @@ public enum ProviderIDNamespace: String, Codable, Hashable, Sendable, CaseIterab
 
     fileprivate var aliases: [String] {
         switch self {
-        // Spellings vary by whoever wrote the id. Jellyfin writes "Tmdb"; Shoko
+        // Spellings vary by whoever wrote the id. legacy media server writes "Tmdb"; Shoko
         // writes "TheMovieDb"; some agents append "ID" or ".com". Keys are
         // normalized to lowercase alphanumerics before comparison, so each alias
         // here is that normalized form. Missing one doesn't degrade a lookup — it

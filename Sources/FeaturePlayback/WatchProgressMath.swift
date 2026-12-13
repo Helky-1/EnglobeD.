@@ -8,7 +8,7 @@ import Foundation
 ///
 /// Provider-agnostic and engine-agnostic: it operates only on plain
 /// `TimeInterval`s the caller reads off whichever engine (native AVPlayer or
-/// Plozzigen) and item is live, so it behaves identically for Plex and Jellyfin.
+/// Plozzigen) and item is live, so it behaves identically for Plex and legacy media server.
 public enum WatchProgressMath {
     /// The best-known playback duration: the first finite, positive value among
     /// the engine's reported duration, the controls' duration, and the item's

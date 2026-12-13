@@ -6,9 +6,9 @@ import Foundation
 /// server's show be recognised as one title.
 ///
 /// The dataset is the community `anime-lists` mapping — the same source
-/// Sonarr's and Jellyfin's anime handling use — because this problem has one
+/// Sonarr's and legacy media server's anime handling use — because this problem has one
 /// correct answer and it is not one an app can derive for itself. AniList and
-/// MyAnimeList ids simply do not appear anywhere in a Plex or Jellyfin library,
+/// MyAnimeList ids simply do not appear anywhere in a Plex or legacy media server library,
 /// so the equivalence has to be looked up somewhere that maintains it.
 ///
 /// Cached durably and refreshed rarely: mappings change when new anime is

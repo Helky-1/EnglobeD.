@@ -11,7 +11,7 @@ import CoreUI
 /// **master on/off toggle** for this profile. When a server is on, its card
 /// expands to pick:
 ///  - **who it is** on that server ("Watching as" — a Plex Home user, or one of
-///    the server's Jellyfin sign-ins), and
+///    the server's legacy media server sign-ins), and
 ///  - **which libraries** are on, as checkmark children of the master toggle.
 ///
 /// Nothing here is global: the master toggle is the profile's active-account set
@@ -239,11 +239,11 @@ private struct MyLibrariesContentView: View {
 
     /// Trailing accessory for a "Watching as" selector row.
     private enum IdentityAccessory {
-        /// Jellyfin single-select: green check when this sign-in is the chosen one.
+        /// legacy media server single-select: green check when this sign-in is the chosen one.
         case selected(Bool)
         /// Plex drill-in to the Home-user picker.
         case chevron
-        /// Informational only (a lone Jellyfin sign-in — nothing to choose).
+        /// Informational only (a lone legacy media server sign-in — nothing to choose).
         case none
     }
 
@@ -251,7 +251,7 @@ private struct MyLibrariesContentView: View {
     /// secondary library checkmark (via ``SettingsRowMetrics``) and focuses
     /// concentrically inside the card. Leading avatar + name + trailing accessory.
     private func identityRow<Avatar: View>(
-        title: String,   // l10n:content — Plex/Jellyfin user name
+        title: String,   // l10n:content — Plex/legacy media server user name
         @ViewBuilder avatar: () -> Avatar,
         accessory: IdentityAccessory
     ) -> some View {
@@ -292,7 +292,7 @@ private struct MyLibrariesContentView: View {
         .buttonStyle(SettingsFocusButtonStyle())
     }
 
-    /// Jellyfin/Emby identity is one of the server's sign-ins, so it always
+    /// legacy media server/Emby identity is one of the server's sign-ins, so it always
     /// drills into its own page — even with a single user.
     ///
     /// The single-user case used to render a plain, unfocusable row. But you

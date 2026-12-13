@@ -37,7 +37,7 @@ public enum SeriesResume {
     /// The "next up" child to surface when a series/season detail loads.
     ///
     /// **Recency decides, not list order.** Someone watching Season 5 continues in
-    /// Season 5 even if Season 1 was never touched — which is what Jellyfin's
+    /// Season 5 even if Season 1 was never touched — which is what legacy media server's
     /// *Next Up* and Plex's *On Deck* both do. Ordering alone would send them back
     /// to the earliest gap, offering an episode they deliberately skipped.
     ///
@@ -50,7 +50,7 @@ public enum SeriesResume {
     ///   4. otherwise the last item (everything is watched — offer the finale).
     ///
     /// `lastPlayedAt` drives steps 1 and 2 and is populated by every backend:
-    /// Jellyfin from `UserData.LastPlayedDate`, Plex from `lastViewedAt`, shares
+    /// legacy media server from `UserData.LastPlayedDate`, Plex from `lastViewedAt`, shares
     /// from the watch record. Where it is missing the comparison degrades to list
     /// order, which is the old behaviour.
     ///
@@ -59,7 +59,7 @@ public enum SeriesResume {
     public static func nextUp(in items: [MediaItem]) -> MediaItem? {
         // Recency first, and for containers it is often the *only* signal that
         // works. A season whose sole progress is a part-watched episode reports
-        // nothing: Jellyfin's `UnplayedItemCount` and Plex's `viewedLeafCount`
+        // nothing: legacy media server's `UnplayedItemCount` and Plex's `viewedLeafCount`
         // both count only *completed* children, so the season someone is actually
         // in the middle of looks untouched, while an earlier season with finished
         // episodes looks "in progress". Ranking by list order then picks the

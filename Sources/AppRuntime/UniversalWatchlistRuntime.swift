@@ -538,7 +538,7 @@ public extension UniversalWatchlistHost {
         }
         // One identity path. Resolving through `universalWatchlistAliasID` rather
         // than the item's own evidence means a Plex Discover row (which carries only
-        // a PlexGuid) and a Jellyfin row (which carries IMDb) both reach the same
+        // a PlexGuid) and a legacy media server row (which carries IMDb) both reach the same
         // Plozz UUID when the index knows they are one title — so the heart on a card
         // and the heart on the page it opens can no longer disagree. It is also the
         // SAME call the write makes, which is what keeps a freshly created alias
@@ -602,9 +602,9 @@ public extension UniversalWatchlistHost {
     ///
     /// Home/native-watchlist snapshots correctly strip credentials before they
     /// hit disk. That leaves enough resource identity to sync and diagnose, but
-    /// not a URL Plex/Jellyfin can serve after relaunch. Owned server art is
+    /// not a URL Plex/legacy media server can serve after relaunch. Owned server art is
     /// reconstructed from its playback account; Plex Discover art keeps separate
-    /// artwork provenance because playback may have been retargeted to a Jellyfin
+    /// artwork provenance because playback may have been retargeted to a legacy media server
     /// or share copy. This happens before Home publishes, so first paint uses the
     /// intended poster instead of failing into an external fallback and changing
     /// again later.

@@ -59,7 +59,7 @@ public struct AniListRatingsProvider: ExternalRatingsProviding {
 
         // Year corroboration applies to **every** match, not just fuzzy title
         // searches: many libraries have real movies mis-stamped with anime AniDB/
-        // AniList ids (Jellyfin's anime metadata plugins do this), so even an
+        // AniList ids (legacy media server's anime metadata plugins do this), so even an
         // "explicit id" lookup can return a wholly unrelated anime's score (the
         // "Alien" 1979 film picking up AniList id 13087). When AniList reports a
         // release year that differs from the item's by more than a year, it isn't
@@ -88,7 +88,7 @@ public struct AniListRatingsProvider: ExternalRatingsProviding {
         guard isAnime(item) else { return nil }
         // Episodes and seasons get no score. AniList only scores a *show*, so
         // answering for an episode means lending it the series' number — which
-        // lands beside a server's genuinely per-episode rating (Jellyfin scopes
+        // lands beside a server's genuinely per-episode rating (legacy media server scopes
         // its `CommunityRating` to the episode) in an identical tile, with
         // nothing to say one is about 22 minutes and the other about 60 hours.
         // A rating shown against an episode has to be about that episode.

@@ -4,7 +4,7 @@ import Foundation
 
 /// Small, provider-agnostic ISO-639 helper so subtitle/audio language codes can
 /// be compared and normalised without pulling in any platform localisation APIs
-/// at the call site. Jellyfin reports 3-letter codes (`eng`, `fra`) while the
+/// at the call site. legacy media server reports 3-letter codes (`eng`, `fra`) while the
 /// device language is usually 2-letter (`en`, `fr`); both must compare equal.
 public enum LanguageMatch {
     /// Common ISO-639-2 (both bibliographic *and* terminologic variants) →
@@ -250,7 +250,7 @@ public extension Array where Element == MediaTrack {
 // MARK: - Remote subtitle search results
 
 /// A subtitle a provider found on a remote subtitle service, available to be
-/// downloaded onto the server. Provider-agnostic mirror of e.g. Jellyfin's
+/// downloaded onto the server. Provider-agnostic mirror of e.g. legacy media server's
 /// `RemoteSubtitleInfo`.
 public struct RemoteSubtitle: Equatable, Sendable, Identifiable {
     public struct OpenSubtitlesFile: Equatable, Sendable {
@@ -311,7 +311,7 @@ public struct RemoteSubtitle: Equatable, Sendable, Identifiable {
 public extension RemoteSubtitle {
     /// Common tokens in a subtitle's name/filename that mark it as hearing-impaired
     /// (SDH). Word-boundary matched so "Hindi"/"Ghibli" never false-positive on
-    /// "hi". Used to enrich results from providers (Jellyfin) that don't return an
+    /// "hi". Used to enrich results from providers (legacy media server) that don't return an
     /// explicit SDH flag.
     static func nameSuggestsHearingImpaired(_ name: String?) -> Bool {
         guard let name = name?.lowercased(), !name.isEmpty else { return false }

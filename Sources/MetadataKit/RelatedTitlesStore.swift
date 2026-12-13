@@ -9,7 +9,7 @@ public struct RelatedTitlesRecord: Codable, Sendable, Equatable {
     ///
     /// v2: every provider is now merged rather than the chain stopping at the first
     /// to fill the row. A v1 record for an anime holds AniList-only results, which
-    /// no Shoko/Jellyfin library can verify by id, and would have kept that row
+    /// no Shoko/legacy media server library can verify by id, and would have kept that row
     /// empty for a week after the fix.
     public static let currentSchemaVersion = 2
 

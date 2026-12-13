@@ -5,7 +5,7 @@ import CoreNetworking
 import Foundation
 import Observation
 
-/// Shared presentation coordinator for Jellyfin/Emby trickplay tiles, Plex BIF
+/// Shared presentation coordinator for legacy media server/Emby trickplay tiles, Plex BIF
 /// previews, and on-device stills for servers with neither. Platform-specific
 /// controls only provide the scrub position.
 @MainActor

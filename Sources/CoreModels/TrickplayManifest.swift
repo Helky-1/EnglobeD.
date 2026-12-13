@@ -3,12 +3,12 @@ import Foundation
 /// A provider-agnostic manifest of scrubbing-preview ("trickplay") thumbnails
 /// for one playable item.
 ///
-/// Servers (Jellyfin today, Plex later) pre-generate a strip of thumbnails at a
+/// Servers (legacy media server today, Plex later) pre-generate a strip of thumbnails at a
 /// fixed time interval and pack them into a small number of grid "tile" images.
 /// The custom player uses this to show Infuse-style scene previews while the
 /// viewer scrubs — without decoding the live stream.
 ///
-/// Geometry recap (matches Jellyfin's trickplay model):
+/// Geometry recap (matches legacy media server's trickplay model):
 ///  * a single thumbnail is `thumbnailWidth × thumbnailHeight` px;
 ///  * each tile image packs `tileColumns × tileRows` thumbnails in row-major order;
 ///  * thumbnail *n* covers playback time `n × intervalMs` … `(n+1) × intervalMs`;

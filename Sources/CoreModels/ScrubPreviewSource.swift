@@ -17,7 +17,7 @@ public enum ScrubPreviewResource: Hashable, Sendable {
 /// Each server pre-generates scrub previews in a different shape, so this enum
 /// lets `PlaybackRequest` stay provider-agnostic while the player picks the
 /// matching loader:
-///  * **Jellyfin** packs thumbnails into a few grid "tile" images described by a
+///  * **legacy media server** packs thumbnails into a few grid "tile" images described by a
 ///    `TrickplayManifest` (`.tiled`).
 ///  * **Plex / Emby** store them in a single Roku **BIF** index file that the client
 ///    downloads and slices frame-by-frame (`.plexBIF`).
@@ -25,7 +25,7 @@ public enum ScrubPreviewResource: Hashable, Sendable {
 /// An unusable/absent source simply means the player shows no scrub preview — it
 /// never blocks playback.
 public enum ScrubPreviewSource: Hashable, Sendable {
-    /// Pre-tiled grid images (Jellyfin trickplay).
+    /// Pre-tiled grid images (legacy media server trickplay).
     case tiled(TrickplayManifest)
     /// A single **BIF** index file (Roku trickplay format) to download and
     /// parse lazily. The blob packs every preview frame plus a fixed-interval

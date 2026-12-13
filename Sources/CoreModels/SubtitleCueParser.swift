@@ -4,7 +4,7 @@ import Foundation
 /// ``SubtitleCueStream`` the renderer consumes.
 ///
 /// This is the canonical text-cue producer for the v2 subtitle architecture: a
-/// provider sidecar (Jellyfin `Stream.vtt`, Plex `.srt`/`.vtt`/`.ass`), a
+/// provider sidecar (legacy media server `Stream.vtt`, Plex `.srt`/`.vtt`/`.ass`), a
 /// searched and downloaded subtitle file, or any embedded text track the host
 /// hands us as a string all flow through here into one normalized model. It
 /// handles SubRip and WebVTT (which differ, in practice, by just their header
@@ -93,7 +93,7 @@ public enum SubtitleCueParser {
            let utf8 = String(data: data, encoding: .utf8) { return utf8 }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]),
            let utf16 = String(data: data, encoding: .utf16) { return utf16 }
-        // Clean UTF-8 — the overwhelmingly common case (Jellyfin Stream.vtt,
+        // Clean UTF-8 — the overwhelmingly common case (legacy media server Stream.vtt,
         // modern subs). Strict decode succeeds only when every byte is valid.
         if let utf8 = String(data: data, encoding: .utf8) { return utf8 }
         // Not clean UTF-8. If it still *looks* like UTF-8 (has valid multi-byte

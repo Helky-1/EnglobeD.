@@ -62,7 +62,7 @@ public final class PlayerViewModel {
     /// (``prefetchedNext``) on the outgoing player and injected into the incoming
     /// player (``adoptedResolved``) so an episode hand-off skips the network
     /// resolve, commits the right engine immediately, and reuses the already-open
-    /// server session (Jellyfin) rather than minting a second one.
+    /// server session (legacy media server) rather than minting a second one.
     public struct PrefetchedPlayback: Sendable {
         public let itemID: String
         public let request: PlaybackRequest
@@ -352,7 +352,7 @@ public final class PlayerViewModel {
     @ObservationIgnored private var diagnosticFirstFrameAttempt: UUID?
     @ObservationIgnored private var diagnosticServerAttempts: [String: UUID] = [:]
     @ObservationIgnored private let diagnosticJournal: PlaybackDiagnosticJournal
-    /// The chosen `MediaVersion.id` (Jellyfin `MediaSourceId` / Plex `Media` id)
+    /// The chosen `MediaVersion.id` (legacy media server `MediaSourceId` / Plex `Media` id)
     /// to play when the title has multiple versions; `nil` plays the default.
     private let mediaSourceID: String?
     private let behavior: SubtitleBehavior
@@ -826,7 +826,7 @@ public final class PlayerViewModel {
     private var progressReporter: WatchProgressReporter!
 
     /// Owns the fast-hand-off next-episode machinery: the one-shot next-episode
-    /// prefetch (eager for idempotent providers, windowed for Jellyfin), the
+    /// prefetch (eager for idempotent providers, windowed for legacy media server), the
     /// spoiler-aware Up Next card, and the single bring-up first-frame gate. Set
     /// at the end of `init` (needs `self` as its host).
     private var nextEpisodeCoordinator: NextEpisodeCoordinator!
@@ -1080,7 +1080,7 @@ public final class PlayerViewModel {
             }
             self.engineHandoff.notePresentedFrame()
             guard self.request?.usesUnidentifiedDiscTimeline != true else { return }
-            // Jellyfin (non-idempotent) next-episode prefetch fires once the
+            // legacy media server (non-idempotent) next-episode prefetch fires once the
             // hand-off window opens; idempotent providers prefetch eagerly instead.
             self.nextEpisodeCoordinator.maybeStartWindowedNextPrefetch()
             self.nextEpisodeCoordinator.logUpNextStateIfNearEnd()
@@ -1301,7 +1301,7 @@ public final class PlayerViewModel {
         if playlistContext == nil { nextEpisodeCoordinator.updateUpNextCard(for: nextEpisode) }
         // Eagerly prefetch the next episode's resolved stream when the provider's
         // `playbackInfo` is idempotent (Plex, SMB share) — safe to resolve the
-        // moment it's known, for a near-instant hand-off. Jellyfin (a
+        // moment it's known, for a near-instant hand-off. legacy media server (a
         // session-minting POST) defers to the hand-off window instead; see
         // ``NextEpisodeCoordinator/maybeStartWindowedNextPrefetch(trigger:)``.
         if nextEpisode != nil, playlistContext == nil {
@@ -1505,7 +1505,7 @@ public final class PlayerViewModel {
             if !forceTranscode, let adopted = adoptedResolved, adopted.itemID == itemID {
                 // Adopt the request the previous episode prefetched for us. Skips
                 // the network `playbackInfo` resolve entirely (near-instant
-                // hand-off) and REUSES its already-open session (Jellyfin) so
+                // hand-off) and REUSES its already-open session (legacy media server) so
                 // exactly one server session ever exists. The engine is already
                 // routed, so it commits correctly on the first commit — no
                 // native→Plozzigen swap, one continuous loading spinner.
@@ -2773,7 +2773,7 @@ public final class PlayerViewModel {
 
     /// Restores an engine after a real background round-trip while preserving the
     /// user's paused state. No provider re-resolve or playback lifecycle report is
-    /// emitted: Plex, Jellyfin, and file-share sources all recover through the same
+    /// emitted: Plex, legacy media server, and file-share sources all recover through the same
     /// engine seam at their existing position and session URL. Driven by
     /// ``ForegroundReloadCoordinator``.
     public func resumeAfterBackground() async {
@@ -3251,7 +3251,7 @@ public final class PlayerViewModel {
     /// to populate the playback diagnostics overlay.
     public var sourceMetadata: MediaSourceMetadata? { request?.sourceMetadata }
 
-    /// Which backend (Plex / Jellyfin) resolved the active playback.
+    /// Which backend (Plex / legacy media server) resolved the active playback.
     public var sourceProvider: ProviderKind? { request?.sourceProvider }
     public var serverName: String? { request?.serverName }
 

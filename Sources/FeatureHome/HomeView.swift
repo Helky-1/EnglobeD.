@@ -894,7 +894,7 @@ public struct HomeView: View {
         .task(id: visibility.visibility.intent) {
             // First appearance loads; thereafter any change to the visibility
             // snapshot — a hidden/disabled library, or the merged↔unmerged flip —
-            // re-aggregates so library-scoped providers (Jellyfin) re-fetch with the
+            // re-aggregates so library-scoped providers (legacy media server) re-fetch with the
             // new visible set and the merged/unmerged layout rebuilds. `loadIfNeeded`
             // skips the reload on a bare reappearance (tvOS restarts this `.task`
             // every time Home returns from a pushed detail), so back-navigation no
@@ -2122,7 +2122,7 @@ public struct HomeView: View {
 
     /// The tile's secondary line. Library TILES are never merged across servers,
     /// so two same-named libraries (e.g. "Movies" on two Plex servers, or two
-    /// Jellyfin logins on one box) appear as distinct tiles — this surfaces enough
+    /// legacy media server logins on one box) appear as distinct tiles — this surfaces enough
     /// of `serverName`/`accountName` to tell them apart. Shows the server name,
     /// and appends the account/user when another visible tile shares that server
     /// name (so the server alone is ambiguous); falls back to the account name
@@ -2816,7 +2816,7 @@ struct LibraryCardView: View {
         LibraryCardArtwork(library: aggregated, source: artworkSource)
     }
 
-    /// A per-kind SF Symbol for the empty-state watermark. Plex/Jellyfin map
+    /// A per-kind SF Symbol for the empty-state watermark. Plex/legacy media server map
     /// movie and TV sections to `.movie`/`.series`; music and other sections come
     /// through as `.folder`, so the default covers music libraries too.
     private var librarySymbol: String {

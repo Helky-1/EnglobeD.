@@ -453,7 +453,7 @@ public struct ProfileSyncDTO: Codable, Hashable, Sendable {
         self.avatarSymbol = p.avatarSymbol
         self.colorIndex = p.colorIndex
         self.createdAt = p.createdAt
-        // SECURITY: an avatar image URL may embed a bearer token (e.g. Jellyfin
+        // SECURITY: an avatar image URL may embed a bearer token (e.g. legacy media server
         // `?api_key=…`). Strip it before syncing; never publish a credential.
         // A selected server identity travels with its public fallback; each device
         // fetches its own pixels, but older or not-yet-refreshed peers can still

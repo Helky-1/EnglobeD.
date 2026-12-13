@@ -516,7 +516,7 @@ public extension URLSession {
 }
 
 public extension JSONDecoder {
-    /// Decoder configured for Jellyfin's PascalCase JSON.
+    /// Decoder configured for legacy media server's PascalCase JSON.
     static var plozz: JSONDecoder {
         let decoder = JSONDecoder()
         return decoder

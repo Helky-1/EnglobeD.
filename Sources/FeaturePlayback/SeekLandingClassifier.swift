@@ -8,7 +8,7 @@ import CoreModels
 /// grace-window rule (design "Option B") is unit-testable without a player.
 ///
 /// Provider-agnostic: it works on the already-normalised `[MediaSegment]` array
-/// the model holds, so intro/credits handling is identical for Plex and Jellyfin.
+/// the model holds, so intro/credits handling is identical for Plex and legacy media server.
 enum SeekLandingClassifier {
     /// Classifies where a committed seek to `target` (seconds) lands relative to
     /// the skippable segments.

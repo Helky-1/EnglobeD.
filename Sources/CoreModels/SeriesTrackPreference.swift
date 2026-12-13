@@ -165,7 +165,7 @@ public struct SeriesTrackPreference: Codable, Equatable, Sendable {
 }
 
 /// Builds the per-series store keys. A profile can hold several servers (Plex +
-/// Jellyfin + …) and the user expects a remembered audio/subtitle choice to stick
+/// legacy media server + …) and the user expects a remembered audio/subtitle choice to stick
 /// for a show **regardless of which server** an episode happens to come from. So
 /// the memory is keyed first by a **cross-server show identity** (the series'
 /// external ids — TVDB/TMDB/IMDB/anime dbs), which is the same on every server,
