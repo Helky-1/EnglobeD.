@@ -3,17 +3,20 @@ import XCTest
 
 final class PlayerRulesTests: XCTestCase {
     private var defaults: UserDefaults!
+    private var suiteName: String!
 
     override func setUp() {
         super.setUp()
-        defaults = UserDefaults(suiteName: "PlayerRulesTests.\(UUID().uuidString)")
+        suiteName = "PlayerRulesTests.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
     }
 
     override func tearDown() {
-        if let suite = defaults?.suiteName {
-            defaults.removePersistentDomain(forName: suite)
+        if let suiteName {
+            defaults?.removePersistentDomain(forName: suiteName)
         }
         defaults = nil
+        suiteName = nil
         super.tearDown()
     }
 
