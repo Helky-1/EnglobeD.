@@ -78,9 +78,8 @@ starting browser pairing. On TV, **Connect PublicMetaDB** immediately starts
 pairing and displays `plozz.app/pmdb`. The QR and short code appear
 when ready. Below them, **Enter API key manually** cancels pairing and
 opens the secure field, including during loading or an outage. The keyboard
-opens only when the viewer selects the field. PublicMetaDB and
-tracker connection UI rows were removed (Englobed sideload scope); residual
-checkmark and green connected label. Replacement
+opens only when the viewer selects the field. PublicMetaDB pairing and
+orphan tracker-connection UI rows were removed for Englobed. Replacement
 still requires confirmation; pairing never enables history or playback consent.
 Cancelling an unfinished or failed replacement restores the saved connection
 through read-only verification. A credential-persistence failure stays visible;
