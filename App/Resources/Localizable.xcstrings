@@ -96747,23 +96747,6 @@
         }
       }
     },
-    "mediaAction.pauseDownload": {
-      "comment": "Context-menu action pausing an in-progress download.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause Download"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Mettre le téléchargement en pause"
-          }
-        }
-      }
-    },
     "mediaAction.refreshMetadata": {
       "comment": "Context-menu action asking the server to re-scan this item's metadata.",
       "extractionState": "extracted_with_value",
@@ -96778,23 +96761,6 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Actualiser les métadonnées"
-          }
-        }
-      }
-    },
-    "mediaAction.removeDownload": {
-      "comment": "Context-menu action deleting a downloaded file from the device.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove Download"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Supprimer le téléchargement"
           }
         }
       }
@@ -96830,40 +96796,6 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Retirer de la liste de suivi"
-          }
-        }
-      }
-    },
-    "mediaAction.resumeDownload": {
-      "comment": "Context-menu action resuming a paused download.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resume Download"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Reprendre le téléchargement"
-          }
-        }
-      }
-    },
-    "mediaAction.startDownload": {
-      "comment": "Context-menu action starting an offline download.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Télécharger"
           }
         }
       }

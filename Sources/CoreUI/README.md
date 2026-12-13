@@ -1221,19 +1221,13 @@ Density, Dynamic Type, and the minimum height follow the same shared metric.
   episode captions and skeletons share it; TV caption layout is unchanged.
   Home library names
   and server names share one leading-aligned text column beside the provider mark.
-- **Provider marks** — IPTV uses coral-red while Media Share keeps teal.
-  `ProviderBrandMark` owns their shared icon and badge tints, including deeper
-  colors on white focus cards and brighter colors on black focus cards.
-  When an IPTV source supplies `siteURL`, it uses the source origin's favicon
-  on TV and mobile, falling back to the shared IPTV mark if unavailable.
-  Requests omit source credentials, cookies, paths, and query parameters;
-  no third-party favicon service is used.
-  Silo retains its multicolor logo over a warm-stone (`#CDB795`) tint at the
-  same 18% badge opacity as the other providers. Its narrow artwork is 15%
-  larger within the unchanged badge bounds.
-  Navidrome (Subsonic) uses the vector record logo from
-  [Mozz's Navidrome asset](https://github.com/brandomoore/Mozz/blob/main/Sources/MozzApp/Resources/Brands.xcassets/NavidromeLogo.imageset/navidrome-logo.svg),
-  with the same template rendering and focus-aware tint on both platforms.
+- **Provider marks** — IPTV uses coral-red; Stremio and Twitch use their
+  purple tints. `ProviderBrandMark` owns shared SF Symbol icons and badge
+  tints, including deeper colors on white focus cards and brighter colors on
+  black focus cards. When an IPTV source supplies `siteURL`, it uses the
+  source origin's favicon on TV, falling back to the shared IPTV mark if
+  unavailable. Requests omit source credentials, cookies, paths, and query
+  parameters; no third-party favicon service is used.
 - **Media-row focus** — a dedicated modifier owns the row's `FocusState`
   and supplies its binding to tracked cards. Focus callbacks and prefetch
   bookkeeping must not invalidate the row that constructs all card inputs.
