@@ -1,15 +1,15 @@
-# Englobed lean CI — PR / push gate for sideload delivery.
+# Englobed lean CI — push-to-main / manual gate for sideload delivery.
 #
-# Goal: keep PR feedback fast (compile + deterministic guards). Full package and
-# hosted-focus suites live in ci-full.yml (manual / nightly). IPA delivery is
-# Build IPA (workflow_dispatch / tags) or Codemagic englobed-tvos — not this file.
+# Does not run on every pull_request (macOS minutes). Trigger via push to main
+# or workflow_dispatch. Full package and hosted-focus suites live in
+# ci-full.yml (manual / nightly). IPA delivery is Build IPA
+# (workflow_dispatch / tags) or Codemagic englobed-tvos — not this file.
 
 name: CI
 
 on:
   push:
     branches: [ main ]
-  pull_request:
   workflow_dispatch:
 
 permissions:

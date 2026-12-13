@@ -92,7 +92,9 @@ final class DecodingTests: XCTestCase {
     }
 
     func testLibraryItemRoundTripPreservesUnknownFields() throws {
-        let original = try FixtureSupport.decode(LibraryItem.self, named: "library-item-unknown")
+        // Qualify StremioKit.LibraryItem: Xcode 27 / macOS SDK also exposes
+        // DeveloperToolsSupport.LibraryItem into XCTest targets.
+        let original = try FixtureSupport.decode(StremioKit.LibraryItem.self, named: "library-item-unknown")
         XCTAssertEqual(original.id, "tt0111161")
         XCTAssertEqual(original.state.timeOffset, 5000)
         XCTAssertEqual(original.state.duration, 8500000)
@@ -105,7 +107,7 @@ final class DecodingTests: XCTestCase {
         }
 
         let encoded = try StremioJSON.encoder.encode(original)
-        let roundTrip = try StremioJSON.decoder.decode(LibraryItem.self, from: encoded)
+        let roundTrip = try StremioJSON.decoder.decode(StremioKit.LibraryItem.self, from: encoded)
         XCTAssertEqual(roundTrip.extras["anotherUnknown"], .string("keep-me"))
         XCTAssertEqual(roundTrip.extras["customFutureField"], original.extras["customFutureField"])
         XCTAssertEqual(roundTrip.state.timeOffset, 5000)
@@ -113,7 +115,7 @@ final class DecodingTests: XCTestCase {
 
     func testLibraryItemsLossyDecode() throws {
         struct Envelope: Decodable {
-            let result: LossyArray<LibraryItem>
+            let result: LossyArray<StremioKit.LibraryItem>
         }
         let envelope = try FixtureSupport.decode(Envelope.self, named: "library-items")
         XCTAssertEqual(envelope.result.elements.count, 1)
