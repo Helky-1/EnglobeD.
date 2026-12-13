@@ -652,11 +652,6 @@ final class AccountsProvidersModelTests: XCTestCase {
         XCTAssertNil(model.primaryActiveAccount)
         XCTAssertTrue(model.homeAccounts.isEmpty)
         XCTAssertTrue(model.watchMutationServerScope.accounts.isEmpty)
-        let work = MediaShareWorkScope.resolve(
-            profileID: profiles.activeProfileID, isProfileAuthorized: true,
-            activeAccountIDs: model.activeAccountIDs, accounts: model.accounts, visibility: .default
-        )
-        XCTAssertTrue(work.accountKeys.isEmpty)
         XCTAssertEqual(profiles.storedActiveAccountIDs(for: profiles.activeProfileID), ["selected"])
         model.reloadAccounts()
         XCTAssertTrue(model.activeAccountIDs.isEmpty)

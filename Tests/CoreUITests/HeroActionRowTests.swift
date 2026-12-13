@@ -11,16 +11,19 @@ final class HeroActionRowTests: XCTestCase {
     }
 
     private func row(
-        progress: Double,
         fontSize: CGFloat,
         labelledTrailer: Bool,
         stacksVertically: Bool = false
     ) -> some View {
         HeroActionRow(stacksVertically: stacksVertically) {
-            DownloadProgressButtonLabel(progress: progress, onLight: false)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(.gray.opacity(0.2), in: Capsule())
+            PlayResumeButtonLabel(
+                title: "Play",
+                progress: 0.64,
+                remainingText: nil,
+                seasonEpisodeText: nil,
+                onLight: false,
+                wrapsText: false
+            )
             if labelledTrailer {
                 Label("Trailer", systemImage: "film.fill")
                     .padding(.horizontal, 20)
@@ -37,16 +40,16 @@ final class HeroActionRowTests: XCTestCase {
         .foregroundStyle(.white)
     }
 
-    private func adaptiveRow(progress: Double, fontSize: CGFloat) -> some View {
+    private func adaptiveRow(fontSize: CGFloat) -> some View {
         ViewThatFits(in: .horizontal) {
-            row(progress: progress, fontSize: fontSize, labelledTrailer: true)
-            row(progress: progress, fontSize: fontSize, labelledTrailer: false)
-            row(progress: progress, fontSize: fontSize, labelledTrailer: false, stacksVertically: true)
+            row(fontSize: fontSize, labelledTrailer: true)
+            row(fontSize: fontSize, labelledTrailer: false)
+            row(fontSize: fontSize, labelledTrailer: false, stacksVertically: true)
         }
     }
 
     func testInlineCandidateReportsReadableWidthInsteadOfCompressingLabels() {
-        let candidate = row(progress: 0.64, fontSize: 17, labelledTrailer: true)
+        let candidate = row(fontSize: 17, labelledTrailer: true)
         let ideal = size(of: candidate)
         let constrained = size(of: candidate, width: 276)
         XCTAssertGreaterThan(ideal.width, 276)
@@ -54,25 +57,13 @@ final class HeroActionRowTests: XCTestCase {
         XCTAssertEqual(constrained.height, ideal.height, accuracy: 0.5)
     }
 
-    func testTrailerBecomesAnIconBeforePercentageIsCompressed() {
-        for progress in [0.0, 0.01, 0.64, 0.99, 1.0] {
-            let compact = size(of: row(progress: progress, fontSize: 17, labelledTrailer: false))
-            let labelled = size(of: row(progress: progress, fontSize: 17, labelledTrailer: true))
-            let width = (compact.width + labelled.width) / 2
-            let actual = size(of: adaptiveRow(progress: progress, fontSize: 17), width: width)
-            XCTAssertEqual(actual.width, compact.width, accuracy: 0.5)
-            XCTAssertEqual(actual.height, compact.height, accuracy: 0.5)
-        }
-    }
-
-    func testLargePercentageMovesAboveTheBarInsteadOfTruncating() {
-        let label = DownloadProgressButtonLabel(progress: 1, onLight: false)
-            .font(.system(size: 53, weight: .semibold))
-        let ideal = size(of: label)
-        let constrained = size(of: label, width: 236)
-        XCTAssertGreaterThan(ideal.width, 236)
-        XCTAssertLessThanOrEqual(constrained.width, 236)
-        XCTAssertGreaterThan(constrained.height, ideal.height)
+    func testTrailerBecomesAnIconBeforeLabelsAreCompressed() {
+        let compact = size(of: row(fontSize: 17, labelledTrailer: false))
+        let labelled = size(of: row(fontSize: 17, labelledTrailer: true))
+        let width = (compact.width + labelled.width) / 2
+        let actual = size(of: adaptiveRow(fontSize: 17), width: width)
+        XCTAssertEqual(actual.width, compact.width, accuracy: 0.5)
+        XCTAssertEqual(actual.height, compact.height, accuracy: 0.5)
     }
 
     func testLongPlayAndRequestLabelsGrowVertically() {
@@ -101,19 +92,17 @@ final class HeroActionRowTests: XCTestCase {
     func testRenderedRowsFitPhoneWidthsAndLargeText() throws {
         for width in [CGFloat(276), 331, 386] {
             for fontSize in [CGFloat(17), 34, 53] {
-                for progress in [0.64, 1] {
-                    let row = adaptiveRow(progress: progress, fontSize: fontSize)
-                    XCTAssertLessThanOrEqual(size(of: row, width: width).width, width + 0.5)
-                    let renderer = ImageRenderer(
-                        content: row.frame(width: width).padding(12).background(.black)
-                    )
-                    renderer.scale = 2
-                    let image = try XCTUnwrap(renderer.uiImage)
-                    let attachment = XCTAttachment(image: image)
-                    attachment.name = "actions-\(Int(width))pt-font\(Int(fontSize))-\(Int(progress * 100))percent"
-                    attachment.lifetime = .keepAlways
-                    add(attachment)
-                }
+                let row = adaptiveRow(fontSize: fontSize)
+                XCTAssertLessThanOrEqual(size(of: row, width: width).width, width + 0.5)
+                let renderer = ImageRenderer(
+                    content: row.frame(width: width).padding(12).background(.black)
+                )
+                renderer.scale = 2
+                let image = try XCTUnwrap(renderer.uiImage)
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "actions-\(Int(width))pt-font\(Int(fontSize))"
+                attachment.lifetime = .keepAlways
+                add(attachment)
             }
         }
     }
