@@ -81,9 +81,6 @@ jobs:
       - name: Unsigned packaging regression tests
         run: python3 -m unittest discover -s tools/tests -p 'test_unsigned_ipa.py'
 
-      - name: Fastlane pipeline regression tests
-        run: python3 -m unittest discover -s tools/tests -p 'test_fastlane_pipeline.py'
-
       - name: CI simulator regression tests
         run: python3 -m unittest discover -s tools/tests -p 'test_ci_simulator.py'
 

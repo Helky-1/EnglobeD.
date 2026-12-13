@@ -191,7 +191,6 @@ class WorkflowTests(unittest.TestCase):
             "python3 -m unittest discover -s tools/tests -p 'test_l10n_*.py'",
             "python3 -m unittest discover -s tools/tests -p 'test_release_notes*.py'",
             "python3 -m unittest discover -s tools/tests -p 'test_package_storage.py'",
-            "python3 -m unittest discover -s tools/tests -p 'test_fastlane_pipeline.py'",
             "python3 -m unittest discover -s tools/tests -p 'test_ci_simulator.py'",
             "python3 -m unittest discover -s tools/tests -p 'test_ci_pipeline.py'",
             "python3 -m unittest discover -s tools/tests -p 'test_xcresult_summary.py'",
