@@ -1,0 +1,5081 @@
+{
+  "meta": {
+    "repo": "Helky-1/EnglobeD.",
+    "phase": 0,
+    "date": "2026-12-13",
+    "branch": "cursor/cleanup-phase0-ab71",
+    "method": "primary-decl reachability + fixed-point; extension-only inherits; extension+types uses types only",
+    "compilation": "non vérifiée (pas de Xcode/tvOS sur ce runner)",
+    "ci": "aucune CI lancée (interdit Phase 0)",
+    "stats": {
+      "prod_swift_files": 1560,
+      "orphan_files": 79,
+      "orphan_lines": 7054,
+      "orphan_by_class": {
+        "B": 64,
+        "D": 5,
+        "A": 10
+      },
+      "test_only_files": 34,
+      "xcstrings_keys": 5915,
+      "xcstrings_stale": 1139,
+      "test_dirs": 41,
+      "candidates": 287,
+      "oos_swift_file_counts": {
+        "Plex": 245,
+        "Jellyfin": 141,
+        "Emby": 35,
+        "Silo": 20,
+        "Trakt": 40,
+        "Simkl": 17,
+        "Seerr": 70,
+        "WeTrakr": 21,
+        "LastFm": 6,
+        "Subsonic": 2,
+        "WebDAV": 13
+      }
+    }
+  },
+  "roots": {
+    "xcodegen_targets": [
+      "Englobed (app) → products AppShell, FeatureLiveTV, FeaturePlayback, EnginePlozzigen + embed EnglobedTopShelf",
+      "EnglobedTopShelf → TopShelf/ContentProvider.swift + Sources/TopShelfKit/{TopShelfSnapshot,TopShelfStore,TopShelfContentBuilder}.swift",
+      "PlozzFocusHost → AppShell + presentation fixtures",
+      "PlozzHomeRemoteTests / PlozzFocusTests (UI/unit hosted)"
+    ],
+    "app_entry": [
+      "App/Plozz/PlozzApp.swift (@main)",
+      "App/Shared/{PlozzVideoIntents,SiriVideoSchemas}.swift"
+    ],
+    "package_products_linked_by_app": [
+      "AppShell",
+      "FeatureLiveTV",
+      "FeaturePlayback",
+      "EnginePlozzigen"
+    ],
+    "swift_modules_reachable": [
+      "AppRuntime",
+      "AppShell",
+      "CoreModels",
+      "CoreNetworking",
+      "CoreSecureStore",
+      "CoreUI",
+      "EnginePlozzigen",
+      "EnglobeDCore",
+      "FeatureAuth",
+      "FeatureAuthCore",
+      "FeatureDiscovery",
+      "FeatureDiscoveryCore",
+      "FeatureHome",
+      "FeatureHomeCore",
+      "FeatureLiveTV",
+      "FeatureLiveTVCore",
+      "FeaturePlayback",
+      "FeatureProfiles",
+      "FeatureSearch",
+      "FeatureSearchCore",
+      "FeatureSettings",
+      "FeatureStremio",
+      "FeatureStremioCore",
+      "FeatureTwitch",
+      "FeatureTwitchCore",
+      "FeatureWatchlistCore",
+      "HeroUI",
+      "MetadataKit",
+      "NavigationUpdateLink",
+      "OpenSubtitlesService",
+      "ProviderIPTV",
+      "ProviderStremio",
+      "RatingsService",
+      "TopShelfKit"
+    ],
+    "swift_modules_unreachable": []
+  },
+  "module_graph": {
+    "products": [
+      "CoreModels",
+      "CoreNetworking",
+      "CoreUI",
+      "MetadataKit",
+      "FeatureDiscoveryCore",
+      "FeatureDiscovery",
+      "ProviderIPTV",
+      "RatingsService",
+      "CoreSecureStore",
+      "FeatureAuthCore",
+      "FeatureAuth",
+      "FeatureHomeCore",
+      "FeatureHome",
+      "FeatureSearchCore",
+      "FeaturePlayback",
+      "EnginePlozzigen",
+      "FeatureSearch",
+      "FeatureLiveTVCore",
+      "FeatureLiveTV",
+      "FeatureSettings",
+      "FeatureProfiles",
+      "FeatureWatchlistCore",
+      "TopShelfKit",
+      "AppRuntime",
+      "AppShell",
+      "HeroUI",
+      "OpenSubtitlesService",
+      "NavigationUpdateLink",
+      "ProviderStremio",
+      "FeatureStremioCore",
+      "FeatureStremio",
+      "FeatureTwitchCore",
+      "FeatureTwitch",
+      "EnglobeDCore"
+    ],
+    "declared_never_imported": [
+      [
+        "AppRuntime",
+        "FeatureStremio"
+      ],
+      [
+        "AppRuntime",
+        "RatingsService"
+      ],
+      [
+        "CoreUI",
+        "NavigationUpdateLink"
+      ],
+      [
+        "FeatureAuth",
+        "FeatureStremio"
+      ],
+      [
+        "FeatureAuth",
+        "ProviderStremio"
+      ],
+      [
+        "FeatureAuthCore",
+        "ProviderStremio"
+      ],
+      [
+        "FeatureTwitch",
+        "FeaturePlayback"
+      ],
+      [
+        "ProviderStremio",
+        "CoreSecureStore"
+      ]
+    ],
+    "navigation_update_link": {
+      "verdict": "A — dead module",
+      "evidence": [
+        "rg 'import NavigationUpdateLink' → 0",
+        "rg PlozzObserveNavigationUpdates → only .h/.m",
+        "CoreUI declares dependency but never imports"
+      ],
+      "phase": "P3"
+    }
+  },
+  "candidates": [
+    {
+      "path": "Sources/AppRuntime/DiscoverRuntime.swift",
+      "lines": 132,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(DiscoverRuntime)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "DiscoverRuntime"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/AppRuntime/ExternalPlayerSupport.swift",
+      "lines": 59,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(ExternalPlaybackContextKey|ExternalPlayerSupport)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ExternalPlaybackContextKey",
+          "ExternalPlayerSupport"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/AppShell/AppRuntimeExports.swift",
+      "lines": 2,
+      "class": "D",
+      "phase": "—",
+      "reason": "@_exported barrel — compilé avec le module",
+      "evidence": {
+        "command": "rg -n '\\\\b(AppRuntimeExports)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "AppRuntimeExports"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/AppShell/PlaybackPresentationHost.swift",
+      "lines": 75,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlaybackPresentationHost)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlaybackPresentationHost"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreModels/DeviceDisplayName.swift",
+      "lines": 112,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(DeviceDisplayName)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "DeviceDisplayName"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreModels/DeviceSetupDiagnostic.swift",
+      "lines": 83,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(DeviceSetupDiagnostic|DeviceSetupDiagnostics)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "DeviceSetupDiagnostic",
+          "DeviceSetupDiagnostics"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreModels/HouseholdDevicesStore.swift",
+      "lines": 85,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(HouseholdDeviceEntry|HouseholdDevicesStore)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "HouseholdDeviceEntry",
+          "HouseholdDevicesStore"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreModels/OfflineSubtitleFile.swift",
+      "lines": 23,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(OfflineSubtitleFile)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "OfflineSubtitleFile"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreModels/QuickConnectModels.swift",
+      "lines": 24,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(QuickConnectChallenge)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "QuickConnectChallenge"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreModels/SeriesScheduleSeerReflection.swift",
+      "lines": 47,
+      "class": "A",
+      "phase": "P4",
+      "reason": "hors périmètre + inatteignable",
+      "evidence": {
+        "command": "rg -n '\\\\b(SeriesScheduleSeerReflection)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "SeriesScheduleSeerReflection"
+        ]
+      },
+      "risk": "low",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreModels/TrackerHistoryExportSession.swift",
+      "lines": 347,
+      "class": "A",
+      "phase": "P4",
+      "reason": "hors périmètre + inatteignable",
+      "evidence": {
+        "command": "rg -n '\\\\b(TrackerHistoryExportError|TrackerHistoryExportState|TrackerHistoryExportSession)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TrackerHistoryExportError",
+          "TrackerHistoryExportState",
+          "TrackerHistoryExportSession"
+        ]
+      },
+      "risk": "low",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreNetworking/AnimeIDMapper.swift",
+      "lines": 186,
+      "class": "A",
+      "phase": "P4",
+      "reason": "hors périmètre + inatteignable",
+      "evidence": {
+        "command": "rg -n '\\\\b(AnimeMappedIDs|AnimeIDMapper)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "AnimeMappedIDs",
+          "AnimeIDMapper"
+        ]
+      },
+      "risk": "low",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreSecureStore/SyncedTokenBox.swift",
+      "lines": 217,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(SyncedTokenBox|SyncedTokenBoxError)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "SyncedTokenBox",
+          "SyncedTokenBoxError"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/AdaptiveMediaMetadataRow.swift",
+      "lines": 128,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(AdaptiveMediaMetadataRow|MetadataFactsAndFormats|MetadataFactsText)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "AdaptiveMediaMetadataRow",
+          "MetadataFactsAndFormats",
+          "MetadataFactsText"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/AdaptiveStatusOverlay.swift",
+      "lines": 34,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(AdaptiveStatusOverlay)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "AdaptiveStatusOverlay"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/BrowseRowHeading.swift",
+      "lines": 70,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(BrowseRowHeading)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "BrowseRowHeading"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/CardStyleEnvironment.swift",
+      "lines": 67,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlozzCardStyleKey|PlozzGradientCardSurfaceKey|PlozzGradientCardFillOpacityKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlozzCardStyleKey",
+          "PlozzGradientCardSurfaceKey",
+          "PlozzGradientCardFillOpacityKey"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/ConcentricMediaCardSurface.swift",
+      "lines": 39,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(ConcentricMediaCardSurface)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ConcentricMediaCardSurface"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/DisplayWakeModifier.swift",
+      "lines": 37,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(DisplayWakeModifier)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "DisplayWakeModifier"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/HomeContentSnapshot.swift",
+      "lines": 16,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(HomeContentSnapshotKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "HomeContentSnapshotKey"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/LiveTVPortableSyncSettings.swift",
+      "lines": 48,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(LiveTVPortableSyncSettings|LiveTVProfilePortableSyncSettings)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "LiveTVPortableSyncSettings",
+          "LiveTVProfilePortableSyncSettings"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/MediaRowPagination.swift",
+      "lines": 43,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(MediaRowPagination)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "MediaRowPagination"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/NativeActionButton.swift",
+      "lines": 95,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(ActionButtonProminence|InlineActionLabelStyle|NativeActionButtonModifier)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ActionButtonProminence",
+          "InlineActionLabelStyle",
+          "NativeActionButtonModifier"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/NavigationStyleEnvironment.swift",
+      "lines": 23,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlozzNavigationStyleKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlozzNavigationStyleKey"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/NightShiftOverlay.swift",
+      "lines": 250,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(NightShiftOverlayInstaller)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "NightShiftOverlayInstaller"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/OptionCardRow.swift",
+      "lines": 104,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(OptionCardRow|OptionCard)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "OptionCardRow",
+          "OptionCard"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/PlaybackResumePrompt.swift",
+      "lines": 106,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlaybackResumePromptAnchorKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlaybackResumePromptAnchorKey"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/PlaybackVersionPreferencePicker.swift",
+      "lines": 31,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlaybackVersionPreferencePicker)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlaybackVersionPreferencePicker"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/PlozzPlaceholderRail.swift",
+      "lines": 90,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlozzPlaceholderCapacity|PlozzPlaceholderRail)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlozzPlaceholderCapacity",
+          "PlozzPlaceholderRail"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/SeasonRequestContext.swift",
+      "lines": 17,
+      "class": "D",
+      "phase": "P5",
+      "reason": "D — Environment key pattern; verify consumers of property name before any delete",
+      "evidence": {
+        "command": "rg -n '\\\\b(SeasonRequestContextKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "SeasonRequestContextKey"
+        ]
+      },
+      "risk": "do-not-delete — live Environment API",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/SeerConnectedEnvironment.swift",
+      "lines": 21,
+      "class": "D",
+      "phase": "P5",
+      "reason": "D — EnvironmentValues.plozzSeerConnected used widely (RootView, HomeView, CoreUI posters); false orphan (private Key)",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlozzSeerConnectedKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlozzSeerConnectedKey"
+        ]
+      },
+      "risk": "do-not-delete — live Environment API",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/ServerDiscoveryRow.swift",
+      "lines": 37,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(ServerDiscoveryRow)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ServerDiscoveryRow"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/ServerImportHeading.swift",
+      "lines": 69,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(ServerImportHeading)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ServerImportHeading"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/SettingsCardButtonStyle.swift",
+      "lines": 32,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(SettingsCardButtonStyle|SettingsCardButtonBody)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "SettingsCardButtonStyle",
+          "SettingsCardButtonBody"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/SettingsListRowSurface.swift",
+      "lines": 20,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(SettingsListRowSurface)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "SettingsListRowSurface"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/Shimmer.swift",
+      "lines": 106,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(ShimmerModifier|ShimmerAnimationsEnabledKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ShimmerModifier",
+          "ShimmerAnimationsEnabledKey"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/SignInSyncPermission.swift",
+      "lines": 41,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(SignInSyncPermission)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "SignInSyncPermission"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/TextTierStyle.swift",
+      "lines": 62,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlozzTextTier|PlozzForegroundModifier)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlozzTextTier",
+          "PlozzForegroundModifier"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/TimedLayout.swift",
+      "lines": 111,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(TimedLayout|LayoutTimings)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TimedLayout",
+          "LayoutTimings"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/TouchHeroActionButtonStyle.swift",
+      "lines": 75,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(TouchHeroActionButtonStyle)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TouchHeroActionButtonStyle"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/TrackerConnectedStatus.swift",
+      "lines": 26,
+      "class": "A",
+      "phase": "P4",
+      "reason": "hors périmètre + inatteignable",
+      "evidence": {
+        "command": "rg -n '\\\\b(TrackerConnectedStatus)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TrackerConnectedStatus"
+        ]
+      },
+      "risk": "low",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/VideoActionDelivery.swift",
+      "lines": 35,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(VideoActionDelivery)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "VideoActionDelivery"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/WatchStatusIndicatorEnvironment.swift",
+      "lines": 61,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlozzWatchStatusIndicatorKey|PlozzUnwatchedEpisodeCountKey|PlozzProgressBarsKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlozzWatchStatusIndicatorKey",
+          "PlozzUnwatchedEpisodeCountKey",
+          "PlozzProgressBarsKey"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureAuth/FeatureAuthCoreExports.swift",
+      "lines": 2,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(FeatureAuthCoreExports)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "FeatureAuthCoreExports"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureAuth/LinkCodeExpiryCountdown.swift",
+      "lines": 54,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(LinkCodeExpiryCountdown)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "LinkCodeExpiryCountdown"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureAuthCore/SecureStoreExports.swift",
+      "lines": 6,
+      "class": "D",
+      "phase": "—",
+      "reason": "@_exported barrel — compilé avec le module",
+      "evidence": {
+        "command": "rg -n '\\\\b(SecureStoreExports)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "SecureStoreExports"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureDiscovery/ServerPickerView.swift",
+      "lines": 344,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "evidence": {
+        "command": "rg -n '\\\\b(ServerPickerView|PickerPanel)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ServerPickerView",
+          "PickerPanel"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureHome/FeatureHomeCoreExports.swift",
+      "lines": 2,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(FeatureHomeCoreExports)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "FeatureHomeCoreExports"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/ContentRefresh/ContentRefreshSurfaceModifier.swift",
+      "lines": 68,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(ContentRefreshSurfaceModifier)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ContentRefreshSurfaceModifier"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/DetailPlaybackPreparationView.swift",
+      "lines": 105,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(DetailPlaybackPreparationKey|DetailPlaybackPreparationAllowedKey|DetailPlaybackPreparationModifier)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "DetailPlaybackPreparationKey",
+          "DetailPlaybackPreparationAllowedKey",
+          "DetailPlaybackPreparationModifier"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/EpisodeDownloadSelection.swift",
+      "lines": 174,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(EpisodeDownloadSelection)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "EpisodeDownloadSelection"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/HeroPointerActivity.swift",
+      "lines": 71,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(HeroPointerActivity)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "HeroPointerActivity"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/PlaybackVersionChoiceView.swift",
+      "lines": 138,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlaybackVersionChoicePresentation|PlaybackVersionChoiceView|PlaybackVersionChoiceContent)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlaybackVersionChoicePresentation",
+          "PlaybackVersionChoiceView",
+          "PlaybackVersionChoiceContent"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureLiveTV/LiveTVChannelPreferencesView.swift",
+      "lines": 183,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "evidence": {
+        "command": "rg -n '\\\\b(LiveTVChannelPreferencesView|LiveTVUnavailableFavoritesView|LiveTVFavoriteRecoveryPicker)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "LiveTVChannelPreferencesView",
+          "LiveTVUnavailableFavoritesView",
+          "LiveTVFavoriteRecoveryPicker"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureLiveTV/LiveTVGuideAutoUpdateModifier.swift",
+      "lines": 69,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(LiveTVGuideAutoUpdateModifier)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "LiveTVGuideAutoUpdateModifier"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureLiveTV/LiveTVGuidePreparationToast.swift",
+      "lines": 62,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(LiveTVGuidePreparationToast|GuidePreparationOverlay)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "LiveTVGuidePreparationToast",
+          "GuidePreparationOverlay"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeaturePlayback/CurrentStreamDetailsSection.swift",
+      "lines": 50,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(CurrentStreamDetailsSection)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "CurrentStreamDetailsSection"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeaturePlayback/PlayerDiscControlsButton.swift",
+      "lines": 59,
+      "class": "B",
+      "phase": "P5",
+      "reason": "contenu OOS mais utilitaire ambigu — à décider",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlayerDiscControlsButton)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlayerDiscControlsButton"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureSearch/FeatureSearchCoreExports.swift",
+      "lines": 2,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(FeatureSearchCoreExports)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "FeatureSearchCoreExports"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureSearchCore/RecentSearchStore.swift",
+      "lines": 142,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "evidence": {
+        "command": "rg -n '\\\\b(RecentSearchResult|RecentSearchStore)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "RecentSearchResult",
+          "RecentSearchStore"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureSettings/ReviewSourceSetupEnvironment.swift",
+      "lines": 14,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(ReviewSourceSetupActionKey)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ReviewSourceSetupActionKey"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureSettings/TrackerActivationRow.swift",
+      "lines": 38,
+      "class": "A",
+      "phase": "P4",
+      "reason": "hors périmètre + inatteignable",
+      "evidence": {
+        "command": "rg -n '\\\\b(TrackerActivationRow)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TrackerActivationRow"
+        ]
+      },
+      "risk": "low",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureSettings/TrackerHistoryImportView.swift",
+      "lines": 312,
+      "class": "A",
+      "phase": "P4",
+      "reason": "hors périmètre + inatteignable",
+      "evidence": {
+        "command": "rg -n '\\\\b(TrackerHistoryImportView|TrackerHistoryComparisonContent|TrackerHistoryComparisonRow)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TrackerHistoryImportView",
+          "TrackerHistoryComparisonContent",
+          "TrackerHistoryComparisonRow"
+        ]
+      },
+      "risk": "low",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureStremio/FeatureStremioExports.swift",
+      "lines": 2,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(FeatureStremioExports)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "FeatureStremioExports"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureTwitch/FeatureTwitchExports.swift",
+      "lines": 2,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(FeatureTwitchExports)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "FeatureTwitchExports"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/HeroUI/HeroExposureObserver.swift",
+      "lines": 55,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(HeroExposureObserver)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "HeroExposureObserver"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/HeroUI/HeroPagingDotsView.swift",
+      "lines": 353,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "evidence": {
+        "command": "rg -n '\\\\b(HeroPagingDotsView|HeroPagingDotsRepresentable)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "HeroPagingDotsView",
+          "HeroPagingDotsRepresentable"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/MetadataKit/LRCLIBLyricsProvider.swift",
+      "lines": 348,
+      "class": "A",
+      "phase": "P4",
+      "reason": "hors périmètre + inatteignable",
+      "evidence": {
+        "command": "rg -n '\\\\b(LRCLIBLyricsProvider|LRCLIBRecord)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "LRCLIBLyricsProvider",
+          "LRCLIBRecord"
+        ]
+      },
+      "risk": "low",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/MetadataKit/TMDBKeyValidator.swift",
+      "lines": 45,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(TMDBKeyValidator)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TMDBKeyValidator"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/AppRuntime/ReleaseChannelLaunch.swift",
+      "lines": 54,
+      "class": "B",
+      "phase": "P5",
+      "reason": "périmètre mais non référencé",
+      "evidence": {
+        "command": "rg -n '\\\\b(ReleaseChannelLaunch)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "ReleaseChannelLaunch"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreSecureStore/SyncedTokenRegistry.swift",
+      "lines": 133,
+      "class": "D",
+      "phase": "—",
+      "reason": "dynamique / preview / persistance",
+      "evidence": {
+        "command": "rg -n '\\\\b(SyncedTokenRegistry)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "SyncedTokenRegistry"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/FirstUseChoiceView.swift",
+      "lines": 130,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(FirstUseChoiceView|FirstUseChoiceHeading|FirstUseChoiceActions)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "FirstUseChoiceView",
+          "FirstUseChoiceHeading",
+          "FirstUseChoiceActions"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/PlozzReservedPlaceholder.swift",
+      "lines": 120,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(PlozzReservedPlaceholder|PlozzFadeInOnAppear)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "PlozzReservedPlaceholder",
+          "PlozzFadeInOnAppear"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/CoreUI/TVBackButtonGuard.swift",
+      "lines": 158,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(TVBackButtonGuard)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TVBackButtonGuard"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureDiscovery/TailscaleLogo.swift",
+      "lines": 52,
+      "class": "B",
+      "phase": "P5",
+      "reason": "orphelin ambigu — conservateur B",
+      "evidence": {
+        "command": "rg -n '\\\\b(TailscaleLogo)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TailscaleLogo"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/FeatureSettings/TrackerHistoryReviewResults.swift",
+      "lines": 188,
+      "class": "A",
+      "phase": "P4",
+      "reason": "hors périmètre + inatteignable",
+      "evidence": {
+        "command": "rg -n '\\\\b(TrackerHistoryResultFilter|TrackerHistorySettingsStack|TrackerHistoryReviewResults)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "TrackerHistoryResultFilter",
+          "TrackerHistorySettingsStack",
+          "TrackerHistoryReviewResults"
+        ]
+      },
+      "risk": "low",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/MetadataKit/RateLimiter.swift",
+      "lines": 83,
+      "class": "B",
+      "phase": "P5",
+      "reason": "contenu OOS mais utilitaire ambigu — à décider",
+      "evidence": {
+        "command": "rg -n '\\\\b(RateLimiter)\\\\b' Sources App TopShelf Tests Package.swift project.yml",
+        "result": "empty outside self/orphan cluster",
+        "names": [
+          "RateLimiter"
+        ]
+      },
+      "risk": "do-not-delete-without-decision",
+      "deps": [],
+      "kind": "orphan_file"
+    },
+    {
+      "path": "Sources/AppRuntime/ApplicationSceneLifecycle.swift",
+      "lines": 215,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "test-only ambiguous",
+      "subclass": "C-D",
+      "evidence": {
+        "test_refs": [
+          "Tests/AppRuntimeTests/ApplicationSceneLifecycleTests.swift"
+        ],
+        "names": [
+          "ApplicationActivityTransition",
+          "ApplicationLifecycleLease",
+          "ApplicationSceneLifecycle"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/AppRuntime/HeroDiscoveryPlaybackTarget.swift",
+      "lines": 220,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/AppRuntimeTests/HeroDiscoveryPlaybackTargetTests.swift"
+        ],
+        "names": [
+          "HeroDiscoveryPlaybackTarget"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreModels/EpisodeReleaseDisplay.swift",
+      "lines": 148,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "test-only ambiguous",
+      "subclass": "C-D",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreModelsTests/EpisodeReleaseDisplayTests.swift"
+        ],
+        "names": [
+          "EpisodeReleaseDisplay"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreModels/HeroArtworkPlan.swift",
+      "lines": 141,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreModelsTests/HeroArtworkPlannerTests.swift"
+        ],
+        "names": [
+          "HeroArtworkOrigin",
+          "HeroArtworkTextPresence",
+          "HeroArtworkCandidate",
+          "HeroArtworkPlanner"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreModels/HomeScheduleRowBuilder.swift",
+      "lines": 87,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreModelsTests/EpisodeReleaseDisplayTests.swift"
+        ],
+        "names": [
+          "SeriesScheduleContext",
+          "SeriesScheduleEntry",
+          "HomeScheduleRowBuilder"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreModels/MediaLibraryFlavor.swift",
+      "lines": 88,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "test-only ambiguous",
+      "subclass": "C-D",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreModelsTests/MediaLibraryFlavorTests.swift"
+        ],
+        "names": [
+          "MediaLibraryFlavor"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreModels/MediaShareWorkScope.swift",
+      "lines": 14,
+      "class": "C",
+      "phase": "P6",
+      "reason": "OOS or dead download/tracker UI — delete with production in P4/P6 if Class A",
+      "subclass": "C-A-eligible",
+      "evidence": {
+        "test_refs": [
+          "Tests/AppShellTests/AccountsProvidersModelTests.swift"
+        ],
+        "names": [
+          "MediaShareWorkScope"
+        ]
+      },
+      "risk": "low",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreModels/SyncReconciler.swift",
+      "lines": 164,
+      "class": "C",
+      "phase": "P6",
+      "reason": "OOS or dead download/tracker UI — delete with production in P4/P6 if Class A",
+      "subclass": "C-A-eligible",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreModelsTests/SyncReconcilerTests.swift"
+        ],
+        "names": [
+          "SyncReconciler",
+          "VersionedProfile",
+          "SyncConfigSnapshot"
+        ]
+      },
+      "risk": "low",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreNetworking/LocalSubnetScanner.swift",
+      "lines": 117,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "test-only ambiguous",
+      "subclass": "C-D",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreNetworkingTests/CoreNetworkingTests.swift"
+        ],
+        "names": [
+          "LocalSubnetScanner"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreNetworking/ServerAddressResolver.swift",
+      "lines": 224,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "test-only ambiguous",
+      "subclass": "C-D",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreNetworkingTests/ServerAddressResolverTests.swift"
+        ],
+        "names": [
+          "ServerAddressResolver",
+          "ServerAddressHTTPClient"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreSecureStore/SerializedCredentialPublisher.swift",
+      "lines": 118,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "test-only ambiguous",
+      "subclass": "C-D",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeatureAuthTests/SerializedCredentialPublisherTests.swift"
+        ],
+        "names": [
+          "SerializedCredentialPublisher"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/CardFocusStyleEnvironment.swift",
+      "lines": 44,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FocusIntegrationTests/HostedSurfaceRegressionTests.swift",
+          "Tests/CoreUITests/CircularControlFocusStyleTests.swift"
+        ],
+        "names": [
+          "PlozzCardFocusStyleKey",
+          "CircularControlFocusStyle",
+          "CircularFocusStyleScope"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/DiagnosticRecordingStatus.swift",
+      "lines": 237,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FocusIntegrationTests/DiagnosticRecordingStatusHostedTests.swift"
+        ],
+        "names": [
+          "DiagnosticRecordingPhase",
+          "DiagnosticRecordingController",
+          "DiagnosticRecordingWindow",
+          "DiagnosticRecordingInstaller"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/DownloadProgressButtonLabel.swift",
+      "lines": 48,
+      "class": "C",
+      "phase": "P6",
+      "reason": "OOS or dead download/tracker UI — delete with production in P4/P6 if Class A",
+      "subclass": "C-A-eligible",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreUITests/HeroActionRowTests.swift"
+        ],
+        "names": [
+          "DownloadProgressButtonLabel"
+        ]
+      },
+      "risk": "low",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/HeroActionRow.swift",
+      "lines": 31,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreUITests/HeroActionRowTests.swift"
+        ],
+        "names": [
+          "HeroActionRow"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/HeroStageMetrics.swift",
+      "lines": 201,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreUITests/HeroStageMetricsTests.swift"
+        ],
+        "names": [
+          "HeroStageMetrics"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/SeasonDownloadRowLabel.swift",
+      "lines": 170,
+      "class": "C",
+      "phase": "P6",
+      "reason": "OOS or dead download/tracker UI — delete with production in P4/P6 if Class A",
+      "subclass": "C-A-eligible",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreUITests/SeasonEpisodePresentationTests.swift"
+        ],
+        "names": [
+          "SeasonDownloadRowLabel",
+          "SeasonDownloadRowMetrics",
+          "SeasonDownloadRowArtwork",
+          "SeasonDownloadRowContent"
+        ]
+      },
+      "risk": "low",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/SeasonEpisodeActions.swift",
+      "lines": 165,
+      "class": "C",
+      "phase": "P6",
+      "reason": "OOS or dead download/tracker UI — delete with production in P4/P6 if Class A",
+      "subclass": "C-A-eligible",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreUITests/SeasonEpisodePresentationTests.swift"
+        ],
+        "names": [
+          "SeasonEpisodeCoverageHeader",
+          "SeasonEpisodeRequestControls",
+          "SeasonEpisodeRequestStatusLabel"
+        ]
+      },
+      "risk": "low",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/SeasonEpisodeRowContent.swift",
+      "lines": 147,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "test-only ambiguous",
+      "subclass": "C-D",
+      "evidence": {
+        "test_refs": [
+          "Tests/CoreUITests/SeasonEpisodePresentationTests.swift"
+        ],
+        "names": [
+          "SeasonEpisodeRowContent",
+          "SeasonEpisodeRowArtwork",
+          "SeasonEpisodeAvailabilityLabel"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/ServerAddressSettingsLink.swift",
+      "lines": 51,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/AuthPresentationSupport/ServerAddressNavigationFixture.swift"
+        ],
+        "names": [
+          "ServerAddressSettingsLink"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/CoreUI/SetupSummaryView.swift",
+      "lines": 176,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FocusHost/SetupSummaryFixture.swift",
+          "Tests/FocusIntegrationTests/SetupPickerHostedTests.swift"
+        ],
+        "names": [
+          "SetupSectionCard",
+          "SetupSummaryView",
+          "SetupSummaryServerRow"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/EnginePlozzigen/PlozzigenAuthenticatedHTTPStreamProber.swift",
+      "lines": 92,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/EnginePlozzigenTests/PlozzigenStreamProberTests.swift"
+        ],
+        "names": [
+          "PlozzigenAuthenticatedHTTPStreamProber"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureAuth/BrandQRCodeView.swift",
+      "lines": 75,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/AppearancePresentationSupport/QRCodePresentationTests.swift"
+        ],
+        "names": [
+          "PlexBrand",
+          "PlexLogoMark",
+          "BrandQRCodeView"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureHome/HomeHeroView+Artwork.swift",
+      "lines": 288,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeatureHomeTests/HomeHeroBackdropTests.swift"
+        ],
+        "names": [
+          "HomeCarouselArtworkSource"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/DiscoverBrowseView.swift",
+      "lines": 207,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/DiscoverPresentationSupport/DiscoverBrowseFixture.swift"
+        ],
+        "names": [
+          "DiscoverBrowseView",
+          "EmptyDiscoverPagination",
+          "DiscoverRowFooter"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureLiveTVCore/LiveTVPrototypeCatalog.swift",
+      "lines": 82,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeatureLiveTVCoreTests/LiveTVPrototypeModelTests.swift",
+          "Tests/FeatureLiveTVCoreTests/LiveTVPrototypeImportModelTests.swift"
+        ],
+        "names": [
+          "LiveTVPrototypeCatalog"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeaturePlayback/LivePictureInPictureLifecycle.swift",
+      "lines": 40,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "test-only ambiguous",
+      "subclass": "C-D",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeaturePlaybackTests/LivePictureInPictureLifecycleTests.swift"
+        ],
+        "names": [
+          "LivePictureInPictureLifecycle"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeaturePlayback/LiveTVMobileNetworkController.swift",
+      "lines": 120,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeaturePlaybackTests/LiveTVMobileNetworkControllerTests.swift"
+        ],
+        "names": [
+          "LiveTVNetworkMonitoring",
+          "LiveTVSystemNetworkMonitor",
+          "LiveTVMobileNetworkController",
+          "LiveTVSettingsObservation"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeaturePlayback/MobilePlaybackDisplaySleepModifier.swift",
+      "lines": 9,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeaturePlaybackTests/MobilePlaybackDisplaySleepPolicyTests.swift"
+        ],
+        "names": [
+          "MobilePlaybackDisplaySleepPolicy"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureProfiles/ProfileSummaryGrid.swift",
+      "lines": 80,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FocusHost/SetupSummaryFixture.swift"
+        ],
+        "names": [
+          "ProfileSummaryGrid"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureSearch/SearchView.swift",
+      "lines": 331,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FocusHost/ProductionHomeFixture.swift",
+          "Tests/FocusIntegrationTests/PinnedSearchLayoutHostedTests.swift"
+        ],
+        "names": [
+          "SearchView",
+          "NativeSearchScopes",
+          "SearchCards"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureStremioCore/StremioAccountController.swift",
+      "lines": 145,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeatureStremioCoreTests/StremioAccountStoreTests.swift"
+        ],
+        "names": [
+          "StremioAccountController"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureStremioCore/StremioStreamSelectionSupport.swift",
+      "lines": 87,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeatureStremioCoreTests/StremioStreamSelectionSupportTests.swift"
+        ],
+        "names": [
+          "StremioStreamSelectionSupport"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/FeatureTwitchCore/TwitchChatBuffer.swift",
+      "lines": 26,
+      "class": "C",
+      "phase": "à décider",
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "subclass": "C-B",
+      "evidence": {
+        "test_refs": [
+          "Tests/FeatureTwitchCoreTests/TwitchCatalogAndFormattingTests.swift"
+        ],
+        "names": [
+          "TwitchChatBuffer"
+        ]
+      },
+      "risk": "keep until production wired or A proven",
+      "kind": "test_only_production_file"
+    },
+    {
+      "path": "Sources/NavigationUpdateLink/",
+      "lines": 26,
+      "class": "A",
+      "reason": "0 import Swift; 0 call PlozzObserveNavigationUpdates hors .h/.m; dep morte de CoreUI",
+      "evidence": {
+        "command": "rg -n 'import NavigationUpdateLink|PlozzObserveNavigationUpdates' --glob '*.swift'",
+        "result": "0 hits"
+      },
+      "phase": "P3",
+      "kind": "module"
+    },
+    {
+      "path": ".github/workflows/app-store-releases.yml",
+      "class": "A",
+      "phase": "P1",
+      "reason": "brandomoore/Plozz App Store sync",
+      "kind": "workflow",
+      "lines": 0
+    },
+    {
+      "path": ".github/workflows/discord-bridge.yml",
+      "class": "A",
+      "phase": "P1",
+      "reason": "Discord bridge; ungated check job",
+      "kind": "workflow",
+      "lines": 0
+    },
+    {
+      "path": ".github/workflows/issue-triage.lock.yml",
+      "class": "A",
+      "phase": "P1",
+      "reason": "Plozz Copilot triage",
+      "kind": "workflow",
+      "lines": 0
+    },
+    {
+      "path": ".github/workflows/issue-triage.md",
+      "class": "A",
+      "phase": "P1",
+      "reason": "Plozz triage source",
+      "kind": "workflow",
+      "lines": 0
+    },
+    {
+      "path": ".github/workflows/testflight-declarations.yml",
+      "class": "A",
+      "phase": "P1",
+      "reason": "TestFlight; ungated",
+      "kind": "workflow",
+      "lines": 0
+    },
+    {
+      "path": ".github/workflows/testflight-discord.yml",
+      "class": "A",
+      "phase": "P1",
+      "reason": "TestFlight Discord; ungated test job",
+      "kind": "workflow",
+      "lines": 0
+    },
+    {
+      "path": ".github/workflows/testflight-resolutions.yml",
+      "class": "A",
+      "phase": "P1",
+      "reason": "TestFlight resolutions; ungated test",
+      "kind": "workflow",
+      "lines": 0
+    },
+    {
+      "path": ".github/workflows/website-roadmap-refresh.yml",
+      "class": "A",
+      "phase": "P1",
+      "reason": "brandomoore/Plozz website roadmap",
+      "kind": "workflow",
+      "lines": 0
+    },
+    {
+      "path": "tools/appstore-shots.mjs",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/assets/manrope-latin-var.woff2",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/brand/delight.svg",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/brand/sad.svg",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/brand/surprised.svg",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/brand/tv-delight.svg",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/brand/tv-sad.svg",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/brand/tv-surprised.svg",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/brand/tv-wink.svg",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/brand/wink.svg",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/build-disc-runtime.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=3",
+      "evidence": {
+        "callers": [
+          "tools/vendor-bluray.py",
+          "tools/embed-disc-runtime.py",
+          "tools/tests/test_ci_pipeline.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/compare-tracker-baselines.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/tests/test_compare_tracker_baselines.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/device-tunnel.sh",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/MenuXlet.java",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=3",
+      "evidence": {
+        "callers": [
+          "tools/generate-bdj-test-fixture.py",
+          "tools/disc-menu-lab/tvos_bdj.py",
+          "tools/disc-menu-lab/lab.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/PlozzStorageBudget.java",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/build-disc-runtime.py",
+          "tools/disc-menu-lab/storage.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/README.md",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=6",
+      "evidence": {
+        "callers": [
+          "scripts/ci-preflight.sh",
+          "tools/readme-shots.sh",
+          "tools/tests/test_validation_scopes.py",
+          "docs/README.md",
+          "docs/feature-home/navigation-baseline.md"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/RuntimeSmoke.java",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/disc-menu-lab/tvos_smoke.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/StorageBoundaryProbe.java",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/generate-bdj-test-fixture.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/StorageSmoke.java",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/disc-menu-lab/tvos_smoke.py",
+          "tools/disc-menu-lab/README.md"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/dependencies.json",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=6",
+      "evidence": {
+        "callers": [
+          "tools/vendor-bluray.py",
+          "tools/build-disc-runtime.py",
+          "tools/generate-bdj-test-fixture.py",
+          "tools/disc-menu-lab/README.md",
+          "tools/disc-menu-lab/test_lab.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/fixture.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=4",
+      "evidence": {
+        "callers": [
+          "tools/tests/test_generate_playback_fixture.py",
+          "tools/disc-menu-lab/tvos_bdj.py",
+          "tools/disc-menu-lab/README.md",
+          "tools/disc-menu-lab/lab.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/lab.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=3",
+      "evidence": {
+        "callers": [
+          "tools/build-disc-runtime.py",
+          "tools/disc-menu-lab/README.md",
+          "tools/disc-menu-lab/test_lab.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/live_app.m",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/disc-menu-lab/live_build.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/live_build.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/disc-menu-lab/README.md",
+          "tools/disc-menu-lab/test_lab.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/navigation.c",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/disc-menu-lab/tvos_smoke.py",
+          "tools/disc-menu-lab/lab.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/player/Sources/DiscMenuPlayer/DiscMenuPlayer.swift",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/player_build.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/disc-menu-lab/test_lab.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/relay.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/runtime_smoke.m",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/disc-menu-lab/tvos_smoke.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/test_bdj.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/test_lab.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/test_relay.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/test_tvos.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/tvos.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=3",
+      "evidence": {
+        "callers": [
+          "tools/vendor-bluray.py",
+          "tools/build-disc-runtime.py",
+          "tools/disc-menu-lab/README.md"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/tvos_awt.c",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/build-disc-runtime.py",
+          "tools/disc-menu-lab/tvos.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/tvos_bdj.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/build-disc-runtime.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/tvos_process.c",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/build-disc-runtime.py",
+          "tools/disc-menu-lab/tvos.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/tvos_smoke.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/disc-menu-lab/tvos_storage.h",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/build-disc-runtime.py",
+          "tools/disc-menu-lab/storage.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/discord-bridge.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=3",
+      "evidence": {
+        "callers": [
+          ".github/workflows/testflight-discord.yml",
+          ".github/workflows/discord-bridge.yml",
+          "tools/tests/test_discord_bridge.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/discord-roadmap.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=3",
+      "evidence": {
+        "callers": [
+          ".github/workflows/discord-bridge.yml",
+          "tools/sync-app-store-releases.py",
+          "tools/tests/test_discord_roadmap.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/embed-disc-runtime.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/tests/test_disc_runtime.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/format-triage-comments.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P1",
+      "reason": "tools classify=OOS_REFERENCED callers=4",
+      "evidence": {
+        "callers": [
+          ".github/workflows/issue-triage.md",
+          ".github/workflows/discord-bridge.yml",
+          ".github/workflows/issue-triage.lock.yml",
+          "tools/tests/test_format_triage_comments.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/ftp-playback-fixture.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/ftp-playback-requirements.txt",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/ftp-playback-fixture.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/generate-bdj-test-fixture.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/generate-bdmv-test-fixture.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=3",
+      "evidence": {
+        "callers": [
+          "tools/disc-menu-lab/tvos_bdj.py",
+          "tools/disc-menu-lab/README.md",
+          "tools/disc-menu-lab/lab.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/generate_brand_assets.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/generate_home_scrim.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/install-reclaim-agent.sh",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/lib/apple_maintenance_policy.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/lib/l10n_freshness.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/provider-playback.example.json",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/readme-shots.sh",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=DOC_ONLY callers=1",
+      "evidence": {
+        "callers": [
+          "docs/screenshots.md"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/refresh-website-roadmap.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P1",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          ".github/workflows/website-roadmap-refresh.yml",
+          "tools/tests/test_refresh_website_roadmap.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/release-changeset.sh",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/run-tracker-connection-tests.sh",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/tests/test_tracker_connection_evidence.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/search-relevance.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/sync-app-store-releases.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P1",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          ".github/workflows/app-store-releases.yml",
+          "tools/tests/test_app_store_releases.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/test_generate_home_scrim.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/testflight-discord-requirements.txt",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=4",
+      "evidence": {
+        "callers": [
+          ".github/workflows/testflight-discord.yml",
+          ".github/workflows/discord-bridge.yml",
+          ".github/workflows/testflight-resolutions.yml",
+          ".github/workflows/app-store-releases.yml"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/testflight-discord.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=4",
+      "evidence": {
+        "callers": [
+          ".github/workflows/testflight-discord.yml",
+          ".github/workflows/discord-bridge.yml",
+          "tools/testflight-resolutions.py",
+          "tools/tests/test_testflight_discord.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/testflight-resolutions.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P1",
+      "reason": "tools classify=OOS_REFERENCED callers=8",
+      "evidence": {
+        "callers": [
+          ".github/workflows/testflight-declarations.yml",
+          ".github/workflows/discord-bridge.yml",
+          ".github/workflows/testflight-resolutions.yml",
+          "tools/main-landing.py",
+          "tools/discord-roadmap.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test-apple-build-interlock.sh",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test-disk-reclaim.sh",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_apple_maintenance_policy.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_brand_wordmark.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_compare_tracker_baselines.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_deploy_optimization.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_detected_setup_copy.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_disc_artifact.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_disc_runtime.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_discord_bridge.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          ".github/workflows/discord-bridge.yml"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_discord_roadmap.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          ".github/workflows/discord-bridge.yml"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_first_run.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_format_triage_comments.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P1",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          ".github/workflows/discord-bridge.yml"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_generate_playback_fixture.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_install_verified.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_iptv_guide_corpus.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_iptv_playlist_corpus.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_l10n_batches.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_l10n_export_artifacts.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_l10n_export_source.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_l10n_freshness.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_l10n_import.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_l10n_merge_delta.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_l10n_sync.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_main_landing.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_mobile_quality_controls.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_multiview_symbols.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_performance.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_provider_playback_runner.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_refresh_website_roadmap.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P1",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          ".github/workflows/website-roadmap-refresh.yml"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_release_identity_generation.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_release_notes.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_run_bounded.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_screenshot_queue.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_sentry_symbols.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_subtitle_hdr_preview.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_testflight_discord.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          ".github/workflows/testflight-discord.yml"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_testflight_resolutions.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P1",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          ".github/workflows/discord-bridge.yml",
+          ".github/workflows/testflight-resolutions.yml"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_trace_device.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_tracker_acceptance_preflight.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_tracker_connection_evidence.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=1",
+      "evidence": {
+        "callers": [
+          "tools/run-tracker-connection-tests.sh"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_triage_severity_policy.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P1",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tests/test_validation_scopes.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/trace-device.sh",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "tools classify=ORPHAN_CANDIDATE callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tracker-acceptance-preflight.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/compare-tracker-baselines.py",
+          "tools/tests/test_tracker_acceptance_preflight.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/tracker-connection-evidence.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/run-tracker-connection-tests.sh",
+          "tools/tests/test_tracker_connection_evidence.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/upload-sentry-symbols.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=2",
+      "evidence": {
+        "callers": [
+          "tools/tests/test_fastlane_pipeline.py",
+          "tools/tests/test_sentry_symbols.py"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/validate-disc-runtime.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_REFERENCED callers=4",
+      "evidence": {
+        "callers": [
+          "tools/tests/test_disc_runtime.py",
+          "tools/tests/test_fastlane_pipeline.py",
+          "tools/tests/test_disc_artifact.py",
+          "tools/disc-menu-lab/README.md"
+        ]
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "tools/vendor-bluray.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "tools classify=OOS_ORPHAN callers=0",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "tool",
+      "risk": "verify KEEP CI does not discover via glob before delete"
+    },
+    {
+      "path": "scripts/generate-placeholder-icons.py",
+      "lines": 0,
+      "class": "A",
+      "phase": "P2",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/ar.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/de.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/en.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/es.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/fr.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/hi.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/it.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/ja.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/ko.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/nl.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/pt-BR.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/ru.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/tr.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/tv-strings.json",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/zh-Hans.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/localization/zh-Hant.lproj/Localizable.strings",
+      "lines": 0,
+      "class": "B",
+      "phase": "P7",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/prune-localizations.py",
+      "lines": 0,
+      "class": "B",
+      "phase": "P2",
+      "reason": "scripts classify=ORPHAN_CANDIDATE",
+      "evidence": {
+        "callers": []
+      },
+      "kind": "script"
+    },
+    {
+      "path": "scripts/verify-static.py",
+      "lines": 0,
+      "class": "D",
+      "phase": "P2",
+      "reason": "scripts classify=DOC_ONLY",
+      "evidence": {
+        "callers": [
+          "docs/playback-engines.md",
+          "docs/README.md",
+          "docs/build-codemagic-signulous.md",
+          "docs/gutting-report.md",
+          "docs/architecture.md"
+        ]
+      },
+      "kind": "script"
+    },
+    {
+      "path": "Sources/AppShell/AppState.swift",
+      "lines": 2243,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Live shell; plexHomeUsers/seerr/tracker stubs; persisted Profile writes",
+      "risk": "HIGH — central",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/Profile.swift",
+      "lines": 1005,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Codable plex*/seerr* fields still encode/decode",
+      "risk": "HIGH — persisted keys; need tolerant decode before removal",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/AppShell/RootView.swift",
+      "lines": 2179,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Plex onboarding + Seerr stub routes still presented",
+      "risk": "HIGH",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/AppShell/ProfileFlowModel.swift",
+      "lines": 1017,
+      "class": "D",
+      "phase": "P5",
+      "reason": "ensurePlexIdentity / plexHomeUserBindings writes",
+      "risk": "HIGH",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreUI/ProfileLockCopy.swift",
+      "lines": 410,
+      "class": "D",
+      "phase": "P5",
+      "reason": "UI copy keys settings.profileLock.usePlexPIN*",
+      "risk": "med — strings + possibly xcstrings",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/FeatureProfiles/ProfileEditorView.swift",
+      "lines": 1056,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Draft carries plexHomeUserBindings",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/FeatureProfiles/ProfileLockSetupView.swift",
+      "lines": 187,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Same as Plex PIN flow; ProfileLock.matchesPlexPIN",
+      "risk": "HIGH persisted",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/AppRuntime/PlexHomeUsersModel.swift",
+      "lines": 203,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Stub facet still constructed from AppState; gates identity generation",
+      "risk": "HIGH",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreUI/PlexHomeOnboardingView.swift",
+      "lines": 274,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Reachable via PlexUserSelectionView/RootView",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/AppRuntime/UniversalWatchlistRuntime.swift",
+      "lines": 2234,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Tracker destination namespaces + plex identity generation",
+      "risk": "HIGH persisted outbox",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/AppRuntime/AccountsProvidersModel.swift",
+      "lines": 891,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Plex-identity-aware account hub; downloadUserID residue",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/MediaProvider.swift",
+      "lines": 1018,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Live protocol; docs/helpers still name Plex/Jellyfin artwork paths",
+      "risk": "low-med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/ProfileLock.swift",
+      "lines": 188,
+      "class": "D",
+      "phase": "P5",
+      "reason": "matchesPlexPIN Codable",
+      "risk": "HIGH persisted",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/PlexHomeUser.swift",
+      "lines": 44,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Shared Codable model still used by live profile flow",
+      "risk": "HIGH",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/WatchMutation.swift",
+      "lines": 692,
+      "class": "D",
+      "phase": "P5",
+      "reason": "traktPending/simklPending/anilistPending/malPending outbox flags",
+      "risk": "HIGH persisted",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/NetworkFilePlayback/NetworkFileLocator.swift",
+      "lines": 801,
+      "class": "D",
+      "phase": "P5",
+      "reason": "MediaShareTransportKind smb/nfs/ftp/webDAV still Codable",
+      "risk": "HIGH persisted",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/FeatureSettings/SMBProfileLibrarySection.swift",
+      "lines": 79,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Still in library settings graph",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/MusicProvider.swift",
+      "lines": 369,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Protocol remains; music tab EmptyView",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/MusicModels.swift",
+      "lines": 298,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Models remain without FeatureMusic",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/FeatureDiscoveryCore/JellyfinDiscoveryParser.swift",
+      "lines": 136,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Compiled; UDP discovery may still reference",
+      "risk": "med — verify call sites before A",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreNetworking/SiloSetupRequest.swift",
+      "lines": 92,
+      "class": "B",
+      "phase": "P4/P5",
+      "reason": "No Silo provider; likely dead — re-verify refs",
+      "risk": "low",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/SiloSetupDiagnostic.swift",
+      "lines": 79,
+      "class": "B",
+      "phase": "P4/P5",
+      "reason": "Likely dead with Silo",
+      "risk": "low",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/FeaturePlayback/PlexBIFThumbnailLoader.swift",
+      "lines": 174,
+      "class": "D",
+      "phase": "P5",
+      "reason": "May still be referenced from scrub preview",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/CoreModels/DiscPlayback.swift",
+      "lines": 126,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Models remain; DiscNavigation removed",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "Sources/FeaturePlayback/DiscMenuPlayerContent.swift",
+      "lines": 123,
+      "class": "D",
+      "phase": "P5",
+      "reason": "Still in player surface graph",
+      "risk": "med",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "App/Resources/Info.plist",
+      "lines": 0,
+      "class": "D",
+      "phase": "P5/P7",
+      "reason": "Tracker client IDs + Bonjour _jellyfin/_emby/_smb",
+      "risk": "HIGH build/config",
+      "kind": "live_oos_vocabulary"
+    },
+    {
+      "path": "App/Resources/Assets.xcassets/AniListLogo.imageset",
+      "lines": 0,
+      "class": "A",
+      "phase": "P7",
+      "reason": "imageset 0 string refs (name=AniListLogo)",
+      "kind": "asset",
+      "risk": "re-check Image( )/xcassets aliases"
+    },
+    {
+      "path": "App/Resources/Assets.xcassets/MALLogo.imageset",
+      "lines": 0,
+      "class": "A",
+      "phase": "P7",
+      "reason": "imageset 0 string refs (name=MALLogo)",
+      "kind": "asset",
+      "risk": "re-check Image( )/xcassets aliases"
+    },
+    {
+      "path": "Sources/CoreUI/Resources/ProviderAssets.xcassets/JellyfinLogo.imageset",
+      "lines": 0,
+      "class": "A",
+      "phase": "P7",
+      "reason": "Provider/Seerr logo; BrandQRCodeView references PlexLogoMark SF/asset carefully",
+      "kind": "asset"
+    },
+    {
+      "path": "Sources/CoreUI/Resources/ProviderAssets.xcassets/EmbyLogo.imageset",
+      "lines": 0,
+      "class": "A",
+      "phase": "P7",
+      "reason": "Provider/Seerr logo; BrandQRCodeView references PlexLogoMark SF/asset carefully",
+      "kind": "asset"
+    },
+    {
+      "path": "Sources/CoreUI/Resources/ProviderAssets.xcassets/SiloLogo.imageset",
+      "lines": 0,
+      "class": "A",
+      "phase": "P7",
+      "reason": "Provider/Seerr logo; BrandQRCodeView references PlexLogoMark SF/asset carefully",
+      "kind": "asset"
+    },
+    {
+      "path": "Sources/CoreUI/Resources/ProviderAssets.xcassets/NavidromeLogo.imageset",
+      "lines": 0,
+      "class": "A",
+      "phase": "P7",
+      "reason": "Provider/Seerr logo; BrandQRCodeView references PlexLogoMark SF/asset carefully",
+      "kind": "asset"
+    },
+    {
+      "path": "Sources/CoreUI/Resources/ProviderAssets.xcassets/PlexLogo.imageset",
+      "lines": 0,
+      "class": "A",
+      "phase": "P7",
+      "reason": "Provider/Seerr logo; BrandQRCodeView references PlexLogoMark SF/asset carefully",
+      "kind": "asset"
+    },
+    {
+      "path": "App/Resources/Assets.xcassets/SeerrIcon.imageset",
+      "lines": 0,
+      "class": "D",
+      "phase": "P7",
+      "reason": "Provider/Seerr logo; BrandQRCodeView references PlexLogoMark SF/asset carefully",
+      "kind": "asset"
+    },
+    {
+      "path": "App/Resources/Assets.xcassets/MALLogo.imageset",
+      "lines": 0,
+      "class": "A",
+      "phase": "P7",
+      "reason": "Provider/Seerr logo; BrandQRCodeView references PlexLogoMark SF/asset carefully",
+      "kind": "asset"
+    },
+    {
+      "path": "Tests/CoreSecureStoreTests/",
+      "lines": 163,
+      "class": "A",
+      "phase": "P6",
+      "reason": "Test suite directory not declared in Package.swift nor project.yml",
+      "kind": "test_target",
+      "risk": "never runs in CI"
+    }
+  ],
+  "decide_later": [
+    {
+      "path": "Sources/AppRuntime/DiscoverRuntime.swift",
+      "class": "B",
+      "lines": 132,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppRuntime/ExternalPlayerSupport.swift",
+      "class": "B",
+      "lines": 59,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppShell/AppRuntimeExports.swift",
+      "class": "D",
+      "lines": 2,
+      "reason": "@_exported barrel — compilé avec le module",
+      "phase": "—"
+    },
+    {
+      "path": "Sources/AppShell/PlaybackPresentationHost.swift",
+      "class": "B",
+      "lines": 75,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/DeviceDisplayName.swift",
+      "class": "B",
+      "lines": 112,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/DeviceSetupDiagnostic.swift",
+      "class": "B",
+      "lines": 83,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/HouseholdDevicesStore.swift",
+      "class": "B",
+      "lines": 85,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/OfflineSubtitleFile.swift",
+      "class": "B",
+      "lines": 23,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/QuickConnectModels.swift",
+      "class": "B",
+      "lines": 24,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreSecureStore/SyncedTokenBox.swift",
+      "class": "B",
+      "lines": 217,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/AdaptiveMediaMetadataRow.swift",
+      "class": "B",
+      "lines": 128,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/AdaptiveStatusOverlay.swift",
+      "class": "B",
+      "lines": 34,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/BrowseRowHeading.swift",
+      "class": "B",
+      "lines": 70,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/CardStyleEnvironment.swift",
+      "class": "B",
+      "lines": 67,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/ConcentricMediaCardSurface.swift",
+      "class": "B",
+      "lines": 39,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/DisplayWakeModifier.swift",
+      "class": "B",
+      "lines": 37,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/HomeContentSnapshot.swift",
+      "class": "B",
+      "lines": 16,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/LiveTVPortableSyncSettings.swift",
+      "class": "B",
+      "lines": 48,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/MediaRowPagination.swift",
+      "class": "B",
+      "lines": 43,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/NativeActionButton.swift",
+      "class": "B",
+      "lines": 95,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/NavigationStyleEnvironment.swift",
+      "class": "B",
+      "lines": 23,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/NightShiftOverlay.swift",
+      "class": "B",
+      "lines": 250,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/OptionCardRow.swift",
+      "class": "B",
+      "lines": 104,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/PlaybackResumePrompt.swift",
+      "class": "B",
+      "lines": 106,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/PlaybackVersionPreferencePicker.swift",
+      "class": "B",
+      "lines": 31,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/PlozzPlaceholderRail.swift",
+      "class": "B",
+      "lines": 90,
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/ServerDiscoveryRow.swift",
+      "class": "B",
+      "lines": 37,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/ServerImportHeading.swift",
+      "class": "B",
+      "lines": 69,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/SettingsCardButtonStyle.swift",
+      "class": "B",
+      "lines": 32,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/SettingsListRowSurface.swift",
+      "class": "B",
+      "lines": 20,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/Shimmer.swift",
+      "class": "B",
+      "lines": 106,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/SignInSyncPermission.swift",
+      "class": "B",
+      "lines": 41,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/TextTierStyle.swift",
+      "class": "B",
+      "lines": 62,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/TimedLayout.swift",
+      "class": "B",
+      "lines": 111,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/TouchHeroActionButtonStyle.swift",
+      "class": "B",
+      "lines": 75,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/VideoActionDelivery.swift",
+      "class": "B",
+      "lines": 35,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/WatchStatusIndicatorEnvironment.swift",
+      "class": "B",
+      "lines": 61,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureAuth/FeatureAuthCoreExports.swift",
+      "class": "B",
+      "lines": 2,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureAuth/LinkCodeExpiryCountdown.swift",
+      "class": "B",
+      "lines": 54,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureAuthCore/SecureStoreExports.swift",
+      "class": "D",
+      "lines": 6,
+      "reason": "@_exported barrel — compilé avec le module",
+      "phase": "—"
+    },
+    {
+      "path": "Sources/FeatureDiscovery/ServerPickerView.swift",
+      "class": "B",
+      "lines": 344,
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureHome/FeatureHomeCoreExports.swift",
+      "class": "B",
+      "lines": 2,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/ContentRefresh/ContentRefreshSurfaceModifier.swift",
+      "class": "B",
+      "lines": 68,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/DetailPlaybackPreparationView.swift",
+      "class": "B",
+      "lines": 105,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/EpisodeDownloadSelection.swift",
+      "class": "B",
+      "lines": 174,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/HeroPointerActivity.swift",
+      "class": "B",
+      "lines": 71,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/PlaybackVersionChoiceView.swift",
+      "class": "B",
+      "lines": 138,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureLiveTV/LiveTVChannelPreferencesView.swift",
+      "class": "B",
+      "lines": 183,
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureLiveTV/LiveTVGuideAutoUpdateModifier.swift",
+      "class": "B",
+      "lines": 69,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureLiveTV/LiveTVGuidePreparationToast.swift",
+      "class": "B",
+      "lines": 62,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeaturePlayback/CurrentStreamDetailsSection.swift",
+      "class": "B",
+      "lines": 50,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeaturePlayback/PlayerDiscControlsButton.swift",
+      "class": "B",
+      "lines": 59,
+      "reason": "contenu OOS mais utilitaire ambigu — à décider",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureSearch/FeatureSearchCoreExports.swift",
+      "class": "B",
+      "lines": 2,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureSearchCore/RecentSearchStore.swift",
+      "class": "B",
+      "lines": 142,
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureSettings/ReviewSourceSetupEnvironment.swift",
+      "class": "B",
+      "lines": 14,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureStremio/FeatureStremioExports.swift",
+      "class": "B",
+      "lines": 2,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureTwitch/FeatureTwitchExports.swift",
+      "class": "B",
+      "lines": 2,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/HeroUI/HeroExposureObserver.swift",
+      "class": "B",
+      "lines": 55,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/HeroUI/HeroPagingDotsView.swift",
+      "class": "B",
+      "lines": 353,
+      "reason": "périmètre / à brancher — ne pas supprimer",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/MetadataKit/TMDBKeyValidator.swift",
+      "class": "B",
+      "lines": 45,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppRuntime/ReleaseChannelLaunch.swift",
+      "class": "B",
+      "lines": 54,
+      "reason": "périmètre mais non référencé",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreSecureStore/SyncedTokenRegistry.swift",
+      "class": "D",
+      "lines": 133,
+      "reason": "dynamique / preview / persistance",
+      "phase": "—"
+    },
+    {
+      "path": "Sources/CoreUI/FirstUseChoiceView.swift",
+      "class": "B",
+      "lines": 130,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/PlozzReservedPlaceholder.swift",
+      "class": "B",
+      "lines": 120,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/TVBackButtonGuard.swift",
+      "class": "B",
+      "lines": 158,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureDiscovery/TailscaleLogo.swift",
+      "class": "B",
+      "lines": 52,
+      "reason": "orphelin ambigu — conservateur B",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/MetadataKit/RateLimiter.swift",
+      "class": "B",
+      "lines": 83,
+      "reason": "contenu OOS mais utilitaire ambigu — à décider",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppRuntime/HeroDiscoveryPlaybackTarget.swift",
+      "class": "C",
+      "lines": 220,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/CoreModels/HeroArtworkPlan.swift",
+      "class": "C",
+      "lines": 141,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/CoreModels/HomeScheduleRowBuilder.swift",
+      "class": "C",
+      "lines": 87,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/CoreUI/CardFocusStyleEnvironment.swift",
+      "class": "C",
+      "lines": 44,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/CoreUI/DiagnosticRecordingStatus.swift",
+      "class": "C",
+      "lines": 237,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/CoreUI/HeroActionRow.swift",
+      "class": "C",
+      "lines": 31,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/CoreUI/HeroStageMetrics.swift",
+      "class": "C",
+      "lines": 201,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/CoreUI/ServerAddressSettingsLink.swift",
+      "class": "C",
+      "lines": 51,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/CoreUI/SetupSummaryView.swift",
+      "class": "C",
+      "lines": 176,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/EnginePlozzigen/PlozzigenAuthenticatedHTTPStreamProber.swift",
+      "class": "C",
+      "lines": 92,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureAuth/BrandQRCodeView.swift",
+      "class": "C",
+      "lines": 75,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureHome/HomeHeroView+Artwork.swift",
+      "class": "C",
+      "lines": 288,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureHomeCore/DiscoverBrowseView.swift",
+      "class": "C",
+      "lines": 207,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureLiveTVCore/LiveTVPrototypeCatalog.swift",
+      "class": "C",
+      "lines": 82,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeaturePlayback/LiveTVMobileNetworkController.swift",
+      "class": "C",
+      "lines": 120,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeaturePlayback/MobilePlaybackDisplaySleepModifier.swift",
+      "class": "C",
+      "lines": 9,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureProfiles/ProfileSummaryGrid.swift",
+      "class": "C",
+      "lines": 80,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureSearch/SearchView.swift",
+      "class": "C",
+      "lines": 331,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureStremioCore/StremioAccountController.swift",
+      "class": "C",
+      "lines": 145,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureStremioCore/StremioStreamSelectionSupport.swift",
+      "class": "C",
+      "lines": 87,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/FeatureTwitchCore/TwitchChatBuffer.swift",
+      "class": "C",
+      "lines": 26,
+      "reason": "in-scope test-only — NE PAS supprimer (à brancher)",
+      "phase": "à décider"
+    },
+    {
+      "path": "Sources/AppShell/AppState.swift",
+      "class": "D",
+      "lines": 2243,
+      "reason": "Live shell; plexHomeUsers/seerr/tracker stubs; persisted Profile writes",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/Profile.swift",
+      "class": "D",
+      "lines": 1005,
+      "reason": "Codable plex*/seerr* fields still encode/decode",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppShell/RootView.swift",
+      "class": "D",
+      "lines": 2179,
+      "reason": "Plex onboarding + Seerr stub routes still presented",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppShell/ProfileFlowModel.swift",
+      "class": "D",
+      "lines": 1017,
+      "reason": "ensurePlexIdentity / plexHomeUserBindings writes",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/ProfileLockCopy.swift",
+      "class": "D",
+      "lines": 410,
+      "reason": "UI copy keys settings.profileLock.usePlexPIN*",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureProfiles/ProfileEditorView.swift",
+      "class": "D",
+      "lines": 1056,
+      "reason": "Draft carries plexHomeUserBindings",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureProfiles/ProfileLockSetupView.swift",
+      "class": "D",
+      "lines": 187,
+      "reason": "Same as Plex PIN flow; ProfileLock.matchesPlexPIN",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppRuntime/PlexHomeUsersModel.swift",
+      "class": "D",
+      "lines": 203,
+      "reason": "Stub facet still constructed from AppState; gates identity generation",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreUI/PlexHomeOnboardingView.swift",
+      "class": "D",
+      "lines": 274,
+      "reason": "Reachable via PlexUserSelectionView/RootView",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppRuntime/UniversalWatchlistRuntime.swift",
+      "class": "D",
+      "lines": 2234,
+      "reason": "Tracker destination namespaces + plex identity generation",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/AppRuntime/AccountsProvidersModel.swift",
+      "class": "D",
+      "lines": 891,
+      "reason": "Plex-identity-aware account hub; downloadUserID residue",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/MediaProvider.swift",
+      "class": "D",
+      "lines": 1018,
+      "reason": "Live protocol; docs/helpers still name Plex/Jellyfin artwork paths",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/ProfileLock.swift",
+      "class": "D",
+      "lines": 188,
+      "reason": "matchesPlexPIN Codable",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/PlexHomeUser.swift",
+      "class": "D",
+      "lines": 44,
+      "reason": "Shared Codable model still used by live profile flow",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/WatchMutation.swift",
+      "class": "D",
+      "lines": 692,
+      "reason": "traktPending/simklPending/anilistPending/malPending outbox flags",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/NetworkFilePlayback/NetworkFileLocator.swift",
+      "class": "D",
+      "lines": 801,
+      "reason": "MediaShareTransportKind smb/nfs/ftp/webDAV still Codable",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureSettings/SMBProfileLibrarySection.swift",
+      "class": "D",
+      "lines": 79,
+      "reason": "Still in library settings graph",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/MusicProvider.swift",
+      "class": "D",
+      "lines": 369,
+      "reason": "Protocol remains; music tab EmptyView",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/MusicModels.swift",
+      "class": "D",
+      "lines": 298,
+      "reason": "Models remain without FeatureMusic",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeatureDiscoveryCore/JellyfinDiscoveryParser.swift",
+      "class": "D",
+      "lines": 136,
+      "reason": "Compiled; UDP discovery may still reference",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreNetworking/SiloSetupRequest.swift",
+      "class": "B",
+      "lines": 92,
+      "reason": "No Silo provider; likely dead — re-verify refs",
+      "phase": "P4/P5"
+    },
+    {
+      "path": "Sources/CoreModels/SiloSetupDiagnostic.swift",
+      "class": "B",
+      "lines": 79,
+      "reason": "Likely dead with Silo",
+      "phase": "P4/P5"
+    },
+    {
+      "path": "Sources/FeaturePlayback/PlexBIFThumbnailLoader.swift",
+      "class": "D",
+      "lines": 174,
+      "reason": "May still be referenced from scrub preview",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/CoreModels/DiscPlayback.swift",
+      "class": "D",
+      "lines": 126,
+      "reason": "Models remain; DiscNavigation removed",
+      "phase": "P5"
+    },
+    {
+      "path": "Sources/FeaturePlayback/DiscMenuPlayerContent.swift",
+      "class": "D",
+      "lines": 123,
+      "reason": "Still in player surface graph",
+      "phase": "P5"
+    },
+    {
+      "path": "App/Resources/Info.plist",
+      "class": "D",
+      "lines": 0,
+      "reason": "Tracker client IDs + Bonjour _jellyfin/_emby/_smb",
+      "phase": "P5/P7"
+    }
+  ],
+  "execution_order": [
+    "P1 CI héritée (workflows TestFlight/App Store/Discord/triage/roadmap + tools associés)",
+    "P2 scripts/tools orphelins (hors KEEP ci.yml/ci-full/build-ipa/unsigned-ipa/codemagic)",
+    "P3 NavigationUpdateLink + deps déclarées jamais importées (après preuve)",
+    "P4 fichiers/types classe A (feuilles → racines), 1 module/commit",
+    "P5 vocabulaire OOS dans code vivant (Profile/AppState/…) avec tolérance Codable",
+    "P6 tests/fixtures du code retiré en P4/P5",
+    "P7 ressources (imagesets, xcstrings stale, localization dir, notices)",
+    "P8 docs + garde-fous (ci-preflight Sources/, verify-static wiring decision)"
+  ]
+}
