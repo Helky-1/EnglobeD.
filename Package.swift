@@ -123,7 +123,6 @@ let package = Package(
             dependencies: [
                 "CoreModels",
                 "CoreNetworking",
-                "CoreSecureStore",
                 .product(name: "StremioKit", package: "StremioKit"),
             ]
         ),
@@ -161,7 +160,6 @@ let package = Package(
                 "CoreModels",
                 "CoreUI",
                 "FeatureTwitchCore",
-                "FeaturePlayback",
                 .product(name: "TwitchKit", package: "TwitchKit"),
             ]
         ),
@@ -184,11 +182,11 @@ let package = Package(
         ),
         .target(
             name: "FeatureAuthCore",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "ProviderIPTV", "ProviderStremio"]
+            dependencies: ["CoreModels", "CoreNetworking", "CoreSecureStore", "ProviderIPTV"]
         ),
         .target(
             name: "FeatureAuth",
-            dependencies: ["CoreModels", "CoreUI", "FeatureAuthCore", "FeatureStremio", "ProviderStremio"]
+            dependencies: ["CoreModels", "CoreUI", "FeatureAuthCore"]
         ),
         .target(
             name: "FeatureHomeCore",
@@ -209,7 +207,7 @@ let package = Package(
         ),
         .target(
             name: "FeatureHome",
-            dependencies: ["CoreModels", "CoreNetworking", "CoreUI", "FeatureHomeCore", "HeroUI", "MetadataKit", "TopShelfKit", "RatingsService"]
+            dependencies: ["CoreModels", "CoreNetworking", "CoreUI", "FeatureHomeCore", "HeroUI", "MetadataKit"]
         ),
         .target(
             name: "OpenSubtitlesService",
@@ -371,9 +369,7 @@ let package = Package(
                 "FeatureWatchlistCore",
                 "ProviderIPTV",
                 "ProviderStremio",
-                "FeatureStremio",
                 "CoreSecureStore",
-                "RatingsService",
             ]
         ),
         // MARK: App composition root
