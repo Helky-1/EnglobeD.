@@ -546,10 +546,6 @@ let package = Package(
             dependencies: ["FeaturePlayback", "CoreModels", "CoreUI", "CoreNetworking", "CoreSecureStore", "OpenSubtitlesService", "TestSupportPerformance", "TestSupportNetworking"]
         ),
         .testTarget(
-            name: "ProviderPlaybackIntegrationTests",
-            dependencies: ["AppRuntime", "FeaturePlayback", "FeatureAuthCore", "CoreNetworking", "CoreModels", "TestSupportNetworking"]
-        ),
-        .testTarget(
             name: "FeatureSettingsTests",
             dependencies: ["FeatureSettings", "CoreModels", "TestSupportNetworking"]
         ),

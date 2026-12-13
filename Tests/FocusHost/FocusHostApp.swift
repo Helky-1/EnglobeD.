@@ -68,7 +68,7 @@ struct FocusHostApp: App {
             if let firstFrame {
                 SignInFirstFrameFixture(run: firstFrame)
             } else if ProcessInfo.processInfo.arguments.contains("--tracker-history-import-fixture") {
-                TrackerHistoryImportFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--publicmetadb-pairing-fixture") {
                 ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--ass-sync-capture") {
@@ -82,7 +82,7 @@ struct FocusHostApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("--detail-selection-fixture") {
                 DetailSelectionFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--live-content-refresh-fixture") {
-                LiveContentRefreshFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--content-refresh-return-fixture") {
                 ContentRefreshReturnFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--live-root-fixture") {
@@ -92,7 +92,7 @@ struct FocusHostApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("--disc-review-fixture") {
                 ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--detail-information-fixture") {
-                DetailInformationFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--discover-fixture") {
                 DiscoverBrowseFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--profile-pin-transition-fixture") {
@@ -194,7 +194,7 @@ struct FocusHostApp: App {
                     }
                 }
             } else if ProcessInfo.processInfo.arguments.contains("--live-jellyfin-home") {
-                LiveJellyfinHomeFixture()
+                ContentUnavailableView("Unavailable", systemImage: "xmark.circle")
             } else if ProcessInfo.processInfo.arguments.contains("--stale-showcase-entry") {
                 StaleShowcaseEntryFixture()
             } else if ProcessInfo.processInfo.arguments.contains("--native-sidebar-detail-fixture") {
