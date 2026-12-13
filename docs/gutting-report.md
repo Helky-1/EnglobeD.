@@ -66,7 +66,7 @@ regenerate with a small Python walk when needed).
 | `FeatureSearch` | 3 | 0.5k | `AppShell` |
 | `FeatureDiscovery` | 2 | 0.4k | `AppShell` |
 | `OpenSubtitlesService` | 1 | 0.2k | `FeaturePlayback`, `FeatureSettings` |
-| `NavigationUpdateLink` | 0 | 0 | Declared empty shim target |
+| ~~`NavigationUpdateLink`~~ | — | — | Removed in cleanup Phase 3 (dead ObjC shim; 0 Swift imports / call sites) |
 
 SwiftPM products also expose local packages `StremioKit` and `TwitchKit` under
 `Packages/` (not under `Sources/`).

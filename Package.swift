@@ -54,7 +54,6 @@ let package = Package(
         .library(name: "AppShell", targets: ["AppShell"]),
         .library(name: "HeroUI", targets: ["HeroUI"]),
         .library(name: "OpenSubtitlesService", targets: ["OpenSubtitlesService"]),
-        .library(name: "NavigationUpdateLink", targets: ["NavigationUpdateLink"]),
         .library(name: "ProviderStremio", targets: ["ProviderStremio"]),
         .library(name: "FeatureStremioCore", targets: ["FeatureStremioCore"]),
         .library(name: "FeatureStremio", targets: ["FeatureStremio"]),
@@ -97,12 +96,9 @@ let package = Package(
             name: "CoreUI",
             dependencies: [
                 "CoreModels", "MetadataKit",
-                "NavigationUpdateLink"
             ],
             resources: [.process("Resources")]
         ),
-        .target(name: "NavigationUpdateLink"),
-
         // MARK: Scalable external metadata/artwork (content-type-routed providers)
         //
         // Foundation-only so it stays unit-testable off-device. Houses the keyless,

@@ -27,7 +27,7 @@ Onglets Englobed : Accueil, Live TV, Twitch, Recherche, Réglages
   FeatureSettings / FeatureAuth(+Core) / FeatureProfiles /
   FeatureSearch(+Core) / FeatureWatchlistCore**
 - **MetadataKit / RatingsService / OpenSubtitlesService**
-- **TopShelfKit / NavigationUpdateLink**
+- **TopShelfKit**
 
 ### Providers / kits
 

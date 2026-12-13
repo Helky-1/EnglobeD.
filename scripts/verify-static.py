@@ -48,6 +48,7 @@ REMOVED_MODULES = frozenset(
         "PlozziOS",
         "SMBClient",
         "AetherEngineSMB",
+        "NavigationUpdateLink",
     }
 )
 
