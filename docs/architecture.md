@@ -112,3 +112,8 @@ Plancher OS : **tvOS 26.0** (`Config/version.xcconfig`). Toolchain CI : Xcode 27
 Providers serveur média, shares, musique, trackers, Seerr, téléchargements
 offline, torrent natif, cibles iOS/iPadOS, TestFlight/App Store/fastlane comme
 livraison. Voir `CLAUDE.md` et `.cursor/rules/englobed-scope.mdc`.
+
+Le désossage initial et le stack de cleanup cursor (P0–P8) sont détaillés dans
+[gutting-report.md](gutting-report.md). Le préflight CI refuse les **nouveaux**
+référents `Jellyfin` sous `Sources/` / `App/` / `TopShelf/` tout en listant les
+résidus encore présents (`scripts/ci-preflight-jellyfin-allowlist.txt`).

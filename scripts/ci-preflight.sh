@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fast, offline CI preflight for Englobed (Codemagic + GitHub Actions).
-# Checks package pins, XcodeGen, Info.plist keys, CLAUDE.md Jellyfin ban in
-# TV/ + Packages/, and warns on Swift files over ~500 lines.
+# Checks package pins, XcodeGen, Info.plist keys, CLAUDE.md Jellyfin ban under
+# Sources/ App/ TopShelf/ (allowlisted residuals), Package product consumers,
+# and warns on Swift files over ~500 lines.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -94,35 +95,86 @@ for key in TwitchClientID TMDBBearerToken NSAppTransportSecurity; do
   fi
 done
 
-# --- (e) CLAUDE.md ban: no Jellyfin under TV/ or Packages/ (exclude docs/README) ---
-jellyfin_list="$(mktemp "${TMPDIR:-/tmp}/ci-preflight-jellyfin.XXXXXX")"
-: > "$jellyfin_list"
-for dir in TV Packages; do
-  if [[ ! -d "$dir" ]]; then
-    continue
-  fi
-  # Exclude README* and markdown docs under those trees.
-  find "$dir" -type f ! -name 'README*' ! -name '*.md' -print 2>/dev/null \
-    | LC_ALL=C sort > "${jellyfin_list}.files" || true
-  while IFS= read -r f; do
-    [[ -z "$f" ]] && continue
-    if grep -q 'Jellyfin' "$f" 2>/dev/null; then
-      printf '%s\n' "$f" >> "$jellyfin_list"
-    fi
-  done < "${jellyfin_list}.files"
-  rm -f "${jellyfin_list}.files"
-done
-if [[ -s "$jellyfin_list" ]]; then
-  echo "error: Jellyfin references found under TV/ or Packages/ (forbidden by CLAUDE.md):" >&2
-  cat "$jellyfin_list" >&2
-  rm -f "$jellyfin_list"
+# --- (e) CLAUDE.md ban: no *new* Jellyfin under Sources/ App/ TopShelf/ ---
+# Historical residuals remain on the allowlist until living-OOS cleanup removes
+# them. Packages/ is local SwiftPM (StremioKit/TwitchKit/Aether*) — not scanned
+# here; TV/ no longer exists in this tree.
+ALLOWLIST="scripts/ci-preflight-jellyfin-allowlist.txt"
+if [[ ! -f "$ALLOWLIST" ]]; then
+  echo "error: missing $ALLOWLIST" >&2
   FAILED=1
 else
-  rm -f "$jellyfin_list"
-  echo "ok: no Jellyfin hits in TV/ or Packages/ (non-doc files)"
+  jellyfin_hits="$(mktemp "${TMPDIR:-/tmp}/ci-preflight-jellyfin.XXXXXX")"
+  jellyfin_new="$(mktemp "${TMPDIR:-/tmp}/ci-preflight-jellyfin-new.XXXXXX")"
+  : > "$jellyfin_hits"
+  : > "$jellyfin_new"
+  for dir in Sources App TopShelf; do
+    if [[ ! -d "$dir" ]]; then
+      continue
+    fi
+    find "$dir" -type f ! -name '*.md' -print 2>/dev/null \
+      | LC_ALL=C sort > "${jellyfin_hits}.files" || true
+    while IFS= read -r f; do
+      [[ -z "$f" ]] && continue
+      if grep -q 'Jellyfin' "$f" 2>/dev/null; then
+        printf '%s\n' "$f" >> "$jellyfin_hits"
+      fi
+    done < "${jellyfin_hits}.files"
+    rm -f "${jellyfin_hits}.files"
+  done
+  # Paths on the allowlist (comments stripped).
+  allow_paths="$(mktemp "${TMPDIR:-/tmp}/ci-preflight-jellyfin-allow.XXXXXX")"
+  grep -v '^[[:space:]]*#' "$ALLOWLIST" | grep -v '^[[:space:]]*$' | LC_ALL=C sort -u > "$allow_paths"
+  if [[ -s "$jellyfin_hits" ]]; then
+    while IFS= read -r f; do
+      [[ -z "$f" ]] && continue
+      if ! grep -Fxq "$f" "$allow_paths"; then
+        printf '%s\n' "$f" >> "$jellyfin_new"
+      fi
+    done < "$jellyfin_hits"
+  fi
+  residual_count="$(grep -c . "$jellyfin_hits" 2>/dev/null || echo 0)"
+  if [[ -s "$jellyfin_new" ]]; then
+    echo "error: Jellyfin references under Sources/ App/ TopShelf/ not on $ALLOWLIST:" >&2
+    cat "$jellyfin_new" >&2
+    FAILED=1
+  else
+    echo "ok: no new Jellyfin hits outside allowlist (${residual_count} residual path(s) listed)"
+  fi
+  rm -f "$jellyfin_hits" "$jellyfin_new" "$allow_paths"
 fi
 
-# --- (f) Swift files > 500 lines (warn only) ---
+# --- (f) Package.swift library products must have a consumer ---
+# A product is consumed if project.yml references it as `product: Name`, or
+# another Package.swift target lists `"Name"` among its dependencies.
+if [[ -f Package.swift ]]; then
+  product_orphans="$(python3 - <<'PY'
+import re
+from pathlib import Path
+pkg = Path("Package.swift").read_text()
+yml = Path("project.yml").read_text() if Path("project.yml").exists() else ""
+products = re.findall(r'\.library\(\s*name:\s*"([^"]+)"', pkg)
+yml_products = set(re.findall(r"product:\s*([A-Za-z0-9_]+)", yml))
+dep_names = set()
+for block in re.finditer(r"dependencies:\s*\[(.*?)\]", pkg, re.S):
+    dep_names.update(re.findall(r'"([A-Za-z0-9_]+)"', block.group(1)))
+orphans = [name for name in products if name not in yml_products and name not in dep_names]
+print("\n".join(orphans))
+PY
+)"
+  if [[ -n "${product_orphans}" ]]; then
+    echo "error: Package.swift library products with no project.yml product: or target dependency consumer:" >&2
+    printf '%s\n' "$product_orphans" >&2
+    FAILED=1
+  else
+    echo "ok: every Package.swift library product has a consumer"
+  fi
+else
+  echo "error: Package.swift missing" >&2
+  FAILED=1
+fi
+
+# --- (g) Swift files > 500 lines (warn only) ---
 echo "info: Swift sources over 500 lines (warning only):"
 found_long=0
 long_list="$(mktemp "${TMPDIR:-/tmp}/ci-preflight-long.XXXXXX")"

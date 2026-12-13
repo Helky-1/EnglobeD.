@@ -21,7 +21,7 @@ Index de la doc produit / technique. Client **tvOS** : Stremio + IPTV + Twitch
 | --- | --- |
 | [architecture.md](architecture.md) | Modules et flux Home / Live TV / Twitch / Lecture |
 | [architecture-roadmap.md](architecture-roadmap.md) | Roadmap (phases marquées) |
-| [gutting-report.md](gutting-report.md) | Désossage : graphe avant/après, risques |
+| [gutting-report.md](gutting-report.md) | Désossage + cleanup cursor P0–P8 : graphe, risques, garde Jellyfin |
 | [stremio.md](stremio.md) | Spécification Stremio |
 | [stremio-integration-design.md](stremio-integration-design.md) | Design d’intégration Stremio |
 | [twitch.md](twitch.md) | Spécification Twitch |

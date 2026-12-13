@@ -244,3 +244,36 @@ chrome tabs. Track for a later scrub; do not treat as a restored provider.
 `tools/disc-menu-lab` and the BD-J/disc runtime helpers were removed in cleanup
 Phase 2 (out of Englobed scope; not used by kept CI).
 
+## Cleanup stack (cursor P0–P7)
+
+Follow-up Englobed-only cleanup stacked as `cursor/cleanup-phase0-ab71` …
+`cursor/cleanup-phase7-ab71` (PRs #17–#25). Compilation on the agent was
+**not** verified; CI is left to the maintainer.
+
+| Phase | Focus | Headline removals |
+| --- | --- | --- |
+| **P0** | Audit only | `docs/cleanup/manifest.md` (+ JSON) — classes A/B/C/D |
+| **P1** | CI héritée | Workflows TestFlight / App Store / Discord / triage / roadmap + tools associés |
+| **P2** | tools/scripts | disc-menu-lab, FTP/tracker helpers, orphan shot/localization tools |
+| **P3** | Modules morts | `NavigationUpdateLink` + unused Package deps |
+| **P4** | Orphelins A | Tracker UI / export, AnimeIDMapper, LRCLIB (~1.5k LOC) |
+| **P5** | Vocabulaire vivant (feuilles) | Download UI/actions, MediaDownloadBadge, MediaShareWorkScope |
+| **P6** | Tests | `ProviderPlaybackIntegrationTests` + runner ; stubs FocusHost OOS |
+| **P7** | Ressources | Logos Plex/Jellyfin/Emby/Silo/Navidrome/AniList/MAL ; `mediaAction.*Download` ; `scripts/localization/` |
+
+### P8 guards (this pass)
+
+- `scripts/ci-preflight.sh` scans **Sources / App / TopShelf** for `Jellyfin`
+  (not the obsolete `TV/` + `Packages/` paths). Residual hits are listed in
+  `scripts/ci-preflight-jellyfin-allowlist.txt` (~139 paths) so new
+  introductions fail CI without failing on unfinished living-OOS scrub.
+- Same preflight checks that every `Package.swift` `.library` product has a
+  consumer (`project.yml` `product:` or another target dependency).
+
+### Still deferred (not a restore)
+
+Living OOS strings and surfaces (Profile `plex*` / `seerr*` persistence,
+Settings downloads vocabulary, `SeerrIcon`, SongServices marks, DiscPlayback
+behavior wired in DetailHero/Player, ~1k+ stale xcstrings) remain for a later
+tolerant-decode / vocabulary pass — see allowlist and P5 report.
+

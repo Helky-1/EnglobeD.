@@ -34,7 +34,7 @@ torrent natif · TestFlight / App Store / fastlane comme livraison.
 
 | Script | Rôle |
 | --- | --- |
-| `ci-preflight.sh` | Contrôles offline : pins AetherEngine, XcodeGen, clés Info.plist, interdits Jellyfin sous `TV/`/`Packages/`, avertissement fichiers Swift > 500 lignes |
+| `ci-preflight.sh` | Contrôles offline : pins AetherEngine, XcodeGen, clés Info.plist, interdits **nouveaux** `Jellyfin` sous `Sources/`/`App/`/`TopShelf/` (allowlist des résidus), produits Package sans consommateur, avertissement fichiers Swift > 500 lignes |
 | `ci-select-xcode.sh` | Sélection / vérification Xcode non-bêta **majeure ≥ 27** (échec explicite sinon) |
 | `ci-test.sh` | `swift test` sur EnglobeDCore, StremioKit, IPTVKit, TwitchKit (SKIP si package absent) ; ne s’arrête pas au premier échec ; `build/test-summary.txt` |
 | `make-ipa.sh` | Génère le projet, résout les paquets, archive l’IPA, écrit `build/version.txt` + `build/engine-versions.txt`, appelle `verify-ipa.sh` |

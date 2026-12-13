@@ -1,18 +1,18 @@
 name: Bug report
-description: Something in Plozz is broken or behaving unexpectedly.
+description: Something in Englobed is broken or behaving unexpectedly.
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Check [existing issues](https://github.com/brandomoore/Plozz/issues) first. Never share passwords, tokens, or server URLs with credentials.
+        Check [existing issues](https://github.com/Helky-1/EnglobeD./issues) first. Never share passwords, tokens, or server URLs with credentials.
   - type: textarea
     id: summary
     attributes:
       label: What went wrong?
       description: Tell us what happened and what you expected instead.
-      placeholder: Episodes marked as watched become unwatched again after restarting Plozz.
+      placeholder: A Stremio stream fails to start after changing quality on Apple TV.
     validations:
       required: true
   - type: textarea
@@ -30,15 +30,12 @@ body:
     id: backend
     attributes:
       label: Media source
-      description: Select the server or source affected by this bug. You can select more than one. If it happens before setup or you don't know, select "Not applicable / not sure".
+      description: Select the source affected by this bug. You can select more than one. If it happens before setup or you don't know, select "Not applicable / not sure".
       multiple: true
       options:
-        - Jellyfin
-        - Emby
-        - Plex
-        - Silo
-        - SMB share
+        - Stremio
         - IPTV / M3U
+        - Twitch
         - All sources
         - Not applicable / not sure
     validations:
@@ -46,9 +43,9 @@ body:
   - type: input
     id: app-version
     attributes:
-      label: Plozz version & build
+      label: Englobed version & build
       description: Find it in Settings → About.
-      placeholder: 2026.9.29 (45)
+      placeholder: 2026.12.13 (1)
     validations:
       required: true
   - type: input
@@ -62,13 +59,13 @@ body:
     id: device
     attributes:
       label: Device & OS version
-      placeholder: Apple TV 4K, tvOS 27 / iPhone, iOS 27 / iPad, iPadOS 27
+      placeholder: Apple TV 4K, tvOS 26
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
       label: Anything else?
-      description: Server version, last working Plozz build, screenshots, or logs. Remove any secrets.
+      description: Last working Englobed build, screenshots, or logs. Remove any secrets.
     validations:
       required: false

@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an idea or improvement for Plozz.
+description: Suggest an idea or improvement for Englobed.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -15,7 +15,7 @@ body:
     id: solution
     attributes:
       label: Proposed solution
-      description: What would you like Plozz to do?
+      description: What would you like Englobed to do?
     validations:
       required: true
   - type: textarea
@@ -28,17 +28,14 @@ body:
   - type: dropdown
     id: backend
     attributes:
-      label: Affected backend(s)
+      label: Affected source(s)
       description: Which sources would this affect?
       multiple: true
       options:
-        - Jellyfin
-        - Emby
-        - Plex
-        - Silo
-        - SMB share
+        - Stremio
         - IPTV / M3U
-        - All backends
+        - Twitch
+        - All sources
         - Not applicable / not sure
     validations:
       required: false
