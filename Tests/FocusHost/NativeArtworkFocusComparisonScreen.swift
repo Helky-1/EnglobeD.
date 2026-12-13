@@ -200,7 +200,6 @@ final class NativeArtworkFocusComparisonController: UIViewController {
             MediaCardPlaybackIndicators(
                 item: item, badgeInset: 12, progressHeight: 6,
                 progressHorizontalInset: 16, progressBottomInset: 16,
-                downloadState: .completed,
                 artworkCornerRadius: PlozzTheme.Metrics.nativePosterArtworkCornerRadius
             )
             VStack {

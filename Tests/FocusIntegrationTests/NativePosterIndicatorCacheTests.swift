@@ -236,7 +236,6 @@ final class NativePosterIndicatorCacheTests: XCTestCase {
             progressHeight: downloaded ? 10 : 4,
             progressHorizontalInset: downloaded ? 20 : 0,
             progressBottomInset: downloaded ? 10 : 0,
-            downloadState: downloaded ? .completed : nil,
             artworkCornerRadius: corner
         ).bitmapInputs)
     }

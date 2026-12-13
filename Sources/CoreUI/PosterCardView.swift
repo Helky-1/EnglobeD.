@@ -61,13 +61,9 @@ public struct PosterCardView: View {
     /// cards show the resume chip — play glyph + progress bar + time-remaining —
     /// over a soft bottom-leading scrim, matching the episode card.
     private let playsOnSelect: Bool
-    /// Forces the resume chip on regardless of `playsOnSelect`, and supplies the
-    /// download affordance. Needed because the chip and the tap behaviour are
-    /// separate concerns: iOS/iPadOS Continue Watching cards open a detail page
-    /// (so `playsOnSelect` is false) but must still SHOW resume progress — which
-    /// is exactly why that treatment was missing on iOS while tvOS had it.
+    /// Forces the resume chip on regardless of `playsOnSelect`. Needed because
+    /// the chip and the tap behaviour are separate concerns.
     private let showsResumeChipOverride: Bool
-    private let downloadState: MediaDownloadBadgeState?
     /// Draws the visible "…" actions menu on the artwork. Touch surfaces opt in;
     /// tvOS leaves it off because press-and-hold is already discoverable there.
     private let showsActionsMenu: Bool
@@ -151,7 +147,6 @@ public struct PosterCardView: View {
         statusCue: Text? = nil,
         playsOnSelect: Bool = false,
         showsResumeChip: Bool = false,
-        downloadState: MediaDownloadBadgeState? = nil,
         showsActionsMenu: Bool = false,
         isPendingRemoval: Bool = false,
         captionHorizontalInset: CGFloat? = nil,
@@ -174,7 +169,6 @@ public struct PosterCardView: View {
         self.statusCueText = statusCue
         self.playsOnSelect = playsOnSelect
         self.showsResumeChipOverride = showsResumeChip
-        self.downloadState = downloadState
         self.showsActionsMenu = showsActionsMenu
         self.isPendingRemoval = isPendingRemoval
         self.captionHorizontalInset = captionHorizontalInset
@@ -481,7 +475,6 @@ public struct PosterCardView: View {
             progressHeight: metrics.progressBarHeight,
             progressHorizontalInset: borderlessProgressInset,
             progressBottomInset: borderlessProgressInset,
-            downloadState: showsResumeChip ? nil : downloadState,
             artworkCornerRadius: PlozzTheme.Metrics.nativePosterArtworkCornerRadius
         )
     }
@@ -503,7 +496,6 @@ public struct PosterCardView: View {
                         showsProgressBar: !showsResumeChip && showsProgressBars,
                         badgeInset: badgeInset, progressHeight: metrics.progressBarHeight,
                         progressHorizontalInset: progressInset, progressBottomInset: progressInset,
-                        downloadState: showsResumeChip ? nil : downloadState,
                         artworkCornerRadius: cornerRadius
                     )
                 }
@@ -683,7 +675,6 @@ public struct PosterCardView: View {
                     progressHeight: metrics.progressBarHeight,
                     progressHorizontalInset: borderlessProgressInset,
                     progressBottomInset: borderlessProgressInset,
-                    downloadState: showsResumeChip ? nil : downloadState,
                     artworkCornerRadius: borderlessCornerRadius
                 )
             }
@@ -899,7 +890,6 @@ public struct PosterCardView: View {
             // two treatments depending on metadata the viewer can't see.
             && (item.cardRuntimeText != nil
                 || item.resumeProgressFraction != nil
-                || downloadState != nil
                 || showsActionsMenu
                 // A resumable item whose duration was never learned has NEITHER a
                 // runtime nor a fraction — a share only learns one by playing the
@@ -927,7 +917,6 @@ public struct PosterCardView: View {
     private var resumeChipOverlay: ResumeChipOverlay {
         ResumeChipOverlay(
             item: item,
-            downloadState: downloadState,
             showsMenu: showsActionsMenu,
             // Keep episode identity on the artwork when captions are hidden.
             detailText: chipCarriesEpisode ? item.seasonEpisodeLabel : nil,

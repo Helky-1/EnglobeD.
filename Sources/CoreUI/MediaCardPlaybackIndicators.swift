@@ -35,10 +35,6 @@ public struct MediaCardPlaybackIndicators: View {
     private let progressHorizontalInset: CGFloat
     private let progressBottomInset: CGFloat
     private let artworkCornerRadius: CGFloat?
-    /// Offline state for this item, drawn bottom-trailing. Lives here (rather than
-    /// only inside the resume chip) because "is this downloaded?" is wanted on
-    /// EVERY card, including plain browsing posters that carry no chip.
-    private let downloadState: MediaDownloadBadgeState?
     private var rendersStatus = true
     private var rendersBottom = true
     private var rendersScrim = true
@@ -63,7 +59,6 @@ public struct MediaCardPlaybackIndicators: View {
         progressHeight: CGFloat = 0,
         progressHorizontalInset: CGFloat = 0,
         progressBottomInset: CGFloat = 0,
-        downloadState: MediaDownloadBadgeState? = nil,
         artworkCornerRadius: CGFloat? = nil
     ) {
         self.init(
@@ -71,7 +66,7 @@ public struct MediaCardPlaybackIndicators: View {
             hidesStatus: hidesStatus, showsProgressBar: showsProgressBar,
             badgeInset: badgeInset, progressHeight: progressHeight,
             progressHorizontalInset: progressHorizontalInset, progressBottomInset: progressBottomInset,
-            downloadState: downloadState, artworkCornerRadius: artworkCornerRadius
+            artworkCornerRadius: artworkCornerRadius
         )
     }
 
@@ -83,7 +78,6 @@ public struct MediaCardPlaybackIndicators: View {
         progressHeight: CGFloat,
         progressHorizontalInset: CGFloat,
         progressBottomInset: CGFloat,
-        downloadState: MediaDownloadBadgeState? = nil,
         artworkCornerRadius: CGFloat?
     ) {
         self.playback = playback
@@ -93,7 +87,6 @@ public struct MediaCardPlaybackIndicators: View {
         self.progressHeight = progressHeight
         self.progressHorizontalInset = progressHorizontalInset
         self.progressBottomInset = progressBottomInset
-        self.downloadState = downloadState
         self.artworkCornerRadius = artworkCornerRadius
     }
 
@@ -103,8 +96,7 @@ public struct MediaCardPlaybackIndicators: View {
             // resume chip (``MediaArtworkChromeScrim``) so a card's bottom edge
             // darkens identically whichever treatment it carries.
             //
-            // It used to live inside `progressBar`, which meant a downloaded but
-            // unstarted card had its badge floating on bare artwork, and the ramp
+            // It used to live inside `progressBar`, where the ramp
             // was a full-length linear fade whose darkening was so spread out it
             // was hard to see at all. The shared scrim holds clear until ~62% and
             // then ramps, so the darkening is concentrated where the chrome is.
@@ -121,9 +113,6 @@ public struct MediaCardPlaybackIndicators: View {
                     progressBar
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if nativeIndicatorLayer != .foreground && rendersBottom { downloadBadge }
-            }
             .allowsHitTesting(false)
     }
 
@@ -136,7 +125,6 @@ public struct MediaCardPlaybackIndicators: View {
         let progressHorizontalInset: CGFloat
         let progressBottomInset: CGFloat
         let artworkCornerRadius: CGFloat?
-        let downloadState: MediaDownloadBadgeState?
         let rendersStatus: Bool
         let rendersBottom: Bool
         let rendersScrim: Bool
@@ -147,7 +135,7 @@ public struct MediaCardPlaybackIndicators: View {
             playback: playback, hidesStatus: hidesStatus, progressBarEnabled: progressBarEnabled,
             badgeInset: badgeInset, progressHeight: progressHeight,
             progressHorizontalInset: progressHorizontalInset, progressBottomInset: progressBottomInset,
-            artworkCornerRadius: artworkCornerRadius, downloadState: downloadState,
+            artworkCornerRadius: artworkCornerRadius,
             rendersStatus: rendersStatus, rendersBottom: rendersBottom, rendersScrim: rendersScrim
         )
     }
@@ -159,7 +147,7 @@ public struct MediaCardPlaybackIndicators: View {
             progressHeight: bitmapInputs.progressHeight,
             progressHorizontalInset: bitmapInputs.progressHorizontalInset,
             progressBottomInset: bitmapInputs.progressBottomInset,
-            downloadState: bitmapInputs.downloadState, artworkCornerRadius: bitmapInputs.artworkCornerRadius
+            artworkCornerRadius: bitmapInputs.artworkCornerRadius
         )
         rendersStatus = bitmapInputs.rendersStatus
         rendersBottom = bitmapInputs.rendersBottom
@@ -194,9 +182,9 @@ public struct MediaCardPlaybackIndicators: View {
     }
 
     /// Any chrome along the card's bottom edge that needs the artwork darkened
-    /// behind it — the progress bar, the download badge, or both.
+    /// behind it — typically the progress bar.
     private var hasBottomChrome: Bool {
-        rendersBottom && ((progressBarEnabled && showsProgressBar) || downloadState != nil)
+        rendersBottom && progressBarEnabled && showsProgressBar
     }
 
     /// Only the library mark needs the TOP of the artwork darkened. The watched
@@ -256,43 +244,8 @@ public struct MediaCardPlaybackIndicators: View {
         metrics.floatingBadgeInset(minimum: badgeInset)
     }
 
-    /// Offline indicator, pinned to ONE fixed spot in the bottom-trailing corner.
-    /// It never moves for the progress bar — a badge that shifts depending on
-    /// whether an item happens to be part-watched reads as a glitch across a wall
-    /// of cards. The bar yields to it instead (see ``progressTrailingInset``).
-    @ViewBuilder
-    private var downloadBadge: some View {
-        if let downloadState {
-            // Same size the resume chip drew it at, so a downloaded card's badge
-            // doesn't change scale depending on which chrome path it takes. The
-            // larger `watchedBadgeSize` would eat half an 86pt poster.
-            MediaDownloadBadge(state: downloadState, size: downloadBadgeSize)
-                .padding(.trailing, progressHorizontalInset)
-                .padding(.bottom, downloadBadgeBottomInset)
-                .shadow(color: .black.opacity(0.45), radius: 4, y: 1)
-        }
-    }
-
-    private var downloadBadgeSize: CGFloat { metrics.resumeChipAccessorySize }
-
-    /// Centres the badge on the bar's line rather than sharing its baseline — the
-    /// badge is taller than the bar, so a shared baseline leaves its mass sitting
-    /// above the line. Derived only from constants, so the badge lands in the
-    /// identical spot on every card whether or not a bar is drawn.
-    private var downloadBadgeBottomInset: CGFloat {
-        max(0, progressBottomInset - (downloadBadgeSize - progressHeight) / 2)
-    }
-
-    /// The bar runs from the leading edge to just before the download badge, so
-    /// the two sit on one line and neither is obscured. With no badge it reaches
-    /// the card's normal inset.
-    ///
-    /// The gap it leaves before the badge is the SAME value as the bar's own edge
-    /// inset, so the whole strip is evenly spaced: inset · bar · inset · badge ·
-    /// inset.
     private var progressTrailingInset: CGFloat {
-        guard downloadState != nil else { return progressHorizontalInset }
-        return progressHorizontalInset * 2 + downloadBadgeSize
+        progressHorizontalInset
     }
 
     @ViewBuilder

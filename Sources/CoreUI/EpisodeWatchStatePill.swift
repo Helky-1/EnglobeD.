@@ -251,7 +251,6 @@ private struct PillBackground: ViewModifier {
 /// show. Callers gate it on artwork being visible (not blurred/hidden).
 public struct ResumeChipOverlay: View {
     private let item: MediaItem
-    private let downloadState: MediaDownloadBadgeState?
     private let showsMenu: Bool
     private let detailText: String?
     private let showsPlayGlyphWhenIdle: Bool
@@ -264,7 +263,6 @@ public struct ResumeChipOverlay: View {
     private var playbackInset: CGFloat?
 
     @Environment(\.plozzMetrics) private var metrics
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var textSize: CGFloat { playbackTextSize ?? metrics.resumeChipFontSize }
     private var contentInset: CGFloat { playbackInset ?? metrics.resumeChipInset }
 
@@ -282,8 +280,6 @@ public struct ResumeChipOverlay: View {
     }
 
     /// - Parameters:
-    ///   - downloadState: optional trailing download affordance. `nil` renders the
-    ///     chip as before, so surfaces with no download concept are unaffected.
     ///   - showsMenu: draws the visible "…" actions menu. A press-and-hold menu is
     ///     discoverable on tvOS (cards focus before they're chosen) but hidden on a
     ///     touch card, so touch surfaces opt in.
@@ -297,7 +293,6 @@ public struct ResumeChipOverlay: View {
     ///     region passes less, since the two compound.
     public init(
         item: MediaItem,
-        downloadState: MediaDownloadBadgeState? = nil,
         showsMenu: Bool = false,
         detailText: String? = nil,
         showsPlayGlyphWhenIdle: Bool = false,
@@ -306,7 +301,6 @@ public struct ResumeChipOverlay: View {
         compactHorizontalLayout: Bool = false
     ) {
         self.item = item
-        self.downloadState = downloadState
         self.showsMenu = showsMenu
         self.detailText = detailText
         self.showsPlayGlyphWhenIdle = showsPlayGlyphWhenIdle
@@ -349,11 +343,7 @@ public struct ResumeChipOverlay: View {
                         metrics.resumeChipBarWidth,
                         max(20, geometry.size.width * 0.42)
                     )
-                    let stacksDownload = prioritizesText && dynamicTypeSize.isAccessibilitySize && downloadState != nil
-                    let layout = stacksDownload
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacingInset * 0.5))
-                        : AnyLayout(HStackLayout(alignment: .center, spacing: spacingInset * 0.5))
-                    layout {
+                    HStack(alignment: .center, spacing: spacingInset * 0.5) {
                         if item.cardRuntimeText != nil
                             || item.resumeProgressFraction != nil
                             || (showsPlayGlyphWhenIdle && detailText?.isEmpty == false) {
@@ -383,18 +373,7 @@ public struct ResumeChipOverlay: View {
                             // does not.
                             .minimumScaleFactor(0.6)
                         }
-                        // Keeps the download badge pinned trailing whether or not
-                        // the pill is present, so it never drifts to the leading edge.
-                        if !stacksDownload {
-                            Spacer(minLength: spacingInset * 0.5)
-                        }
-                        if let downloadState {
-                            MediaDownloadBadge(
-                                state: downloadState,
-                                size: metrics.resumeChipAccessorySize
-                            )
-                            .frame(maxWidth: stacksDownload ? .infinity : nil, alignment: .trailing)
-                        }
+                        Spacer(minLength: spacingInset * 0.5)
                     }
                     .background {
                         if prioritizesText {
@@ -448,7 +427,6 @@ public struct ResumeChipOverlay: View {
     private var hasBottomChrome: Bool {
         item.cardRuntimeText != nil
             || item.resumeProgressFraction != nil
-            || downloadState != nil
             // A designation alone is worth a chip: on a series-artwork card it is
             // the only thing naming the episode.
             || (showsPlayGlyphWhenIdle && detailText?.isEmpty == false)
