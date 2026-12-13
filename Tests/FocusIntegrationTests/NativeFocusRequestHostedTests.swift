@@ -65,7 +65,7 @@ final class NativeFocusRequestHostedTests: XCTestCase {
         container.addSubview(button)
         let configuration = NativeMediaItemMenu(
             item: MediaItem(id: "episode", title: "Episode", kind: .episode),
-            actions: [.markWatched, .removeDownload, .removeFromContinueWatching], perform: { _ in }
+            actions: [.markWatched, .refreshMetadata, .removeFromContinueWatching], perform: { _ in }
         )
         coordinator.update(configuration, locale: Locale(identifier: "en_US"), button: button, interactionView: container)
         let menu = try XCTUnwrap(coordinator.menu)
