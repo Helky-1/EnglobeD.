@@ -79,7 +79,7 @@ pairing and displays `plozz.app/pmdb`. The QR and short code appear
 when ready. Below them, **Enter API key manually** cancels pairing and
 opens the secure field, including during loading or an outage. The keyboard
 opens only when the viewer selects the field. PublicMetaDB and
-the other trackers share `TrackerConnectedStatus`, including the native-platform
+tracker connection UI rows were removed (Englobed sideload scope); residual
 checkmark and green connected label. Replacement
 still requires confirmation; pairing never enables history or playback consent.
 Cancelling an unfinished or failed replacement restores the saved connection
