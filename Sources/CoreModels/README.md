@@ -67,7 +67,6 @@ identity validation remain required, including when comparison metadata is reuse
 
 ## Reviewed tracker export
 
-`TrackerHistoryExportSession` reads one explicitly selected server-user/library
 through `TrackerServerHistorySource`, then requires selection and confirmation
 for 1–50 watched titles. Adapters own exact canonical targets, complete reads,
 historical/status writes and target-specific readback. Full reads are capped at
