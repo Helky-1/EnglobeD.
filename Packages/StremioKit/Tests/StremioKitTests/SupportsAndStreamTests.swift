@@ -79,8 +79,8 @@ final class SupportsAndStreamTests: XCTestCase {
         // url wins over infoHash when both present.
         let mixed = Stream(
             url: "https://cdn.example.com/a.mp4",
-            infoHash: "abc",
-            ytId: "yt"
+            ytId: "yt",
+            infoHash: "abc"
         )
         XCTAssertEqual(StreamPlayability.classify(mixed), .directHTTP)
     }

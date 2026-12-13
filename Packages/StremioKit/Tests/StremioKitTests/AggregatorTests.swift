@@ -88,7 +88,8 @@ final class AggregatorTests: XCTestCase {
         _ = await task.value
         // After cancellation settles, no request should remain active.
         try await Task.sleep(nanoseconds: 50_000_000)
-        XCTAssertEqual(await transport.currentActiveCount(), 0)
+        let active = await transport.currentActiveCount()
+        XCTAssertEqual(active, 0)
     }
 
     private func makeSearchManifest(id: String, name: String) throws -> AddonManifest {

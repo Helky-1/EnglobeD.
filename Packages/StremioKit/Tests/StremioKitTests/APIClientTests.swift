@@ -77,7 +77,8 @@ final class APIClientTests: XCTestCase {
         } catch let error as StremioError {
             XCTAssertEqual(error, .http(status: 503))
         }
-        XCTAssertEqual(await transport.requestCount(), 1)
+        let loginRequests = await transport.requestCount()
+        XCTAssertEqual(loginRequests, 1)
     }
 
     func testRetryOnceOn5xxForAddonCollection() async throws {
@@ -88,7 +89,8 @@ final class APIClientTests: XCTestCase {
         let client = StremioAPIClient(transport: transport, retryDelayNanoseconds: 1)
         let addons = try await client.addonCollectionGet(authKey: "key")
         XCTAssertEqual(addons.count, 1)
-        XCTAssertEqual(await transport.requestCount(), 2)
+        let addonRequests = await transport.requestCount()
+        XCTAssertEqual(addonRequests, 2)
     }
 
     func testNoRetryOn4xx() async throws {
@@ -103,7 +105,8 @@ final class APIClientTests: XCTestCase {
         } catch let error as StremioError {
             XCTAssertEqual(error, .http(status: 404))
         }
-        XCTAssertEqual(await transport.requestCount(), 1)
+        let notFoundRequests = await transport.requestCount()
+        XCTAssertEqual(notFoundRequests, 1)
     }
 
     func testAddonCollectionGetLossy() async throws {
