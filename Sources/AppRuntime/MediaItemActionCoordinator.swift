@@ -42,9 +42,6 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
     private let rehydratePersistedArtworkItems:
         ([MediaItem]) -> [MediaItem]
     private let seedLegacyUniversalWatchlist: ([MediaItem]) async -> Void
-    /// Current offline state for an item, or `nil` on a surface without download
-    /// capability. Injected as a closure so AppRuntime needn't depend on
-    /// Offline downloads — and so tvOS, which has no downloads, simply omits it.
     /// Cached provider CAPABILITIES per account id.
     ///
     /// Building a menu needs only three `is` checks, but `providerResolver`
@@ -129,8 +126,6 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
         let supportsMetadataRefresh: Bool
     }
 
-    private let downloadState: (MediaItem) -> MediaItemDownloadState??
-    private let performDownloadAction: (MediaItemAction, MediaItem) -> Void
     private let makeActionConfirmation: @MainActor () -> (@MainActor () -> Void)
     /// Acknowledge the press now; invoke the returned feedback only if saving fails.
     private let makeWatchlistFailureFeedback: @MainActor () -> (@MainActor () -> Void)
@@ -169,8 +164,6 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
         rehydratePersistedArtworkItems:
             @escaping ([MediaItem]) -> [MediaItem] = { $0 },
         seedLegacyUniversalWatchlist: @escaping ([MediaItem]) async -> Void = { _ in },
-        downloadState: @escaping (MediaItem) -> MediaItemDownloadState?? = { _ in nil },
-        performDownloadAction: @escaping (MediaItemAction, MediaItem) -> Void = { _, _ in },
         makeActionConfirmation: @escaping @MainActor () -> (@MainActor () -> Void) = { {} },
         makeWatchlistFailureFeedback: @escaping @MainActor () -> (@MainActor () -> Void) = { {} }
     ) {
@@ -198,8 +191,6 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
         self.rehydratePersistedArtworkItems =
             rehydratePersistedArtworkItems
         self.seedLegacyUniversalWatchlist = seedLegacyUniversalWatchlist
-        self.downloadState = downloadState
-        self.performDownloadAction = performDownloadAction
         // Every membership memo drops together, or none of them mean anything.
         //
         // `announceUniversalWatchlistDidChange` invalidates the process-wide
@@ -265,7 +256,7 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
             identitySources: additionalSources(item)
         )
         // An unaired episode exists on no server, so every action here — watch
-        // state, watchlist, refresh, download — would silently fail.
+        // state, watchlist, refresh — would silently fail.
         guard !item.isUpcomingUnaired else { return [] }
         let capabilities = isExternalDiscovery
             ? ProviderCapabilities(
@@ -285,7 +276,6 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
                 ? cachedWatchlistMembership(item)
                 : nil,
             supportsMetadataRefresh: capabilities.supportsMetadataRefresh,
-            downloadState: isExternalDiscovery ? nil : downloadState(item),
             context: context
         )
     }
@@ -297,7 +287,7 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
         }
         guard !item.isUpcomingUnaired else { return nil }
         // Plozz-owned membership is independent of provider ownership, watch-state,
-        // refresh and download capabilities. Those require identity graph lookups.
+        // and refresh capabilities. Those require identity graph lookups.
         return MediaItemActionCatalog.watchlistAction(
             for: item, supportsWatchlist: false, isWatchlisted: cachedWatchlistMembership(item)
         )
@@ -313,8 +303,6 @@ public final class MediaItemActionCoordinator: MediaItemActionHandling {
             performRefresh(on: item)
         case .removeFromContinueWatching:
             performRemoveFromContinueWatching(on: item)
-        case .startDownload, .pauseDownload, .resumeDownload, .removeDownload:
-            performDownloadAction(action, item)
         case .goToSeason, .goToMovie, .goToEpisode, .browseFiles:
             // Navigation is handled in the view layer, never here.
             break

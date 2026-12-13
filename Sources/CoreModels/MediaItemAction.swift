@@ -66,17 +66,6 @@ public enum MediaItemAction: String, CaseIterable, Sendable, Identifiable {
     /// server task; offered only when the provider conforms to
     /// `MetadataRefreshing`.
     case refreshMetadata
-    /// Start an offline download of this item. Offered only when the surface
-    /// supplies download capability (iOS/iPadOS today) and nothing is downloaded
-    /// or in flight for the item's SELECTED version.
-    case startDownload
-    /// Pause an in-flight download (queued or transferring).
-    case pauseDownload
-    /// Resume a paused or failed download.
-    case resumeDownload
-    /// Delete the on-device copy. Destructive: the bytes are gone and must be
-    /// re-fetched over the network.
-    case removeDownload
     /// Take this title off Continue Watching without marking it watched.
     ///
     /// The row's one weakness is that everything which lands on it does so by
@@ -160,30 +149,6 @@ public enum MediaItemAction: String, CaseIterable, Sendable, Identifiable {
                 defaultValue: "Remove from Continue Watching",
                 comment: "Context-menu action taking a title off the Continue Watching row without marking it watched."
             )
-        case .startDownload:
-            return LocalizedStringResource(
-                "mediaAction.startDownload",
-                defaultValue: "Download",
-                comment: "Context-menu action starting an offline download."
-            )
-        case .pauseDownload:
-            return LocalizedStringResource(
-                "mediaAction.pauseDownload",
-                defaultValue: "Pause Download",
-                comment: "Context-menu action pausing an in-progress download."
-            )
-        case .resumeDownload:
-            return LocalizedStringResource(
-                "mediaAction.resumeDownload",
-                defaultValue: "Resume Download",
-                comment: "Context-menu action resuming a paused download."
-            )
-        case .removeDownload:
-            return LocalizedStringResource(
-                "mediaAction.removeDownload",
-                defaultValue: "Remove Download",
-                comment: "Context-menu action deleting a downloaded file from the device."
-            )
         }
     }
 
@@ -200,10 +165,6 @@ public enum MediaItemAction: String, CaseIterable, Sendable, Identifiable {
         case .addToWatchlist: return "bookmark"
         case .removeFromWatchlist: return "bookmark.slash"
         case .refreshMetadata: return "arrow.clockwise"
-        case .startDownload: return "arrow.down.circle"
-        case .pauseDownload: return "pause.circle"
-        case .resumeDownload: return "arrow.clockwise.circle"
-        case .removeDownload: return "trash"
         case .removeFromContinueWatching: return "minus.circle"
         }
     }
@@ -236,7 +197,6 @@ public enum MediaItemAction: String, CaseIterable, Sendable, Identifiable {
         case .goToSeason, .goToMovie, .goToEpisode, .browseFiles: return true
         case .markWatched, .markUnwatched, .markWatchedUpToHere,
              .addToWatchlist, .removeFromWatchlist, .refreshMetadata,
-             .startDownload, .pauseDownload, .resumeDownload, .removeDownload,
              .removeFromContinueWatching:
             return false
         }
@@ -250,7 +210,6 @@ public enum MediaItemAction: String, CaseIterable, Sendable, Identifiable {
         case .goToEpisode, .goToMovie: return true
         case .goToSeason, .browseFiles, .markWatched, .markUnwatched, .markWatchedUpToHere,
              .addToWatchlist, .removeFromWatchlist, .refreshMetadata,
-             .startDownload, .pauseDownload, .resumeDownload, .removeDownload,
              .removeFromContinueWatching:
             return false
         }
@@ -268,21 +227,9 @@ public enum MediaItemAction: String, CaseIterable, Sendable, Identifiable {
     public var isSetApartInMenu: Bool { self == .removeFromContinueWatching }
 
     /// Whether the platform should style the action as destructive (red). No
-    /// current watched-state action loses data irreversibly; this exists so a
-    /// future `delete` action can opt in without reworking the menu.
-    public var isDestructive: Bool { self == .removeDownload }
-
-    /// Whether this action is served by the download stack rather than a provider.
-    /// The coordinator routes these to an injected download service instead of
-    /// attempting a provider mutation.
-    public var isDownload: Bool {
-        switch self {
-        case .startDownload, .pauseDownload, .resumeDownload, .removeDownload:
-            return true
-        default:
-            return false
-        }
-    }
+    /// current action loses data irreversibly; this exists so a future `delete`
+    /// action can opt in without reworking the menu.
+    public var isDestructive: Bool { false }
 
     /// Actions intentionally promoted into a detail hero's visible More menu.
     /// Navigation and server-maintenance actions remain in the context menu.
@@ -292,8 +239,7 @@ public enum MediaItemAction: String, CaseIterable, Sendable, Identifiable {
              .addToWatchlist, .removeFromWatchlist:
             return true
         case .markWatchedUpToHere, .goToSeason, .goToMovie, .goToEpisode, .browseFiles,
-             .refreshMetadata, .startDownload, .pauseDownload,
-             .resumeDownload, .removeDownload, .removeFromContinueWatching:
+             .refreshMetadata, .removeFromContinueWatching:
             return false
         }
     }

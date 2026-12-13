@@ -80,7 +80,6 @@ final class UniversalWatchlistActionTests: XCTestCase {
         XCTAssertTrue(actions.contains(.addToWatchlist))
         XCTAssertFalse(actions.contains(.markWatched))
         XCTAssertFalse(actions.contains(.refreshMetadata))
-        XCTAssertFalse(actions.contains(.startDownload))
         XCTAssertEqual(providerResolutions, 0)
     }
 
@@ -354,7 +353,6 @@ final class UniversalWatchlistActionTests: XCTestCase {
     }
 
     func testAccountTaggedGlobalItemGetsOnlyWatchlistUntilLocalCopyValidates() {
-        var downloadQueries = 0
         let item = MediaItem(
             id: "global-discover-id",
             title: "The Legend of Hei",
@@ -375,19 +373,13 @@ final class UniversalWatchlistActionTests: XCTestCase {
             crossServerWatchSyncEnabled: { false },
             enqueueWatchMutation: { _ in },
             universalWatchlistEnabled: { true },
-            watchlistMembership: { _ in true },
-            downloadState: { _ in
-                downloadQueries += 1
-                return .some(nil)
-            }
+            watchlistMembership: { _ in true }
         )
 
         let externalActions = external.actions(for: item, context: .none)
         XCTAssertTrue(externalActions.contains(.removeFromWatchlist))
         XCTAssertFalse(externalActions.contains(.markWatched))
         XCTAssertFalse(externalActions.contains(.refreshMetadata))
-        XCTAssertFalse(externalActions.contains(.startDownload))
-        XCTAssertEqual(downloadQueries, 0)
 
         let localSource = MediaSourceRef(
             accountID: "plex-account",
@@ -403,18 +395,12 @@ final class UniversalWatchlistActionTests: XCTestCase {
             crossServerWatchSyncEnabled: { false },
             enqueueWatchMutation: { _ in },
             universalWatchlistEnabled: { true },
-            watchlistMembership: { _ in true },
-            downloadState: { _ in
-                downloadQueries += 1
-                return .some(nil)
-            }
+            watchlistMembership: { _ in true }
         )
         let validatedActions = validated.actions(for: item, context: .none)
         XCTAssertTrue(validatedActions.contains(.markWatched))
         XCTAssertTrue(validatedActions.contains(.removeFromWatchlist))
         XCTAssertTrue(validatedActions.contains(.refreshMetadata))
-        XCTAssertTrue(validatedActions.contains(.startDownload))
-        XCTAssertEqual(downloadQueries, 1)
     }
 
     private func waitUntil(_ predicate: @escaping () -> Bool) async {

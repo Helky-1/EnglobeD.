@@ -8,7 +8,6 @@ final class WatchlistActionFastPathTests: XCTestCase {
         var identityQueries = 0
         var providerQueries = 0
         var capabilityQueries = 0
-        var downloadQueries = 0
         var membershipQueries = 0
         var membership = false
         var revision: UInt64 = 1
@@ -22,7 +21,6 @@ final class WatchlistActionFastPathTests: XCTestCase {
             universalWatchlistEnabled: { true },
             watchlistMembership: { _ in membershipQueries += 1; return membership },
             watchlistMembershipRevision: { revision },
-            downloadState: { _ in downloadQueries += 1; return .some(nil) }
         )
         let item = MediaItem(
             id: "movie", title: "Movie", kind: .movie,
@@ -34,7 +32,6 @@ final class WatchlistActionFastPathTests: XCTestCase {
         XCTAssertEqual(identityQueries, 0)
         XCTAssertEqual(providerQueries, 0)
         XCTAssertEqual(capabilityQueries, 0)
-        XCTAssertEqual(downloadQueries, 0)
         XCTAssertEqual(membershipQueries, 1)
 
         membership = true
@@ -45,7 +42,6 @@ final class WatchlistActionFastPathTests: XCTestCase {
         // The complete menu still prepares its other actions when requested.
         XCTAssertTrue(coordinator.actions(for: item, context: .none).contains(.removeFromWatchlist))
         XCTAssertEqual(identityQueries, 1)
-        XCTAssertEqual(downloadQueries, 1)
     }
 
     func testBookmarkMatchesFullMenuAcrossEligibilityAndFeatureModes() {

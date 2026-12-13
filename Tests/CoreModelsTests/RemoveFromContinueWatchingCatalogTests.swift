@@ -74,7 +74,6 @@ final class RemoveFromContinueWatchingCatalogTests: XCTestCase {
             MediaItemAction.removeFromContinueWatching.isDestructive,
             "Nothing is deleted — the file, and the watched history, are untouched"
         )
-        XCTAssertFalse(MediaItemAction.removeFromContinueWatching.isDownload)
     }
 }
 
@@ -94,8 +93,7 @@ final class RemoveFromContinueWatchingMenuOrderTests: XCTestCase {
             for: item,
             supportsWatchState: true,
             supportsWatchlist: true,
-            supportsMetadataRefresh: true,
-            downloadState: .some(nil)
+            supportsMetadataRefresh: true
         )
 
         XCTAssertGreaterThan(actions.count, 1, "Precondition: other actions are present to sit above it")

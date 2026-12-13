@@ -67,9 +67,6 @@ final class ExternalMediaLinkTests: XCTestCase {
         XCTAssertNil(item.resumeProgressFraction)
         XCTAssertNil(item.resumeRemainingText)
         XCTAssertEqual(String(localized: item.playActionTitle), "Open in Apple TV")
-        XCTAssertFalse(MediaItemActionCatalog.actions(
-            for: item, supportsWatchState: true, downloadState: .some(nil)
-        ).contains(.startDownload))
         let qualified = external.qualified(accountID: "share-account", itemID: "movie:a")
         XCTAssertEqual(qualified.externalLink, link)
         XCTAssertEqual(qualified.playbackMediaSourceID, "movie.strmlnk")
